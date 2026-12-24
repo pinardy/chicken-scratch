@@ -1,9 +1,13 @@
+import { isBeltPiece } from '../belts';
 import type { Pose } from '../engine';
 import { currentOutfit } from '../flock';
+import { isFollower } from '../followers';
 import { isGatePiece } from '../gates';
+import { isMill } from '../mills';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
 import { eggPath, eggRadius, paintEgg } from './egg';
+import { paintTag } from './flame';
 import { paintHat, paintPlumage } from './hen';
 import { paintIron, paintPail } from './magnet';
 import { COLORS, P, SH, TAU } from './theme';
@@ -26,11 +30,13 @@ function skinOf(def: PieceDef): Skin {
 
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
- * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, crate.ts, and live.ts for stars).
+ * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, burrow.ts, crate.ts, fire.ts,
+ * mill.ts and follower.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
-  if (def.shape.kind === 'star' || def.breaks !== undefined || isYardPiece(def) || isGatePiece(def)) return null;
-  return def.fixed && def.fragile === undefined ? 'static' : 'live';
+  if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
+  if (isBeltPiece(def) || isFollower(def) || isMill(def)) return null;
+  return def.fixed && def.fragile === undefined && !def.burns ? 'static' : 'live';
 }
 
 /**
@@ -93,6 +99,7 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   ctx.strokeStyle = edge;
   ctx.lineWidth = skin === 'timber' ? 0.035 : 0.045;
   ctx.stroke();
+  if (def.burns && def.shape.kind !== 'ball') paintTag(ctx, def);
   if (skin === 'hen') paintHat(ctx, birdRadius(def), currentOutfit().hat);
   ctx.restore();
 }
@@ -260,7 +267,7 @@ function polygon(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
   ctx.closePath();
 }
 
-function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
+export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   const s = def.shape;
   if (def.skin === 'egg' && !def.metal) return eggPath(ctx, eggRadius(def));
   ctx.beginPath();

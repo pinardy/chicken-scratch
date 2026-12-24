@@ -12,6 +12,11 @@ describe('level data', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(SOLUTIONS[id], `solution for ${id}`).toBeDefined();
   });
+
+  it('has no two levels with the same title', () => {
+    const titles = LEVELS.map((l) => l.title);
+    expect(titles.filter((t, i) => titles.indexOf(t) !== i)).toEqual([]);
+  });
 });
 
 describe('difficulty tiers', () => {

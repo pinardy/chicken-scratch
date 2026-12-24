@@ -1,0 +1,229 @@
+/* ------------------------------------------------------------- free play */
+
+/* The level editor's bench (editor.css), with other tools on it. Loaded with free play itself. */
+
+.free {
+  --tray: 9.9rem;
+  /* A long press on the board or on a toy should not select text or open a callout. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.free .free-bar {
+  gap: 0.25rem;
+}
+
+.free-bar .edit-title {
+  text-overflow: clip;
+}
+
+.free-bar .btn {
+  flex: none;
+  width: 2.75rem;
+  padding: 0;
+}
+
+.free-bar .btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Seven buttons fill the bar of a narrow phone. */
+@media (max-width: 27rem) {
+  .free .free-bar {
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .free-bar .edit-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.free .board-live:focus-visible {
+  outline-offset: -3px;
+}
+
+.free-top {
+  pointer-events: none;
+}
+
+.free .board-note {
+  z-index: 1;
+}
+
+/* ---- what can be done with the thing that is picked out */
+
+.picked {
+  position: absolute;
+  z-index: 1;
+  top: 0.4rem;
+  left: 50%;
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border-radius: 8px;
+  background: var(--dark);
+  transform: translateX(-50%);
+  box-shadow: 3px 3px 0 var(--cut-shadow);
+}
+
+.picked .btn {
+  border-color: transparent;
+}
+
+.free .picked ~ .board-note {
+  top: 3.9rem;
+}
+
+/* ---- the box of toys, with the pots of ink on its lid */
+
+.free-tray {
+  position: relative;
+}
+
+.free-inks {
+  display: flex;
+  justify-content: center;
+  padding: 0.4rem 0.4rem 0.35rem;
+}
+
+.free-inks .ink-chip {
+  display: none;
+}
+
+.free .free-inks .ink-pots {
+  flex: 1;
+  justify-content: center;
+  gap: 0.25rem;
+  max-width: 34rem;
+}
+
+.free .free-inks .ink-pot {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: auto;
+  min-width: 2.75rem;
+  border-color: rgba(43, 26, 18, 0.35);
+  background: rgba(255, 250, 240, 0.4);
+  font-size: 0.75rem;
+}
+
+.free .free-inks .ink-pot:hover {
+  background: rgba(255, 250, 240, 0.7);
+}
+
+.free .free-inks .ink-pot:has(:checked) {
+  border-color: var(--dark);
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--dark);
+}
+
+.toy-shelf .palette-item {
+  /* Sideways scrolls the shelf. Any other way pulls the toy out of the box. */
+  touch-action: pan-x;
+}
+
+.toy-shelf .palette-item[aria-disabled='true'] canvas,
+.toy-shelf .palette-item[aria-disabled='true'] span {
+  opacity: 0.35;
+}
+
+.toy-shelf .palette-item[aria-pressed='true'] {
+  background: var(--mark);
+  box-shadow: inset 0 0 0 2px var(--dark);
+}
+
+/* Shown while something from the board is held over the box. */
+.free-away {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  border: 4px dashed var(--ink);
+  background: rgba(43, 26, 18, 0.93);
+  z-index: 2;
+  color: var(--ink);
+  font-size: 1.375rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.free[data-away] .free-away {
+  display: grid;
+}
+
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  /* Beside the board, the box is as wide as it needs to be for two or three ways to lay out what is in it. */
+  .toy-shelf .palette-item {
+    touch-action: pan-y;
+  }
+}
+
+/* ---- the sheet with other boards */
+
+.boards {
+  width: min(100vw - 1.5rem, 27rem);
+}
+
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+  gap: 0.6rem 0.4rem;
+}
+
+.scene {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.35rem 0.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.scene:hover {
+  background: rgba(43, 26, 18, 0.1);
+}
+
+.scene-surprise {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  aspect-ratio: 10 / 14.45;
+  border-radius: 5px;
+  background: #b5392c;
+  color: var(--ink);
+  font-size: 3.5rem;
+  font-weight: 700;
+  box-shadow: 3px 3px 0 rgba(43, 26, 18, 0.35);
+}
+
+.boards-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.boards-more .btn {
+  flex: 1 1 11rem;
+}
+.boards-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+}

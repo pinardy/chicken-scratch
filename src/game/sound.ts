@@ -3,7 +3,7 @@ import { duckMusic } from './music';
 
 /**
  * Tiny synthesised sound effects and haptics. No audio files: every sound is one or two
- * oscillator notes, so there is nothing to download or cache. Every call is best-effort.
+ * oscillator notes or a breath of noise, so there is nothing to download or cache. Every call is best-effort.
  */
 const setting = savedSwitch('chicken-scratch.sound.v1', 'sketchfall.sound.v1');
 export const isSoundOn = setting.isOn;
@@ -49,6 +49,36 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
   }
 }
 
+/**
+ * A breath of filtered noise, for what has no pitch: a hiss, a crackle, rubbing. `tone` is where in the spectrum it sits
+ * (Hz), `swell` how long it takes to get loud (s).
+ */
+function hush(at: number, length: number, tone: number, peak: number, narrow = 1, swell = Math.min(0.02, length / 4)): void {
+  if (!isSoundOn()) return;
+  try {
+    const audio = getAudio();
+    if (!audio) return;
+    const t = audio.currentTime + at;
+    const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    const filter = audio.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = tone;
+    filter.Q.value = narrow;
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + swell);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    source.connect(filter).connect(gain).connect(audio.destination);
+    source.start(t);
+  } catch {
+    /* no audio here */
+  }
+}
+
 function buzz(pattern: number | number[]): void {
   if (!isVibrationOn()) return;
   try {
@@ -67,11 +97,22 @@ export const sfx = {
   undo(): void {
     note(340, 0, 0.12, 'triangle', 0.11, 560);
   },
+  /** Rubbed out: back and forth over the paper, quick and light. */
+  rub(): void {
+    [1500, 2100, 1600, 2300].forEach((f, i) => hush(i * 0.065, 0.085, f, 0.3, 1.4, 0.034));
+    buzz([6, 40, 6]);
+  },
   /** A rope is tied on: two tugs, the second tighter. */
   tie(): void {
     note(300, 0, 0.09, 'triangle', 0.13, 420);
     note(400, 0.08, 0.1, 'triangle', 0.12, 620);
     buzz(8);
+  },
+  /** Honey takes hold: a soft, wet smack. */
+  stick(): void {
+    note(210, 0, 0.13, 'sine', 0.16, 95);
+    note(330, 0.07, 0.09, 'sine', 0.07, 560);
+    buzz(6);
   },
   /** Tried to draw somewhere that isn't allowed. */
   deny(): void {
@@ -121,6 +162,31 @@ export const sfx = {
   shut(): void {
     note(150, 0, 0.14, 'triangle', 0.14, 70);
   },
+  /** A conveyor belt changes its mind: the motor winds down, and up again. */
+  turnRound(): void {
+    note(196, 0.06, 0.16, 'sawtooth', 0.035, 82);
+    note(92, 0.22, 0.24, 'sawtooth', 0.035, 220);
+    [0.08, 0.17, 0.3, 0.38, 0.45].forEach((t) => note(700, t, 0.02, 'triangle', 0.035, 520));
+  },
+  /** A chick sets off after the hen: one small, asking peep. */
+  peep(): void {
+    note(2100, 0, 0.07, 'sine', 0.045, 2900);
+  },
+  /** It has caught up with her: two, and the second settles down. */
+  peepHome(): void {
+    note(2500, 0, 0.06, 'sine', 0.045, 3000);
+    note(2700, 0.1, 0.11, 'sine', 0.045, 2200);
+  },
+  /** A sail comes round: a breath of wind and a creak of the axle, barely there. */
+  sweep(): void {
+    note(210, 0, 0.34, 'sine', 0.016, 120);
+    note(610, 0.05, 0.07, 'triangle', 0.007, 690);
+  },
+  /** A mill is held up: a low groan of wood. */
+  jam(): void {
+    note(130, 0, 0.3, 'triangle', 0.07, 92);
+    note(205, 0.04, 0.24, 'triangle', 0.03, 150);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];
@@ -148,6 +214,18 @@ export const sfx = {
     note(300, 0.16, 0.26, 'triangle', 0.16, 70);
     buzz([14, 40, 40]);
   },
+  /** A hen has something to say about it: buk-buk-bukaaw, never quite the same twice. */
+  cluck(): void {
+    const f = 560 + Math.random() * 160;
+    note(f, 0, 0.05, 'sawtooth', 0.035, f * 0.72);
+    note(f * 1.05, 0.08, 0.05, 'sawtooth', 0.035, f * 0.75);
+    note(f * 1.1, 0.16, 0.16, 'sawtooth', 0.045, f * 1.55);
+  },
+  /** Corn, eaten: three quick pecks. */
+  peck(): void {
+    [0, 0.07, 0.14].forEach((at, i) => note(900 + i * 140, at, 0.04, 'triangle', 0.12, 500));
+    buzz(10);
+  },
   /** A crate took a knock that split a board: a dry snap. */
   split(): void {
     note(520, 0, 0.05, 'square', 0.05, 210);
@@ -163,6 +241,40 @@ export const sfx = {
     note(980, 0.12, 0.05, 'sawtooth', 0.03, 260);
     note(380, 0.17, 0.08, 'square', 0.025, 120);
     buzz([20, 25, 12]);
+  },
+  /** Down a hole and up out of another: a muffled drop, then a pop like a cork. `size` is 0..1, for how fast. */
+  burrow(size: number): void {
+    note(300, 0, 0.07, 'sine', 0.1, 120);
+    note(230 + 60 * size, 0.055, 0.075, 'sine', 0.14 + 0.06 * size, 820 + 380 * size);
+    note(1500, 0.12, 0.03, 'triangle', 0.03);
+    buzz(10);
+  },
+  /** Something catches fire: a soft whoof. */
+  ignite(): void {
+    hush(0, 0.32, 420, 0.16, 0.7);
+    note(150, 0, 0.22, 'sine', 0.07, 320);
+  },
+  /** It goes on burning: a few small snaps, never quite the same twice. */
+  crackle(): void {
+    for (let i = 0, at = 0; i < 3; i++, at += 0.04 + Math.random() * 0.12) hush(at, 0.03, 1400 + Math.random() * 1800, 0.05 + Math.random() * 0.05, 2);
+  },
+  /** Water puts it out. */
+  hiss(): void {
+    hush(0, 0.55, 5200, 0.09, 0.6);
+  },
+  /** A balloon meets a flame. */
+  pop(): void {
+    hush(0, 0.07, 1100, 0.4, 0.5);
+    note(620, 0, 0.09, 'triangle', 0.14, 140);
+    buzz(14);
+  },
+  /** A bird came too close: a quick hiss and an indignant cluck. */
+  singe(): void {
+    if (isSoundOn()) duckMusic();
+    hush(0, 0.3, 3600, 0.09, 0.8);
+    note(520, 0.12, 0.08, 'square', 0.05, 760);
+    note(640, 0.24, 0.16, 'square', 0.05, 380);
+    buzz([12, 30, 20]);
   },
   lose(): void {
     if (isSoundOn()) duckMusic();

@@ -14,15 +14,17 @@ export const UNDO_LABEL: Record<Undoable, string> = {
   shape: 'Undo last shape',
   pin: 'Undo last pin',
   start: 'Undo letting go',
+  rub: 'Undo rubbing out',
 };
 const TOLD: Record<Undoable, string> = {
   shape: 'Took back the last shape.',
   pin: 'Took back the last pin.',
   start: 'Everything is held again.',
+  rub: 'Brought back what was rubbed out.',
 };
 
 /**
- * Taking back the last shape, pin or "Let go". `inputs` is anything that changes when the player does one of
+ * Taking back the last shape, pin, rubbing out or "Let go". `inputs` is anything that changes when the player does one of
  * those. `onUndone` gets the attempt to carry on with in place of this one.
  */
 export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attempt) => void) {
@@ -37,7 +39,7 @@ export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attem
     (next: Attempt, what: Undoable) => {
       sfx.undo();
       setRewinding(null);
-      const { length } = next.drawn;
+      const { length } = next.drawn.filter((d) => !d.gone);
       const news = `${TOLD[what]} ${length} ${length === 1 ? 'shape' : 'shapes'} on the board.${next.waiting ? ' It is held still.' : ''}`;
       // The same words twice over are only read out once, unless something about them is different.
       setTold((before) => (before === news ? `${news}\u00a0` : news));

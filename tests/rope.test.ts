@@ -134,6 +134,16 @@ describe('tying on', () => {
 });
 
 describe('the rope itself', () => {
+  it('can be the smallest curl, ending right where it began', () => {
+    for (const r of [0.06, 0.1, 0.14, 0.16]) {
+      const g = yard([hen(5, 1)]);
+      const curl = Array.from({ length: 15 }, (_, i): Vec => [5 + Math.cos((i / 7) * Math.PI) * r, 9 + Math.sin((i / 7) * Math.PI) * r]);
+      expect(g.drawShape(curl)).toBe(true);
+      run(g, 3);
+      expect(bodiesOf(g.drawn[0]).every((b) => Number.isFinite(b.getPosition().x))).toBe(true);
+    }
+  });
+
   it('weighs what any line of its length does', () => {
     const g = yard();
     g.drawShape([[2, 5], [5, 5]]);

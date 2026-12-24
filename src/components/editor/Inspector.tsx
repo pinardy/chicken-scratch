@@ -6,9 +6,13 @@ import { localBox } from '../../editor/shapes';
 import { henDrop } from '../../game/crates';
 import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
+import { BeltFields } from './BeltFields';
+import { BurrowFields } from './BurrowFields';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
+import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
+import { MillFields } from './MillFields';
 
 interface Props {
   level: LevelDef;
@@ -63,6 +67,10 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
           <ButtonFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.gate ? (
           <GateFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' && item.def.belt ? (
+          <BeltFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' && item.def.burrow ? (
+          <BurrowFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' ? (
           <PieceFields p={item.def} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
         ) : item.type === 'line' ? (
@@ -121,9 +129,52 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
     <Check label="Raised ends" on={Boolean(s.lip)} onChange={(on) => set({ shape: { kind: 'plank', w: s.w, h: s.h, ...(on ? { lip: 0.3 } : {}) } }, 'lip')} />
   );
 
+  const burns = !p.metal && (
+    <>
+      <Check label="Can burn" on={Boolean(p.burns)} onChange={(on) => set({ burns: on ? 3 : undefined }, 'can burn')} />
+      {p.burns && <Slider label="Burns for" value={p.burns} min={0.5} max={15} step={0.5} show={seconds} onChange={(v) => set({ burns: v }, 'burns')} />}
+    </>
+  );
+
   switch (kind) {
-    case 'hen':
+    case 'fire': {
+      const coal = s.kind === 'ball';
+      return (
+        <>
+          <Choice
+            label="It is"
+            options={[
+              { value: false, label: 'A campfire' },
+              { value: true, label: 'A glowing coal' },
+            ]}
+            value={coal}
+            onChange={(on) => {
+              if (on !== coal) set(on ? { shape: { kind: 'ball', r: 0.35 }, fixed: undefined, angle: undefined } : { shape: { kind: 'box', w: 1.2, h: 0.4 }, fixed: true }, 'fire');
+            }}
+          />
+          <p className="field-note">Lights whatever can burn, drawn lines too. Water puts it out.</p>
+          {loose}
+          {coal ? round : size('Width', 'w', 0.4, 5)}
+          {!coal && angle}
+          {weight}
+        </>
+      );
+    }
     case 'chick':
+      return (
+        <>
+          <Check label="Follows the hen" on={Boolean(p.follows)} onChange={(on) => set({ follows: on ? 1.2 : undefined }, 'follows')} />
+          {p.follows && (
+            <>
+              <Slider label="Walks at" value={p.follows} min={0.4} max={3} step={0.1} show={(v) => `${Number(v.toFixed(1))} m/s`} onChange={(follows) => set({ follows }, 'pace')} />
+              <p className="field-note">It walks to the nearest hen, off edges and past the fox if need be.</p>
+            </>
+          )}
+          {round}
+          {weight}
+        </>
+      );
+    case 'hen':
     case 'cannonball':
       return (
         <>
@@ -158,6 +209,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {size('Height', 'h', 0.3, 5)}
           {angle}
           {weight}
+          {burns}
         </>
       );
     case 'corn':
@@ -171,6 +223,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {size('Height', 'h', kind === 'basket' ? 0.5 : 0.3, 5)}
           {angle}
           {weight}
+          {burns}
         </>
       );
     case 'bucket':
@@ -225,6 +278,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {size('Thickness', 'h', 0.1, s.kind === 'box' ? 10 : 1)}
           {angle}
           {weight}
+          {burns}
         </>
       );
     case 'slope':
@@ -239,6 +293,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {size('Width', 'w', 0.4, 9)}
           {size('Height', 'h', 0.3, 9)}
           {angle}
+          {burns}
         </>
       );
     case 'seesaw': {
@@ -250,6 +305,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           <Slider label="Tips up to" value={limit} min={3} max={90} step={1} show={deg} onChange={(v) => onChange((q) => patch(q, { pivotLimit: v, angle: Math.min(v, Math.max(-v, q.angle ?? 0)) || undefined }), 'limit')} />
           <Slider label="Starts at" value={p.angle ?? 0} min={-limit} max={limit} step={1} show={deg} onChange={(a) => set({ angle: a || undefined }, 'angle')} />
           {weight}
+          {burns}
         </>
       );
     }
@@ -278,6 +334,8 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {angle}
         </>
       );
+    case 'mill':
+      return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

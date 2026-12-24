@@ -68,9 +68,9 @@ interface Landing {
   speed: number;
 }
 
-/** Hens and chicks are what the fox is after. A ball with no skin is a hen, unless it is made of iron. */
+/** Hens and chicks are what the fox is after. A ball with no skin is a hen, unless it is made of iron or fire. */
 function isBird(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && !def.metal && ['hen', 'chick'].includes(def.skin ?? 'hen');
+  return def.shape.kind === 'ball' && !def.metal && !def.fire && ['hen', 'chick'].includes(def.skin ?? 'hen');
 }
 
 /** Fan, trampoline or fox. They are painted by render/yard.ts instead of the usual piece painters. */
@@ -139,9 +139,9 @@ export class Yard {
     if (this.winds.length && !(still && !this.patrolled)) this.blow();
   }
 
-  /** After a physics step: throw whatever landed on a trampoline. */
-  after(): void {
-    for (const l of this.landings) this.launch(l);
+  /** After a physics step: throw whatever landed on a trampoline. `clump` is what is stuck to a body: null if that can't move. */
+  after(clump: (body: Body) => Body[] | null = (body) => [body]): void {
+    for (const l of this.landings) this.launch(l, clump(l.body));
     this.landings.length = 0;
   }
 
@@ -244,9 +244,9 @@ export class Yard {
    * A bounce sets the speed instead of multiplying it, so a first bounce always reaches the same
    * height, whatever fell and from wherever. That is what lets a player plan around one.
    */
-  private launch({ tramp, body, speed }: Landing): void {
+  private launch({ tramp, body, speed }: Landing, clump: Body[] | null): void {
     const { time } = this;
-    if (speed < SPRING_MIN) return;
+    if (speed < SPRING_MIN || !clump) return;
     const past = tramp.bounces.get(body) ?? { count: 0, at: -Infinity };
     if (time - past.at > SPRING_WINDOW) {
       past.count++;
@@ -262,8 +262,11 @@ export class Yard {
     if (gain <= 0) return;
     // Thrown as a whole, not by the end that touched: kicking one end only sets a line spinning, and
     // then how high it goes depends on how level it was drawn.
-    const j = gain * body.getMass();
-    body.applyLinearImpulse(new Vec2(ux * j, uy * j), body.getWorldCenter(), true);
+    for (const b of clump) {
+      const w = b.getLinearVelocity();
+      const j = (b === body ? gain : out - (w.x * ux + w.y * uy)) * b.getMass();
+      b.applyLinearImpulse(new Vec2(ux * j, uy * j), b.getWorldCenter(), true);
+    }
     tramp.sprungAt = time;
   }
 

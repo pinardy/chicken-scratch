@@ -90,7 +90,8 @@ export class Pond {
     pieces: Array<{ def: PieceDef; body: Body }>,
   ) {
     for (const { def, body } of pieces) {
-      if (!body.isDynamic()) continue;
+      // Mills are nailed down, and turn in water as they do in air.
+      if (!body.isDynamic() || def.shape.kind === 'mill') continue;
       const round = def.shape.kind === 'ball';
       this.add(body, pieceOutline(def), round ? BALL_LIFT : 1, round);
     }
@@ -114,6 +115,18 @@ export class Pond {
     f.wet = this.water.some((r) => clipToRect(f.world, r).length > 0);
     const i = this.floaters.findIndex((o) => o.area < f.area);
     this.floaters.splice(i < 0 ? this.floaters.length : i, 0, f);
+  }
+
+  /** A drawn shape has lost some of its line (fire.ts), and floats by what is left. With no points, not at all. */
+  reshape(body: Body, points: Vec[], halfWidth: number, ink?: InkChoice): void {
+    const i = this.floaters.findIndex((o) => o.body === body);
+    if (i >= 0) this.floaters.splice(i, 1);
+    if (points.length) this.addDrawn(body, points, halfWidth, ink);
+  }
+
+  /** Is this in the water, and not dry inside a boat? */
+  isWet(body: Body): boolean {
+    return this.floaters.find((o) => o.body === body)?.wet ?? false;
   }
 
   /** The outline a body floats by, in its own frame, if it can hold things out of the water. */

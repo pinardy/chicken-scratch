@@ -150,6 +150,42 @@ export const BONUSES: Record<string, Bonus> = {
   'crate-wrecking-bawk': avoid('Don\u2019t touch the roof with anything you draw.', touch(DRAWN, 'roof')),
   'crate-knock-knock': also('Give her a bounce on the trampoline first.', touch('hen', 'tramp')),
 
+  // ---- belts
+  'belt-gap': area('Draw only above the hen.', 0, 7.3, 10, 6.7),
+  'belt-treadmill': avoid('Don\u2019t touch the belt with anything you draw.', touch(DRAWN, 'belt')),
+  'belt-parcel': circles,
+  'belt-change': area('Draw only above the upper belt.', 0, 7.3, 10, 6.7),
+  'belt-bus': offTheFloor,
+  'belt-tow': ink(7.5),
+  // ---- little followers
+  'chick-mind-the-gap': ink(4),
+  'chick-stay': also('Get it to the hen all the same.', touch('chick', 'hen')),
+  'chick-personal-space': time(6),
+  'chick-plank': circles,
+  'chick-sitting': ink(2.2),
+  'chick-change-of-heart': time(8.6),
+  // ---- honey
+  'honey-stay': avoid('Don\u2019t touch the roof with anything you draw.', touch(DRAWN, 'roof')),
+  'honey-flypaper': avoid('Don\u2019t touch the right wall with anything you draw.', touch(DRAWN, 'rightWall')),
+  'honey-masthead': avoid('Don\u2019t touch the weight with anything you draw.', touch(DRAWN, 'weight')),
+  'honey-express': dots,
+  'honey-shelf-life': ink(2.5),
+  'honey-beeloon': avoid('Don\u2019t touch the beam with anything you draw.', touch(DRAWN, 'beam')),
+  // ---- eraser
+  'eraser-halfway': ink(2.3),
+  'eraser-plug': circles,
+  'eraser-catapult': time(4.2),
+  'eraser-balloon': ink(4.2),
+  'eraser-lift': straight,
+  'eraser-swing': also('Bounce her in off the wall.', touch('hen', 'rightWall')),
+  // ---- windmills
+  'mill-run': dots,
+  'mill-spoke': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
+  'mill-winch': ink(6),
+  'mill-gap': straight,
+  'mill-through': circles,
+  'mill-tilt': offTheFloor,
+
   // ---- barnyard
   'barnyard-soft-boiled': circles,
   'barnyard-bubble-wrap': area('Draw only below the hen.', 0, 0, 10, 3.9),
@@ -162,6 +198,21 @@ export const BONUSES: Record<string, Bonus> = {
   'barnyard-weathercock': avoid('Don\u2019t touch the perch with anything you draw.', touch(DRAWN, 'perch')),
   'barnyard-loose-cannon': dots,
   'barnyard-last-straw': straight,
+
+  // ---- burrows
+  'burrow-hatch': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
+  'burrow-eeny': avoid('Don\u2019t touch the wall with anything you draw.', touch(DRAWN, 'wall')),
+  'burrow-cannon': straight,
+  'burrow-vacancy': circles,
+  'burrow-egg': ink(6.5),
+  'burrow-drop': ink(1.6),
+  // ---- fire
+  'fire-beacon': area('Draw only above the beacon.', 0, 1.5, 10, 12.5),
+  'fire-tin-roof': dots,
+  'fire-crossing': avoid('Don\u2019t touch the far side with anything you draw.', touch(DRAWN, 'right')),
+  'fire-both-ends': ink(6.7),
+  'fire-hot-potato': ink(4.6),
+  'fire-lift-off': ink(4.1),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

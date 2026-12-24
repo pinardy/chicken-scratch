@@ -1,6 +1,8 @@
 import type { Game, Pose } from '../engine';
 import { BOARD_H, BOARD_W } from '../types';
+import { paintBurrows } from './burrow';
 import { paintField } from './magnet';
+import { paintMillPosts } from './mill';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
@@ -38,6 +40,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (level.water) paintPondBack(ctx, level.water);
 
   if (game.magnets) paintField(ctx, game.magnets.magnets);
+  if (game.mills) paintMillPosts(ctx, game.mills);
 
   // No-draw areas are fenced off with chicken wire.
   for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h);
@@ -71,6 +74,8 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
     }
     strokeMark(ctx);
   }
+
+  if (game.burrows) paintBurrows(ctx, game.burrows);
 
   // Fixed pieces.
   const pose: Pose = { x: 0, y: 0, a: 0 };

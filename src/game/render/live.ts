@@ -1,11 +1,18 @@
 import type { DrawnShape, Game, Pose } from '../engine';
-import { pathLength } from '../geometry';
+import { dist, pathLength } from '../geometry';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { paintBelts } from './belts';
+import { paintBurrowFronts } from './burrow';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
+import { paintFollowers } from './follower';
+import { paintRubMark, paintRubbing } from './eraser';
+import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintGates } from './gates';
+import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
+import { paintMills } from './mill';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
@@ -72,21 +79,31 @@ export class LivePainter {
     toWorldSpace(ctx, view);
 
     paintPondAir(ctx, game, this.pose);
+    paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
+    paintFires(ctx, game, overlay.clock, this.pose);
+    paintMills(ctx, game, this.pose);
     this.paintPieces(game);
+    paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);
     this.paintPivots(game);
     this.paintStars(game);
     // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
     const guided = !overlay.hint && this.paintGuide(game, overlay);
     if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
+    paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
+    paintSpots(ctx, game, this.pose);
+    if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
+    paintFlames(ctx, game, overlay.clock, this.pose);
+    paintSinged(ctx, game, overlay.clock, this.pose);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
     this.paintPins(game);
+    paintRubbing(ctx, game, overlay, this.pose);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
     this.paintStroke(game);
@@ -99,7 +116,7 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (layerOf(piece.def) !== 'live' || game.eggs?.spill?.egg.body === piece.body) continue;
+        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body)) continue;
         drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
       }
     }
@@ -111,7 +128,7 @@ export class LivePainter {
     if (!game.eggs) return;
     for (const egg of game.eggs.eggs) {
       if (game.status === 'ready') paintSafeDrop(ctx, egg);
-      if (game.eggs.spill?.egg === egg) continue;
+      if (game.eggs.isBroken(egg.body)) continue;
       const p = game.pose(game.pieces.find((q) => q.body === egg.body)!, this.pose);
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -120,7 +137,9 @@ export class LivePainter {
       ctx.restore();
     }
     // The clock never starts for people who prefer reduced motion.
+    const { time, mess } = game.eggs;
     paintSpill(ctx, game.eggs, overlay.clock === 0);
+    for (const spill of mess) paintSpill(ctx, { spill, time }, overlay.clock === 0);
   }
 
   /** Pivot bolts. */
@@ -197,6 +216,7 @@ export class LivePainter {
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
         if (d.gone) continue;
+        if (paintFuse(ctx, game, d, this.pose, pass === 'shadow' ? shadow : undefined)) continue;
         if (d.rope) {
           paintRope(ctx, game, d.rope, this.pose, pass === 'shadow' ? shadow : undefined);
           continue;
@@ -253,9 +273,11 @@ export class LivePainter {
       this.paintWetInk(game.stroke, inkLook(game.strokeInk));
       const { knots } = game;
       paintWetKnots(ctx, game.stroke, knots);
-      // A rope that has run into something is where it wants to be.
-      if (game.strokeBlocked && !knots[1]) {
-        const tip = game.stroke[game.stroke.length - 1];
+      const { stickySpots } = game;
+      paintWetSpots(ctx, stickySpots, game.strokeInk === 'honey' ? game.stroke : []);
+      // A rope or honey that has run into something is where it wants to be.
+      const tip = game.stroke[game.stroke.length - 1];
+      if (game.strokeBlocked && !knots[1] && !stickySpots.some((s) => dist(s.line, tip) < STROKE_W)) {
         ctx.strokeStyle = COLORS.deny;
         ctx.lineWidth = 0.05;
         if (game.blockedAt) {

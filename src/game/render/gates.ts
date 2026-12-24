@@ -252,11 +252,11 @@ function paintButton(ctx: CanvasRenderingContext2D, b: Button, pass: 'shadow' | 
   const face = h - cap;
   const mid = -h / 2 + face / 2;
   const r = Math.min(face / 2 - 0.02, w * 0.16);
-  const items = (b.gate ? 1 : 0) + 1 + (b.def.button!.stays ? 1 : 0);
+  const items = (b.sign !== null ? 1 : 0) + 1 + (b.def.button!.stays ? 1 : 0);
   const span = w / items;
   let x = -w / 2 + span / 2;
-  if (b.gate) {
-    sign(ctx, b.gate.sign, [x + 0.02, mid], r, b.down);
+  if (b.sign !== null) {
+    sign(ctx, b.sign, [x + 0.02, mid], r, b.down);
     x += span;
   }
   weightMark(ctx, [x, mid], face * 0.8, span * 0.96, b.load);

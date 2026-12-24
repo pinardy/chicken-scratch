@@ -65,11 +65,13 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   trampoline: { shape: { kind: 'box', w: 1.7, h: 0.5 } },
   fox: { faces: undefined },
   gate: { shape: { kind: 'box', w: 0.5, h: 1.7 } },
+  belt: { shape: { kind: 'box', w: 1.9, h: 0.45 } },
+  mill: { shape: { kind: 'mill', r: 0.95, sails: 4 } },
   // No marker for how far it can fall.
   egg: { fragile: undefined },
 };
 /** Spacing of the pieces on the sheet, in metres, and its size in pixels. */
-const CELL = { w: 2.5, h: 2.7 };
+const CELL = { w: 2.5, h: 2.3 };
 const SHEET_W = 480;
 
 interface Sheet {
@@ -88,7 +90,7 @@ function pictures(): Sheet {
   const pieces = KINDS.map((kind, i): PieceDef => {
     // Wind takes up room as well, so the fan stands to the left of its cell.
     const x = 1.25 + (i % 4) * CELL.w - (SAMPLE[kind]?.wind?.reach ?? 0) / 2;
-    const y = 1.35 + Math.floor(i / 4) * CELL.h;
+    const y = 1.15 + Math.floor(i / 4) * CELL.h;
     // The live painter leaves fixed pieces to the backdrop, and here there is none.
     const p: PieceDef = { ...CATALOG[kind].make(), ...SAMPLE[kind], id: kind, x, y, fixed: false };
     if (p.pivot) p.pivot = [x, y];

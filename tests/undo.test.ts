@@ -3,12 +3,12 @@ import { Game } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import type { LevelDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder, lastInput } from '../src/game/undo';
-import { replay } from './replay';
+import { replay, rubDue } from './replay';
 import type { ScriptedShape } from './shapes';
 import { SOLUTIONS } from './solutions';
 
 /** What an Attempt has over a Game, and how far the current frame is between two steps. Neither is state of the board. */
-const NOT_STATE = new Set(['inputs', 'steps', 'waiting', 'aims', 'acc', 'alpha']);
+const NOT_STATE = new Set(['inputs', 'steps', 'waiting', 'holdAt', 'aims', 'acc', 'alpha']);
 
 /**
  * Everything there is to know about a game, physics engine and all: every object reachable from it, with every
@@ -72,6 +72,7 @@ function play(first: Attempt, script: ScriptedShape[], meddle: (g: Attempt, step
       expect(g.drawShape(points)).toBe(true);
       for (const p of pins) expect(g.tapPin(p)).toBe('pinned');
     }
+    expect(rubDue(g, script)).toBe(true);
     g.start();
     g.step();
   }
@@ -139,6 +140,8 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('undo on %s', (id, level) =
         act(() => g.drawShape(points));
         for (const p of pins) act(() => g.tapPin(p) === 'pinned');
       }
+      const rubs = g.eraser?.left;
+      act(() => rubDue(g, script) && g.eraser?.left !== rubs);
       if (level.pins && g.status === 'ready') act(() => g.start());
       g.step();
     }

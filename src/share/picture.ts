@@ -143,7 +143,7 @@ function paintSign(ctx: CanvasRenderingContext2D): void {
 }
 
 /** To the left, clear of the hen on the right. */
-function paintTitle(ctx: CanvasRenderingContext2D, { number, title }: Win): void {
+function paintTitle(ctx: CanvasRenderingContext2D, { number, title, daily }: Win): void {
   const measure = (text: string, size: number) => {
     ctx.font = font(700, size);
     return ctx.measureText(text).width;
@@ -155,7 +155,7 @@ function paintTitle(ctx: CanvasRenderingContext2D, { number, title }: Win): void
   const top = last - (lines.length - 1) * (size + 4);
   ctx.fillStyle = P.barn;
   ctx.font = font(600, 40);
-  ctx.fillText(number === undefined ? 'A player\u2019s own level' : `Level ${number}`, BOARD.x + 4, top - size - (lines.length > 1 ? 4 : 10));
+  ctx.fillText(daily ? `Daily puzzle, ${daily}` : number === undefined ? 'A player\u2019s own level' : `Level ${number}`, BOARD.x + 4, top - size - (lines.length > 1 ? 4 : 10));
   ctx.fillStyle = P.eye;
   ctx.font = font(700, size);
   // The last resort for a glyph that is wider than measured: squeeze it, never let it out of the frame.
