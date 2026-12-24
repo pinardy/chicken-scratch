@@ -19,7 +19,7 @@ export const NORMAL_INK: InkPhysics = { friction: 0.5, restitution: 0.05, gravit
 export const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
   bouncy: {
     label: 'Bouncy ink',
-    blurb: 'springs hens off it',
+    blurb: 'hens and eggs bounce off',
     friction: 0.5,
     restitution: 0.85,
     // A trampoline that hops away from where it was drawn is no use, so it lands softly itself.

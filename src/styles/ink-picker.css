@@ -253,3 +253,32 @@
     visibility: hidden;
   }
 }
+
+/*
+  An ink limit as well: in portrait the gauge pushes the board down by --gauge (ink-gauge.css), so whatever
+  sits right under the board, or is laid over its top, has to move with it.
+*/
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .play:has(.ink-gauge) .ink-pots {
+    margin-top: var(--gauge);
+  }
+
+  .play:has(.ink-gauge) .ink-pots + .ink-chip {
+    margin-top: calc(0.4rem + var(--gauge));
+  }
+
+  /* With pins, the pots have a row of their own and the stats are no longer next to the board. */
+  .play:has(.ink-gauge):has(.ink-pots):has(.stat-pins) .stats {
+    margin-top: 0.3rem;
+  }
+
+  .play:has(.ink-gauge):has(.ink-pots):has(.stat-pins) .let-go {
+    margin-top: 0;
+  }
+}
+
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .play:has(.ink-gauge):has(.ink-pots) .stats {
+    margin-top: 0.3rem;
+  }
+}

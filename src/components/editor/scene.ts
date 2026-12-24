@@ -64,6 +64,8 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   fan: { shape: { kind: 'box', w: 0.7, h: 1.4 }, wind: { reach: 1.4, push: 9 } },
   trampoline: { shape: { kind: 'box', w: 1.7, h: 0.5 } },
   fox: { faces: undefined },
+  // No marker for how far it can fall.
+  egg: { fragile: undefined },
 };
 /** Spacing of the pieces on the sheet, in metres, and its size in pixels. */
 const CELL = { w: 3.2, h: 2.7 };

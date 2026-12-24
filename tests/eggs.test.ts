@@ -62,6 +62,13 @@ describe('how much an egg can take', () => {
     }
   });
 
+  it('does not count a dive into water, only what it hits down there', () => {
+    const pond = { water: [{ x: 0, y: 0, w: 10, h: 6 }] };
+    expect(breaks(board([egg(10)]))).toBe(true);
+    // Heavy enough to go all the way down.
+    expect(breaks(board([egg(10, { density: 1.5 })], DOT, pond), 10)).toBe(false);
+  });
+
   it('is the same every time', () => {
     const play = () => knock(board([tough(3.3)], [[3, 0.4], [6.5, 1.2]]));
     expect(play()).toBe(play());
