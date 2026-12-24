@@ -400,7 +400,7 @@ export class LivePainter {
 }
 
 /** A kernel of corn: wide and rounded on top, pinched at the bottom. Fits inside radius r. */
-function kernelPath(ctx: CanvasRenderingContext2D, r: number): void {
+export function kernelPath(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.beginPath();
   ctx.moveTo(0, -0.62 * r);
   ctx.bezierCurveTo(0.5 * r, -0.5 * r, 0.62 * r, 0.3 * r, 0.32 * r, 0.56 * r);

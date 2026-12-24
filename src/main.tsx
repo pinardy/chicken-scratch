@@ -14,6 +14,7 @@ import './styles/undo.css';
 import './styles/hint.css';
 import './styles/bonus.css';
 import './styles/time.css';
+import './styles/win.css';
 import { App } from './App';
 import { initMusic } from './game/music';
 

@@ -43,6 +43,8 @@ interface ResultProps {
   hadFeather: boolean;
   /** More to do with the win, as small buttons above the main ones. */
   extras?: ReactNode;
+  /** The win is only just in, so things may dance. */
+  cheering?: boolean;
   onRestart: () => void;
   onBack: () => void;
   backLabel?: string;
@@ -80,17 +82,19 @@ function Prize({ item }: { item: Item }) {
 }
 
 /** Shown over the board when the level is solved. */
-export function ResultSheet({ level, result, newBest, reward, bonus, hadFeather, extras, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
+export function ResultSheet({ level, result, newBest, reward, bonus, hadFeather, extras, cheering, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
   const prizeId = useId();
   const bonusId = useId();
+  const outfit = useOutfit();
   return (
-    <div className="sheet" role="dialog" aria-label="Level solved" aria-describedby={`${bonus ? bonusId : ''} ${reward ? prizeId : ''}`.trim() || undefined}>
+    <div className="sheet" data-cheering={cheering || undefined} role="dialog" aria-label="Level solved" aria-describedby={`${bonus ? bonusId : ''} ${reward ? prizeId : ''}`.trim() || undefined}>
       <div className="sheet-stars">
         {[1, 2, 3].map((n) => (
           <span key={n} className="pop" style={{ animationDelay: `${n * 140}ms` }}>
             <Star on={result.stars >= n} size={44} />
           </span>
         ))}
+        {result.stars === 3 && <HenPicture className="sheet-hen" outfit={outfit} size={50} />}
       </div>
       <h2>{newBest ? 'New best' : 'Solved'}</h2>
       <ul className="checks">
