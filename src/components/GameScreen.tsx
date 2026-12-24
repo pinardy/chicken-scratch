@@ -161,7 +161,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Pr
           )}
           <p className="hold-chip" ref={holdRef} hidden />
 
-          {lost && <LostSheet level={level} onRestart={restart} />}
+          {lost && <LostSheet message={game.lostMessage} onRestart={restart} />}
           {result && (
             <ResultSheet
               level={level}

@@ -13,6 +13,7 @@ import {
   type Vec,
   type ZoneDef,
 } from './types';
+import { Yard, isYardPiece } from './yard';
 
 /** Thickness of a drawn line, in metres. Mass of a drawn shape is proportional to its length. */
 export const STROKE_W = 0.16;
@@ -82,6 +83,9 @@ export class Game {
   /** Where the pointer is while the line is blocked, so the UI can show the gap. */
   blockedAt: Vec | null = null;
 
+  /** Fans, trampolines and foxes, on levels that have them. */
+  readonly yard: Yard | null;
+
   private readonly byId = new Map<string, Body>();
   private ink = 0;
   private acc = 0;
@@ -92,6 +96,7 @@ export class Game {
     this.buildBounds();
     for (const def of level.pieces) this.addPiece(def);
     for (const z of level.zones ?? []) this.zones.set(z.id, z);
+    this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -313,14 +318,16 @@ export class Game {
   /** Exactly one fixed physics step (1/60 s). */
   step(): void {
     if (this.status === 'ready') return;
-    for (const p of this.pieces) if (p.body.isDynamic()) copyPose(p.body, p.prev);
+    for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
+    this.yard?.before(STEP, this.status === 'running', !this.isMoving());
     this.world.step(STEP, 8, 3);
+    this.yard?.after();
     if (this.status !== 'running') return;
     this.time += STEP;
     this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
 
-    if (this.level.lose?.some((c) => this.check(c))) {
+    if (this.yard?.caught || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
@@ -349,6 +356,14 @@ export class Game {
     out.y = item.prev.y + (p.y - item.prev.y) * t;
     out.a = item.prev.a + (a - item.prev.a) * t;
     return out;
+  }
+
+  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox speaks for himself. */
+  get lostMessage(): string {
+    const { lost, lose } = this.level;
+    const bird = this.yard?.caught;
+    if (bird && (!lost || lose?.length)) return `The fox got the ${bird.skin === 'chick' ? 'chick' : 'hen'}.`;
+    return lost ?? 'That attempt is over.';
   }
 
   /** Seconds still to go on the current hold. */

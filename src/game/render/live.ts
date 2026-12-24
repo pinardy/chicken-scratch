@@ -1,7 +1,9 @@
 import { DOT_R, STROKE_W, type DrawnShape, type Game, type Pose } from '../engine';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { isYardPiece } from '../yard';
 import { drawPiece } from './pieces';
 import { COLORS, P, SH, strokeMark, toWorldSpace, type Overlay, type View } from './theme';
+import { paintYard } from './yard';
 
 /**
  * Rendering is split into two stacked canvases so that a frame only pays for what moved:
@@ -65,6 +67,7 @@ export class LivePainter {
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
+    paintYard(ctx, game, overlay.clock, this.pose);
     this.paintPieces(game);
     this.paintPivots(game);
     this.paintStars(game);
@@ -80,7 +83,7 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (piece.def.fixed || piece.def.shape.kind === 'star') continue;
+        if (piece.def.fixed || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
         drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
       }
     }
