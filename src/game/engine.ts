@@ -181,7 +181,7 @@ export class Game {
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
     this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
-    this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces) : null;
+    this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))

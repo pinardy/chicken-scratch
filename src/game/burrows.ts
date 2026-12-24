@@ -17,6 +17,7 @@ import type { PieceDef, Vec } from './types';
  *  - Falling straight back into the hole it has just come out of costs a third of its speed, and below SLOW it lands
  *    on the hole instead. So nothing goes up and down for ever, and a hen can come to rest on a burrow.
  *  - Nothing goes down the same hole more than MOST times. That ends a fall that would never end.
+ * In free play the last rule doesn't hold, as nobody is waiting for the end. There nothing leaves faster than FASTEST.
  * The passage itself is no knock: it can't crack an egg.
  */
 
@@ -28,6 +29,8 @@ const SLOW = 4.5;
 /** What is left of its speed when it does. */
 const BACK = 2 / 3;
 const MOST = 10;
+/** In free play a fall can go on for ever, but not get faster for ever (m/s). It takes the whole board to get this fast otherwise. */
+const FASTEST = 18;
 /** Every exit is at least this fast (m/s), and fast enough to get this far (m) clear of the hole. */
 const LEAST = 1;
 const CLEAR = 0.2;
@@ -87,6 +90,31 @@ interface Thing {
   links?: Body[];
 }
 
+/** The signs a burrow carries, as numbers: where it leads to, and where what comes out of it has been. */
+interface Signs {
+  into: number | null;
+  outOf: number | null;
+}
+
+/**
+ * One sign per way out; two that lead to each other share theirs. They go by the names of the burrows, so that
+ * moving one about while building doesn't give it another sign.
+ */
+export function burrowSigns(pieces: readonly PieceDef[]): Map<string, Signs> {
+  const all = pieces.filter((p) => p.burrow).sort((p, q) => p.id.length - q.id.length || (p.id < q.id ? -1 : 1));
+  let next = 0;
+  const signs = new Map(all.map((p): [string, Signs] => [p.id, { into: null, outOf: null }]));
+  const twin = (p: PieceDef) => all.find((q) => q.id === p.burrow!.to && q.burrow!.to === p.id && q !== p);
+  // Pairs first: what else leads to one of them only takes over its sign.
+  for (const p of [...all.filter(twin), ...all.filter((q) => !twin(q))]) {
+    const end = signs.get(p.burrow!.to ?? '');
+    if (!end || p.burrow!.to === p.id) continue;
+    end.outOf ??= (twin(p) && signs.get(p.id)!.outOf) ?? next++;
+    signs.get(p.id)!.into = end.outOf;
+  }
+  return signs;
+}
+
 export class Burrows {
   readonly burrows: Burrow[] = [];
   /** Seconds of simulation, which runs on after the attempt is over. */
@@ -106,6 +134,7 @@ export class Burrows {
   constructor(
     private readonly world: World,
     pieces: Array<{ def: PieceDef; body: Body }>,
+    private readonly free = false,
   ) {
     for (const { def, body } of pieces) {
       if (!def.burrow || def.shape.kind !== 'box') continue;
@@ -116,7 +145,8 @@ export class Burrows {
       this.byBody.set(body, b);
     }
     for (const b of this.burrows) b.to = this.burrows.find((o) => o !== b && o.def.id === b.def.burrow!.to) ?? null;
-    this.giveSigns();
+    const signs = burrowSigns(this.burrows.map((b) => b.def));
+    for (const b of this.burrows) Object.assign(b, signs.get(b.def.id));
     world.on('pre-solve', (c) => {
       const [a, b] = [c.getFixtureA().getBody(), c.getFixtureB().getBody()];
       const visit = this.byBody.get(a)?.visits.get(b) ?? this.byBody.get(b)?.visits.get(a);
@@ -133,21 +163,6 @@ export class Burrows {
   /** True while there is dirt in the air. */
   get puffing(): boolean {
     return this.puffs.some((p) => this.time - p.time < PUFF_TIME);
-  }
-
-  /** One sign per way out. Two that lead to each other share theirs. */
-  private giveSigns(): void {
-    const signs = new Map<Burrow, number>();
-    const signOf = (end: Burrow): number => {
-      const twin = end.to?.to === end ? end.to : end;
-      const n = signs.get(end) ?? signs.get(twin) ?? new Set(signs.values()).size;
-      signs.set(end, n);
-      return n;
-    };
-    for (const b of this.burrows) {
-      if (!b.to) continue;
-      b.into = b.to.outOf = signOf(b.to);
-    }
   }
 
   /**
@@ -210,10 +225,31 @@ export class Burrows {
     return low > reach ? null : { s, d: out, low };
   }
 
+  /** In free play, a changed board goes on where the old one was. `twin` finds a body of the old one on the new one. */
+  adopt(old: Burrows, twin: (body: Body) => Body | undefined): void {
+    this.time = old.time;
+    this.count = old.count;
+    this.size = old.size;
+    this.puffs.push(...old.puffs);
+    const same = (b: Burrow) => this.byBody.get(twin(b.body)!);
+    for (const was of old.burrows) {
+      const b = same(was);
+      if (!b) continue;
+      for (const [body, visit] of was.visits) {
+        const now = twin(body);
+        if (now) b.visits.set(now, { ...visit });
+      }
+    }
+    for (const [body, from] of old.cameOut) {
+      const [now, b] = [twin(body), same(from)];
+      if (now && b) this.cameOut.set(now, b);
+    }
+  }
+
   /** Something has come to the hole. Does it go in? */
   private greet(body: Body, b: Burrow, spot: Spot, v: number): Visit {
     const back = this.cameOut.get(body) === b && v > -SLOW;
-    if (!b.to || back || (b.passes.get(body) ?? 0) >= MOST) return { state: 'shut' };
+    if (!b.to || back || (!this.free && (b.passes.get(body) ?? 0) >= MOST)) return { state: 'shut' };
     return this.exitOf(body, b, spot) ? { state: 'open' } : { state: 'shut', full: true };
   }
 
@@ -261,7 +297,7 @@ export class Burrows {
       return;
     }
     const b = a.to!;
-    const speed = Math.hypot(v.x, v.y) * (this.cameOut.get(body) === a ? BACK : 1);
+    const speed = Math.min(this.free ? FASTEST : Infinity, Math.hypot(v.x, v.y) * (this.cameOut.get(body) === a ? BACK : 1));
     const share = Math.min(Math.SQRT1_2, Math.abs(v.x) / (Math.hypot(v.x, v.y) || 1));
     const along = Math.sign(v.x) * driftOf(a, b) * share * speed;
     const up = b.body.getWorldVector(new Vec2(0, 1));

@@ -1,4 +1,5 @@
 import { BOARD_H, BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../game/types';
+import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
 import { follow, makeGoal, objectOf, subjectOf } from './goals';
 import { MOST, NUM } from './limits';
@@ -160,7 +161,8 @@ export function addPiece(level: LevelDef, kind: Kind): { level: LevelDef; sel: S
 }
 
 /** A new button opens a gate that has none, if there is one, and a new gate is opened by the buttons that did nothing. */
-function hookUp(level: LevelDef, { id, button, gate }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, burrow }: PieceDef): LevelDef {
+  if (burrow) return pairUp(level, id);
   if (button) {
     const gates = level.pieces.filter((p) => p.gate);
     const opens = gates.find((g) => !level.pieces.some((p) => p.button?.opens === g.id)) ?? gates[0];
@@ -233,8 +235,8 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
   if (item.type === 'line') return { level: removeGoal(level, item.list, item.i), goals: 1 };
   let next: LevelDef;
   if (item.type === 'piece') {
-    // The buttons that opened a gate stay behind, and wait for another.
-    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : p)) };
+    // The buttons that opened a gate stay behind, and wait for another. So do the burrows that led to this one.
+    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : letGo(p, sel))) };
   } else {
     const key = item.type === 'zone' ? 'zones' : AREA[item.type];
     next = { ...level, [key]: (level[key] as unknown[]).filter((_, i) => i !== item.i) };
@@ -303,7 +305,9 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
   // Beside the original where there is room, so that the copy can be seen.
   const dx = b.x1 + w <= BOARD_W ? w : b.x0 - w >= 0 ? -w : 0.5;
   const at = keepOnBoard(item.def, item.def.x + dx, item.def.y + (Math.abs(dx) === w ? 0 : 0.5));
-  return { level: { ...level, pieces: [...level.pieces, { ...shift(item.def, ...at), id }] }, sel: id };
+  const next = { ...level, pieces: [...level.pieces, { ...shift(item.def, ...at), id }] };
+  // A second burrow is what a burrow without another end was waiting for.
+  return { level: item.def.burrow && !item.def.burrow.to ? pairUp(next, id) : next, sel: id };
 }
 
 // ------------------------------------------------------------------- snapping

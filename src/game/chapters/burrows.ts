@@ -86,7 +86,7 @@ export const BURROW_LEVELS: LevelDef[] = [
     noDraw: [{ x: 0, y: 4.8, w: 10, h: 9.2 }],
     win: [{ type: 'inZone', a: 'hen', zone: 'cup.inside' }],
     hold: 1,
-    par: { time: 9, shapes: 1 },
+    par: { time: 10, shapes: 1 },
   },
   {
     id: 'burrow-egg',
@@ -106,7 +106,7 @@ export const BURROW_LEVELS: LevelDef[] = [
     noDraw: [{ x: 4.6, y: 0, w: 5.4, h: 14 }],
     win: [{ type: 'inZone', a: 'egg', zone: 'cup.inside' }],
     hold: 1,
-    par: { time: 9, shapes: 1 },
+    par: { time: 10, shapes: 1 },
   },
   {
     id: 'burrow-drop',
@@ -128,6 +128,6 @@ export const BURROW_LEVELS: LevelDef[] = [
     ],
     win: [{ type: 'inZone', a: 'hen', zone: 'cup.inside' }],
     hold: 1,
-    par: { time: 9, shapes: 1 },
+    par: { time: 14, shapes: 1 },
   },
 ];
