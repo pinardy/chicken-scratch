@@ -455,4 +455,3 @@ export function middleOf(rope: Rope): { body: Body; at: Vec } {
   const { x, y } = body.getPosition();
   return { body, at: [x, y] };
 }
-
