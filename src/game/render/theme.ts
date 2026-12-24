@@ -1,4 +1,4 @@
-import { BOARD_H, BOARD_W, type Vec } from '../types';
+import { BOARD_H, BOARD_W, type InkId, type Vec } from '../types';
 
 /** Extra strip drawn under y = 0 so the floor reads as a solid edge. */
 export const FLOOR_BAND = 0.45;
@@ -18,6 +18,29 @@ export const COLORS = {
   goal: '#b5392c',
   goalHalo: 'rgba(255, 250, 240, 0.9)',
 };
+
+/** How far the coloured centre of a drawn line is inset from its dark edge. The edge is the true collision width. */
+export const INK_INSET = 0.055;
+
+export interface InkLook {
+  edge: string;
+  fill: string;
+  /** A broken highlight along the middle. Each ink has its own rhythm, so they differ by more than colour. */
+  shine?: { color: string; width: number; dash: [number, number] };
+}
+
+export const NORMAL_LOOK: InkLook = { edge: COLORS.inkEdge, fill: COLORS.ink };
+
+/** Special inks: bubblegum pink with dots, pale ice with long glints, glossy violet with short ones. */
+export const INK_LOOKS: Record<InkId, InkLook> = {
+  bouncy: { edge: '#7d1f45', fill: '#f4719f', shine: { color: '#ffe3ec', width: 0.05, dash: [0, 0.2] } },
+  ice: { edge: '#1d5a80', fill: '#a9e4fa', shine: { color: '#ffffff', width: 0.04, dash: [0.4, 0.16] } },
+  balloon: { edge: '#3b1f66', fill: '#8f5bd0', shine: { color: '#eadcff', width: 0.045, dash: [0.12, 0.42] } },
+};
+
+export function inkLook(ink?: InkId): InkLook {
+  return ink ? INK_LOOKS[ink] : NORMAL_LOOK;
+}
 
 /** Piece colours, taken from the exploding-chickens palette: cream bird, barn-red comb, straw, table-brown wood. */
 export const P = {

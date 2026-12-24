@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
+import { INKS } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
 import type { LevelDef, Result } from '../game/types';
+import { InkChip } from './InkChip';
 import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
@@ -109,6 +111,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
         </div>
 
         <h1 className="goal">{level.goal}</h1>
+        {level.ink && <InkChip ink={level.ink} />}
 
         <dl className="stats">
           <div>
@@ -197,7 +200,14 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
           <canvas
             ref={liveRef}
             className="board-layer board-live"
-            aria-label={`Game board. ${level.goal} Draw with a finger or the mouse.${level.pins ? ' Tap a drawn shape to pin it.' : ''}`}
+            aria-label={[
+              `Game board. ${level.goal}`,
+              level.ink && `You draw with ${INKS[level.ink].label.toLowerCase()}.`,
+              'Draw with a finger or the mouse.',
+              level.pins && 'Tap a drawn shape to pin it.',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             {...drawing}
             onContextMenu={(e) => e.preventDefault()}
           />

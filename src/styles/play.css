@@ -684,6 +684,98 @@
   }
 }
 
+/* ------------------------------------------------------------ ink chip */
+
+/* Which special ink the level uses. A label, not a control. */
+.ink-chip {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--dark);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.ink-chip svg {
+  flex: none;
+}
+
+.ink-chip strong {
+  font-weight: 700;
+}
+
+/* Landscape: under the goal sign. (In portrait the panel's own grid is dropped, so this does nothing there.) */
+.panel:has(.ink-chip) {
+  grid-template-areas: 'bar' 'goal' 'ink' 'stats' 'actions';
+}
+
+.ink-chip {
+  grid-area: ink;
+}
+
+/* Portrait: a row of its own would take height from the board, so the chip sits in the board's top corner. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .ink-chip {
+    grid-area: stage;
+    z-index: 1;
+    align-self: start;
+    justify-self: center;
+    margin-top: 0.4rem;
+    padding-block: 0.1rem;
+    font-size: 0.8125rem;
+    /* Lines can still be drawn underneath it. */
+    pointer-events: none;
+  }
+
+  .play:has(.ink-chip) :is(.board-note, .hold-chip) {
+    top: 2.4rem;
+  }
+
+  /* The win and loss cards need that corner more. */
+  .play:has(.sheet) .ink-chip {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 22rem) {
+  .ink-chip {
+    font-size: 0.75rem;
+  }
+}
+
+/* Tall phones have height to spare, so there it does get its own row. */
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .play:has(.ink-chip) {
+    grid-template-rows: auto auto auto minmax(0, calc((100vw - 1rem) * 1.445)) auto auto;
+    grid-template-areas:
+      'bar bar'
+      'goal goal'
+      'ink ink'
+      'stage stage'
+      'stats stats'
+      'actions actions';
+  }
+
+  .ink-chip {
+    grid-area: ink;
+    margin-top: 0;
+    font-size: 0.875rem;
+  }
+
+  .play:has(.ink-chip) :is(.board-note, .hold-chip) {
+    top: 3.5%;
+  }
+
+  .play:has(.sheet) .ink-chip {
+    visibility: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet,
   .pop,
