@@ -222,3 +222,8 @@
 .boards-more .btn {
   flex: 1 1 11rem;
 }
+.boards-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+}

@@ -57,6 +57,7 @@ export function BoardsSheet({ from, board, lines, pieces, onScene, onSurprise, o
           </button>
         )}
       </div>
+      {lines && pieces && <p className="boards-note">A level starts with a clean board, so your lines stay here.</p>}
     </PaperDialog>
   );
 }
