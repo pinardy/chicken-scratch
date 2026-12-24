@@ -458,7 +458,7 @@
 }
 
 /* Short boards: drop the line that says no more than the heading does. */
-@media (max-height: 44rem) {
+@container board (max-height: 34rem) {
   .sheet:has(.prize) .checks li:first-child {
     display: none;
   }
@@ -468,8 +468,8 @@
   }
 }
 
-/* A phone on its side: a narrow sheet with little height. The checks are in the panel beside it. */
-@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+/* Small boards: a narrow sheet with little height. The checks are in the panel as well. */
+@container board (max-height: 30rem) {
   .sheet:has(.prize) {
     top: 50%;
     width: 92%;

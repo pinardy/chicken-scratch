@@ -130,10 +130,10 @@
 }
 
 /*
-  A phone on its side has no height for another row on the card, so the small buttons go up into the corners beside
-  the stars, as icons, and the hen stays on the board.
+  A small board has no height for another row on the card, so the small buttons go up into the corners beside the
+  stars, as icons, and the hen stays on the board.
 */
-@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+@container board (max-height: 30rem) {
   .sheet-hen {
     display: none;
   }
@@ -169,5 +169,13 @@
 
   .sheet:has(.sheet-extras) .sheet-stars {
     gap: 0.15rem;
+  }
+}
+
+/* The smallest phones of all. Whatever is on the card, its buttons have to be within reach. */
+@container board (max-height: 20rem) {
+  .sheet {
+    max-height: calc(92% - 0.4rem);
+    overflow: hidden auto;
   }
 }

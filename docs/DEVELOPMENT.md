@@ -40,10 +40,12 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
   Gates and Crates. The last one, Barnyard, mixes them. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
-- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`5` pick an ink (where there is a choice), `Esc` back to levels, `Enter` next level after a win.
+- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`5` pick an ink (where there is a choice), `F` fast-forward (hold or tap),
+  `[` and `]` previous and next level, `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
-- Sound effects are synthesised (no audio files) and can be switched off; the setting also covers vibration.
-- Background music is synthesised too and has its own switch. It starts with the first tap, click or key press
+- Sound effects are synthesised (no audio files). Music, sound effects, vibration and less movement each have a switch
+  in the settings, behind the gear. The game waits while they are open.
+- Background music is synthesised too. It starts with the first tap, click or key press
   (browsers block it before that) and pauses while the page is hidden.
 
 ### Bonus challenges
@@ -166,6 +168,13 @@ Both show where to draw without being on the board: a `Mark` (`src/game/marks.ts
 `src/game/whatsLeft.ts` picks the level for the Continue sign, going on from the last one played: unsolved levels first,
 then missing stars, then missing feathers. It also has the rules for the barn's filter.
 
+### Settings and dialogs
+
+- **Less movement:** anything that moves only for show asks `lessMotion()` in `src/game/motion.ts`, or goes by
+  `html[data-motion='less']` in CSS. Don't use the `prefers-reduced-motion` query: the player can overrule the device.
+- **Dialogs** over the game use `PaperDialog.tsx`, which also keeps the game's keys off while it is open. Anything else that
+  covers the game should call `useModal()`.
+
 ### Rope
 
 Rope is the fifth ink (`src/game/rope.ts`). A line becomes a chain of short links that hangs, swings and tows.
@@ -236,7 +245,8 @@ Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sou
 `chicken-scratch.outfit.v1`, and which unlocks have been seen under `chicken-scratch.flock-seen.v1`.
 Prizes earned so far are under `chicken-scratch.flock-kept.v1`, and feathers under `chicken-scratch.feathers.v1`.
 Player-made levels are under `chicken-scratch.my-levels.v1`, and the last level played under
-`chicken-scratch.last-level.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
+`chicken-scratch.last-level.v1`. Vibration is under `chicken-scratch.vibration.v1`; until it is set, it follows the sound
+setting. Less movement is under `chicken-scratch.motion.v1`, and follows the device until it is set. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 ## Project layout
 
@@ -270,6 +280,7 @@ src/
     hints.ts     hints in steps
     solutions/   one known solution per level, for the hints and the tests
     whatsLeft.ts the level to continue with, and the barn's filters
+    neighbours.ts  the previous and next level, and whether they are open
     cheer.ts     how much to celebrate, and the confetti's paths
     motion.ts    whether to keep movement that is only for show to a minimum
     flock.ts     the hen collection: breeds, hats, star costs, what is worn
@@ -306,6 +317,9 @@ src/
     ResultSheet.tsx      win and loss dialogs
     Confetti.tsx         the celebration
     ShareWin.tsx, ShareDialog.tsx  sharing a win; the dialog is a chunk of its own
+    PaperDialog.tsx, modal.ts  dialogs over the game
+    Settings.tsx         the gear and what is behind it
+    LevelNav.tsx         arrows to the previous and next level
     FastForward.tsx      the fast-forward button and key
     useReplay.ts, ReplayNote.tsx  watching a win again
     useHint.ts, HintNote.tsx  hints in steps
@@ -314,8 +328,8 @@ src/
     useDrawingInput.ts   pointer events to strokes
     useUndo.ts           the undo button, and getting undos ready in spare time
     useSound.ts, icons.tsx
-  styles/        base.css, level-select.css, play.css, ink-gauge.css, ink-picker.css, henhouse.css,
-                 undo.css, bonus.css (imported in that order), editor.css (with the editor)
+  styles/        one file per part of the screen, imported in main.tsx in an order that matters; editor.css comes
+                 with the editor and share.css with the share dialog
   App.tsx, main.tsx
 tests/
   solutions.ts   the solutions in src/game/solutions/

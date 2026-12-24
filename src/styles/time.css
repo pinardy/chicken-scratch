@@ -67,7 +67,9 @@
   .play-replay .hold-chip {
     top: calc(3.5% + 2.5rem);
   }
+}
 
+@container board (max-height: 30rem) {
   /* The fullest win card, with a challenge, a prize and the row that Replay is in, only just fits. */
   .sheet:has(.sheet-extras):has(.bonus-card):has(.prize) {
     .sheet-stars {

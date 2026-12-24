@@ -153,6 +153,7 @@
   border-radius: 8px;
   overflow: hidden;
   contain: strict;
+  container: board / size;
   box-shadow:
     0 0 0 1.5px rgba(233, 244, 226, 0.18),
     8px 8px 0 rgba(6, 26, 21, 0.45);
@@ -448,7 +449,13 @@
     min-height: 1.6rem;
     font-size: 1.375rem;
   }
+}
 
+/*
+  Small boards need a compact card. That goes for phones on their side, but also for levels that keep more than usual
+  above and below the board of a short phone, so it is the board that counts and not the screen.
+*/
+@container board (max-height: 30rem) {
   .sheet {
     top: 50%;
     padding-block: 0.8rem;

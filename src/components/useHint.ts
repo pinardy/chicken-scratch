@@ -72,6 +72,11 @@ export function useHint(attempt: Attempt, { shapes, pins, overlayRef, known, res
     if (status === 'won') setStep(null);
   }, [status]);
 
+  // They let go before the rest was in, so the offer to show it comes too late.
+  useEffect(() => {
+    if (step === 'more' && next?.type === 'restart') setStep(null);
+  }, [step, next]);
+
   // Something has been drawn or pinned, or taken back.
   const before = useRef({ shapes, pins });
   useEffect(() => {
