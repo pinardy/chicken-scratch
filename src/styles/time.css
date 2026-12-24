@@ -1,0 +1,91 @@
+/* ------------------------------------------- fast-forward and replay */
+
+/* Pressing and holding it is what it is for, so no scrolling and no callouts. */
+.btn-fast {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* Lit right through while time flies: it may be on without a finger on it. */
+.actions .btn-fast.btn-on {
+  border-color: var(--mark);
+  background: var(--mark);
+  color: var(--dark);
+}
+
+/* In the corner across from the hold countdown, as there is something to press in it. */
+.replay-note {
+  left: 3%;
+  transform: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.05rem;
+  padding: 0 0.3rem 0 0.55rem;
+  border: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* It covers little of the board, but it is easier to hit than it looks. */
+.replay-note::before {
+  content: '';
+  position: absolute;
+  inset: -0.4rem;
+}
+
+.replay-stop {
+  margin-left: 0.2rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 5px;
+  background: var(--mark);
+  color: var(--dark);
+}
+
+.replay-note:hover .replay-stop {
+  background: #f8dc6c;
+}
+
+.replay-note:focus-visible {
+  outline-offset: 0;
+}
+
+/* A tap ends the replay. There is no drawing on it. */
+.play-replay .board-live {
+  cursor: pointer;
+}
+
+/* The card that comes back after a replay is the one that was there before, not another win. */
+.play-replayed :is(.sheet, .sheet .pop) {
+  animation: none;
+}
+
+/* The board of a phone on its side is too narrow for the note and the countdown side by side. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .play-replay .hold-chip {
+    top: calc(3.5% + 2.5rem);
+  }
+
+  /* The fullest win card, with a challenge, a prize and the row that Replay is in, only just fits. */
+  .sheet:has(.sheet-extras):has(.bonus-card):has(.prize) {
+    .sheet-stars {
+      margin-bottom: 0.1rem;
+    }
+
+    .sheet-stars .star {
+      width: 1.7rem;
+      height: 1.7rem;
+    }
+
+    .bonus-card {
+      margin-block: 0.35rem;
+    }
+
+    .prize,
+    .sheet-extras {
+      margin-bottom: 0.35rem;
+    }
+  }
+}

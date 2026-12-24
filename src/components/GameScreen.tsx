@@ -14,14 +14,17 @@ import { Attempt } from '../game/undo';
 import { UndoIcon } from './editor/icons';
 import { BonusLine } from './Bonus';
 import { Confetti, useCheering } from './Confetti';
+import { FastForwardButton, useFastForward } from './FastForward';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
 import { InkPicker } from './InkPicker';
-import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
+import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, ReplayIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
+import { ReplayNote } from './ReplayNote';
 import { ShareWin } from './ShareWin';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
+import { ownAttempt, useReplay } from './useReplay';
 import { useMusic, useSound } from './useSound';
 import { UNDO_LABEL, useUndo } from './useUndo';
 
@@ -61,7 +64,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
-  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, boardRect, hud, result, reset } =
+  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, boardRect, hud, result, reset } =
     useGameLoop(game, onSolved);
   /** The record to beat, as it stood when this attempt began. */
   const bestAtStart = useRef(best);
@@ -80,7 +83,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
 
   const restart = useCallback(() => {
     // A retry usually repeats the plan, so it opens with the ink this attempt began with.
-    setInk((picked) => game.drawn[0]?.ink ?? picked);
+    setInk((picked) => ownAttempt(game).drawn[0]?.ink ?? picked);
     bestAtStart.current = best;
     featherAtStart.current = feather;
     const fresh = new Attempt(level);
@@ -101,15 +104,30 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     ),
   );
 
+  // ---- time: a win shown again, and hurrying things along
+  const replay = useReplay(
+    game,
+    hud.status,
+    useCallback(
+      (next: Attempt) => {
+        reset(next);
+        setGame(next);
+      },
+      [reset],
+    ),
+  );
+  const goingOn = replay.playing ? hud.status !== 'won' : hud.status === 'running' && !hud.waiting && (!hud.settled || Boolean(game.yard?.patrolled));
+  const fast = useFastForward(game, goingOn, fastRef);
+
   // ---- pin levels: the board is held still until the player lets go
   const pinsLeft = (level.pins ?? 0) - hud.pins;
-  const held = level.pins !== undefined && (hud.status === 'ready' || hud.waiting);
+  const held = !replay.playing && level.pins !== undefined && (hud.status === 'ready' || hud.waiting);
   const letGo = useCallback(() => {
     if (game.start()) sfx.letGo();
   }, [game]);
 
   const lost = hud.status === 'lost';
-  const over = lost || result !== null;
+  const over = lost || result !== null || replay.playing;
 
   // ---- keyboard shortcuts
   useEffect(() => {
@@ -136,7 +154,14 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   }, [restart, undo, onBack, onNext, result, letGo, inks, over]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
-  const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: () => setShowHint(false) });
+  const drawing = useDrawingInput(game, {
+    overlayRef,
+    boardRect,
+    onStart: () => {
+      setShowHint(false);
+      fast.throttle.off();
+    },
+  });
 
   const backTo = custom?.back ?? 'Levels';
   const before = bestAtStart.current;
@@ -147,13 +172,13 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     before !== undefined &&
     (result.stars > before.stars || (result.stars === before.stars && result.time < before.time - 0.05));
 
-  const cheering = useCheering(game, result !== null);
+  const cheering = useCheering(game, result !== null) && !replay.over;
   const cheer = result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
 
   // One note at a time sits at the top of the board. It floats over the scene, so showing or
   // hiding it never moves anything else on screen.
   let note: { kind: 'hint' | 'info'; text: string } | null = null;
-  if (result || lost) note = null;
+  if (over) note = null;
   else if (showHint) note = { kind: 'hint', text: level.hint };
   else if (rewinding) note = { kind: 'info', text: 'Rewinding\u2026' };
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : 'Held still. Draw\u00a0again,\u00a0or' };
@@ -162,7 +187,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   else if (hud.settled) note = { kind: 'info', text: settledNote(game) };
 
   return (
-    <main className={`play${held ? ' play-held' : ''}`}>
+    <main className={`play${held ? ' play-held' : ''}${replay.playing ? ' play-replay' : replay.over ? ' play-replayed' : ''}`}>
       <section className="panel">
         <div className="bar">
           <button className="btn btn-quiet btn-back" onClick={onBack} aria-label={backTo} title={`${backTo} (Esc)`}>
@@ -177,7 +202,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
 
         <div className="sign">
           <h1 className="goal">{level.goal}</h1>
-          {bonus && before && <BonusLine bonus={bonus} feather={feather} state={hud.bonus} spentRef={spentRef} />}
+          {bonus && before && <BonusLine bonus={bonus} feather={feather} state={replay.playing ? null : hud.bonus} spentRef={spentRef} />}
         </div>
         {inks.length > 1 ? (
           <InkPicker inks={inks} picked={ink} onPick={setInk} disabled={over} />
@@ -250,12 +275,14 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             className={`btn${showHint ? ' btn-on' : ''}`}
             aria-pressed={showHint}
             aria-label="Hint"
+            aria-disabled={replay.playing}
             title="Hint (H)"
-            onClick={() => setShowHint((v) => !v)}
+            onClick={() => replay.playing || setShowHint((v) => !v)}
           >
             <HintIcon />
             <span className="btn-label">Hint</span>
           </button>
+          <FastForwardButton fast={fast} />
           <button
             className="btn"
             aria-pressed={musicOn}
@@ -299,6 +326,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               .filter(Boolean)
               .join(' ')}
             {...drawing}
+            {...(replay.playing && { onPointerDown: undefined, onClick: replay.stop })}
             style={rewinding ? { pointerEvents: 'none' } : undefined}
             onContextMenu={(e) => e.preventDefault()}
           />
@@ -317,6 +345,10 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           <p className="hidden-text" role="status">
             {told}
           </p>
+          <p className="hidden-text" role="status">
+            {replay.told}
+          </p>
+          {replay.playing && <ReplayNote onStop={replay.stop} />}
 
           {lost && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} />}
           {cheering && cheer && <Confetti cheer={cheer} layer="behind" />}
@@ -329,7 +361,15 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               bonus={bonus}
               hadFeather={featherAtStart.current}
               cheering={cheering}
-              extras={<ShareWin game={game} result={result} number={number} link={custom?.link} />}
+              extras={
+                <>
+                  <button className="btn" onClick={replay.start}>
+                    <ReplayIcon />
+                    Replay
+                  </button>
+                  <ShareWin game={game} result={result} number={number} link={custom?.link} />
+                </>
+              }
               onRestart={restart}
               onBack={onBack}
               backLabel={custom?.back}
