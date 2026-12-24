@@ -116,6 +116,18 @@ export class Pond {
     this.floaters.splice(i < 0 ? this.floaters.length : i, 0, f);
   }
 
+  /** A drawn shape has lost some of its line (fire.ts), and floats by what is left. With no points, not at all. */
+  reshape(body: Body, points: Vec[], halfWidth: number, ink?: InkChoice): void {
+    const i = this.floaters.findIndex((o) => o.body === body);
+    if (i >= 0) this.floaters.splice(i, 1);
+    if (points.length) this.addDrawn(body, points, halfWidth, ink);
+  }
+
+  /** Is this in the water, and not dry inside a boat? */
+  isWet(body: Body): boolean {
+    return this.floaters.find((o) => o.body === body)?.wet ?? false;
+  }
+
   /** The outline a body floats by, in its own frame, if it can hold things out of the water. */
   vesselHull(body: Body): Vec[] | null {
     const f = this.floaters.find((o) => o.body === body);

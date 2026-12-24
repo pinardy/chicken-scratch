@@ -199,6 +199,13 @@ export const BONUSES: Record<string, Bonus> = {
   'burrow-vacancy': circles,
   'burrow-egg': ink(6.5),
   'burrow-drop': ink(1.6),
+  // ---- fire
+  'fire-beacon': area('Draw only above the beacon.', 0, 1.5, 10, 12.5),
+  'fire-tin-roof': dots,
+  'fire-crossing': avoid('Don\u2019t touch the far side with anything you draw.', touch(DRAWN, 'right')),
+  'fire-both-ends': ink(6.7),
+  'fire-hot-potato': ink(4.6),
+  'fire-lift-off': ink(4.1),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

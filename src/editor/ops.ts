@@ -62,7 +62,7 @@ const clamp = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : 
 
 /** Every edit ends here: the generated texts catch up, and the validator has the last word. */
 export function finish(before: LevelDef, after: LevelDef): LevelDef {
-  return cleanLevel(follow(before, after), { draft: true }) ?? before;
+  return cleanLevel(follow(before, pruneGoals(after)), { draft: true }) ?? before;
 }
 
 export function setPiece(level: LevelDef, id: string, change: (p: PieceDef) => PieceDef): LevelDef {
@@ -222,11 +222,13 @@ export function addRegion(level: LevelDef, kind: Region): { level: LevelDef; sel
   return { level: { ...level, [key]: [...list, rect] }, sel: `${kind}:${n}` };
 }
 
-/** Drop the goals that mention things no longer there. */
+/** Drop the goals that mention things no longer there, or that are about burning what no longer can. */
 function pruneGoals(level: LevelDef): LevelDef {
   const known = new Set(['drawn', 'leftWall', 'rightWall', ...(level.zones ?? []).map((z) => z.id)]);
   for (const p of level.pieces) known.add(p.id).add(`${p.id}.inside`);
-  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn');
+  const cold = new Set(level.pieces.filter((p) => !p.burns && !p.fire).map((p) => p.id));
+  const burns = (c: Cond): boolean => (c.type === 'not' ? burns(c.cond) : c.type === 'burning' || c.type === 'burnt');
+  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c)));
   const out = { ...level, win: level.win.filter(alive) };
   const lose = level.lose?.filter(alive);
   if (lose?.length) out.lose = lose;

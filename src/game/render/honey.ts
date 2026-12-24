@@ -16,12 +16,16 @@ export function paintSpots(ctx: CanvasRenderingContext2D, game: Game, pose: Pose
   const { honey } = game;
   if (!honey) return;
   for (const shape of game.drawn) {
-    const spots = honey.welds.flatMap((w) => (w.honey === shape.body ? w.spots : []));
-    if (!spots.length) continue;
-    const { x, y, a } = game.pose(shape, pose);
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    const at = ([px, py]: Vec): Vec => [x + px * c - py * s, y + px * s + py * c];
-    paintBlobs(ctx, spots.map(({ line, edge: on }) => ({ line: at(line), edge: at(on) })), shape.points.map(at));
+    // Burnt in two, it has more than one body, and no shine left.
+    const fuse = game.fires?.fuseOf(shape);
+    for (const part of fuse?.parts ?? [shape]) {
+      const spots = honey.welds.flatMap((w) => (w.honey === part.body ? w.spots : []));
+      if (!spots.length) continue;
+      const { x, y, a } = game.pose(part, pose);
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const at = ([px, py]: Vec): Vec => [x + px * c - py * s, y + px * s + py * c];
+      paintBlobs(ctx, spots.map(({ line, edge: on }) => ({ line: at(line), edge: at(on) })), fuse ? [] : shape.points.map(at));
+    }
   }
 }
 

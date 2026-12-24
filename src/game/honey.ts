@@ -363,6 +363,47 @@ export class Honey {
     this.count = from.count;
   }
 
+  /** Is this one of the joints that hold things to honey? */
+  owns(joint: Joint): boolean {
+    return this.welds.some((w) => w.joint === joint || w.braces.some((b) => b.joint === joint));
+  }
+
+  /**
+   * A line has burnt through (see fire.ts), be it honey or stuck to some: what holds goes on holding, but with the bit
+   * that it is on. `home` has the body that a spot of the line, in the line's own frame, is part of by now, or null if
+   * that has gone up in smoke.
+   */
+  split(line: Body, home: (at: Vec) => Body | null): void {
+    const { count } = this;
+    for (const w of this.welds.filter((x) => x.honey === line || x.other === line)) {
+      const onBoard = ([x, y]: Vec): Vec => {
+        const p = w.honey.getWorldPoint(new Vec2(x, y));
+        return [p.x, p.y];
+      };
+      const parts = new Map<Body | null, Spot[]>();
+      for (const spot of w.spots) {
+        const p = line === w.honey ? spot.line : line.getLocalPoint(new Vec2(...onBoard(spot.edge)));
+        const body = home(Array.isArray(p) ? p : [p.x, p.y]);
+        parts.set(body, [...(parts.get(body) ?? []), spot]);
+      }
+      const moved = [...parts].flatMap(([body, spots]) =>
+        body && body !== line ? [{ body, spots: spots.map((s): Spot => ({ line: onBoard(s.line), edge: onBoard(s.edge) })) }] : [],
+      );
+      const { honey, other } = w;
+      const stays = parts.get(line);
+      if (stays) w.spots = stays;
+      else this.world.destroyJoint(w.joint);
+      for (const { body, spots } of moved) this.stick(honey === line ? body : honey, honey === line ? other : body, spots);
+    }
+    // Nothing has got stuck that wasn't already.
+    this.count = count;
+  }
+
+  /** Let go of everything that has to do with this body. */
+  free(body: Body): void {
+    for (const w of this.welds.filter((x) => x.honey === body || x.other === body)) this.world.destroyJoint(w.joint);
+  }
+
   private drop(joint: Joint): void {
     const i = this.welds.findIndex((w) => w.joint === joint);
     if (i < 0) return;

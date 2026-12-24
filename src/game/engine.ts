@@ -9,6 +9,7 @@ import { Crates } from './crates';
 import { Eggs } from './eggs';
 import { Eraser } from './eraser';
 import { Followers, isFollower } from './followers';
+import { Fires } from './fire';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
@@ -69,13 +70,15 @@ export interface DrawnShape {
   /** Pose before the latest physics step, for smooth rendering between steps. */
   prev: Pose;
   /**
-   * Rope only: the bodies it is made of, end to end. `body` is one of them. Use `bodiesOf` (stroke.ts) wherever every
+   * Rope, and lines that have burnt in two: the bodies it is made of. `body` is one of them. Use `bodiesOf` (stroke.ts) wherever every
    * part of a shape matters.
    */
   links?: Body[];
   /** Rope only: its links in detail, and what its ends are tied to. */
   rope?: Rope;
-  /** Floated off the top of the board, or rubbed out. It still counts as a shape used, but takes no further part. */
+  /** Rope that has burnt in two or more: all that is left of it, `rope` being the longest. */
+  ropes?: Rope[];
+  /** Floated off the top of the board, burnt, or rubbed out. It still counts as a shape used, but takes no further part. */
   gone?: boolean;
   /** It is gone because the player rubbed it out. */
   rubbed?: boolean;
@@ -155,6 +158,8 @@ export class Game {
   readonly magnets: Magnets | null;
   /** Things that can be smashed out of the way, on levels that have them. */
   readonly crates: Crates | null;
+  /** What burns, on levels where something is on fire. */
+  readonly fires: Fires | null;
   /** Buttons and gates, on levels that have them. */
   readonly gates: Gates | null;
   /** Conveyor belts, on levels that have them. */
@@ -206,6 +211,8 @@ export class Game {
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
+    // In free play a fire can be gone, and what it lit still be burning.
+    this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
@@ -624,6 +631,7 @@ export class Game {
     this.crates?.before(STEP);
     this.followers?.before(STEP);
     this.honey?.before();
+    this.fires?.before(STEP);
     this.ropes?.before(STEP, clump);
     this.eraser?.before(STEP);
     if (this.ropes) this.ropes.step(STEP);
@@ -634,9 +642,10 @@ export class Game {
     this.yard?.after(clump);
     this.followers?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
-    this.belts?.after(STEP, Boolean(this.gates?.busy));
+    this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
+    if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
@@ -645,7 +654,7 @@ export class Game {
     this.bonus?.step(this);
     if (this.level.free) return;
 
-    if (this.yard?.caught || this.eggs?.spill || this.level.lose?.some((c) => this.check(c))) {
+    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
@@ -679,7 +688,7 @@ export class Game {
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
     for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
     for (const d of this.drawn) if (!d.gone && bodiesOf(d).some((b) => b.isAwake())) return true;
-    return Boolean(this.gates?.busy || this.belts?.turning);
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy);
   }
 
   /** Where to draw a body this frame: blended between its last two physics poses. */
@@ -693,13 +702,15 @@ export class Game {
     return out;
   }
 
-  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox and the egg speak for themselves. */
+  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox, the egg and the fire speak for themselves. */
   get lostMessage(): string {
     const { lost, lose } = this.level;
     const bird = this.yard?.caught;
     if (bird && (!lost || lose?.length)) return `The fox got the ${bird.skin === 'chick' ? 'chick' : 'hen'}.`;
     const broken = this.eggs?.spill?.egg.def;
     if (broken && (!lost || lose?.length)) return broken.skin === 'egg' ? 'The egg cracked.' : 'That was fragile, and it broke.';
+    const singed = this.fires?.scorched;
+    if (singed && (!lost || lose?.length)) return `That was too hot for the ${singed.bird}.`;
     return lost ?? 'That attempt is over.';
   }
 

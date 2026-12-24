@@ -3,7 +3,7 @@ import { duckMusic } from './music';
 
 /**
  * Tiny synthesised sound effects and haptics. No audio files: every sound is one or two
- * oscillator notes, so there is nothing to download or cache. Every call is best-effort.
+ * oscillator notes or a breath of noise, so there is nothing to download or cache. Every call is best-effort.
  */
 const setting = savedSwitch('chicken-scratch.sound.v1', 'sketchfall.sound.v1');
 export const isSoundOn = setting.isOn;
@@ -49,27 +49,30 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
   }
 }
 
-/** A rubbing noise, once across: a breath of hiss that swells and dies, around a pitch. */
-function rasp(freq: number, at: number, length: number, peak: number): void {
+/**
+ * A breath of filtered noise, for what has no pitch: a hiss, a crackle, rubbing. `tone` is where in the spectrum it sits
+ * (Hz), `swell` how long it takes to get loud (s).
+ */
+function hush(at: number, length: number, tone: number, peak: number, narrow = 1, swell = Math.min(0.02, length / 4)): void {
   if (!isSoundOn()) return;
   try {
     const audio = getAudio();
     if (!audio) return;
     const t = audio.currentTime + at;
-    const noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
-    const samples = noise.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     const source = audio.createBufferSource();
-    source.buffer = noise;
-    const band = audio.createBiquadFilter();
-    band.type = 'bandpass';
-    band.frequency.value = freq;
-    band.Q.value = 1.4;
+    source.buffer = buffer;
+    const filter = audio.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = tone;
+    filter.Q.value = narrow;
     const gain = audio.createGain();
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(peak, t + length * 0.4);
+    gain.gain.exponentialRampToValueAtTime(peak, t + swell);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    source.connect(band).connect(gain).connect(audio.destination);
+    source.connect(filter).connect(gain).connect(audio.destination);
     source.start(t);
   } catch {
     /* no audio here */
@@ -96,7 +99,7 @@ export const sfx = {
   },
   /** Rubbed out: back and forth over the paper, quick and light. */
   rub(): void {
-    [1500, 2100, 1600, 2300].forEach((f, i) => rasp(f, i * 0.065, 0.085, 0.3));
+    [1500, 2100, 1600, 2300].forEach((f, i) => hush(i * 0.065, 0.085, f, 0.3, 1.4, 0.034));
     buzz([6, 40, 6]);
   },
   /** A rope is tied on: two tugs, the second tighter. */
@@ -235,6 +238,33 @@ export const sfx = {
     note(230 + 60 * size, 0.055, 0.075, 'sine', 0.14 + 0.06 * size, 820 + 380 * size);
     note(1500, 0.12, 0.03, 'triangle', 0.03);
     buzz(10);
+  },
+  /** Something catches fire: a soft whoof. */
+  ignite(): void {
+    hush(0, 0.32, 420, 0.16, 0.7);
+    note(150, 0, 0.22, 'sine', 0.07, 320);
+  },
+  /** It goes on burning: a few small snaps, never quite the same twice. */
+  crackle(): void {
+    for (let i = 0, at = 0; i < 3; i++, at += 0.04 + Math.random() * 0.12) hush(at, 0.03, 1400 + Math.random() * 1800, 0.05 + Math.random() * 0.05, 2);
+  },
+  /** Water puts it out. */
+  hiss(): void {
+    hush(0, 0.55, 5200, 0.09, 0.6);
+  },
+  /** A balloon meets a flame. */
+  pop(): void {
+    hush(0, 0.07, 1100, 0.4, 0.5);
+    note(620, 0, 0.09, 'triangle', 0.14, 140);
+    buzz(14);
+  },
+  /** A bird came too close: a quick hiss and an indignant cluck. */
+  singe(): void {
+    if (isSoundOn()) duckMusic();
+    hush(0, 0.3, 3600, 0.09, 0.8);
+    note(520, 0.12, 0.08, 'square', 0.05, 760);
+    note(640, 0.24, 0.16, 'square', 0.05, 380);
+    buzz([12, 30, 20]);
   },
   lose(): void {
     if (isSoundOn()) duckMusic();

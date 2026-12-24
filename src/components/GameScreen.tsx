@@ -5,6 +5,7 @@ import { cheerFor } from '../game/cheer';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
+import { describeFires } from '../game/fire';
 import { describeGates } from '../game/gates';
 import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
@@ -323,6 +324,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.gates?.gates.length && describeGates(game.gates),
               game.belts && describeBelts(game.belts),
               game.burrows && describeBurrows(game.burrows),
+              game.fires && describeFires(game.fires),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,

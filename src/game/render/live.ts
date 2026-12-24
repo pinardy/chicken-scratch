@@ -8,6 +8,7 @@ import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
 import { paintRubMark, paintRubbing } from './eraser';
+import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
@@ -81,6 +82,7 @@ export class LivePainter {
     paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
+    paintFires(ctx, game, overlay.clock, this.pose);
     this.paintPieces(game);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);
@@ -93,6 +95,8 @@ export class LivePainter {
     this.paintShapes(game);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
+    paintFlames(ctx, game, overlay.clock, this.pose);
+    paintSinged(ctx, game, overlay.clock, this.pose);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
@@ -110,7 +114,7 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body)) continue;
+        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body)) continue;
         drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
       }
     }
@@ -210,6 +214,7 @@ export class LivePainter {
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
         if (d.gone) continue;
+        if (paintFuse(ctx, game, d, this.pose, pass === 'shadow' ? shadow : undefined)) continue;
         if (d.rope) {
           paintRope(ctx, game, d.rope, this.pose, pass === 'shadow' ? shadow : undefined);
           continue;

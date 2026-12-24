@@ -31,10 +31,12 @@ function unpack(level: LevelDef, kind: Kind): { level: LevelDef; id: string } | 
   if (noRoomFor(level, kind)) return null;
   const made = addPiece(level, kind);
   if (!made) return null;
-  // A fox that only stands there is no fun, nor is a chick.
-  const pace = (p: PieceDef): PieceDef =>
-    p.shape.kind === 'fox' ? patch(p, { patrol: { to: p.x < BOARD_W / 2 ? p.x + 4 : p.x - 4 }, faces: undefined }) : kind === 'chick' ? patch(p, { follows: 1.2 }) : p;
-  return { level: setPiece(made.level, made.sel, pace), id: made.sel };
+  // A fox that only stands there is no fun, nor is a chick, and hay is there to be burnt.
+  const lively = (p: PieceDef): PieceDef => {
+    if (p.shape.kind === 'fox') return patch(p, { patrol: { to: p.x < BOARD_W / 2 ? p.x + 4 : p.x - 4 }, faces: undefined });
+    return kind === 'chick' ? patch(p, { follows: 1.2 }) : p.skin === 'hay' ? patch(p, { burns: 4 }) : p;
+  };
+  return { level: setPiece(made.level, made.sel, lively), id: made.sel };
 }
 
 /** Add a piece without saying where: loose things drop in from above, the rest finds a place of its own. */

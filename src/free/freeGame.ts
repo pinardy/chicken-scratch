@@ -5,10 +5,11 @@ import { resize } from '../editor/ops';
 import { localBox } from '../editor/shapes';
 import type { DrawnShape, PieceInstance, Pose } from '../game/engine';
 import { DEG, dist, lerp, nearestOnPath } from '../game/geometry';
+import { outline } from '../game/fire';
 import { INK_IDS } from '../game/inks';
 import { shapeFox } from '../game/yard';
 import { DOT_R, HALF, bodiesOf, buildDot, buildLine, copyBody, moveLike } from '../game/stroke';
-import type { InkChoice, LevelDef, PieceDef, Vec } from '../game/types';
+import { BOARD_W, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../game/types';
 import { Attempt } from '../game/undo';
 
 /**
@@ -150,6 +151,7 @@ export class FreeGame extends Attempt {
     for (const t of this.yard?.trampolines ?? []) t.bounces.clear();
     super.step();
     this.scare();
+    this.singe();
     this.feed();
     if (this.eggs?.carryOn()) {
       if (this.eggs.mess.length > MOST_MESS) this.eggs.mess.shift();
@@ -290,18 +292,27 @@ export class FreeGame extends Attempt {
     return { level: { ...level, water: next.water, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }
 
-  private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true): DrawnShape {
+  private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true, whole = true): DrawnShape {
     if (!d.rope) {
-      this.addSolid({ body: copyBody(this.world, d.body), points: d.points }, isDot(d) ? DOT_R : HALF, d.ink, copied);
+      // Burnt in two, it has more than one body.
+      const parts = whole ? bodiesOf(d) : [d.body];
+      const bodies = parts.map((b) => copyBody(this.world, b));
+      this.addSolid({ body: bodies[parts.indexOf(d.body)], points: d.points }, isDot(d) ? DOT_R : HALF, d.ink, copied);
       const shape = this.drawn[this.drawn.length - 1];
+      if (bodies.length > 1) shape.links = bodies;
+      for (const b of bodies) if (b !== shape.body) this.honey?.know(b, d.ink);
       shape.prev = before(d, shape.body);
       return shape;
     }
-    const rope = this.ropes!.copy(d.rope, twin);
-    const links = rope.links.map((l) => l.body);
+    const all = whole && d.ropes ? d.ropes : [d.rope];
+    const ropes = all.map((r) => this.ropes!.copy(r, twin));
+    const rope = ropes[all.indexOf(d.rope)];
+    const middle = rope.links[rope.links.length >> 1].body;
+    const links = ropes.flatMap((r) => r.links.map((l) => l.body));
     // As the engine does for a new one.
-    for (const { body, a, b } of rope.links) this.pond?.addDrawn(body, [lerp(a, b, 0.3), lerp(a, b, 0.7)], HALF, d.ink);
-    const shape: DrawnShape = { body: links[links.length >> 1], points: d.points, ink: d.ink, prev: before(d, links[links.length >> 1]), links, rope };
+    for (const { body, a, b } of ropes.flatMap((r) => r.links)) this.pond?.addDrawn(body, [lerp(a, b, 0.3), lerp(a, b, 0.7)], HALF, d.ink);
+    const shape: DrawnShape = { body: middle, points: d.points, ink: d.ink, prev: before(d, middle), links, rope };
+    if (ropes.length > 1) shape.ropes = ropes;
     this.drawn.push(shape);
     return shape;
   }
@@ -354,7 +365,9 @@ export class FreeGame extends Attempt {
     let nearest = HALF + reach;
     for (const d of this.drawn) {
       if (d.gone) continue;
-      const parts = d.rope ? d.rope.links.map((l) => ({ body: l.body, points: [l.a, l.b] })) : [d];
+      const parts = d.rope
+        ? (d.ropes ?? [d.rope]).flatMap((r) => r.links.map((l) => ({ body: l.body, points: [l.a, l.b] })))
+        : (this.fires?.fuseOf(d)?.parts.map((p) => ({ body: p.body, points: outline(p.bits) })) ?? [d]);
       for (const { body, points } of parts) {
         const l = body.getLocalPoint(new Vec2(p[0], p[1]));
         const away = dist([l.x, l.y], nearestOnPath([l.x, l.y], points));
@@ -379,7 +392,7 @@ export class FreeGame extends Attempt {
   /** A board with nothing on it but one of the shapes from this one, for carrying it about. */
   justThis(d: DrawnShape): { game: FreeGame; shape: DrawnShape } {
     const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined }, lines: [] }, [], d.rope !== undefined);
-    return { game, shape: game.addCopy(d, () => undefined) };
+    return { game, shape: game.addCopy(d, () => undefined, true, false) };
   }
 
   /** Move a whole shape without anything getting in the way. */
@@ -408,11 +421,17 @@ export class FreeGame extends Attempt {
   }
 
   drag(p: Vec): void {
-    this.pulled?.joint.setTarget(new Vec2(p[0], p[1]));
+    if (this.holding()) this.pulled!.joint.setTarget(new Vec2(p[0], p[1]));
+  }
+
+  /** What is pulled at can burn up in the hand, and the joint with it. */
+  private holding(): boolean {
+    for (let j = this.pulled?.body.getJointList(); j; j = j.next ?? null) if (j.joint === this.pulled!.joint) return true;
+    return false;
   }
 
   letGo(): void {
-    if (this.pulled) this.world.destroyJoint(this.pulled.joint);
+    if (this.pulled && this.holding()) this.world.destroyJoint(this.pulled.joint);
     this.pulled = null;
   }
 
@@ -434,13 +453,15 @@ export class FreeGame extends Attempt {
     if (piece && isBird(piece.def) && !this.still) this.hop(piece.body, HOP, 0);
   }
 
-  private hop(body: Body, speed: number, side: number): void {
-    if (this.steps - (this.hopped.get(body) ?? -Infinity) < 30) return;
+  /** False if she only just did. */
+  private hop(body: Body, speed: number, side: number): boolean {
+    if (this.steps - (this.hopped.get(body) ?? -Infinity) < 30) return false;
     this.hopped.set(body, this.steps);
     const v = body.getLinearVelocity();
     body.setLinearVelocity(new Vec2(v.x + side, Math.max(v.y, speed)));
     body.setAwake(true);
     this.onNews?.('cluck');
+    return true;
   }
 
   /** Nobody gets caught here. She just gets away as fast as she can. */
@@ -453,6 +474,14 @@ export class FreeGame extends Attempt {
     const { x } = bird.body.getPosition();
     const near = [...yard.foxes].sort((a, b) => Math.abs(a.body.getPosition().x - x) - Math.abs(b.body.getPosition().x - x))[0];
     this.hop(bird.body, FRIGHT, x < near.body.getPosition().x ? -2 : 2);
+  }
+
+  /** Nor does fire do worse than send her flying. */
+  private singe(): void {
+    const body = this.fires?.carryOn();
+    if (!body?.isDynamic()) return;
+    const x = body.getPosition().x;
+    if (this.hop(body, FRIGHT, x < 1 ? 2 : x > BOARD_W - 1 || this.steps % 2 ? -2 : 2)) this.fires!.singe(body);
   }
 
   /** Birds eat the corn. */

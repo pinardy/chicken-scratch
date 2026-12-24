@@ -24,7 +24,7 @@ describe('difficulty tiers', () => {
 
   it('has at least one level in every section', () => {
     // TODO: the chapters that are being built. This line goes when they are.
-    const coming = ['mills', 'fire'];
+    const coming = ['mills'];
     for (const { id } of SECTIONS.filter((s) => !coming.includes(s.id))) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
   });
 

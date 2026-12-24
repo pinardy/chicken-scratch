@@ -21,6 +21,9 @@ export type GoalKind =
   | 'offFloor'
   | 'apart'
   | 'smash'
+  | 'light'
+  | 'burn'
+  | 'quench'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
   | 'other';
 
@@ -55,9 +58,11 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
     case 'broken':
       return 'smash';
     case 'burning':
+      return 'light';
     case 'burnt':
-      return 'other';
+      return 'burn';
     case 'not':
+      if (c.cond.type === 'burning') return 'quench';
       if (c.cond.type !== 'touch') return 'other';
       if (c.cond.b === 'floor') return 'offFloor';
       return c.cond.b === 'leftWall' || c.cond.b === 'rightWall' ? 'other' : 'apart';
@@ -78,6 +83,9 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'offFloor', label: 'Stay off the floor', verb: 'stays off the floor' },
   { kind: 'apart', label: 'Keep two apart', verb: 'never touches' },
   { kind: 'smash', label: 'Smash a crate', verb: 'gets smashed' },
+  { kind: 'light', label: 'Light it', verb: 'catches fire' },
+  { kind: 'burn', label: 'Burn it down', verb: 'burns down' },
+  { kind: 'quench', label: 'Put a fire out', verb: 'goes out' },
 ];
 
 /** What ends the attempt. The same conditions, asked the other way round. */
@@ -86,6 +94,8 @@ export const LOSES: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'below', label: 'Something falls too low', verb: 'falls below the line' },
   { kind: 'meet', label: 'Two things touch', verb: 'touches' },
   { kind: 'smash', label: 'A crate breaks', verb: 'gets smashed' },
+  { kind: 'light', label: 'Something catches fire', verb: 'catches fire' },
+  { kind: 'burn', label: 'Something burns down', verb: 'burns down' },
 ];
 
 export const verbOf = (kind: GoalKind, losing = false): string =>
@@ -118,6 +128,8 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const birds = level.pieces.filter(isBird);
   const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
   if (kind === 'smash') return level.pieces.filter((p) => kindOf(p) === 'crate').map(option(level));
+  if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns).map(option(level));
+  if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
   if (kind === 'tip') {
     const tippable = level.pieces.filter(moves).filter((p) => !isBird(p));
     return tippable.sort((a, b) => Number(b.shape.kind === 'cup') - Number(a.shape.kind === 'cup')).map(option(level));
@@ -181,6 +193,12 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
       return { type: 'tilted', a: first.id, min: TIPPED };
     case 'smash':
       return { type: 'broken', a: first.id };
+    case 'light':
+      return { type: 'burning', a: first.id };
+    case 'burn':
+      return { type: 'burnt', a: first.id };
+    case 'quench':
+      return { type: 'not', cond: { type: 'burning', a: first.id } };
     case 'offFloor':
       return { type: 'not', cond: { type: 'touch', a: first.id, b: 'floor' } };
     case 'apart':
@@ -201,6 +219,11 @@ export function missingFor(kind: GoalKind): string {
       return 'Needs a goal zone';
     case 'smash':
       return 'Needs a crate';
+    case 'light':
+    case 'burn':
+      return 'Needs something that can burn';
+    case 'quench':
+      return 'Needs a fire';
     case 'tip':
       return 'Needs something that can move';
     default:
@@ -233,7 +256,8 @@ function phrase(level: LevelDef, ids: string[]): string {
   );
 }
 
-const isKeepUp = (win: Cond[]) => win.length > 0 && win.every((c) => c.type === 'not');
+// Putting a fire out is done once, not kept up.
+const isKeepUp = (win: Cond[]) => win.length > 0 && win.every((c) => c.type === 'not' && c.cond.type !== 'burning');
 
 /** How long a goal has to hold unless the author says otherwise. */
 function defaultHold(level: LevelDef): number {
@@ -288,6 +312,12 @@ export function defaultGoal(level: LevelDef): string {
         return `Tip ${who} over`;
       case 'smash':
         return `Smash ${who}`;
+      case 'light':
+        return `Light ${who}`;
+      case 'burn':
+        return `Burn down ${who}`;
+      case 'quench':
+        return `Put out ${who}`;
       case 'offFloor':
         return `Keep ${who} off the floor`;
       case 'apart':
@@ -318,6 +348,8 @@ export function defaultLost(level: LevelDef): string {
   if (kind === 'ground') return `${who} hit the floor.`;
   if (kind === 'below') return `${who} fell too low.`;
   if (kind === 'smash') return `${who} got smashed.`;
+  if (kind === 'light') return `${who} caught fire.`;
+  if (kind === 'burn') return `${who} burnt down.`;
   if (kind === 'meet' && one) return `${who} touched ${phrase(level, [objectOf(c)!])}.`;
   return 'That attempt is over.';
 }

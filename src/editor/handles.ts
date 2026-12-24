@@ -82,7 +82,8 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
     out.push({ knob, at: pull(spot.at), side: spot.side });
   };
 
-  for (const knob of KNOBS[kindOf(def)]) {
+  // A coal is round, and a campfire isn't.
+  for (const knob of def.fire && def.shape.kind === 'ball' ? (['size'] as const) : KNOBS[kindOf(def)]) {
     switch (knob) {
       case 'size':
       case 'w':

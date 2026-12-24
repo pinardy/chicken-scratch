@@ -8,6 +8,7 @@ import { FreeGame, type Line } from '../src/free/freeGame';
 import { SCENES } from '../src/free/scenes';
 import { loadBoard, saveBoard } from '../src/free/store';
 import { blank, dropIn, noRoomFor, putIn, surprise, turned } from '../src/free/toys';
+import { bodiesOf } from '../src/game/stroke';
 import type { LevelDef, PieceDef } from '../src/game/types';
 
 /** Always the same dice. */
@@ -340,6 +341,86 @@ describe('free play', () => {
     game = game.changed({ now: last, next: { ...last, pieces: last.pieces.filter((p) => p.id !== 'hen') } });
     const at = x(game, chick.id);
     expect(x(run(game, 2), chick.id)).toBeCloseTo(at, 1);
+  });
+
+  describe('with fire', () => {
+    const campfire: PieceDef = { id: 'fire', shape: { kind: 'box', w: 0.6, h: 0.4 }, x: 5, y: 2.6, fixed: true, fire: true };
+    const post = (id: string, x: number): PieceDef => ({ id, shape: { kind: 'box', w: 0.3, h: 2.8 }, x, y: 1.4, fixed: true });
+    const hay: PieceDef = { id: 'hay', shape: { kind: 'box', w: 0.8, h: 0.8 }, skin: 'hay', x: 5, y: 3.3, burns: 2 };
+    const line = (ink: Line['ink'], y = 2.95): Line => ({ id: 'line:1', ink, points: [[1.4, y], [5, y], [8.6, y]] });
+    /** As `state`, and how far everything has burnt. */
+    const burning = (game: FreeGame) => ({
+      state: state(game),
+      rest: game.drawn.filter((d) => !d.gone).map((d) => bodiesOf(d).map((b) => [b.getPosition().x, b.getPosition().y].map((n) => Number(n.toFixed(9))))),
+      kindling: game.fires!.kindling.map((k) => [k.def.id, k.litAt !== null, Number(k.left.toFixed(6)), k.doused]),
+      bits: game.fires!.fuses.filter((f) => f.bits.length).map((f) => f.bits.map((b) => b.litAt?.toFixed(6))),
+      ropes: game.fires!.fuses.map((f) => f.ropes.length),
+    });
+
+    it.each(['normal', 'rope'] as const)('burns on over a new board, in as many pieces as it is in: %s', (ink) => {
+      const game = yard([campfire, post('a', 1.6), post('b', 8.4)], [line(ink)]);
+      // Lit, and burnt through.
+      for (const seconds of [0.8, 1.6]) {
+        run(game, seconds);
+        const copy = game.changed(same(game));
+        const { rest, bits, ropes } = burning(copy);
+        expect({ rest, bits, ropes }).toEqual((({ rest, bits, ropes }) => ({ rest, bits, ropes }))(burning(game)));
+        run(copy, 12);
+        expect(copy.drawn.every((d) => d.gone)).toBe(true);
+        expect(copy.fires!.busy).toBe(false);
+      }
+      expect(bodiesOf(game.drawn[0]).length).toBeGreaterThan(1);
+    });
+
+    it('keeps half-burnt hay half burnt, and has it back with undo and "Again"', () => {
+      const game = yard([campfire, hay]);
+      run(game, 1.4);
+      const before = game.copy();
+      expect(burning(before)).toEqual(burning(game));
+      expect(before.fires!.kindling[1].left).toBeLessThan(1.5);
+      run(game, 2);
+      expect(game.board().pieces.map((p) => p.id)).toEqual(['fire']);
+      const after = game.changed(same(game));
+      expect(after.pieces.map((p) => p.def.id)).toEqual(['fire']);
+      expect(before.board().pieces).toHaveLength(2);
+      const again = FreeGame.from(after.setup);
+      expect(again.board().pieces).toHaveLength(2);
+      expect(again.fires!.kindling[1].left).toBe(2);
+    });
+
+    it('burns on when the fire that lit it is taken away', () => {
+      const game = yard([campfire, hay]);
+      run(game, 1);
+      const now = game.board();
+      const next = game.changed({ now, next: { ...now, pieces: now.pieces.filter((p) => p.id !== 'fire') } });
+      run(next, 3);
+      expect(next.board().pieces).toEqual([]);
+    });
+
+    it('only startles birds, one after another, and leaves eggs alone', () => {
+      const game = yard([{ ...campfire, shape: { kind: 'box', w: 3, h: 0.4 }, y: 0.2 }, hen('a', 4.4, 1.5), hen('b', 5.6, 1.5), { ...hen('egg', 5, 3), skin: 'egg' }]);
+      let clucks = 0;
+      game.onNews = (n) => (clucks += n === 'cluck' ? 1 : 0);
+      run(game, 1);
+      expect(clucks).toBeGreaterThan(1);
+      expect(game.status).toBe('running');
+      expect(game.fires!.scorched).toBeNull();
+    });
+
+    it('takes a burning line out of the hand when it falls in two', () => {
+      const game = yard([campfire, post('a', 1.6), post('b', 8.4)], [line('normal')]);
+      run(game, 0.5);
+      expect(game.grab(game.drawn[0].body, [2, 2.95])).toBe(true);
+      run(game, 3);
+      game.drag([2, 6]);
+      game.letGo();
+      run(game, 10);
+      expect(game.drawn[0].gone).toBe(true);
+    });
+
+    it('has dry hay on the shelf', () => {
+      expect(putIn(blank(1), 'hay', [5, 5])!.level.pieces[0].burns).toBeGreaterThan(0);
+    });
   });
 
   it('has an end to the toys', () => {
