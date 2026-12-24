@@ -1,6 +1,7 @@
 import type { Pose } from '../engine';
 import { currentOutfit } from '../flock';
 import type { PieceDef, Skin, Vec } from '../types';
+import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintHat, paintPlumage } from './hen';
 import { COLORS, P, SH } from './theme';
 
@@ -45,8 +46,10 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
       edge = paintPlumage(ctx, birdRadius(def), currentOutfit());
       break;
     case 'chick':
-    case 'egg': // Stands in until eggs have a painter of their own.
       edge = paintChick(ctx, birdRadius(def));
+      break;
+    case 'egg':
+      edge = paintEgg(ctx, eggRadius(def));
       break;
     case 'basket':
       edge = paintBasket(ctx, def);
@@ -236,6 +239,7 @@ function polygon(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
 
 function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   const s = def.shape;
+  if (def.skin === 'egg') return eggPath(ctx, eggRadius(def));
   ctx.beginPath();
   switch (s.kind) {
     case 'ball':

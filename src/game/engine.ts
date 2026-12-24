@@ -1,6 +1,7 @@
 import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
 import { buildPiece } from './buildPiece';
+import { Eggs } from './eggs';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
@@ -134,6 +135,8 @@ export class Game {
   readonly yard: Yard | null;
   /** The water, on levels that have some. */
   readonly pond: Pond | null;
+  /** Breakable pieces, on levels that have them. */
+  readonly eggs: Eggs | null;
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
@@ -154,6 +157,7 @@ export class Game {
     this.softenLandings();
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
+    this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -509,14 +513,16 @@ export class Game {
     for (const d of this.drawn) copyPose(d.body, d.prev);
     this.yard?.before(STEP, this.status === 'running', !this.isMoving());
     this.pond?.before(STEP, !this.isMoving());
+    this.eggs?.before(STEP);
     this.world.step(STEP, 8, 3);
     this.yard?.after();
+    this.eggs?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
     this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
 
-    if (this.yard?.caught || this.level.lose?.some((c) => this.check(c))) {
+    if (this.yard?.caught || this.eggs?.spill || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
@@ -563,11 +569,13 @@ export class Game {
     return out;
   }
 
-  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox speaks for himself. */
+  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox and the egg speak for themselves. */
   get lostMessage(): string {
     const { lost, lose } = this.level;
     const bird = this.yard?.caught;
     if (bird && (!lost || lose?.length)) return `The fox got the ${bird.skin === 'chick' ? 'chick' : 'hen'}.`;
+    const broken = this.eggs?.spill?.egg.def;
+    if (broken && (!lost || lose?.length)) return broken.skin === 'egg' ? 'The egg cracked.' : 'That was fragile, and it broke.';
     return lost ?? 'That attempt is over.';
   }
 

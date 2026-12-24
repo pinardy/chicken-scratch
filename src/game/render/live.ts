@@ -2,6 +2,7 @@ import { DOT_R, STROKE_W, type DrawnShape, type Game, type Pose } from '../engin
 import { pathLength } from '../geometry';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { isYardPiece } from '../yard';
+import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { drawPiece } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
@@ -67,6 +68,7 @@ export class LivePainter {
     paintPondAir(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     this.paintPieces(game);
+    this.paintEggs(game, overlay);
     this.paintPivots(game);
     this.paintStars(game);
     this.paintGuide(game, overlay);
@@ -84,10 +86,31 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (piece.def.fixed || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
+        // Whatever can break has to be able to leave, so it is painted here even when it is fixed.
+        const breakable = piece.def.fragile !== undefined;
+        if ((piece.def.fixed && !breakable) || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
+        if (breakable && game.eggs?.spill?.egg.body === piece.body) continue;
         drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
       }
     }
+  }
+
+  /** What an egg has been through, over the egg itself, and how far it could fall before anything moves. */
+  private paintEggs(game: Game, overlay: Overlay): void {
+    const { ctx } = this;
+    if (!game.eggs) return;
+    for (const egg of game.eggs.eggs) {
+      if (game.status === 'ready') paintSafeDrop(ctx, egg);
+      if (game.eggs.spill?.egg === egg) continue;
+      const p = game.pose(game.pieces.find((q) => q.body === egg.body)!, this.pose);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.a);
+      paintCracks(ctx, egg);
+      ctx.restore();
+    }
+    // The clock never starts for people who prefer reduced motion.
+    paintSpill(ctx, game.eggs, overlay.clock === 0);
   }
 
   /** Pivot bolts. */

@@ -75,6 +75,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   for (const pass of ['shadow', 'body'] as const) {
     for (const piece of game.pieces) {
       if (!piece.def.fixed || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
+      if (piece.def.fragile !== undefined) continue;
       drawPiece(ctx, piece.def, game.pose(piece, pose), pass);
     }
   }

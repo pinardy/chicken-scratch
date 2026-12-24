@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Game } from '../game/engine';
+import { CRACK_AT } from '../game/eggs';
 import { subscribeOutfit } from '../game/flock';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
@@ -89,6 +90,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     let coast = 0;
     const writeGauge = gaugeWriter(gaugeRef.current, game);
     let splashes = 0;
+    let chipped = false;
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -107,7 +109,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && Boolean(game.yard?.patrolled);
-      const moving = pacing || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.eggs?.spilling) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow and ponds ripple until the board has settled, then rest along with everything else.
@@ -121,6 +123,11 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         dirty = false;
         lastSig = sig;
         if (!moving && coast > 0) coast--;
+      }
+
+      if (!chipped && game.status === 'running' && game.eggs?.eggs.some((e) => e.worst >= CRACK_AT)) {
+        chipped = true;
+        sfx.chip();
       }
 
       // Clock and hold countdown: plain text writes, no React render.
@@ -151,7 +158,10 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         next.settled !== sent.settled ||
         next.pins !== sent.pins
       ) {
-        if (next.status === 'lost' && sent.status !== 'lost') sfx.lose();
+        if (next.status === 'lost' && sent.status !== 'lost') {
+          if (game.eggs?.spill) sfx.crack();
+          else sfx.lose();
+        }
         sent = next;
         setHud(next);
       }
