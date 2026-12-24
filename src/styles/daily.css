@@ -5,7 +5,29 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  margin-bottom: 1.6rem;
+  margin-bottom: 1.1rem;
+}
+
+/* With room to spare it shares a row with the henhouse, like the two signs under them. */
+@media (min-width: 40rem) {
+  .daily-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 0.75rem;
+    width: min(100%, 38rem);
+    margin: 0 auto 1.6rem;
+  }
+
+  .daily-row .daily-post,
+  .select .daily-row .henhouse-sign {
+    width: 100%;
+    margin: 0;
+  }
+
+  .select .daily-row .henhouse-sign {
+    min-height: 6.4rem;
+  }
 }
 
 .select .daily-sign {

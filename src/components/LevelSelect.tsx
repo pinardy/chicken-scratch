@@ -10,7 +10,7 @@ import { ChapterBar } from './ChapterBar';
 import { ContinueSign } from './ContinueSign';
 import { DailySign, type DailyPick } from './Daily';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
-import { FeatherIcon, LockIcon, Star, Stars, WorkshopIcon } from './icons';
+import { FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
 import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
 import { SettingsButton } from './Settings';
 import { useToday } from './useToday';
@@ -24,8 +24,9 @@ interface Props {
   onDaily: (pick: DailyPick) => void;
   onHenhouse: () => void;
   onWorkshop: () => void;
+  onFree: () => void;
   /** Where the player just came back from (a level or one of the signs); it is scrolled into view and focused. */
-  returnTo: number | 'henhouse' | 'daily' | 'workshop' | null;
+  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | null;
 }
 
 /**
@@ -35,7 +36,7 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, returnTo }: Props) {
+export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -65,6 +66,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   const henhouse = useRef<HTMLButtonElement>(null);
   const daily = useRef<HTMLButtonElement>(null);
   const workshop = useRef<HTMLButtonElement>(null);
+  const free = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const showAll = useRef<HTMLButtonElement>(null);
 
@@ -79,7 +81,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
 
   useEffect(() => {
     if (returnTo === null) return;
-    const signs = { henhouse, daily, workshop };
+    const signs = { henhouse, daily, workshop, free };
     // The level just played may have dropped out of the filter. Locked stalls can't take the focus.
     const stall = (index: number) => stalls.current[nearestTo(index, shown.filter((i) => !stalls.current[i]?.disabled)) ?? -1];
     const el = typeof returnTo === 'string' ? signs[returnTo].current : (stall(returnTo) ?? showAll.current);
@@ -125,35 +127,45 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
 
           {upNext && <ContinueSign next={upNext} title={levels[upNext.index].title} onPlay={onPlay} />}
 
-          {started && <DailySign log={dailyLog} today={today} button={daily} onPlay={onDaily} />}
-
-          <button className="henhouse-sign" ref={henhouse} onClick={onHenhouse}>
-            <HenPicture
-              outfit={onSign ? withItem(outfit, onSign) : outfit}
-              size={64}
-              shadow={fresh.length === 0 && next ? 'breed' : undefined}
-            />
-            <span className="henhouse-sign-text">
-              <strong>Henhouse</strong>
-              <span>
-                {owned} of {ITEMS.length} breeds and hats
-              </span>
-              {next && (
+          <div className={started ? 'daily-row' : undefined}>
+            {started && <DailySign log={dailyLog} today={today} button={daily} onPlay={onDaily} />}
+            <button className="henhouse-sign" ref={henhouse} onClick={onHenhouse}>
+              <HenPicture
+                outfit={onSign ? withItem(outfit, onSign) : outfit}
+                size={64}
+                shadow={fresh.length === 0 && next ? 'breed' : undefined}
+              />
+              <span className="henhouse-sign-text">
+                <strong>Henhouse</strong>
                 <span>
-                  {next.toGo} more {next.toGo === 1 ? 'star' : 'stars'} to the {nameInText(next.item)}
+                  {owned} of {ITEMS.length} breeds and hats
                 </span>
-              )}
-            </span>
-            {fresh.length > 0 && <span className="new-tag">{fresh.length} new</span>}
-          </button>
+                {next && (
+                  <span>
+                    {next.toGo} more {next.toGo === 1 ? 'star' : 'stars'} to the {nameInText(next.item)}
+                  </span>
+                )}
+              </span>
+              {fresh.length > 0 && <span className="new-tag">{fresh.length} new</span>}
+            </button>
+          </div>
 
-          <button className="henhouse-sign workshop-sign" ref={workshop} onClick={onWorkshop}>
-            <WorkshopIcon />
-            <span className="henhouse-sign-text">
-              <strong>My levels</strong>
-              <span>Build your own, and send them to friends</span>
-            </span>
-          </button>
+          <div className="sign-pair">
+            <button className="henhouse-sign workshop-sign" ref={workshop} onClick={onWorkshop}>
+              <WorkshopIcon />
+              <span className="henhouse-sign-text">
+                <strong>My levels</strong>
+                <span>Build your own, and send them to friends</span>
+              </span>
+            </button>
+            <button className="henhouse-sign workshop-sign" ref={free} onClick={onFree}>
+              <ToysIcon />
+              <span className="henhouse-sign-text">
+                <strong>Free play</strong>
+                <span>A yard full of toys, and nothing to solve</span>
+              </span>
+            </button>
+          </div>
 
           {started && <LevelFilter ref={picker} filter={filter} onChange={setFilter} count={shown.length} />}
           {shown.length > 0 ? (

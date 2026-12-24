@@ -49,14 +49,13 @@ export function DailySign({ log, today, button, onPlay }: SignProps) {
         <span className="henhouse-sign-text">
           <strong>Daily puzzle</strong>
           <span>{nameOf(rowOf(today).twist)}</span>
-          {best ? (
+          {best && (
             <span className="daily-state">
               Solved <span className="hidden-text">with {best.stars} of 3 stars</span>
               <Stars count={best.stars} size={14} />
             </span>
-          ) : (
-            isNew && <span>One a day, the same for everyone</span>
           )}
+          {isNew && <span>One a day, the same for everyone</span>}
           {streak > 1 && <span>{inARow(streak)}</span>}
           {!isNew && <DailyWeek log={log} today={today} />}
         </span>
