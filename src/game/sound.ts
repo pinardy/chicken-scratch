@@ -14,8 +14,20 @@ export function setSoundOn(value: boolean): void {
   if (value) sfx.draw();
 }
 
+let hushed = false;
+
+/** Do something without a sound. After an undo, the first frame hears of everything that ever happened on the board at once. */
+export function quietly(fn: () => void): void {
+  hushed = true;
+  try {
+    fn();
+  } finally {
+    hushed = false;
+  }
+}
+
 function note(freq: number, at: number, length: number, type: OscillatorType, peak: number, slideTo?: number): void {
-  if (!isSoundOn()) return;
+  if (hushed || !isSoundOn()) return;
   try {
     const audio = getAudio();
     if (!audio) return;
@@ -37,7 +49,7 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
 }
 
 function buzz(pattern: number | number[]): void {
-  if (!isSoundOn()) return;
+  if (hushed || !isSoundOn()) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
@@ -49,6 +61,10 @@ export const sfx = {
   /** A shape has been drawn and dropped. */
   draw(): void {
     note(520, 0, 0.09, 'triangle', 0.12, 340);
+  },
+  /** Taken back: the sound of drawing, the other way round. */
+  undo(): void {
+    note(340, 0, 0.12, 'triangle', 0.11, 560);
   },
   /** Tried to draw somewhere that isn't allowed. */
   deny(): void {

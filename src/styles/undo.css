@@ -1,0 +1,111 @@
+/* ---------------------------------------------------------------- undo */
+
+/*
+  The undo button makes five in the action row (play.css). Where they have their names on, icon over name is
+  the only way they all fit.
+*/
+
+.actions .btn[aria-disabled='true'] {
+  border-color: rgba(247, 243, 230, 0.15);
+  background: none;
+  color: rgba(255, 246, 227, 0.4);
+  cursor: default;
+}
+
+/* "Let go" inside the note that says the board is held still. The note itself lets lines through. */
+.note-btn {
+  min-height: 2.25rem;
+  margin: 0.1rem 0 0.1rem 0.45rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--mark);
+  color: var(--dark);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.note-btn:hover {
+  background: #f8dc6c;
+}
+
+/* On a small board the buttons of the loss card don't fit side by side. Undo goes on top. */
+.sheet[role='alertdialog'] .sheet-actions {
+  flex-wrap: wrap-reverse;
+}
+
+.sheet[role='alertdialog'] .btn {
+  flex: 1 0 auto;
+}
+
+/* Named buttons: tall phones, and anything in landscape. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2), (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .actions .btn {
+    flex: 0 1 3.25rem;
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: 0 0.25rem;
+  }
+
+  .actions .btn:has(.btn-label) {
+    flex: 1;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.8125rem;
+    line-height: 1;
+  }
+}
+
+/* A phone on its side has the least height of all. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .actions .btn {
+    min-height: 2.75rem;
+  }
+
+  .actions .btn:has(.btn-label) {
+    gap: 0.1rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* Short phones: the buttons share the top row with the level's number, which has to stay readable. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) or ((max-aspect-ratio: 1/2) and (min-width: 22rem))) {
+  .actions {
+    gap: 0.25rem;
+  }
+
+  .bar {
+    gap: 0;
+  }
+
+  .bar .btn-back {
+    flex: none;
+    max-width: 2.6rem;
+  }
+
+  /* The title wraps away, out of sight, where only a scrap of it would be left. */
+  .bar-level {
+    display: flex;
+    flex-wrap: wrap;
+    height: 1.4em;
+  }
+
+  .bar-title {
+    flex: 1 1 4rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 22rem) and (max-aspect-ratio: 1/1) {
+  .actions .btn {
+    width: 2.25rem;
+  }
+
+  .bar-level {
+    font-size: 0.8125rem;
+  }
+}

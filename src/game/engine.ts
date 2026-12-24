@@ -151,9 +151,9 @@ export class Game {
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
-  private readonly pot: InkPot | null;
+  protected readonly pot: InkPot | null;
   private picked: InkChoice;
-  private ink = 0;
+  protected ink = 0;
   private acc = 0;
 
   constructor(level: LevelDef) {

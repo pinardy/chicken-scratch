@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { safeDrop } from '../game/eggs';
-import { Game } from '../game/engine';
+import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
 import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
@@ -8,6 +8,8 @@ import { inkLook } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
 import type { InkChoice, LevelDef, Result } from '../game/types';
+import { Attempt } from '../game/undo';
+import { UndoIcon } from './editor/icons';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
 import { InkPicker } from './InkPicker';
@@ -16,6 +18,7 @@ import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
 import { useMusic, useSound } from './useSound';
+import { UNDO_LABEL, useUndo } from './useUndo';
 
 interface Props {
   level: LevelDef;
@@ -41,14 +44,13 @@ function pinNote(level: LevelDef, shapes: number, pinsLeft: number): string {
 
 /** What to suggest once the board has gone still without a win. */
 function settledNote({ inkOut }: Game): string {
-  if (inkOut) return 'Out of ink. Restart, and try to get by with less.';
-  return 'Everything has settled. Draw another shape, or restart.';
+  if (inkOut) return 'Out of ink. Undo a shape to get its ink back, or restart.';
+  return 'Everything has settled. Draw another shape, undo the last, or restart.';
 }
 
 export function GameScreen({ level, number, custom, best, onBack, onSolved, onNext, reward }: Props) {
-  const [attempt, setAttempt] = useState(0);
-  // One Game per attempt. Restarting just bumps `attempt`.
-  const game = useMemo(() => new Game(level), [level, attempt]);
+  // One per attempt. Undoing swaps in another one, as it was a moment earlier.
+  const [game, setGame] = useState(() => new Attempt(level));
 
   const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, overlayRef, boardRect, hud, result, reset } =
     useGameLoop(game, onSolved);
@@ -70,13 +72,27 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
     // A retry usually repeats the plan, so it opens with the ink this attempt began with.
     setInk((picked) => game.drawn[0]?.ink ?? picked);
     bestAtStart.current = best;
-    reset();
-    setAttempt((n) => n + 1);
-  }, [game, best, reset]);
+    const fresh = new Attempt(level);
+    reset(fresh);
+    setGame(fresh);
+  }, [game, level, best, reset]);
+
+  const { undo, last, told, rewinding } = useUndo(
+    game,
+    `${hud.status} ${hud.shapes} ${hud.pins}`,
+    useCallback(
+      (next: Attempt) => {
+        setInk(next.inkPick);
+        reset(next);
+        setGame(next);
+      },
+      [reset],
+    ),
+  );
 
   // ---- pin levels: the board is held still until the player lets go
   const pinsLeft = (level.pins ?? 0) - hud.pins;
-  const held = level.pins !== undefined && hud.status === 'ready';
+  const held = level.pins !== undefined && (hud.status === 'ready' || hud.waiting);
   const letGo = useCallback(() => {
     if (game.start()) sfx.letGo();
   }, [game]);
@@ -87,6 +103,11 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
   // ---- keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === (e.metaKey || e.ctrlKey ? 'z' : 'u') && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+        return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       // A focused button keeps Space and Enter for itself, or one press would do two things.
       const onButton = e.target instanceof Element && e.target.closest('button') !== null;
@@ -101,7 +122,7 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [restart, onBack, onNext, result, letGo, inks, over]);
+  }, [restart, undo, onBack, onNext, result, letGo, inks, over]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
   const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: () => setShowHint(false) });
@@ -118,6 +139,8 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
   let note: { kind: 'hint' | 'info'; text: string } | null = null;
   if (result || lost) note = null;
   else if (showHint) note = { kind: 'hint', text: level.hint };
+  else if (rewinding) note = { kind: 'info', text: 'Rewinding\u2026' };
+  else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : 'Held still. Draw\u00a0again,\u00a0or' };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft) };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
   else if (hud.settled) note = { kind: 'info', text: settledNote(game) };
@@ -194,6 +217,17 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
             <span className="btn-label">Restart</span>
           </button>
           <button
+            className="btn"
+            // Not `disabled`, which would drop the keyboard focus on the way to the first shape.
+            aria-disabled={last === null}
+            aria-label="Undo"
+            title={`${last ? UNDO_LABEL[last] : 'Nothing to undo'} (U)`}
+            onClick={undo}
+          >
+            <UndoIcon />
+            <span className="btn-label">Undo</span>
+          </button>
+          <button
             className={`btn${showHint ? ' btn-on' : ''}`}
             aria-pressed={showHint}
             aria-label="Hint"
@@ -245,17 +279,26 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
               .filter(Boolean)
               .join(' ')}
             {...drawing}
+            style={rewinding ? { pointerEvents: 'none' } : undefined}
             onContextMenu={(e) => e.preventDefault()}
           />
 
           {note && (
             <p className={`board-note board-note-${note.kind}`} role={note.kind === 'hint' ? 'status' : undefined}>
               {note.text}
+              {hud.waiting && !held && !rewinding && note.kind === 'info' && (
+                <button className="note-btn" onClick={letGo} title="Let go (Space)">
+                  Let go
+                </button>
+              )}
             </p>
           )}
           <p className="hold-chip" ref={holdRef} hidden />
+          <p className="hidden-text" role="status">
+            {told}
+          </p>
 
-          {lost && <LostSheet message={game.lostMessage} onRestart={restart} />}
+          {lost && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} />}
           {result && (
             <ResultSheet
               level={level}

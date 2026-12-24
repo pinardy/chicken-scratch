@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Game } from '../game/engine';
 import { CRACK_AT } from '../game/eggs';
 import { subscribeOutfit } from '../game/flock';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
 import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
-import { sfx } from '../game/sound';
+import { quietly, sfx } from '../game/sound';
 import type { Result, Status } from '../game/types';
+import type { Attempt } from '../game/undo';
 import { gaugeWriter } from './InkGauge';
 
 /** How long the board must be still before we suggest another shape or a restart. */
@@ -19,15 +19,23 @@ interface Hud {
   settled: boolean;
   /** Pins in the board right now. */
   pins: number;
+  /** Held still after an undo. */
+  waiting: boolean;
 }
 
-const FRESH: Hud = { status: 'ready', shapes: 0, settled: false, pins: 0 };
+const hudOf = (game: Attempt): Hud => ({
+  status: game.status,
+  shapes: game.drawn.length,
+  settled: game.status === 'running' && !game.waiting && game.held === 0 && game.settledFor > SETTLED_AFTER,
+  pins: game.pins.length,
+  waiting: game.waiting,
+});
 
 /**
  * Sizes the board, runs the frame loop and paints both canvases for one attempt.
  * Attach the returned refs to the elements they are named after.
  */
-export function useGameLoop(game: Game, onSolved: (levelId: string, result: Result) => void) {
+export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: Result) => void) {
   const stageRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const matRef = useRef<HTMLCanvasElement>(null);
@@ -40,13 +48,13 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
   /** Cached position of the board on screen; cleared whenever it may have changed. */
   const boardRect = useRef<DOMRect | null>(null);
 
-  const [hud, setHud] = useState<Hud>(FRESH);
+  const [hud, setHud] = useState<Hud>(() => hudOf(game));
   const [result, setResult] = useState<Result | null>(null);
 
-  /** Clear the readouts, ready for a new attempt. */
-  const reset = useCallback(() => {
+  /** Set the readouts for the attempt that is about to take over. */
+  const reset = useCallback((next: Attempt) => {
     setResult(null);
-    setHud(FRESH);
+    setHud(hudOf(next));
   }, []);
 
   useEffect(() => {
@@ -82,7 +90,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
 
     let raf = 0;
     let last = performance.now();
-    let sent: Hud = FRESH;
+    let sent = hudOf(game);
     let reported = false;
     let lastTenths = -1;
     let lastHoldTenths = -2;
@@ -113,7 +121,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       if (deny) deny.fade = Math.max(0, deny.fade - dt * 2.2);
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
-      const pacing = game.status === 'running' && Boolean(game.yard?.patrolled);
+      const pacing = game.status === 'running' && !game.waiting && Boolean(game.yard?.patrolled);
       const moving = pacing || Boolean(game.eggs?.spilling) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
@@ -121,6 +129,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       const blowing =
         Boolean(game.yard?.winds.length || game.pond) &&
         !reduceMotion &&
+        !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || sig !== lastSig)) {
@@ -141,7 +150,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         lastTenths = tenths;
         timeRef.current.textContent = `${(tenths / 10).toFixed(1)} s`;
       }
-      const holding = game.status === 'running' && game.held > 0 && level.hold >= 0.5;
+      const holding = game.status === 'running' && !game.waiting && game.held > 0 && level.hold >= 0.5;
       const holdTenths = holding ? Math.ceil(game.holdRemaining * 10) : -1;
       if (holdTenths !== lastHoldTenths && holdRef.current) {
         lastHoldTenths = holdTenths;
@@ -151,17 +160,13 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
 
       writeGauge(fading);
 
-      const next: Hud = {
-        status: game.status,
-        shapes: game.drawn.length,
-        settled: game.status === 'running' && game.held === 0 && game.settledFor > SETTLED_AFTER,
-        pins: game.pins.length,
-      };
+      const next = hudOf(game);
       if (
         next.status !== sent.status ||
         next.shapes !== sent.shapes ||
         next.settled !== sent.settled ||
-        next.pins !== sent.pins
+        next.pins !== sent.pins ||
+        next.waiting !== sent.waiting
       ) {
         if (next.status === 'lost' && sent.status !== 'lost') {
           if (game.eggs?.spill) sfx.crack();
@@ -179,7 +184,8 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       }
       raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
+    // After an undo, whatever has already happened on this board has been heard.
+    raf = requestAnimationFrame((now) => quietly(() => frame(now)));
 
     return () => {
       cancelAnimationFrame(raf);

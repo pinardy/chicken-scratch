@@ -2,22 +2,30 @@ import { useId } from 'react';
 import { isWorn, markSeen, nameInText, wear, type Item, type Reward } from '../game/flock';
 import type { LevelDef, Result } from '../game/types';
 import { HenPicture, useOutfit, withItem } from './Hen';
+import { UndoIcon } from './editor/icons';
 import { RestartIcon, Star } from './icons';
 
 interface LostProps {
   message: string;
   onRestart: () => void;
+  onUndo: () => void;
+  /** What undo takes back. */
+  undoLabel: string;
 }
 
 /** Shown over the board when an attempt fails. */
-export function LostSheet({ message, onRestart }: LostProps) {
+export function LostSheet({ message, onRestart, onUndo, undoLabel }: LostProps) {
   return (
     <div className="sheet" role="alertdialog" aria-label="Attempt over">
       <h2>{message}</h2>
       <div className="sheet-actions">
-        <button className="btn btn-primary" onClick={onRestart} autoFocus>
+        <button className="btn" onClick={onRestart}>
           <RestartIcon />
           Restart
+        </button>
+        <button className="btn btn-primary" onClick={onUndo} autoFocus>
+          <UndoIcon />
+          {undoLabel}
         </button>
       </div>
     </div>
