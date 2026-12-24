@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { subscribeOutfit } from '../game/flock';
+import { lessMotion } from '../game/motion';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
 import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
@@ -92,7 +93,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     // A new outfit can be put on from the result sheet: repaint both layers, as fixed hens wear it too.
     const unsubscribe = subscribeOutfit(() => resize(true));
 
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduceMotion = lessMotion();
     overlayRef.current = { clock: 0 };
 
     let raf = 0;

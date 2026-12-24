@@ -313,6 +313,14 @@
   gap: 0.6rem;
 }
 
+/* Things to do with a win besides moving on: quieter than the buttons under them. */
+.sheet-extras {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+}
+
 .sheet h2 + .sheet-actions {
   margin-top: 1rem;
 }

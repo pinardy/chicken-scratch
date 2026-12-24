@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { isWorn, markSeen, nameInText, wear, type Item, type Reward } from '../game/flock';
 import type { Bonus, LevelDef, Result } from '../game/types';
 import { BonusCard } from './Bonus';
@@ -41,6 +41,8 @@ interface ResultProps {
   bonus?: Bonus;
   /** Whether the player had the feather for it before this attempt. */
   hadFeather: boolean;
+  /** More to do with the win, as small buttons above the main ones. */
+  extras?: ReactNode;
   onRestart: () => void;
   onBack: () => void;
   backLabel?: string;
@@ -78,7 +80,7 @@ function Prize({ item }: { item: Item }) {
 }
 
 /** Shown over the board when the level is solved. */
-export function ResultSheet({ level, result, newBest, reward, bonus, hadFeather, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
+export function ResultSheet({ level, result, newBest, reward, bonus, hadFeather, extras, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
   const prizeId = useId();
   const bonusId = useId();
   return (
@@ -114,6 +116,7 @@ export function ResultSheet({ level, result, newBest, reward, bonus, hadFeather,
           )}
         </div>
       )}
+      {extras && <div className="sheet-extras">{extras}</div>}
       <div className="sheet-actions">
         <button className="btn" onClick={onRestart}>
           <RestartIcon />
