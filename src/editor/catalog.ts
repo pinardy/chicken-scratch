@@ -1,0 +1,96 @@
+import type { LevelDef, PieceDef, Skin } from '../game/types';
+
+/** The pieces an author can put on the board, and what to call them. */
+export type Kind =
+  | 'hen'
+  | 'chick'
+  | 'egg'
+  | 'basket'
+  | 'hay'
+  | 'shelf'
+  | 'slope'
+  | 'plank'
+  | 'seesaw'
+  | 'corn'
+  | 'fan'
+  | 'trampoline'
+  | 'fox';
+
+/** A piece before it has a place on the board. */
+export type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
+
+interface Entry {
+  /** On its button. */
+  label: string;
+  /** In a sentence, after "the" or a number. */
+  noun: string;
+  plural: string;
+  make: () => Blank;
+}
+
+export const CATALOG: Record<Kind, Entry> = {
+  hen: { label: 'Hen', noun: 'hen', plural: 'hens', make: () => ({ shape: { kind: 'ball', r: 0.45 }, skin: 'hen' }) },
+  chick: { label: 'Chick', noun: 'chick', plural: 'chicks', make: () => ({ shape: { kind: 'ball', r: 0.35 }, skin: 'chick', density: 0.6 }) },
+  egg: { label: 'Egg', noun: 'egg', plural: 'eggs', make: () => ({ shape: { kind: 'ball', r: 0.35 }, skin: 'egg', fragile: 5 }) },
+  basket: { label: 'Basket', noun: 'basket', plural: 'baskets', make: () => ({ shape: { kind: 'cup', w: 2.4, h: 1.7, t: 0.2 }, skin: 'basket', fixed: true }) },
+  hay: { label: 'Hay bale', noun: 'hay bale', plural: 'hay bales', make: () => ({ shape: { kind: 'box', w: 0.9, h: 0.9 }, skin: 'hay', density: 0.6 }) },
+  shelf: { label: 'Shelf', noun: 'shelf', plural: 'shelves', make: () => ({ shape: { kind: 'box', w: 3, h: 0.3 }, skin: 'timber', fixed: true }) },
+  slope: { label: 'Slope', noun: 'slope', plural: 'slopes', make: () => ({ shape: { kind: 'poly', points: [[-1.5, -0.5], [1.5, -0.5], [-1.5, 0.5]] }, skin: 'timber', fixed: true }) },
+  plank: { label: 'Plank', noun: 'plank', plural: 'planks', make: () => ({ shape: { kind: 'plank', w: 2.4, h: 0.2 }, skin: 'plank' }) },
+  seesaw: { label: 'Seesaw', noun: 'seesaw', plural: 'seesaws', make: () => ({ shape: { kind: 'plank', w: 4.5, h: 0.2, lip: 0.3 }, skin: 'plank', pivot: [0, 0], pivotLimit: 18, pivotFriction: 0.5 }) },
+  corn: { label: 'Corn', noun: 'corn', plural: 'kernels of corn', make: () => ({ shape: { kind: 'star', r: 0.45 } }) },
+  fan: { label: 'Fan', noun: 'fan', plural: 'fans', make: () => ({ shape: { kind: 'box', w: 0.7, h: 1.6 }, fixed: true, wind: { reach: 6, push: 9 } }) },
+  trampoline: { label: 'Trampoline', noun: 'trampoline', plural: 'trampolines', make: () => ({ shape: { kind: 'box', w: 2.2, h: 0.5 }, fixed: true, spring: 4 }) },
+  fox: { label: 'Fox', noun: 'fox', plural: 'foxes', make: () => ({ shape: { kind: 'fox', w: 1.6 }, fixed: true, faces: 'left' }) },
+};
+
+export const KINDS = Object.keys(CATALOG) as Kind[];
+
+/** Areas of the board, as opposed to pieces on it. */
+export type Region = 'zone' | 'wire' | 'pond';
+export const REGIONS: Record<Region, { label: string }> = {
+  zone: { label: 'Goal zone' },
+  wire: { label: 'Chicken wire' },
+  pond: { label: 'Pond' },
+};
+
+/** The skins that make sense on each shape. The first is what a piece without one looks like. */
+export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
+  ball: ['hen', 'chick', 'egg'],
+  box: ['hay', 'plank', 'timber'],
+  poly: ['timber', 'plank', 'hay'],
+  cup: ['basket', 'plank', 'timber'],
+  plank: ['plank', 'timber'],
+  star: [],
+  fox: [],
+};
+
+export function kindOf(def: PieceDef): Kind {
+  if (def.wind) return 'fan';
+  if (def.spring) return 'trampoline';
+  switch (def.shape.kind) {
+    case 'fox':
+      return 'fox';
+    case 'star':
+      return 'corn';
+    case 'cup':
+      return 'basket';
+    case 'ball':
+      return def.skin === 'chick' || def.skin === 'egg' ? def.skin : 'hen';
+    case 'poly':
+      return 'slope';
+    case 'box':
+    case 'plank':
+      if (def.pivot) return 'seesaw';
+      if (def.shape.kind === 'box' && (def.skin ?? (def.fixed ? 'timber' : 'hay')) === 'hay') return 'hay';
+      return def.fixed ? 'shelf' : 'plank';
+  }
+}
+
+/** "hen", or "hen 2" where there is more than one. Only the editor shows the numbers. */
+export function nameOf(level: LevelDef, def: PieceDef): string {
+  const kind = kindOf(def);
+  const alike = level.pieces.filter((p) => kindOf(p) === kind);
+  const { noun } = CATALOG[kind];
+  return alike.length > 1 ? `${noun} ${alike.findIndex((p) => p.id === def.id) + 1}` : noun;
+}

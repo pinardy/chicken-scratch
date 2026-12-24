@@ -1,0 +1,262 @@
+import type { Boundary, Cond, InkChoice, LevelDef, PieceDef, Rect, ShapeDef, Vec, ZoneDef } from '../game/types';
+import { SKINS } from './catalog';
+import { MOST, NUM, TEXT, fit, type Num } from './limits';
+
+/**
+ * The gatekeeper. A shared link is untrusted, and so is whatever sits in storage, so nothing reaches
+ * the engine, the painters or the screen without passing through `cleanLevel`. It builds a new object
+ * out of known fields only: numbers are clamped, and anything that has no sensible reading (a piece
+ * nobody has heard of, a goal about a piece that isn't there) turns the whole level down.
+ */
+
+class Bad extends Error {}
+const bad = (why: string): never => {
+  throw new Bad(why);
+};
+
+type Raw = Record<string, unknown>;
+const record = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : bad('not an object'));
+
+function list(v: unknown, most: number): unknown[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || v.length > most) return bad('not a short enough list');
+  return v;
+}
+
+const num = (v: unknown, n: Num): number => fit(v, n) ?? bad('not a number');
+const maybe = (v: unknown, n: Num): number | undefined => (v === undefined ? undefined : num(v, n));
+
+/**
+ * Plain text for a label. Drops control characters and the invisible ones that can reverse or hide
+ * text, and piles of accents that would spill over the lines around it.
+ */
+export function cleanText(v: unknown, most: number): string {
+  if (typeof v !== 'string') return '';
+  const s = v
+    // Far more than could be kept, so that a huge string costs nothing.
+    .slice(0, most * 8)
+    .normalize('NFC')
+    .replace(/[\p{Cc}\p{Zs}\p{Zl}\p{Zp}]+/gu, ' ')
+    // The two joiners stay: emoji and several scripts need them.
+    .replace(/(?![\u200c\u200d])[\p{Cf}\p{Cs}\p{Co}]/gu, '')
+    .replace(/(\p{M}{3})\p{M}+/gu, '$1')
+    .trim();
+  return Array.from(s).slice(0, most).join('').trimEnd();
+}
+
+/** Names that conditions already use for other things. */
+const TAKEN = new Set(['drawn', 'floor', 'leftWall', 'rightWall']);
+const WALLS: ReadonlySet<unknown> = new Set<Boundary>(['floor', 'leftWall', 'rightWall']);
+
+function cleanId(v: unknown, used: Set<string>): string {
+  // No dots: `<piece>.inside` names the zone in a basket.
+  if (typeof v !== 'string' || !/^[\w-]{1,24}$/.test(v) || TAKEN.has(v) || used.has(v)) return bad('bad id');
+  used.add(v);
+  return v;
+}
+
+/** Every corner must bulge outwards by a visible amount, or the physics engine can't use the shape. */
+function convex(p: Vec[]): boolean {
+  let area = 0;
+  let sign = 0;
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i];
+    const b = p[(i + 1) % p.length];
+    area += (a[0] * b[1] - b[0] * a[1]) / 2;
+    for (let k = 0; k < p.length; k++) {
+      if (k === i || k === (i + 1) % p.length) continue;
+      const cross = (b[0] - a[0]) * (p[k][1] - a[1]) - (b[1] - a[1]) * (p[k][0] - a[0]);
+      if (Math.abs(cross) < 0.005) return false;
+      if (sign && Math.sign(cross) !== sign) return false;
+      sign = Math.sign(cross);
+    }
+  }
+  return Math.abs(area) > 0.02;
+}
+
+const vec = (v: unknown, nx: Num, ny: Num): Vec => {
+  if (!Array.isArray(v) || v.length !== 2) return bad('not a point');
+  return [num(v[0], nx), num(v[1], ny)];
+};
+
+function cleanShape(v: unknown, isFan: boolean): ShapeDef {
+  const s = record(v);
+  switch (s.kind) {
+    case 'ball':
+    case 'star':
+      return { kind: s.kind, r: num(s.r, NUM.radius) };
+    case 'box':
+      return { kind: 'box', w: num(s.w, NUM.side), h: num(s.h, isFan ? NUM.fanH : NUM.side) };
+    case 'poly': {
+      const points = list(s.points, MOST.corners).map((p) => vec(p, NUM.corner, NUM.corner));
+      if (points.length < 3 || !convex(points)) bad('not a solid shape');
+      return { kind: 'poly', points };
+    }
+    case 'cup': {
+      const w = num(s.w, NUM.cupW);
+      const h = num(s.h, NUM.cupH);
+      return { kind: 'cup', w, h, t: num(s.t, NUM.cupT) };
+    }
+    case 'plank': {
+      const lip = maybe(s.lip, NUM.lip);
+      return { kind: 'plank', w: num(s.w, NUM.side), h: num(s.h, NUM.side), ...(lip ? { lip } : {}) };
+    }
+    case 'fox':
+      return { kind: 'fox', w: num(s.w, NUM.foxW) };
+    default:
+      return bad('unknown shape');
+  }
+}
+
+function cleanPiece(v: unknown, used: Set<string>): PieceDef {
+  const r = record(v);
+  const isBox = record(r.shape).kind === 'box';
+  const wind = r.wind !== undefined && isBox ? record(r.wind) : undefined;
+  const shape = cleanShape(r.shape, Boolean(wind));
+  const spring = !wind && isBox ? maybe(r.spring, NUM.spring) : undefined;
+  const isFox = shape.kind === 'fox';
+  const patrol = isFox && r.patrol !== undefined ? record(r.patrol) : undefined;
+  // Fans and trampolines only work nailed down. A corn target has no weight to fix.
+  const fixed = shape.kind !== 'star' && (r.fixed === true || Boolean(wind || spring));
+  const swings = r.pivot !== undefined && !fixed && !isFox && shape.kind !== 'star';
+
+  const out: PieceDef = { id: cleanId(r.id, used), shape, x: num(r.x, NUM.x), y: num(r.y, NUM.y) };
+  const angle = maybe(r.angle, NUM.angle);
+  if (angle) out.angle = angle === -180 ? 180 : angle;
+  if (fixed) out.fixed = true;
+  const skin = SKINS[shape.kind].find((s) => s === r.skin);
+  if (skin) out.skin = skin;
+  for (const key of ['density', 'friction', 'bounce'] as const) {
+    const n = maybe(r[key], NUM[key]);
+    if (n !== undefined) out[key] = n;
+  }
+  if (swings) {
+    out.pivot = vec(r.pivot, NUM.x, NUM.y);
+    for (const key of ['pivotLimit', 'pivotFriction'] as const) {
+      const n = maybe(r[key], NUM[key]);
+      if (n !== undefined) out[key] = n;
+    }
+  }
+  if (wind) out.wind = { reach: num(wind.reach, NUM.reach), push: num(wind.push, NUM.push) };
+  if (spring) out.spring = spring;
+  const fragile = maybe(r.fragile, NUM.fragile);
+  if (fragile && !fixed && !isFox && shape.kind !== 'star') out.fragile = fragile;
+  if (patrol) {
+    const speed = maybe(patrol.speed, NUM.speed);
+    out.patrol = { to: num(patrol.to, NUM.x), ...(speed ? { speed } : {}) };
+  } else if (isFox && r.faces === 'left') out.faces = 'left';
+  return out;
+}
+
+/** An area given by its bottom-left corner. It is cut to the board, and has to leave something behind. */
+function cleanArea(v: unknown): Rect {
+  const r = record(v);
+  const x = num(r.x, NUM.x);
+  const y = num(r.y, NUM.y);
+  const w = num(Math.min(num(r.w, NUM.area), NUM.x.max - x), { ...NUM.area, min: 0 });
+  const h = num(Math.min(num(r.h, NUM.area), NUM.y.max - y), { ...NUM.area, min: 0 });
+  if (w < NUM.area.min || h < NUM.area.min) bad('area off the board');
+  return { x, y, w, h };
+}
+
+function cleanZone(v: unknown, used: Set<string>): ZoneDef {
+  const r = record(v);
+  // The engine also knows zones that ride on a piece or can't be seen. The editor makes neither.
+  if (r.on !== undefined || r.hidden !== undefined) bad('unsupported zone');
+  return { id: cleanId(r.id, used), x: num(r.x, NUM.x), y: num(r.y, NUM.y), w: num(r.w, NUM.area), h: num(r.h, NUM.area) };
+}
+
+function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = false): Cond {
+  const r = record(v);
+  const piece = (id: unknown): string => pieces.find((p) => p.id === id)?.id ?? bad('no such piece');
+  const target = (id: unknown): string => (id === 'drawn' ? 'drawn' : piece(id));
+  switch (r.type) {
+    case 'touch':
+      return { type: 'touch', a: target(r.a), b: WALLS.has(r.b) ? (r.b as Boundary) : target(r.b) };
+    case 'inZone': {
+      const zone =
+        zones.find((z) => z.id === r.zone)?.id ??
+        pieces.filter((p) => p.shape.kind === 'cup').map((p) => `${p.id}.inside`).find((id) => id === r.zone);
+      return { type: 'inZone', a: target(r.a), zone: zone ?? bad('no such zone') };
+    }
+    case 'above':
+    case 'below':
+      return { type: r.type, a: target(r.a), y: num(r.y, NUM.y) };
+    case 'tilted':
+      return { type: 'tilted', a: piece(r.a), min: num(r.min, NUM.tilt) };
+    case 'not':
+      if (inside) bad('nested too deep');
+      return { type: 'not', cond: cleanCond(r.cond, pieces, zones, true) };
+    default:
+      return bad('unknown condition');
+  }
+}
+
+const INK_IDS: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon'];
+
+/** Custom levels all have ids like this. Built-in ones never contain a colon, so the two can't meet. */
+const ID = /^my:(\d{1,5})$/;
+export const levelId = (scene: number): string => `my:${scene}`;
+export const sceneOf = (id: unknown): number => {
+  const m = typeof id === 'string' ? ID.exec(id) : null;
+  return m ? num(Number(m[1]), NUM.scene) : 0;
+};
+
+/**
+ * A safe copy of a level, or null if it can't be made sense of. A draft may still be missing a goal;
+ * anything about to be played may not, as it would be won the moment it starts.
+ */
+export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null {
+  try {
+    const r = record(v);
+    const used = new Set<string>();
+    const pieces = list(r.pieces, MOST.pieces).map((p) => cleanPiece(p, used));
+    if (pieces.filter((p) => p.wind).length > MOST.fans) bad('too many fans');
+    if (pieces.filter((p) => p.shape.kind === 'fox').length > MOST.foxes) bad('too many foxes');
+    const zones = list(r.zones, MOST.zones).map((z) => cleanZone(z, used));
+    const noDraw = list(r.noDraw, MOST.wire).map(cleanArea);
+    const water = list(r.water, MOST.water).map(cleanArea);
+    const win = list(r.win, MOST.goals).map((c) => cleanCond(c, pieces, zones));
+    const lose = list(r.lose, MOST.loses).map((c) => cleanCond(c, pieces, zones));
+    if (win.length === 0 && !draft) bad('no goal');
+    const par = record(r.par);
+
+    const out: LevelDef = {
+      id: levelId(sceneOf(r.id)),
+      title: cleanText(r.title, TEXT.title),
+      // Never shown for these levels, but every level has one.
+      difficulty: 'easy',
+      goal: cleanText(r.goal, TEXT.goal),
+      hint: cleanText(r.hint, TEXT.hint),
+      pieces,
+      win,
+      hold: num(r.hold, NUM.hold),
+      par: { time: num(par.time, NUM.parTime), shapes: num(par.shapes, NUM.parShapes) },
+    };
+    if (r.inks !== undefined) {
+      const inks = list(r.inks, INK_IDS.length).map((i) => INK_IDS.find((k) => k === i) ?? bad('unknown ink'));
+      if (inks.length < 2 || new Set(inks).size !== inks.length) bad('not a choice of inks');
+      out.inks = inks;
+    } else if (r.ink !== undefined) {
+      const ink = INK_IDS.find((k) => k === r.ink);
+      if (!ink || ink === 'normal') bad('unknown ink');
+      else out.ink = ink;
+    }
+    const inkLimit = maybe(r.inkLimit, NUM.inkLimit);
+    if (inkLimit !== undefined) out.inkLimit = inkLimit;
+    const pins = maybe(r.pins, NUM.pins);
+    if (pins !== undefined) out.pins = pins;
+    if (zones.length) out.zones = zones;
+    if (noDraw.length) out.noDraw = noDraw;
+    if (water.length) out.water = water;
+    if (lose.length) out.lose = lose;
+    const lost = cleanText(r.lost, TEXT.lost);
+    if (lost) out.lost = lost;
+    const intro = cleanText(r.intro, TEXT.intro);
+    if (intro) out.intro = intro;
+    return out;
+  } catch (e) {
+    if (e instanceof Bad) return null;
+    throw e;
+  }
+}
