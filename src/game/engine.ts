@@ -4,6 +4,7 @@ import { buildPiece } from './buildPiece';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
 import { InkPot } from './inkPot';
 import { INKS, NORMAL_INK, type InkPhysics } from './inks';
+import { Pond } from './pond';
 import {
   BOARD_H,
   BOARD_W,
@@ -124,6 +125,8 @@ export class Game {
 
   /** Fans, trampolines and foxes, on levels that have them. */
   readonly yard: Yard | null;
+  /** The water, on levels that have some. */
+  readonly pond: Pond | null;
 
   private readonly byId = new Map<string, Body>();
   private readonly inkPhysics: InkPhysics;
@@ -142,6 +145,7 @@ export class Game {
     this.pot = level.inkLimit === undefined ? null : new InkPot(level.inkLimit, DOT_INK, (path) => simplify(path, SIMPLIFY_EPS));
     this.softenLandings();
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
+    this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -309,6 +313,7 @@ export class Game {
       for (const f of segments) f.setDensity(1);
       body.resetMassData();
     }
+    this.pond?.addDrawn(body, local, isDot ? DOT_R : HALF, this.level.ink);
     this.drawn.push({ body, points: local, prev: poseOf(body) });
     this.settledFor = 0;
     if (this.status === 'ready' && !this.level.pins) this.status = 'running';
@@ -480,6 +485,7 @@ export class Game {
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
     this.yard?.before(STEP, this.status === 'running', !this.isMoving());
+    this.pond?.before(STEP, !this.isMoving());
     this.world.step(STEP, 8, 3);
     this.yard?.after();
     if (this.inkPhysics.gravityScale < 0) this.releaseDrifters();
