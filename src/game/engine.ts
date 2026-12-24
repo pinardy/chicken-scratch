@@ -65,9 +65,17 @@ export interface DrawnShape {
   ink: InkChoice;
   /** Pose before the latest physics step, for smooth rendering between steps. */
   prev: Pose;
+  /**
+   * Rope only: the bodies it is made of, end to end. `body` is one of them. Use `bodiesOf` wherever every
+   * part of a shape matters.
+   */
+  links?: Body[];
   /** Floated off the top of the board. It still counts as a shape used, but takes no further part. */
   gone?: boolean;
 }
+
+/** Everything a drawn shape is made of. */
+export const bodiesOf = (d: DrawnShape): Body[] => d.links ?? [d.body];
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
 export interface Pin {

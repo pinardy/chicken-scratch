@@ -10,6 +10,7 @@ export const MOST = {
   pieces: 40,
   fans: 4,
   foxes: 4,
+  magnets: 4,
   zones: 6,
   wire: 8,
   water: 4,
@@ -56,6 +57,12 @@ export const NUM = {
   push: { min: 1, max: 40, per: 10 },
   spring: { min: 0.5, max: 12, per: 10 },
   fragile: { min: 0.5, max: 20, per: 10 },
+  magnetReach: { min: 1, max: 14, per: 10 },
+  /** Negative pushes away. */
+  pull: { min: -40, max: 40, per: 10 },
+  /** In metres of drawn line. */
+  load: { min: 0.1, max: 40, per: 10 },
+  breaks: { min: 0.5, max: 20, per: 10 },
   speed: { min: 0.2, max: 4, per: 100 },
   /** Width and height of zones, chicken wire and ponds. */
   area: { min: 0.3, max: 14, per: 1000 },

@@ -45,12 +45,17 @@ function canonical(l: LevelDef): LevelDef {
   };
   // Left out of the format on purpose: `chapter` and `difficulty` file a built-in level in the barn, and
   // `guide` and `pinGuide` are the drawn-on lessons of the two tutorial levels. The editor has none of them.
-  const { chapter: _c, guide: _g, pinGuide: _p, ...rest } = l;
+  // `bonus` challenges are for built-in levels only.
+  const { chapter: _c, guide: _g, pinGuide: _p, bonus: _b, ...rest } = l;
   return {
     ...rest,
     id: 'my:0',
     difficulty: 'easy',
-    pieces: l.pieces.map((p) => ({ ...p, id: name(p.id) })),
+    pieces: l.pieces.map((p) => ({
+      ...p,
+      id: name(p.id),
+      ...(p.button?.opens ? { button: { ...p.button, opens: name(p.button.opens) } } : {}),
+    })),
     ...(l.zones ? { zones: l.zones.map((z) => ({ ...z, id: name(z.id) })) } : {}),
     win: l.win.map(cond),
     ...(l.lose ? { lose: l.lose.map(cond) } : {}),
@@ -106,6 +111,12 @@ describe('link format', () => {
         { id: 'e', shape: { kind: 'ball', r: 0.35 }, x: 1, y: 8, skin: 'egg', fragile: 4.5, bounce: 0.3 },
         { id: 'f', shape: { kind: 'fox', w: 1.5 }, x: 7, y: 0.5, faces: 'left', fixed: true },
         { id: 's', shape: { kind: 'plank', w: 4, h: 0.2 }, x: 5, y: 3, pivot: [4, 3], pivotLimit: 12.5 },
+        { id: 'm', shape: { kind: 'box', w: 1, h: 0.6 }, x: 9, y: 9, magnet: { reach: 4, pull: -12.5 } },
+        { id: 'i', shape: { kind: 'cup', w: 1.4, h: 1.2, t: 0.1 }, x: 8, y: 6, metal: true },
+        { id: 'b1', shape: { kind: 'box', w: 1, h: 0.2 }, x: 2, y: 0.1, button: { opens: 'g', load: 2.5, stays: true } },
+        { id: 'b2', shape: { kind: 'box', w: 1, h: 0.2 }, x: 3.5, y: 0.1, button: {} },
+        { id: 'g', shape: { kind: 'box', w: 0.3, h: 3 }, x: 6, y: 1.5, gate: { to: [6, 4.5] } },
+        { id: 'c', shape: { kind: 'box', w: 1, h: 1 }, x: 8, y: 0.5, breaks: 4 },
       ],
       lose: [{ type: 'below', a: 'e', y: 1 }],
       lost: 'Oh no.',

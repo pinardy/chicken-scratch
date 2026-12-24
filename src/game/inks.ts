@@ -45,6 +45,8 @@ export const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> 
     gravityScale: -1.5,
     damping: 4,
   },
+  // Stands in until rope is really floppy.
+  rope: { label: 'Rope ink', blurb: 'floppy; its ends tie on', ...NORMAL_INK },
 };
 
 /** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */

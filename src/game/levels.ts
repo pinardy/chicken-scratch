@@ -5,6 +5,11 @@ import { THRIFT_LEVELS } from './chapters/thrift';
 import { MIX_LEVELS } from './chapters/mix';
 import { EGG_LEVELS } from './chapters/eggs';
 import { POND_LEVELS } from './chapters/pond';
+import { ROPE_LEVELS } from './chapters/rope';
+import { MAGNET_LEVELS } from './chapters/magnets';
+import { GATE_LEVELS } from './chapters/gates';
+import { CRATE_LEVELS } from './chapters/crates';
+import { BARNYARD_LEVELS } from './chapters/barnyard';
 import { DRAWN, type ChapterId, type Difficulty, type LevelDef } from './types';
 
 /**
@@ -571,6 +576,11 @@ export const LEVELS: LevelDef[] = [
   ...MIX_LEVELS,
   ...EGG_LEVELS,
   ...POND_LEVELS,
+  ...ROPE_LEVELS,
+  ...MAGNET_LEVELS,
+  ...GATE_LEVELS,
+  ...CRATE_LEVELS,
+  ...BARNYARD_LEVELS,
 ];
 
 /** The tiers in play order, with the line shown under each heading in the barn. */
@@ -590,6 +600,11 @@ export const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = 
   { id: 'mix', label: 'Ink choice', blurb: 'More than one pot of ink. Pick the right one for each shape.' },
   { id: 'eggs', label: 'Eggs', blurb: 'Handle with care: they crack if they land too hard.' },
   { id: 'pond', label: 'The pond', blurb: 'Some shapes float and some sink. Mind the hen.' },
+  { id: 'rope', label: 'Rope', blurb: 'Tie things up, let them swing, or tow them along.' },
+  { id: 'magnets', label: 'Magnets', blurb: 'They pull or push anything metal, even through a wall.' },
+  { id: 'gates', label: 'Buttons and gates', blurb: 'Put some weight on a button and see what opens.' },
+  { id: 'crates', label: 'Crates', blurb: 'In the way, until something hits them hard enough.' },
+  { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
 ];
 
 export type SectionId = Difficulty | ChapterId;

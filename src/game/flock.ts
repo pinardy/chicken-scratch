@@ -142,8 +142,8 @@ function write(key: string, value: unknown): void {
   }
 }
 
-/** Chapters added before the game began to remember what had been earned. */
-const LATER: unknown[] = ['thrift', 'mix', 'eggs', 'pond'];
+/** The chapters there were before the game began to remember what had been earned. */
+const FIRST_CHAPTERS: unknown[] = [undefined, 'inks', 'yard', 'pins'];
 
 /**
  * What stays unlocked whatever it costs by now: new levels put up the price of the Golden Hen, and nobody
@@ -152,7 +152,7 @@ const LATER: unknown[] = ['thrift', 'mix', 'eggs', 'pond'];
  */
 export function keptFrom(saved: unknown, p: Progress): Set<unknown> {
   if (Array.isArray(saved)) return new Set(saved);
-  const then = LEVELS.filter((l) => !LATER.includes(l.chapter));
+  const then = LEVELS.filter((l) => FIRST_CHAPTERS.includes(l.chapter));
   const had = totalStars(p, then);
   return new Set(ITEMS.filter((i) => i.stars !== 0 && had >= starsNeeded(i, then)).map((i) => i.id));
 }

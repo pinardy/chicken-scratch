@@ -5,6 +5,11 @@ import { THRIFT_SOLUTIONS } from './chapters/thrift';
 import { MIX_SOLUTIONS } from './chapters/mix';
 import { EGG_SOLUTIONS } from './chapters/eggs';
 import { POND_SOLUTIONS } from './chapters/pond';
+import { ROPE_SOLUTIONS } from './chapters/rope';
+import { MAGNET_SOLUTIONS } from './chapters/magnets';
+import { GATE_SOLUTIONS } from './chapters/gates';
+import { CRATE_SOLUTIONS } from './chapters/crates';
+import { BARNYARD_SOLUTIONS } from './chapters/barnyard';
 import { loop, zigzag, type ScriptedShape } from './shapes';
 
 const CLASSIC_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -50,4 +55,9 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...MIX_SOLUTIONS,
   ...EGG_SOLUTIONS,
   ...POND_SOLUTIONS,
+  ...ROPE_SOLUTIONS,
+  ...MAGNET_SOLUTIONS,
+  ...GATE_SOLUTIONS,
+  ...CRATE_SOLUTIONS,
+  ...BARNYARD_SOLUTIONS,
 };
