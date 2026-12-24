@@ -1,0 +1,514 @@
+/* ------------------------------------------------------------ henhouse */
+
+/*
+  The henhouse is the barn's small neighbour: plain planks under a red shingle roof. It borrows the
+  barn's page, colours and straw (.select and .barn-ground in level-select.css). This file also
+  holds its sign on the barn wall and the prize line on the result sheet.
+*/
+
+.hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A little ribbon on anything unlocked since the last visit. */
+.new-tag {
+  padding: 0.1rem 0.5rem 0.15rem;
+  border-radius: 999px;
+  background: var(--mark);
+  color: var(--dark);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--dark);
+}
+
+/* The way in: a wooden sign nailed to the barn wall. */
+.henhouse-sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(100%, 22rem);
+  margin: 0 auto 1.6rem;
+  padding: 0.45rem 1.5rem 0.5rem 1.6rem;
+  border: 0;
+  border-radius: 5px;
+  background-color: var(--wood);
+  background-image:
+    radial-gradient(circle at 0.75rem 50%, #f3e4bb 0 0.2rem, #6b431f 0.2rem 0.27rem, transparent 0.28rem),
+    radial-gradient(circle at calc(100% - 0.75rem) 50%, #f3e4bb 0 0.2rem, #6b431f 0.2rem 0.27rem, transparent 0.28rem),
+    repeating-linear-gradient(180deg, transparent 0 1.4rem, rgba(107, 67, 31, 0.22) 1.4rem calc(1.4rem + 2px));
+  color: var(--dark);
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: rotate(-0.6deg);
+  box-shadow:
+    inset 0 0 0 2px var(--wood-edge),
+    3px 4px 0 rgba(43, 26, 18, 0.35);
+  transition: transform 120ms ease;
+}
+
+.henhouse-sign:hover {
+  transform: rotate(-0.6deg) translateY(-3px);
+}
+
+.henhouse-sign canvas {
+  flex: none;
+  width: 3.75rem;
+  height: 3.75rem;
+}
+
+.henhouse-sign-text {
+  display: grid;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.henhouse-sign-text strong {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.henhouse-sign .new-tag {
+  position: absolute;
+  top: -0.55rem;
+  right: 0.6rem;
+}
+
+/* ---- the building */
+
+.henhouse {
+  max-width: 58rem;
+}
+
+.henhouse-back {
+  margin-bottom: 0.25rem;
+}
+
+/* A low shingled roof, wider than the walls. */
+.coop-roof {
+  display: grid;
+  place-items: end center;
+  margin: 0 -0.75rem;
+  padding: clamp(1.4rem, 5vw, 2.4rem) 1rem 0.75rem;
+  background-color: var(--barn);
+  background-image:
+    linear-gradient(rgba(43, 26, 18, 0.28), rgba(43, 26, 18, 0.28)),
+    repeating-linear-gradient(180deg, transparent 0 1.1rem, rgba(43, 26, 18, 0.3) 1.1rem calc(1.1rem + 3px));
+  background-size:
+    100% 0.35rem,
+    auto;
+  background-position:
+    0 100%,
+    0 0;
+  background-repeat: no-repeat, repeat;
+  clip-path: polygon(50% 0, 94% 38%, 100% 100%, 0 100%, 6% 38%);
+}
+
+.coop-roof .wordmark {
+  font-size: clamp(1.9rem, 8vw, 3rem);
+}
+
+/* It takes focus when the screen opens, to be read out; it isn't a control, so it shows no ring. */
+.coop-roof .wordmark:focus {
+  outline: none;
+}
+
+.coop-wall {
+  display: grid;
+  gap: 1.1rem 2rem;
+  padding: 1.1rem clamp(0.7rem, 3vw, 1.6rem) 1.6rem;
+  border: 0.55rem solid var(--ink);
+  border-bottom: 0;
+  background-color: var(--wood);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 2.25rem,
+    rgba(107, 67, 31, 0.28) 2.25rem calc(2.25rem + 2px)
+  );
+  color: var(--dark);
+}
+
+/* ---- the hen on show */
+
+.coop-show {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1rem;
+}
+
+.coop-window {
+  display: grid;
+  place-items: end center;
+  width: clamp(8.5rem, 38vw, 11rem);
+  aspect-ratio: 1;
+  border: 6px solid var(--ink);
+  border-radius: 50% 50% 6px 6px;
+  background:
+    linear-gradient(to top, #c99a2a 0 4px, var(--mark) 4px 15%, transparent 15%),
+    radial-gradient(circle at 50% 65%, #7a4a2e, var(--dark) 80%);
+  box-shadow: 4px 4px 0 rgba(43, 26, 18, 0.35);
+  overflow: hidden;
+}
+
+.coop-window canvas {
+  width: 88%;
+  height: 88%;
+  margin-bottom: 7%;
+  animation: hop 320ms ease-out;
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-7%);
+  }
+}
+
+.coop-notes {
+  display: grid;
+  gap: 0.15rem;
+  line-height: 1.3;
+}
+
+.coop-name {
+  font-size: clamp(1.3rem, 5.5vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.coop-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.coop-next {
+  margin-top: 0.4rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.coop-next .star {
+  margin-right: 0.35rem;
+  vertical-align: -0.1rem;
+}
+
+.coop-tip {
+  display: none;
+  font-size: 0.9375rem;
+}
+
+/* ---- nest boxes */
+
+.coop-pick {
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+.nests {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nests legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.nest-wall {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.nests-hat .nest-wall {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nest {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border: 3px solid var(--ink);
+  border-radius: 5px 5px 3px 3px;
+  background: var(--ink);
+  box-shadow: 3px 3px 0 rgba(43, 26, 18, 0.35);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* The radio itself covers the box, unseen, so taps, focus and screen readers all find it in place. */
+.nest input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* A dark box with a bed of straw. */
+.nest-box {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  background:
+    linear-gradient(to top, #c99a2a 0 3px, var(--mark) 3px 16%, transparent 16%),
+    radial-gradient(circle at 50% 70%, #7a4a2e, var(--dark) 85%);
+  overflow: hidden;
+}
+
+.nest-box canvas {
+  position: absolute;
+  left: 14%;
+  bottom: 5%;
+  width: 72%;
+  transition: transform 120ms ease;
+}
+
+/* Hats: closer in, as the hen only needs to show her head. */
+.nests-hat .nest-box {
+  aspect-ratio: 1;
+}
+
+.nests-hat .nest-box canvas {
+  left: -4%;
+  bottom: -24%;
+  width: 110%;
+}
+
+.nest:hover:not(.nest-locked) canvas {
+  transform: translateY(-4%);
+}
+
+.nest-plate {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.05rem;
+  min-height: 2.4rem;
+  padding: 0.2rem 0.25rem 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.nest-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Worn: a straw-yellow frame and plate, with a tick, so it doesn't rely on colour alone. */
+.nest:has(:checked) {
+  border-color: var(--mark);
+  background: var(--mark);
+  box-shadow:
+    0 0 0 3px var(--dark),
+    3px 3px 0 3px rgba(43, 26, 18, 0.35);
+}
+
+.nest:has(:checked)::after {
+  content: '\2713';
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--mark);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nest:has(:focus-visible) {
+  outline: 3px solid var(--dark);
+  outline-offset: 6px;
+}
+
+/* Locked: boarded up, with only a shape to go by. */
+.nest-locked {
+  border-color: rgba(255, 246, 227, 0.55);
+  background: #d9c9a6;
+  box-shadow: none;
+  cursor: default;
+}
+
+.nest-locked .nest-box {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 1.1rem, rgba(43, 26, 18, 0.3) 1.1rem calc(1.1rem + 2px)),
+    #966339;
+}
+
+.nest .new-tag {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.35rem;
+}
+
+/* Room to spare: the hen stays put on the left while the boxes scroll past on the right. */
+@media (min-width: 48rem) {
+  .coop-wall {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    align-items: start;
+    padding-top: 1.5rem;
+  }
+
+  .coop-show {
+    position: sticky;
+    top: 1.5rem;
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .coop-window {
+    width: 100%;
+  }
+
+  .coop-tip {
+    display: block;
+    text-wrap: balance;
+  }
+
+  .coop-pick {
+    gap: 1.5rem;
+  }
+
+  .nest-wall {
+    gap: 0.9rem;
+  }
+
+  .nest-plate {
+    font-size: 1rem;
+  }
+}
+
+/* ---- on the result sheet */
+
+.prize {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  margin: -0.4rem -0.4rem 0.9rem;
+  padding: 0.35rem 0.6rem 0.35rem 0.35rem;
+  border-radius: 5px;
+  background: var(--mark);
+  line-height: 1.15;
+  text-align: left;
+}
+
+.prize canvas {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.prize p {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.prize strong {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.prize .btn {
+  padding: 0 0.75rem;
+  border-color: var(--dark);
+  white-space: nowrap;
+}
+
+.prize .btn[aria-disabled='true'] {
+  border-color: transparent;
+  background: none;
+  cursor: default;
+}
+
+/* The sheet is taller with a prize on it, so it has to sit lower to keep its top on the board. */
+.sheet:has(.prize) {
+  top: max(30%, 11.5rem);
+}
+
+/* Short boards: drop the line that says no more than the heading does. */
+@media (max-height: 44rem) {
+  .sheet:has(.prize) .checks li:first-child {
+    display: none;
+  }
+
+  .sheet:has(.prize) {
+    top: max(30%, 10.75rem);
+  }
+}
+
+/* A phone on its side: a narrow sheet with little height. The checks are in the panel beside it. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .sheet:has(.prize) {
+    top: 50%;
+    width: 92%;
+    padding-inline: 0.8rem;
+  }
+
+  .sheet:has(.prize) .checks {
+    display: none;
+  }
+
+  .prize {
+    grid-template-columns: auto 1fr;
+    margin: 0.5rem 0 0.7rem;
+    padding: 0.35rem;
+  }
+
+  .prize .btn {
+    grid-column: 1 / -1;
+  }
+
+  .prize .btn[aria-disabled='true'] {
+    border-color: var(--dark);
+  }
+}
+
+.prize-next {
+  margin: -0.4rem 0 0.9rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #5c463a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coop-window canvas {
+    animation: none;
+  }
+
+  .henhouse-sign,
+  .nest-box canvas {
+    transition: none;
+  }
+}

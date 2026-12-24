@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Game } from '../game/engine';
+import { subscribeOutfit } from '../game/flock';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
-import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
+import { BOARD_ASPECT, MAX_DPR, inkLook, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Result, Status } from '../game/types';
 
@@ -14,9 +15,11 @@ interface Hud {
   status: Status;
   shapes: number;
   settled: boolean;
+  /** Pins in the board right now. */
+  pins: number;
 }
 
-const FRESH: Hud = { status: 'ready', shapes: 0, settled: false };
+const FRESH: Hud = { status: 'ready', shapes: 0, settled: false, pins: 0 };
 
 /**
  * Sizes the board, runs the frame loop and paints both canvases for one attempt.
@@ -61,13 +64,15 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       board.style.height = `${w / BOARD_ASPECT}px`;
       const view = makeView(w, Math.min(window.devicePixelRatio || 1, MAX_DPR));
       paintStatic(mat, game, view);
-      painter = new LivePainter(live, view);
+      painter = new LivePainter(live, view, inkLook(level.ink));
       boardRect.current = null;
       dirty = true;
     };
     resize(true);
     const ro = new ResizeObserver(() => resize());
     ro.observe(stage);
+    // A new outfit can be put on from the result sheet: repaint both layers, as fixed hens wear it too.
+    const unsubscribe = subscribeOutfit(() => resize(true));
 
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     overlayRef.current = { clock: 0 };
@@ -93,11 +98,17 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       if (deny) deny.fade = Math.max(0, deny.fade - dt * 2.2);
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
-      const moving = game.status !== 'ready' && game.isMoving();
+      const pacing = game.status === 'running' && Boolean(game.yard?.patrolled);
+      const moving = pacing || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
-      const guiding = Boolean(level.guide) && game.status === 'ready' && !reduceMotion;
-      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}`;
-      if (painter && (dirty || moving || coast > 0 || fading || guiding || sig !== lastSig)) {
+      const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
+      // Fans blow until the board has settled, then rest along with everything else.
+      const blowing =
+        Boolean(game.yard?.winds.length) &&
+        !reduceMotion &&
+        (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
+      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
+      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || sig !== lastSig)) {
         painter.paint(game, overlay);
         dirty = false;
         lastSig = sig;
@@ -122,8 +133,14 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         status: game.status,
         shapes: game.drawn.length,
         settled: game.status === 'running' && game.held === 0 && game.settledFor > SETTLED_AFTER,
+        pins: game.pins.length,
       };
-      if (next.status !== sent.status || next.shapes !== sent.shapes || next.settled !== sent.settled) {
+      if (
+        next.status !== sent.status ||
+        next.shapes !== sent.shapes ||
+        next.settled !== sent.settled ||
+        next.pins !== sent.pins
+      ) {
         if (next.status === 'lost' && sent.status !== 'lost') sfx.lose();
         sent = next;
         setHud(next);
@@ -142,6 +159,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      unsubscribe();
     };
   }, [game, onSolved]);
 

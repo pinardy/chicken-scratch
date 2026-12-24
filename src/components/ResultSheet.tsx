@@ -1,16 +1,19 @@
+import { useId } from 'react';
+import { isWorn, markSeen, nameInText, wear, type Item, type Reward } from '../game/flock';
 import type { LevelDef, Result } from '../game/types';
+import { HenPicture, useOutfit, withItem } from './Hen';
 import { RestartIcon, Star } from './icons';
 
 interface LostProps {
-  level: LevelDef;
+  message: string;
   onRestart: () => void;
 }
 
 /** Shown over the board when an attempt fails. */
-export function LostSheet({ level, onRestart }: LostProps) {
+export function LostSheet({ message, onRestart }: LostProps) {
   return (
     <div className="sheet" role="alertdialog" aria-label="Attempt over">
-      <h2>{level.lost ?? 'That attempt is over.'}</h2>
+      <h2>{message}</h2>
       <div className="sheet-actions">
         <button className="btn btn-primary" onClick={onRestart} autoFocus>
           <RestartIcon />
@@ -25,15 +28,47 @@ interface ResultProps {
   level: LevelDef;
   result: Result;
   newBest: boolean;
+  reward: Reward | null;
   onRestart: () => void;
   onBack: () => void;
   onNext?: () => void;
 }
 
-/** Shown over the board when the level is solved. */
-export function ResultSheet({ level, result, newBest, onRestart, onBack, onNext }: ResultProps) {
+/** One newly unlocked breed or hat, with a button to put it on there and then. */
+function Prize({ item }: { item: Item }) {
+  const outfit = useOutfit();
+  const worn = isWorn(item, outfit);
+  const [verb, done] = item.kind === 'hat' ? ['Wear it', 'Wearing it'] : ['Pick her', 'Picked'];
   return (
-    <div className="sheet" role="dialog" aria-label="Level solved">
+    <div className="prize">
+      <HenPicture outfit={withItem(outfit, item)} size={56} />
+      <p>
+        New {item.kind}
+        <strong>{item.name}</strong>
+      </p>
+      <button
+        className="btn"
+        aria-disabled={worn}
+        aria-label={worn ? undefined : `${verb}: ${item.name}`}
+        // Enter anywhere else on this screen means "next level".
+        onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}
+        onClick={() => {
+          if (worn) return;
+          wear(item);
+          markSeen([item]);
+        }}
+      >
+        {worn ? done : verb}
+      </button>
+    </div>
+  );
+}
+
+/** Shown over the board when the level is solved. */
+export function ResultSheet({ level, result, newBest, reward, onRestart, onBack, onNext }: ResultProps) {
+  const prizeId = useId();
+  return (
+    <div className="sheet" role="dialog" aria-label="Level solved" aria-describedby={reward ? prizeId : undefined}>
       <div className="sheet-stars">
         {[1, 2, 3].map((n) => (
           <span key={n} className="pop" style={{ animationDelay: `${n * 140}ms` }}>
@@ -52,6 +87,18 @@ export function ResultSheet({ level, result, newBest, onRestart, onBack, onNext 
           {result.time.toFixed(1)} s<span>star at {level.par.time} s or less</span>
         </li>
       </ul>
+      {reward && (
+        <div id={prizeId}>
+          {reward.unlocked.map((item) => (
+            <Prize key={item.id} item={item} />
+          ))}
+          {reward.unlocked.length === 0 && reward.next && (
+            <p className="prize-next">
+              {reward.next.toGo} more {reward.next.toGo === 1 ? 'star' : 'stars'} to the {nameInText(reward.next.item)}
+            </p>
+          )}
+        </div>
+      )}
       <div className="sheet-actions">
         <button className="btn" onClick={onRestart}>
           <RestartIcon />

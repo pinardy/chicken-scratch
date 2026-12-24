@@ -410,6 +410,11 @@
   .bar-tier {
     display: inline-block;
   }
+
+  /* A long title pushes the label onto its own line rather than being cut short. */
+  .bar {
+    flex-wrap: wrap;
+  }
 }
 
 /* A phone on its side: everything in the panel has to fit in very little height. */
@@ -594,6 +599,185 @@
     width: auto;
     height: auto;
     clip-path: none;
+  }
+}
+
+/* ---------------------------------------------------------------- pins */
+
+/* Pins still in hand are solid; used ones are outlines. */
+.stats .stat-pins dd {
+  gap: 0.1rem;
+}
+
+.pin {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.pin-left {
+  stroke: var(--ink);
+}
+
+.pin-left circle {
+  fill: var(--signal);
+}
+
+/* "Let go" goes last in the landscape panel, so nothing moves when it leaves. */
+.let-go {
+  grid-row: 5;
+  min-height: 3.25rem;
+  font-size: 1.25rem;
+}
+
+.let-go:disabled {
+  border-color: rgba(247, 243, 230, 0.3);
+  background: none;
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+/* Portrait: it stands in for the "Best" readout, just under the board and by the right thumb. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .let-go {
+    grid-area: stats;
+    align-self: center;
+    justify-self: end;
+    min-height: 3rem;
+    padding: 0 0.9rem;
+    /* Taller than the readouts beside it; the row must not shrink when it leaves. */
+    margin-block: -0.5rem;
+    font-size: 1.125rem;
+  }
+
+  .play-held .stat-best {
+    visibility: hidden;
+  }
+
+  /* Four readouts share the row. */
+  .stats:has(.stat-pins) {
+    gap: 0.5rem;
+  }
+
+  .stats:has(.stat-pins) .star {
+    flex: none;
+  }
+}
+
+/* Narrow phones have no room for a fourth readout, so the pins take the place of "Best". */
+@media (max-width: 24.5rem) and (max-aspect-ratio: 1/1) {
+  .stats:has(.stat-pins) {
+    justify-content: start;
+    gap: 0.8rem;
+  }
+
+  .stats:has(.stat-pins) .stat-best,
+  .let-go svg {
+    display: none;
+  }
+}
+
+@media (max-width: 21.5rem) and (max-aspect-ratio: 1/1) {
+  .stats:has(.stat-pins) {
+    gap: 0.4rem;
+  }
+
+  .let-go {
+    padding: 0 0.5rem;
+    font-size: 1rem;
+  }
+}
+
+/* ------------------------------------------------------------ ink chip */
+
+/* Which special ink the level uses. A label, not a control. */
+.ink-chip {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--dark);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.ink-chip svg {
+  flex: none;
+}
+
+.ink-chip strong {
+  font-weight: 700;
+}
+
+/* Landscape: under the goal sign. (In portrait the panel's own grid is dropped, so this does nothing there.) */
+.panel:has(.ink-chip) {
+  grid-template-areas: 'bar' 'goal' 'ink' 'stats' 'actions';
+}
+
+.ink-chip {
+  grid-area: ink;
+}
+
+/* Portrait: a row of its own would take height from the board, so the chip sits in the board's top corner. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .ink-chip {
+    grid-area: stage;
+    z-index: 1;
+    align-self: start;
+    justify-self: center;
+    margin-top: 0.4rem;
+    padding-block: 0.1rem;
+    font-size: 0.8125rem;
+    /* Lines can still be drawn underneath it. */
+    pointer-events: none;
+  }
+
+  .play:has(.ink-chip) :is(.board-note, .hold-chip) {
+    top: 2.4rem;
+  }
+
+  /* The win and loss cards need that corner more. */
+  .play:has(.sheet) .ink-chip {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 22rem) {
+  .ink-chip {
+    font-size: 0.75rem;
+  }
+}
+
+/* Tall phones have height to spare, so there it does get its own row. */
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .play:has(.ink-chip) {
+    grid-template-rows: auto auto auto minmax(0, calc((100vw - 1rem) * 1.445)) auto auto;
+    grid-template-areas:
+      'bar bar'
+      'goal goal'
+      'ink ink'
+      'stage stage'
+      'stats stats'
+      'actions actions';
+  }
+
+  .ink-chip {
+    grid-area: ink;
+    margin-top: 0;
+    font-size: 0.875rem;
+  }
+
+  .play:has(.ink-chip) :is(.board-note, .hold-chip) {
+    top: 3.5%;
+  }
+
+  .play:has(.sheet) .ink-chip {
+    visibility: visible;
   }
 }
 

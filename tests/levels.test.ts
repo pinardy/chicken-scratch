@@ -1,23 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/engine';
-import { DIFFICULTIES, LEVELS } from '../src/game/levels';
+import { DIFFICULTIES, LEVELS, SECTIONS, sectionOf } from '../src/game/levels';
 import { isUnlocked } from '../src/game/storage';
-import type { LevelDef, Vec } from '../src/game/types';
-import { SOLUTIONS, type ScriptedShape } from './solutions';
-
-function play(level: LevelDef, script: ScriptedShape[], seconds = 20) {
-  const g = new Game(level);
-  const pending = [...script];
-  let drawable = true;
-  for (let i = 0; i < seconds * 60; i++) {
-    while (pending.length && g.time >= pending[0].at && g.status !== 'won' && g.status !== 'lost') {
-      if (!g.drawShape(pending.shift()!.points)) drawable = false;
-    }
-    g.step();
-    if (g.status === 'won' || g.status === 'lost') break;
-  }
-  return { game: g, drawable };
-}
+import type { Vec } from '../src/game/types';
+import { replay } from './replay';
+import { SOLUTIONS } from './solutions';
 
 describe('level data', () => {
   it('has unique ids and a scripted solution for every level', () => {
@@ -30,13 +17,21 @@ describe('level data', () => {
 describe('difficulty tiers', () => {
   const order = DIFFICULTIES.map((d) => d.id);
 
-  it('has at least one level in every tier', () => {
-    for (const tier of order) expect(LEVELS.some((l) => l.difficulty === tier), tier).toBe(true);
+  it('has at least one level in every section', () => {
+    for (const { id } of SECTIONS) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
   });
 
-  it('lists levels grouped by tier, easiest tier first', () => {
-    const ranks = LEVELS.map((l) => order.indexOf(l.difficulty));
+  it('lists levels grouped by section: easiest tier first, then the chapters', () => {
+    const sections = SECTIONS.map((x) => x.id);
+    const ranks = LEVELS.map((l) => sections.indexOf(sectionOf(l)));
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+  });
+
+  it('orders each chapter from gentle to tough', () => {
+    for (const { id } of SECTIONS) {
+      const ranks = LEVELS.filter((l) => sectionOf(l) === id).map((l) => order.indexOf(l.difficulty));
+      expect(ranks, id).toEqual([...ranks].sort((a, b) => a - b));
+    }
   });
 
   it('opens the first two levels of every tier, then two more per solve', () => {
@@ -52,16 +47,19 @@ describe('difficulty tiers', () => {
 
 describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, level) => {
   it('is solved by its scripted solution, for three stars', () => {
-    const { game, drawable } = play(level, SOLUTIONS[level.id]);
+    const { game, drawable } = replay(level, SOLUTIONS[level.id]);
     expect(drawable, 'every stroke of the solution can be drawn').toBe(true);
     expect(game.status).toBe('won');
     expect(game.result().stars).toBe(3);
   });
 
   it('does not solve itself', () => {
-    // A single dot dropped in the far corner starts the clock but should never win.
-    const corner: Vec = [0.3, 13];
-    const { game } = play(level, [{ at: 0, points: [corner] }], 12);
+    // A single dot dropped out of the way starts the clock but should never win. Where chicken wire
+    // covers the corner, the nearest open spot along the top will do.
+    const at = Array.from({ length: 48 }, (_, i): Vec => [0.3 + i * 0.2, 13]).find((p) => new Game(level).beginStroke(p));
+    const corner: Vec = at ?? [0.3, 0.3];
+    const { game } = replay(level, [{ at: 0, points: [corner] }], 12);
+    expect(game.time, 'the clock started').toBeGreaterThan(0);
     expect(game.status).not.toBe('won');
   });
 });

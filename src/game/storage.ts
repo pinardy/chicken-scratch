@@ -1,3 +1,4 @@
+import { sectionOf } from './levels';
 import type { LevelDef, Result } from './types';
 
 const KEY = 'chicken-scratch.progress.v1';
@@ -45,16 +46,16 @@ export function mergeResult(p: Progress, levelId: string, r: Result): Progress {
 }
 
 /**
- * Every difficulty tier is open from the start. Inside a tier, its first two levels are
- * open, and solving a level opens the next two, so one unsolved level can always be skipped.
- * `levels` must be grouped by tier (as LEVELS is).
+ * Every section (difficulty tier or chapter) is open from the start. Inside a section, its first
+ * two levels are open, and solving a level opens the next two, so one unsolved level can always be
+ * skipped. `levels` must be grouped by section (as LEVELS is).
  */
-export function isUnlocked(index: number, levels: Array<Pick<LevelDef, 'id' | 'difficulty'>>, p: Progress): boolean {
-  const tier = levels[index].difficulty;
+export function isUnlocked(index: number, levels: Array<Pick<LevelDef, 'id' | 'difficulty' | 'chapter'>>, p: Progress): boolean {
+  const section = sectionOf(levels[index]);
   for (const back of [1, 2]) {
     const prev = levels[index - back];
-    // Ran off the start of the tier: this is one of its first two levels.
-    if (!prev || prev.difficulty !== tier) return true;
+    // Ran off the start of the section: this is one of its first two levels.
+    if (!prev || sectionOf(prev) !== section) return true;
     if (p[prev.id]) return true;
   }
   return false;

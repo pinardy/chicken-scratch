@@ -1,4 +1,7 @@
-import { DRAWN, type Difficulty, type LevelDef } from './types';
+import { INK_LEVELS } from './chapters/inks';
+import { PIN_LEVELS } from './chapters/pins';
+import { YARD_LEVELS } from './chapters/yard';
+import { DRAWN, type ChapterId, type Difficulty, type LevelDef } from './types';
 
 /**
  * Level data. Everything is plain data so levels can be added without touching the engine:
@@ -12,7 +15,8 @@ import { DRAWN, type Difficulty, type LevelDef } from './types';
  * needs at once, and how forgiving it is (the share of random shapes that solve it,
  * measured with scripts/search.ts).
  */
-export const LEVELS: LevelDef[] = [  {
+const CLASSIC_LEVELS: LevelDef[] = [
+  {
     id: 'first-drop',
     title: 'Feather the nest',
     difficulty: 'easy',
@@ -553,6 +557,9 @@ export const LEVELS: LevelDef[] = [  {
   },
 ];
 
+/** Every level in play order. The classic tiers come first, so their numbers never change; chapters follow. */
+export const LEVELS: LevelDef[] = [...CLASSIC_LEVELS, ...INK_LEVELS, ...YARD_LEVELS, ...PIN_LEVELS];
+
 /** The tiers in play order, with the line shown under each heading in the barn. */
 export const DIFFICULTIES: Array<{ id: Difficulty; label: string; blurb: string }> = [
   { id: 'easy', label: 'Easy', blurb: 'One idea at a time, and plenty of room for error.' },
@@ -560,3 +567,20 @@ export const DIFFICULTIES: Array<{ id: Difficulty; label: string; blurb: string 
   { id: 'hard', label: 'Hard', blurb: 'Tight margins, and far fewer shapes that work.' },
   { id: 'expert', label: 'Expert', blurb: 'One shape has to do two jobs, or weigh exactly enough.' },
 ];
+
+/** The mechanic chapters, listed after the tiers. */
+export const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
+  { id: 'inks', label: 'Special inks', blurb: 'The same drawing hand, with ink that bounces, slides or floats.' },
+  { id: 'yard', label: 'Farm hazards', blurb: 'Fans, trampolines and a fox. Some help, some do not.' },
+  { id: 'pins', label: 'Pins', blurb: 'Tap a shape to pin it to the board, and build your own machines.' },
+];
+
+export type SectionId = Difficulty | ChapterId;
+
+/** Every floor of the barn, in the order LEVELS is grouped. */
+export const SECTIONS: Array<{ id: SectionId; label: string; blurb: string }> = [...DIFFICULTIES, ...CHAPTERS];
+
+/** The floor a level lives on. Levels unlock within their own section. */
+export function sectionOf(level: Pick<LevelDef, 'difficulty' | 'chapter'>): SectionId {
+  return level.chapter ?? level.difficulty;
+}

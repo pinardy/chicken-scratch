@@ -55,6 +55,20 @@ export const sfx = {
     note(150, 0, 0.12, 'square', 0.05);
     buzz(12);
   },
+  /** A pin goes in: a tap of the hammer. */
+  pin(): void {
+    note(880, 0, 0.05, 'triangle', 0.14, 620);
+    note(1320, 0.045, 0.1, 'triangle', 0.07);
+    buzz(10);
+  },
+  /** A pin comes out: the same tap, the other way up. */
+  unpin(): void {
+    note(620, 0, 0.09, 'triangle', 0.11, 930);
+  },
+  /** Everything held on the board is let go. */
+  letGo(): void {
+    note(660, 0, 0.2, 'triangle', 0.12, 220);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];

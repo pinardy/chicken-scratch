@@ -1,6 +1,7 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import type { PieceDef, ZoneDef } from './types';
+import { foxFacing, shapeFox } from './yard';
 
 const DEG = Math.PI / 180;
 
@@ -13,7 +14,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
   const s = def.shape;
   const isStar = s.kind === 'star';
   const body = world.createBody({
-    type: def.fixed || isStar ? 'static' : 'dynamic',
+    type: s.kind === 'fox' && def.patrol ? 'kinematic' : def.fixed || isStar || s.kind === 'fox' ? 'static' : 'dynamic',
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
     bullet: s.kind === 'ball',
@@ -63,6 +64,9 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       }
       break;
     }
+    case 'fox':
+      shapeFox(body, def, foxFacing(def));
+      break;
     case 'star':
       body.createFixture({ shape: new CircleShape(s.r), isSensor: true });
       break;

@@ -64,12 +64,26 @@ export function simplify(p: Vec[], eps: number): Vec[] {
 }
 
 function pointToSegment(p: Vec, a: Vec, b: Vec): number {
+  return dist(p, nearestOnSegment(p, a, b));
+}
+
+function nearestOnSegment(p: Vec, a: Vec, b: Vec): Vec {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const l2 = dx * dx + dy * dy;
-  if (l2 === 0) return dist(p, a);
+  if (l2 === 0) return a;
   const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
-  return dist(p, [a[0] + dx * t, a[1] + dy * t]);
+  return [a[0] + dx * t, a[1] + dy * t];
+}
+
+/** The point on a polyline (or single dot) closest to p. */
+export function nearestOnPath(p: Vec, path: Vec[]): Vec {
+  let best = path[0];
+  for (let i = 1; i < path.length; i++) {
+    const q = nearestOnSegment(p, path[i - 1], path[i]);
+    if (dist(p, q) < dist(p, best)) best = q;
+  }
+  return best;
 }
 
 export function segmentHitsRect(a: Vec, b: Vec, r: Rect): boolean {

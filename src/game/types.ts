@@ -12,6 +12,7 @@ export type Vec = [number, number];
  *  - hay: for `box` (a bale)
  *  - plank: light wood, for things that move
  *  - timber: dark wood nailed to the board, the default for fixed pieces
+ * Fans, trampolines and foxes are dressed by what they do, and ignore `skin`.
  */
 export type Skin = 'hen' | 'chick' | 'basket' | 'hay' | 'plank' | 'timber';
 
@@ -24,7 +25,9 @@ export type ShapeDef =
   /** A beam with an optional raised lip at each end (stops things sliding off). */
   | { kind: 'plank'; w: number; h: number; lip?: number }
   /** A target (drawn as a kernel of corn) that shapes pass through; it only detects touch. */
-  | { kind: 'star'; r: number };
+  | { kind: 'star'; r: number }
+  /** The fox, w long and 0.66 w tall. If a hen or chick touches him the attempt is over; no `lose` needed. */
+  | { kind: 'fox'; w: number };
 
 export interface PieceDef {
   id: string;
@@ -45,6 +48,18 @@ export interface PieceDef {
   pivotLimit?: number;
   /** Resistance of the pivot (N·m). Keeps a balanced beam from drifting. */
   pivotFriction?: number;
+  /**
+   * Makes a fixed box a fan. It blows out of its right-hand face (turn it with `angle`) in a stream
+   * as wide as the box is tall, `reach` metres long. `push` is how hard a hen close to it is blown,
+   * in m/s^2: gravity is 10, so a fan pointing up needs more than that to lift her.
+   */
+  wind?: { reach: number; push: number };
+  /** Makes a fixed box a trampoline: the first bounce always reaches this many metres above the mat. */
+  spring?: number;
+  /** Fox only: pace between his starting x and this one. Speed is in m/s. */
+  patrol?: { to: number; speed?: number };
+  /** Fox only: which way he faces when he stands still. */
+  faces?: 'left' | 'right';
 }
 
 export interface Rect {
@@ -78,10 +93,20 @@ export type Cond =
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
+/** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
+export type ChapterId = 'inks' | 'yard' | 'pins';
+
+/** Special inks. Physics in inks.ts, colours in render/theme.ts. */
+export type InkId = 'bouncy' | 'ice' | 'balloon';
+
 export interface LevelDef {
   id: string;
   title: string;
   difficulty: Difficulty;
+  /** Set on levels that belong to a mechanic's chapter instead of the classic tiers. */
+  chapter?: ChapterId;
+  /** The ink every shape in this level is drawn with. Leave out for the normal kind. */
+  ink?: InkId;
   /** The instruction shown to the player. */
   goal: string;
   hint: string;
@@ -95,12 +120,19 @@ export interface LevelDef {
   hold: number;
   /** Any of these ends the attempt. */
   lose?: Cond[];
-  /** What to tell the player when a lose condition fires. */
+  /** What to tell the player when a lose condition fires. With no `lose`, it replaces the fox's message. */
   lost?: string;
   /** Replaces the usual opening note on the board. Used to teach on the first level. */
   intro?: string;
   /** A dashed "draw here" line shown until the player draws something. */
   guide?: Vec[];
+  /**
+   * How many pins the player has to fix drawn shapes to the board with. On these levels the board
+   * stays frozen after drawing, until the player lets go.
+   */
+  pins?: number;
+  /** A pulsing "tap here" ring shown once something is drawn, until the first pin goes in. */
+  pinGuide?: Vec;
   /** Star thresholds: finish within `time` seconds, using at most `shapes` shapes. */
   par: { time: number; shapes: number };
 }

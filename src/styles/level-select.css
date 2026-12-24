@@ -86,8 +86,8 @@
 }
 
 .loft .mascot {
-  width: 78%;
-  height: 78%;
+  width: 88%;
+  height: 88%;
   margin-bottom: -6%;
 }
 
@@ -297,10 +297,10 @@
 }
 
 .stall-done .mascot {
-  width: 64%;
+  width: 73%;
   height: auto;
   aspect-ratio: 1;
-  margin-bottom: 12%;
+  margin-bottom: 11%;
 }
 
 .stall-done .stall-door::after {

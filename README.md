@@ -15,7 +15,11 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **30 levels:** from Easy to Expert, with every difficulty open from the start
+- 🧩 **48 levels:** 30 classics from Easy to Expert, then a chapter for each new mechanic, with every row open from the start
+- 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
+- 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
+- 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
+- 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear
 - 💡 **Hints:** a nudge when you're stuck
 - 🎵 **Farmyard music:** a cheerful tune, with its own on/off button
 - 📱 **Installable:** add it to your phone or desktop, and play offline

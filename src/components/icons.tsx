@@ -1,5 +1,3 @@
-import { useId } from 'react';
-
 /** Small inline icons, drawn in the same round-capped stroke as the game's ink. */
 const base = {
   width: 20,
@@ -33,6 +31,21 @@ export const HintIcon = () => (
   </svg>
 );
 
+/** A pushpin. Hollow once it has been used. */
+export const PinIcon = ({ left }: { left: boolean }) => (
+  <svg width={18} height={18} viewBox="0 0 20 20" aria-hidden className={left ? 'pin pin-left' : 'pin'}>
+    <path d="M10 12v6.2" />
+    <circle cx="10" cy="7" r="5.2" />
+  </svg>
+);
+
+export const LetGoIcon = () => (
+  <svg {...base}>
+    <path d="M10 3v12" />
+    <path d="m5 10.5 5 5 5-5" />
+  </svg>
+);
+
 export const LockIcon = () => (
   <svg {...base}>
     <rect x="4.5" y="9" width="11" height="8" rx="1.5" />
@@ -62,40 +75,6 @@ export const MusicIcon = ({ on }: { on: boolean }) => (
     {!on && <path d="m3 3 14 14" />}
   </svg>
 );
-
-/** The round hen from the game board. Used beside the title and in every solved stall. */
-export function Mascot() {
-  // Several hens can be on screen at once, so each needs its own clip-path id.
-  const clip = useId();
-  return (
-    <svg className="mascot" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden>
-      <defs>
-        <clipPath id={clip}>
-          <circle r="1" />
-        </clipPath>
-      </defs>
-      <circle r="1" fill="#fff6e3" />
-      <g clipPath={`url(#${clip})`}>
-        <ellipse cx="-0.05" cy="0.52" rx="0.62" ry="0.42" fill="#e9d9b8" />
-        <circle cx="-0.2" cy="-0.84" r="0.2" fill="#b5392c" />
-        <circle cx="0.1" cy="-0.93" r="0.2" fill="#b5392c" />
-        <circle cx="0.38" cy="-0.8" r="0.2" fill="#b5392c" />
-        <path d="M0.5 -0.22 0.97 -0.03 0.5 0.14z" fill="#f0c24f" />
-        <ellipse cx="0.52" cy="0.3" rx="0.09" ry="0.15" fill="#b5392c" />
-        <circle cx="0.22" cy="-0.3" r="0.12" fill="#2b1a12" />
-        <circle cx="0.26" cy="-0.34" r="0.045" fill="#fff" />
-        <path
-          d="M-0.66 0.17A0.36 0.36 0 0 0 -0.02 0.21"
-          fill="none"
-          stroke="#c9b48a"
-          strokeWidth="0.08"
-          strokeLinecap="round"
-        />
-      </g>
-      <circle r="1" fill="none" stroke="#c9b48a" strokeWidth="0.05" />
-    </svg>
-  );
-}
 
 export function Star({ on, size = 18 }: { on: boolean; size?: number }) {
   return (

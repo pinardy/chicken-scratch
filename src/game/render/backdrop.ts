@@ -1,5 +1,6 @@
 import type { Game, Pose } from '../engine';
 import { BOARD_H, BOARD_W } from '../types';
+import { isYardPiece } from '../yard';
 import { drawPiece } from './pieces';
 import { FLOOR_BAND, strokeMark, toWorldSpace, type View } from './theme';
 
@@ -71,7 +72,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const pose: Pose = { x: 0, y: 0, a: 0 };
   for (const pass of ['shadow', 'body'] as const) {
     for (const piece of game.pieces) {
-      if (!piece.def.fixed || piece.def.shape.kind === 'star') continue;
+      if (!piece.def.fixed || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
       drawPiece(ctx, piece.def, game.pose(piece, pose), pass);
     }
   }

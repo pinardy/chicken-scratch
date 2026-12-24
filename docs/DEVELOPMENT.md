@@ -35,16 +35,61 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - **A tap makes a dot.**
 - **Stars:** one for solving, one for finishing inside the time target, one for staying at or under
   the shape target.
-- **Difficulty:** levels are grouped into Easy, Medium, Hard and Expert. Every tier is open from the
-  start; inside a tier, solving a level opens the next two, so one unsolved level can always be skipped.
-- Keyboard: `R` restart, `H` hint, `Esc` back to levels, `Enter` next level after a win.
+- **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
+  chapter per mechanic: Special inks, Farm hazards and Pins. Every section is open from the start; inside
+  one, solving a level opens the next two, so one unsolved level can always be skipped.
+- **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
+- Keyboard: `Space` let go (pin levels), `R` restart, `H` hint, `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
 - Sound effects are synthesised (no audio files) and can be switched off; the setting also covers vibration.
 - Background music is synthesised too and has its own switch. It starts with the first tap, click or key press
   (browsers block it before that) and pauses while the page is hidden.
 
+### Special inks
+
+A level with an `ink` gives every shape drawn in it that ink. The numbers live in `src/game/inks.ts`.
+
+- **Bouncy** springs moving things off it. It lands softly itself, so it stays where it was drawn.
+- **Ice** has almost no friction.
+- **Balloon** floats up, and more ink lifts more. About 2.7 m of line balances one hen. A balloon that
+  leaves the top of the board is switched off; it still counts as a shape used.
+
+### Farm hazards
+
+These are ordinary pieces with an extra field. The simulation is in `src/game/yard.ts`.
+
+- **Fan:** a fixed box with `wind: { reach, push }`. It blows out of its local +x face, so turn it with
+  `angle`. Solid things block the wind and shelter what is behind them; drawn shapes are pushed too.
+  `push` is the acceleration a hen feels near the fan, in m/s²: gravity is 10, so an updraft needs more.
+- **Trampoline:** a fixed box with `spring`, the height in metres of the first bounce. The height is the
+  same whatever lands and however fast; repeat bounces fade. Only the top is springy.
+- **Fox:** `shape: { kind: 'fox', w }`. Touching a hen or chick ends the attempt, with no `lose` rule needed.
+  Give him `fixed: true` to stand still or `patrol: { to, speed }` to pace. He turns back at movable things
+  in his way but walks through fixed pieces, so keep his path clear of those. He is 0.66 `w` tall, so
+  `y = 0.33 * w` puts his feet on the floor.
+
+### Pins
+
+A level with `pins` holds the board still until the player presses **Let go** (or `Space`).
+
+- Tapping on or near a drawn shape puts a pin through it; tapping the pin takes it out again. Taps snap to
+  the ink, and reach further for fingers than for a mouse.
+- One pin makes a pivot. Two pins in one shape hold it fast.
+- After letting go, players can still draw, pin and unpin.
+- The tap and reach distances are constants at the top of `useDrawingInput.ts`.
+
+### Hen collection
+
+`src/game/flock.ts` lists the breeds and hats and the total stars each one costs. The Golden Hen costs every
+star in the game, worked out from the number of levels. `src/game/render/hen.ts` is the only place a hen is
+drawn: the board, the barn, the henhouse and the result card all use it. Breeds stay inside the collision
+circle; hats may stick out slightly and are only paint.
+
+### Saved data
+
 Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sound setting under
-`chicken-scratch.sound.v1` and the music setting under `chicken-scratch.music.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
+`chicken-scratch.sound.v1` and the music setting under `chicken-scratch.music.v1`. The outfit is under
+`chicken-scratch.outfit.v1`, and which unlocks have been seen under `chicken-scratch.flock-seen.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 ## Project layout
 
@@ -55,11 +100,17 @@ src/
     engine.ts    Game class: physics world, line-to-body, drawing rules, win/lose checks (no DOM)
     buildPiece.ts  piece definition to physics body
     geometry.ts  pure line and point maths
-    levels.ts    the 30 levels in four difficulty tiers, as plain data
+    levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
+    chapters/    levels for each mechanic: inks.ts, yard.ts, pins.ts
+    inks.ts      how each special ink behaves
+    yard.ts      fans, trampolines and the fox
+    flock.ts     the hen collection: breeds, hats, star costs, what is worn
     render/      canvas renderer
       theme.ts     colours, sizes and shared canvas helpers
       backdrop.ts  static layer: farmyard, chicken wire, goal markings, fixed pieces
       pieces.ts    piece outlines and skins
+      hen.ts       the hen in every breed and hat
+      yard.ts      fans and their wind, trampolines, the fox
       live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
     audio.ts     shared audio context and saved on/off switches
     sound.ts     synthesised sound effects + haptics
@@ -68,19 +119,25 @@ src/
     storage.ts   progress persistence + unlock rule
   components/
     LevelSelect.tsx      the barn
+    Henhouse.tsx         the hen collection
+    Hen.tsx              pictures of hens outside the board
+    InkChip.tsx          label for a level's special ink
     GameScreen.tsx       one level: panel, board and keyboard shortcuts
     ResultSheet.tsx      win and loss dialogs
     useGameLoop.ts       board sizing, frame loop, painting
     useDrawingInput.ts   pointer events to strokes
     useSound.ts, icons.tsx
-  styles/        base.css, level-select.css, play.css (imported in that order)
+  styles/        base.css, level-select.css, play.css, henhouse.css (imported in that order)
   App.tsx, main.tsx
 tests/
-  solutions.ts   one known solution per level
+  solutions.ts   one known solution per level (chapters/ holds those for the chapters)
+  shapes.ts      helpers for writing solutions
+  replay.ts      plays a solution; shared by the tests and scripts
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
+  *.test.ts      one file per mechanic, plus the collection and the tune
 scripts/
   lab.ts         replay solutions and print a trace       npm run lab -- [levelId]
-  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig] [seconds]
+  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig] [seconds] [pins|nopins]
   robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...]
 ```
 
@@ -125,7 +182,8 @@ luck, not difficulty, and should be retuned rather than promoted to a harder tie
 
 ## Adding a level
 
-Append an object to `LEVELS` in `src/game/levels.ts`. The board is 10 m wide and 14 m tall, floor
+Append an object to `CLASSIC_LEVELS` in `src/game/levels.ts`, or to a chapter in `src/game/chapters/` with
+`chapter` set. Keep each chapter in order of difficulty. The board is 10 m wide and 14 m tall, floor
 at `y = 0`.
 
 ```ts
@@ -145,6 +203,8 @@ at `y = 0`.
   lose: [{ type: 'touch', a: 'ball', b: 'floor' }],           // optional: any ends the attempt
   lost: 'The ball hit the floor.',                            // optional: message for that case
   noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
+  ink: 'bouncy',                                              // optional: bouncy | ice | balloon
+  pins: 1,                                                    // optional: how many pins the player has
   par: { time: 8, shapes: 1 },
 }
 ```
@@ -160,7 +220,7 @@ a piece so it can only rotate, e.g. a seesaw.
 Conditions: `touch` (piece vs piece, `floor`, `leftWall`, `rightWall`), `inZone`, `above`, `below`,
 `tilted`, and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
 
-Then add a solution to `tests/solutions.ts` and run `npm test`. If you don't have one yet,
+Then add a solution to `tests/solutions.ts` (or `tests/chapters/`; `pins` lists where to tap) and run `npm test`. If you don't have one yet,
 `npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is
 also a rough difficulty gauge.
 
