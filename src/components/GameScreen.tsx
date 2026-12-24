@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { safeDrop } from '../game/eggs';
 import { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
 import { INKS } from '../game/inks';
@@ -205,6 +206,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
               level.ink && `You draw with ${INKS[level.ink].label.toLowerCase()}.`,
               'Draw with a finger or the mouse.',
               level.pins && 'Tap a drawn shape to pin it.',
+              game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
             ]
               .filter(Boolean)
               .join(' ')}

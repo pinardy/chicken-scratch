@@ -75,6 +75,20 @@ export const sfx = {
     for (let i = 0; i <= stars; i++) note(scale[i], i * 0.11, 0.28, 'triangle', 0.14);
     buzz([18, 50, 18]);
   },
+  /** An egg took a knock that left a mark. */
+  chip(): void {
+    note(1900, 0, 0.04, 'triangle', 0.07, 1300);
+    note(2500, 0.05, 0.03, 'triangle', 0.045);
+    buzz(8);
+  },
+  /** An egg broke: two snaps of shell, then the splat. */
+  crack(): void {
+    if (isSoundOn()) duckMusic();
+    note(1700, 0, 0.05, 'square', 0.05, 700);
+    note(2300, 0.055, 0.05, 'triangle', 0.1, 900);
+    note(300, 0.16, 0.26, 'triangle', 0.16, 70);
+    buzz([14, 40, 40]);
+  },
   lose(): void {
     if (isSoundOn()) duckMusic();
     note(220, 0, 0.3, 'sawtooth', 0.06, 110);
