@@ -5,6 +5,7 @@ import { isYardPiece } from '../yard';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { drawPiece } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
+import { paintRope, paintWetKnots } from './rope';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintYard } from './yard';
 
@@ -185,6 +186,10 @@ export class LivePainter {
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
         if (d.gone) continue;
+        if (d.rope) {
+          paintRope(ctx, game, d.rope, this.pose, pass === 'shadow' ? shadow : undefined);
+          continue;
+        }
         const sp = this.spriteFor(d);
         const p = game.pose(d, this.pose);
         ctx.save();
@@ -235,7 +240,10 @@ export class LivePainter {
     ctx.imageSmoothingEnabled = true;
     if (game.stroke) {
       this.paintWetInk(game.stroke, inkLook(game.strokeInk));
-      if (game.strokeBlocked) {
+      const { knots } = game;
+      paintWetKnots(ctx, game.stroke, knots);
+      // A rope that has run into something is where it wants to be.
+      if (game.strokeBlocked && !knots[1]) {
         const tip = game.stroke[game.stroke.length - 1];
         ctx.strokeStyle = COLORS.deny;
         ctx.lineWidth = 0.05;

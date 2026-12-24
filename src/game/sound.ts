@@ -50,6 +50,12 @@ export const sfx = {
   draw(): void {
     note(520, 0, 0.09, 'triangle', 0.12, 340);
   },
+  /** A rope is tied on: two tugs, the second tighter. */
+  tie(): void {
+    note(300, 0, 0.09, 'triangle', 0.13, 420);
+    note(400, 0.08, 0.1, 'triangle', 0.12, 620);
+    buzz(8);
+  },
   /** Tried to draw somewhere that isn't allowed. */
   deny(): void {
     note(150, 0, 0.12, 'square', 0.05);
