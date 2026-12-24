@@ -502,13 +502,10 @@
   color: #5c463a;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .coop-window canvas {
-    animation: none;
-  }
+html[data-motion='less'] .coop-window canvas {
+  animation: none;
+}
 
-  .henhouse-sign,
-  .nest-box canvas {
-    transition: none;
-  }
+html[data-motion='less'] :is(.henhouse-sign, .nest-box canvas) {
+  transition: none;
 }

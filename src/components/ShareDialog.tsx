@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import '../styles/share.css';
 import type { Attempt } from '../game/undo';
 import { PICTURE, makePicture } from '../share/picture';
 import { boast, fileName, starsText, shapesText, timeText, type Win } from '../share/words';
 import { CopyIcon, SaveIcon, ShareIcon } from './editor/icons';
+import { PaperDialog } from './PaperDialog';
 
 interface Props {
   game: Attempt;
   win: Win;
+  /** The button that opened it. */
+  from: RefObject<HTMLElement | null>;
   onClose: () => void;
 }
 
@@ -28,8 +30,7 @@ const SCRAMBLED = 'Your browser keeps pictures made on a page to itself, so ther
 const BROKEN = 'The picture didn\u2019t come out, sorry. A screenshot will do.';
 
 /** A picture of the win, and ways to pass it on. */
-export function ShareDialog({ game, win, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
+export function ShareDialog({ game, win, from, onClose }: Props) {
   const actions = useRef<HTMLDivElement>(null);
   const [hide, setHide] = useState(false);
   const [ready, setReady] = useState<Ready | null>(null);
@@ -38,15 +39,7 @@ export function ShareDialog({ game, win, onClose }: Props) {
   // The win doesn't change while the dialog is open, but it is a new object on every render around it.
   const [{ result, title, number, link }] = useState(win);
 
-  useEffect(() => {
-    const el = dialog.current!;
-    if (!el.open) el.showModal();
-    actions.current?.querySelector('button')?.focus();
-    // The level is still there behind this. Its keys are off; Esc closes a dialog all by itself.
-    const quiet = (e: KeyboardEvent) => e.stopPropagation();
-    window.addEventListener('keydown', quiet, true);
-    return () => window.removeEventListener('keydown', quiet, true);
-  }, []);
+  useEffect(() => actions.current?.querySelector('button')?.focus(), []);
 
   useEffect(() => {
     let live = true;
@@ -98,49 +91,42 @@ export function ShareDialog({ game, win, onClose }: Props) {
   if (canCopy()) ways.push([<><CopyIcon />Copy picture</>, copy]);
   ways.push([<><SaveIcon />Save picture</>, save]);
 
-  return createPortal(
-    <dialog ref={dialog} className="share" aria-labelledby="share-title" onClose={onClose} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
-      <div className="share-card">
-        <h2 id="share-title">Share your win</h2>
-        <div className="share-picture" style={{ aspectRatio: `${PICTURE.w} / ${PICTURE.h}` }} aria-busy={!ready && !failed}>
-          {ready && (
-            <img
-              src={ready.url}
-              alt={`${title}: ${starsText(result.stars)}, ${shapesText(result.shapes)}, ${timeText(result.time)}${hide ? '' : ', with your drawing'}`}
-            />
-          )}
-        </div>
-        <div className="share-side">
-          {failed ? (
-            <p role="alert">{failed}</p>
-          ) : (
-            <>
-              <label className="share-hide">
-                <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />
-                <span>
-                  Hide my drawing
-                  <small>So it doesn’t give the answer away</small>
-                </span>
-              </label>
-              <div className="share-actions" ref={actions}>
-                {ways.map(([label, go], i) => (
-                  <button key={i} type="button" className={`btn${i === 0 ? ' btn-primary' : ''}`} aria-disabled={!ready} onClick={() => ready && go(ready)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p className="share-note" role="status">
-                {said || 'Made on your device. Nothing is uploaded.'}
-              </p>
-            </>
-          )}
-          <button type="button" className="btn share-close" onClick={() => dialog.current?.close()}>
-            Close
-          </button>
-        </div>
+  return (
+    <PaperDialog title="Share your win" className="share" from={from} onClose={onClose}>
+      <div className="share-picture" style={{ aspectRatio: `${PICTURE.w} / ${PICTURE.h}` }} aria-busy={!ready && !failed}>
+        {ready && (
+          <img
+            src={ready.url}
+            alt={`${title}: ${starsText(result.stars)}, ${shapesText(result.shapes)}, ${timeText(result.time)}${hide ? '' : ', with your drawing'}`}
+          />
+        )}
       </div>
-    </dialog>,
-    document.body,
+      <div className="share-side">
+        {failed ? (
+          <p role="alert">{failed}</p>
+        ) : (
+          <>
+            <label className="share-hide">
+              <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />
+              <span>
+                Hide my drawing
+                <small>So it doesn’t give the answer away</small>
+              </span>
+            </label>
+            <div className="share-actions" ref={actions}>
+              {ways.map(([label, go], i) => (
+                <button key={i} type="button" className={`btn${i === 0 ? ' btn-primary' : ''}`} aria-disabled={!ready} onClick={() => ready && go(ready)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="share-note" role="status">
+              {said || 'Made on your device. Nothing is uploaded.'}
+            </p>
+          </>
+        )}
+      </div>
+    </PaperDialog>
   );
 }
 

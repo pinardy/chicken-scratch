@@ -8,9 +8,9 @@ import { loadLastLevel, matches, nearestTo, nextUp } from '../game/whatsLeft';
 import { ChapterBar } from './ChapterBar';
 import { ContinueSign } from './ContinueSign';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
-import { FeatherIcon, LockIcon, MusicIcon, SoundIcon, Star, Stars, WorkshopIcon } from './icons';
+import { FeatherIcon, LockIcon, Star, Stars, WorkshopIcon } from './icons';
 import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
-import { useMusic, useSound } from './useSound';
+import { SettingsButton } from './Settings';
 
 interface Props {
   levels: LevelDef[];
@@ -60,8 +60,6 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
   const workshop = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const showAll = useRef<HTMLButtonElement>(null);
-  const [musicOn, toggleMusic] = useMusic();
-  const [soundOn, toggleSound] = useSound();
 
   // The effect below picks the place. Left to itself, the browser goes back to where the page was left, which is the
   // top for a level opened from the sign there. This belongs to the history entry, so the next screen gets its own.
@@ -86,24 +84,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
   return (
     <main className="select">
       <div className="select-audio">
-        <button
-          className="btn"
-          aria-pressed={musicOn}
-          aria-label="Music"
-          title={musicOn ? 'Music on' : 'Music off'}
-          onClick={toggleMusic}
-        >
-          <MusicIcon on={musicOn} />
-        </button>
-        <button
-          className="btn"
-          aria-pressed={soundOn}
-          aria-label="Sound and vibration"
-          title={soundOn ? 'Sound on' : 'Sound off'}
-          onClick={toggleSound}
-        >
-          <SoundIcon on={soundOn} />
-        </button>
+        <SettingsButton />
       </div>
 
       <div className="barn">

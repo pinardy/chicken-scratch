@@ -224,10 +224,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sheet:has(.bonus-card) {
-    animation: none;
-  }
+html[data-motion='less'] .sheet:has(.bonus-card) {
+  animation: none;
 }
 
 /* ---- in the barn */

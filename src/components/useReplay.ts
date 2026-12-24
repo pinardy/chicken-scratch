@@ -5,6 +5,7 @@ import { sfx } from '../game/sound';
 import type { Status } from '../game/types';
 import type { Attempt } from '../game/undo';
 import { inDialog } from './FastForward';
+import { usePaused } from './modal';
 
 /** How long (ms) the end of a replay stays in view before the result comes back. */
 const LINGER = 1400;
@@ -40,11 +41,12 @@ export function useReplay(game: Attempt, status: Status, swap: (next: Attempt) =
     if (playing) swap(playing.then);
   }, [playing, swap]);
 
+  const paused = usePaused();
   useEffect(() => {
-    if (!playing || status !== 'won') return;
+    if (!playing || status !== 'won' || paused) return;
     const timer = setTimeout(stop, LINGER);
     return () => clearTimeout(timer);
-  }, [playing, status, stop]);
+  }, [playing, status, stop, paused]);
 
   // Ahead of the game's own shortcuts: Esc leaves the replay, not the level, and there is nothing to give hints for.
   useEffect(() => {

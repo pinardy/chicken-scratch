@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { Throttle, canHurry } from '../game/speed';
 import type { Attempt } from '../game/undo';
 import { FastIcon } from './icons';
+import { isPaused } from './modal';
 
-/** Keys pressed in a dialog are for the dialog. */
-export const inDialog = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('dialog, [role="dialog"], [role="alertdialog"]') !== null;
+/** Keys pressed in a dialog are for the dialog. So is every key under a sheet, wherever the focus went. */
+export const inDialog = (e: KeyboardEvent) =>
+  isPaused() || (e.target instanceof Element && e.target.closest('dialog, [role="dialog"], [role="alertdialog"]') !== null);
 
 /**
  * Making time go faster, with the F key or the button that gets the result. `active` is whether anything is going

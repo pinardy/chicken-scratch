@@ -111,6 +111,29 @@ export const MusicIcon = ({ on }: { on: boolean }) => (
   </svg>
 );
 
+export const VibrationIcon = () => (
+  <svg {...base}>
+    <rect x="6.5" y="3.5" width="7" height="13" rx="1.8" />
+    <path d="M3.4 7.5v5M16.6 7.5v5" />
+  </svg>
+);
+
+/** A breeze. */
+export const MotionIcon = () => (
+  <svg {...base}>
+    <path d="M2.5 8h9a2.3 2.3 0 1 0-2.2-3" />
+    <path d="M2.5 11.8h12a2.2 2.2 0 1 1-2.1 2.9" />
+    <path d="M2.5 15.6h5" />
+  </svg>
+);
+
+export const GearIcon = () => (
+  <svg {...base}>
+    <circle cx="10" cy="10" r="2.4" />
+    <path d="m8.7 2.5-.5 2-1.6.9-2-.6-1.3 2.3 1.5 1.4v1.9l-1.5 1.4 1.3 2.3 2-.6 1.6.9.5 2h2.6l.5-2 1.6-.9 2 .6 1.3-2.3-1.5-1.4V8.5l1.5-1.4-1.3-2.3-2 .6-1.6-.9-.5-2z" />
+  </svg>
+);
+
 export function Star({ on, size = 18 }: { on: boolean; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden className={on ? 'star star-on' : 'star'}>

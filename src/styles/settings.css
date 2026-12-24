@@ -1,0 +1,180 @@
+/* ------------------------------------------------------------ settings */
+
+/* On a sheet of paper (paper.css). */
+.settings :focus-visible {
+  outline-offset: -3px;
+}
+
+html[data-motion='less'] .setting-switch,
+html[data-motion='less'] .setting-switch::before {
+  transition: none;
+}
+
+/* ---- one row per setting */
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.setting + .setting {
+  border-top: 1.5px dashed rgba(43, 26, 18, 0.22);
+}
+
+.setting:hover {
+  background: rgba(43, 26, 18, 0.06);
+}
+
+.setting > svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.setting-name {
+  flex: 1;
+  line-height: 1.2;
+}
+
+.setting-name small {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #6e5648;
+  text-wrap: balance;
+}
+
+/* A sliding bolt: over to the right on green is on, back to the left on bare wood is off. */
+.setting-switch {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center end;
+  width: 4rem;
+  height: 2rem;
+  padding: 0 0.55rem;
+  border: 2px solid var(--dark);
+  border-radius: 999px;
+  background: #e3cfa4;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: background-color 140ms ease;
+}
+
+.setting-switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(2rem - 8px);
+  height: calc(2rem - 8px);
+  border: 2px solid var(--dark);
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 140ms ease;
+}
+
+[aria-checked='true'] > .setting-switch {
+  place-items: center start;
+  background: #1d6b48;
+  color: var(--ink);
+}
+
+[aria-checked='true'] > .setting-switch::before {
+  transform: translateX(2rem);
+}
+
+/* ---- keyboard shortcuts, for those who have one */
+
+.settings-keys {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settings {
+    width: min(100vw - 1.5rem, 25rem);
+  }
+
+  .settings-keys {
+    display: block;
+    padding: 0.6rem 0.75rem 0.7rem;
+    border-radius: 4px;
+    background: var(--tape);
+  }
+}
+
+.settings h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.settings-keys dl {
+  columns: 2;
+  column-gap: 1.25rem;
+}
+
+.settings-keys dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.15;
+  break-inside: avoid;
+}
+
+.settings-keys dd {
+  display: flex;
+  flex: none;
+  gap: 0.2rem;
+}
+
+.settings-keys kbd {
+  min-width: 1.5rem;
+  padding: 0.15rem 0.35rem;
+  border: 1.5px solid rgba(43, 26, 18, 0.45);
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  background: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* A phone on its side: the settings go two by two. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .settings {
+    width: min(100vw - 1.5rem, 36rem);
+  }
+
+  .settings-rows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1.5rem;
+  }
+
+  .setting + .setting {
+    border-top: 0;
+  }
+
+  .settings-keys dl {
+    columns: 3;
+  }
+}

@@ -9,9 +9,22 @@ const setting = savedSwitch('chicken-scratch.sound.v1', 'sketchfall.sound.v1');
 export const isSoundOn = setting.isOn;
 export const subscribeSound = setting.subscribe;
 
+// It used to be part of the sound setting: whoever had that off doesn't get vibration sprung on them.
+const vibration = savedSwitch('chicken-scratch.vibration.v1', 'chicken-scratch.sound.v1', 'sketchfall.sound.v1');
+export const isVibrationOn = vibration.isOn;
+export const subscribeVibration = vibration.subscribe;
+/** Desktop browsers know the call too, but only things held in the hand can shake. */
+export const canVibrate =
+  typeof window !== 'undefined' && 'vibrate' in navigator && window.matchMedia?.('(any-pointer: coarse)').matches === true;
+
 export function setSoundOn(value: boolean): void {
   setting.set(value);
   if (value) sfx.draw();
+}
+
+export function setVibrationOn(value: boolean): void {
+  vibration.set(value);
+  if (value) buzz(20);
 }
 
 function note(freq: number, at: number, length: number, type: OscillatorType, peak: number, slideTo?: number): void {
@@ -37,7 +50,7 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
 }
 
 function buzz(pattern: number | number[]): void {
-  if (!isSoundOn()) return;
+  if (!isVibrationOn()) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {

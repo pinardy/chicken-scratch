@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { subscribeOutfit } from '../game/flock';
-import { lessMotion } from '../game/motion';
+import { lessMotion, subscribeMotion } from '../game/motion';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
 import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
@@ -11,6 +11,7 @@ import type { Attempt } from '../game/undo';
 import { spentWriter } from './Bonus';
 import { gameSounds } from './gameSounds';
 import { gaugeWriter } from './InkGauge';
+import { isPaused } from './modal';
 
 /** How long the board must be still before we suggest another shape or a restart. */
 const SETTLED_AFTER = 1.4;
@@ -99,10 +100,16 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     // A new outfit can be put on from the result sheet: repaint both layers, as fixed hens wear it too.
     const unsubscribe = subscribeOutfit(() => resize(true));
 
-    const reduceMotion = lessMotion();
+    let reduceMotion = lessMotion();
     // What is there to help with drawing outlives the attempt, but a replay has no use for it.
     const { ghost, hint } = overlayRef.current;
     overlayRef.current = game.playback ? { clock: 0 } : { clock: 0, ghost, hint };
+    const unsubscribeMotion = subscribeMotion(() => {
+      reduceMotion = lessMotion();
+      // At zero the painters show things at rest.
+      if (reduceMotion) overlayRef.current.clock = 0;
+      dirty = true;
+    });
 
     let raf = 0;
     let last = performance.now();
@@ -120,8 +127,13 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     const playSounds = gameSounds(game);
 
     const frame = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const paused = isPaused();
+      const dt = paused ? 0 : Math.min(0.1, (now - last) / 1000);
       last = now;
+      if (paused && !dirty) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const fast = fastRef.current && canHurry(game);
       if (fast) hurry(game, dt);
       else game.advance(dt);
@@ -194,6 +206,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       cancelAnimationFrame(raf);
       ro.disconnect();
       unsubscribe();
+      unsubscribeMotion();
     };
   }, [game, onSolved]);
 

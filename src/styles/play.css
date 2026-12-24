@@ -572,11 +572,6 @@
     align-content: space-between;
   }
 
-  .bar-tier {
-    display: inline-block;
-    margin: 0 0.25rem 0 auto;
-  }
-
   .goal {
     padding-block: 0.55rem 0.6rem;
     font-size: clamp(1.15rem, 5.2vw, 1.5rem);
@@ -789,12 +784,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sheet,
-  .pop,
-  .board-note,
-  .btn-nudge {
-    animation: none;
-    transition: none;
-  }
+html[data-motion='less'] :is(.sheet, .pop, .board-note, .btn-nudge) {
+  animation: none;
+  transition: none;
 }
