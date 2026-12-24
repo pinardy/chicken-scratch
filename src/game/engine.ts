@@ -1,6 +1,7 @@
 import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
 import { buildPiece } from './buildPiece';
+import { Crates } from './crates';
 import { Eggs } from './eggs';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
 import { InkPot } from './inkPot';
@@ -148,6 +149,8 @@ export class Game {
   readonly eggs: Eggs | null;
   /** Magnets, on levels that have them. */
   readonly magnets: Magnets | null;
+  /** Things that can be smashed out of the way, on levels that have them. */
+  readonly crates: Crates | null;
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
@@ -170,6 +173,7 @@ export class Game {
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
+    this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -527,8 +531,11 @@ export class Game {
     this.pond?.before(STEP, !this.isMoving());
     this.magnets?.before(STEP);
     this.eggs?.before(STEP);
+    this.crates?.before(STEP);
     this.world.step(STEP, 8, 3);
     this.yard?.after();
+    // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
+    if (!this.eggs?.spill) this.crates?.after();
     this.eggs?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
@@ -566,7 +573,8 @@ export class Game {
   /** True while anything on the board is still in motion. */
   isMoving(): boolean {
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
-    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake()) return true;
+    // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
+    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
     for (const d of this.drawn) if (d.body.isAwake()) return true;
     return false;
   }
@@ -625,7 +633,8 @@ export class Game {
     if (t === DRAWN) return this.drawn.filter((d) => !d.gone).map((d) => d.body);
     const b = this.byId.get(t);
     if (!b) throw new Error(`Level ${this.level.id}: unknown piece "${t}"`);
-    return [b];
+    // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it.
+    return this.crates?.isBroken(b) ? [] : [b];
   }
 
   check(c: Cond): boolean {
@@ -656,9 +665,15 @@ export class Game {
       case 'below':
         return this.targets(c.a).some((b) => b.getWorldCenter().y < c.y);
       case 'tilted': {
-        const a = this.targets(c.a)[0].getAngle() / DEG;
+        const [body] = this.targets(c.a);
+        if (!body) return false;
+        const a = body.getAngle() / DEG;
         const norm = ((((a + 180) % 360) + 360) % 360) - 180;
         return Math.abs(norm) >= c.min;
+      }
+      case 'broken': {
+        const body = this.byId.get(c.a);
+        return Boolean(body && this.crates?.isBroken(body));
       }
     }
   }

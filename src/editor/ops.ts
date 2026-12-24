@@ -133,7 +133,7 @@ function freshId(level: LevelDef, prefix: string): string {
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball']);
+const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'crate']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */

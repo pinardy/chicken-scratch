@@ -3,6 +3,7 @@ import { REGIONS, kindOf, nameOf } from '../../editor/catalog';
 import { snapAngle } from '../../editor/handles';
 import { itemAt, patch, resize, setLine, setPiece, setRect, type Item, type Sel } from '../../editor/ops';
 import { localBox } from '../../editor/shapes';
+import { henDrop } from '../../game/crates';
 import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { Check, Choice, Slider } from './fields';
@@ -145,6 +146,18 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
             onChange={(fragile) => set({ fragile }, 'fragile')}
           />
           {round}
+          {weight}
+        </>
+      );
+    case 'crate':
+      return (
+        <>
+          <Slider label="Broken by" value={p.breaks!} min={3} max={20} step={0.5} show={(v) => `a hen from ${henDrop(v).toFixed(1)} m`} onChange={(breaks) => set({ breaks }, 'breaks')} />
+          <p className="field-note">Twice the weight needs half the drop.</p>
+          {loose}
+          {size('Width', 'w', 0.3, 5)}
+          {size('Height', 'h', 0.3, 5)}
+          {angle}
           {weight}
         </>
       );

@@ -18,7 +18,8 @@ export type Kind =
   | 'magnet'
   | 'bucket'
   | 'weight'
-  | 'cannonball';
+  | 'cannonball'
+  | 'crate';
 
 /** A piece before it has a place on the board. */
 export type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -45,6 +46,7 @@ export const CATALOG: Record<Kind, Entry> = {
   corn: { label: 'Corn', noun: 'corn', plural: 'kernels of corn', make: () => ({ shape: { kind: 'star', r: 0.45 } }) },
   fan: { label: 'Fan', noun: 'fan', plural: 'fans', make: () => ({ shape: { kind: 'box', w: 0.7, h: 1.6 }, fixed: true, wind: { reach: 6, push: 9 } }) },
   trampoline: { label: 'Trampoline', noun: 'trampoline', plural: 'trampolines', make: () => ({ shape: { kind: 'box', w: 2.2, h: 0.5 }, fixed: true, spring: 4 }) },
+  crate: { label: 'Crate', noun: 'crate', plural: 'crates', make: () => ({ shape: { kind: 'box', w: 1.2, h: 1.2 }, density: 0.6, breaks: 8 }) },
   fox: { label: 'Fox', noun: 'fox', plural: 'foxes', make: () => ({ shape: { kind: 'fox', w: 1.6 }, fixed: true, faces: 'left' }) },
   magnet: { label: 'Magnet', noun: 'magnet', plural: 'magnets', make: () => ({ shape: { kind: 'box', w: 1.1, h: 1.1 }, fixed: true, magnet: { reach: 5, pull: 25 } }) },
   bucket: { label: 'Bucket', noun: 'bucket', plural: 'buckets', make: () => ({ shape: { kind: 'cup', w: 1.6, h: 1.3, t: 0.15 }, metal: true }) },
@@ -78,6 +80,7 @@ export function kindOf(def: PieceDef): Kind {
   if (def.spring) return 'trampoline';
   if (def.magnet) return 'magnet';
   if (def.metal) return def.shape.kind === 'cup' ? 'bucket' : def.shape.kind === 'ball' ? 'cannonball' : 'weight';
+  if (def.breaks) return 'crate';
   switch (def.shape.kind) {
     case 'fox':
       return 'fox';
