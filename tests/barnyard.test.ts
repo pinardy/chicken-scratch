@@ -34,6 +34,10 @@ describe('barnyard levels need everything they mix', () => {
     ['barnyard-loose-cannon', 'the magnet', (l) => without(l, 'magnet')],
     ['barnyard-loose-cannon', 'the button', (l) => without(l, 'button')],
     ['barnyard-loose-cannon', 'a crate that breaks', (l) => without(l, 'breaks')],
+    ['barnyard-last-straw', 'rope', (l) => ({ ...l, inks: ['normal'] })],
+    ['barnyard-last-straw', 'the button', (l) => without(l, 'button')],
+    ['barnyard-last-straw', 'a crate that breaks', (l) => without(l, 'breaks')],
+    ['barnyard-last-straw', 'the bale', (l) => ({ ...l, pieces: l.pieces.filter((p) => p.id !== 'bale') })],
   ];
   it.each(missing)('%s is not solved without %s', (id, _gone, change) => {
     expect(outcome(change(byId(id)))).not.toBe('won');
@@ -78,5 +82,30 @@ describe('barnyard levels need everything they mix', () => {
     expect(game.status).toBe('won');
     expect(game.gates!.buttons[0].down).toBe(true);
     expect(game.crates!.smashed).toBe(1);
+  });
+
+  it('The last straw: neither shape does it alone, nor both once the beam has left', () => {
+    const level = byId('barnyard-last-straw');
+    const [rope, weight] = SOLUTIONS[level.id];
+    expect(outcome(level, [rope])).toBe('running');
+    expect(outcome(level, [{ ...weight, at: 0 }])).toBe('running');
+    expect(outcome(level, [{ ...weight, at: 0 }, { ...rope, at: 5 }])).not.toBe('won');
+    // The order is all that was wrong with that, and there is no hurry about the second.
+    expect(outcome(level, [rope, { ...weight, at: 6 }])).toBe('won');
+  });
+
+  it('The last straw: too much slack, and she never makes it on to the ledge', () => {
+    const level = byId('barnyard-last-straw');
+    const [, weight] = SOLUTIONS[level.id];
+    const slack: ScriptedShape = { at: 0, ink: 'rope', points: [[3.4, 9.85], [2, 8.6], [4.2, 7.2], [3.4, 5.8]] };
+    expect(outcome(level, [slack, weight])).not.toBe('won');
+  });
+
+  it('The last straw: a hen who comes down on a line on the floor has still fallen', () => {
+    const plain: LevelDef = { ...byId('barnyard-last-straw'), inks: ['normal'] };
+    // Hung over the gap with a line right below her, and the fox well out of the way.
+    const pieces = plain.pieces.map((p) => (p.id === 'hen' ? { ...p, x: 5.6 } : p.id === 'fox' ? { ...p, x: 8.5, patrol: undefined } : p));
+    const mat: LevelDef = { ...plain, noDraw: undefined, pieces };
+    expect(outcome(mat, [{ at: 0, points: [[4.8, 0.3], [6.4, 0.3]] }])).toBe('lost');
   });
 });

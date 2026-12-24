@@ -1,4 +1,4 @@
-import { loop, type ScriptedShape } from '../shapes';
+import { loop, zigzag, type ScriptedShape } from '../shapes';
 
 export const BARNYARD_SOLUTIONS: Record<string, ScriptedShape[]> = {
   // Down at the bottom, so that the egg is already in the water when they meet.
@@ -13,4 +13,8 @@ export const BARNYARD_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'barnyard-pressing-matter': [{ at: 0, points: [[3.45, 3.87], [6.95, 3.87]], pins: [[3.45, 3.87]] }],
   'barnyard-weathercock': [{ at: 0, points: [[4, 1.9], [4, 9.4]], pins: [[4, 5.3]] }],
   'barnyard-loose-cannon': [{ at: 0, points: [[3.25, 7.7], [5.85, 7.7]] }],
+  'barnyard-last-straw': [
+    { at: 0, ink: 'rope', points: [[3.4, 9.85], [3.4, 5.8]] },
+    { at: 1.5, ink: 'normal', points: zigzag(0.8, 1.7, 11, 11.84, 7) },
+  ],
 };
