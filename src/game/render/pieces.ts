@@ -1,5 +1,7 @@
 import type { Pose } from '../engine';
+import { currentOutfit } from '../flock';
 import type { PieceDef, Skin, Vec } from '../types';
+import { paintHat, paintPlumage } from './hen';
 import { COLORS, P, SH } from './theme';
 
 function skinOf(def: PieceDef): Skin {
@@ -20,7 +22,8 @@ function skinOf(def: PieceDef): Skin {
 
 /**
  * Draw one piece. The silhouette is always exactly the collision shape; all the
- * character (comb, beak, weave, straw) is painted inside it, clipped to it.
+ * character (comb, beak, weave, straw) is painted inside it, clipped to it. The one exception
+ * is a hen's hat, which may stick out a little (see hen.ts).
  */
 export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Pose, pass: 'shadow' | 'body'): void {
   ctx.save();
@@ -39,8 +42,10 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   ctx.save();
   switch (skin) {
     case 'hen':
+      edge = paintPlumage(ctx, birdRadius(def), currentOutfit());
+      break;
     case 'chick':
-      edge = paintBird(ctx, def.shape.kind === 'ball' ? def.shape.r : 0.4, skin === 'chick');
+      edge = paintChick(ctx, birdRadius(def));
       break;
     case 'basket':
       edge = paintBasket(ctx, def);
@@ -60,49 +65,38 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   ctx.strokeStyle = edge;
   ctx.lineWidth = skin === 'timber' ? 0.035 : 0.045;
   ctx.stroke();
+  if (skin === 'hen') paintHat(ctx, birdRadius(def), currentOutfit().hat);
   ctx.restore();
+}
+
+function birdRadius(def: PieceDef): number {
+  return def.shape.kind === 'ball' ? def.shape.r : 0.4;
 }
 
 /** Each painter is called with the silhouette as the current path. It fills, clips, adds detail, and returns the edge colour. */
 
-function paintBird(ctx: CanvasRenderingContext2D, r: number, chick: boolean): string {
+function paintChick(ctx: CanvasRenderingContext2D, r: number): string {
   const TAU = Math.PI * 2;
-  ctx.fillStyle = chick ? P.chick : P.cream;
+  ctx.fillStyle = P.chick;
   ctx.fill();
   ctx.clip();
   // Belly.
   ctx.beginPath();
   ctx.ellipse(-0.05 * r, -0.52 * r, 0.62 * r, 0.42 * r, 0, 0, TAU);
-  ctx.fillStyle = chick ? P.chickBelly : P.creamDeep;
+  ctx.fillStyle = P.chickBelly;
   ctx.fill();
-  if (chick) {
-    // A tuft of down instead of a comb.
-    ctx.beginPath();
-    ctx.moveTo(-0.02 * r, 1.0 * r);
-    ctx.lineTo(-0.14 * r, 0.7 * r);
-    ctx.moveTo(0.1 * r, 1.0 * r);
-    ctx.lineTo(0.08 * r, 0.72 * r);
-    ctx.strokeStyle = P.strawDeep;
-    ctx.lineWidth = 0.08 * r;
-    ctx.stroke();
-  } else {
-    // Comb: three scallops along the top edge, kept inside the body so the outline stays a true circle.
-    ctx.fillStyle = P.barn;
-    for (const [cx, cy] of [
-      [-0.2, 0.84],
-      [0.1, 0.93],
-      [0.38, 0.8],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(cx * r, cy * r, 0.2 * r, 0, TAU);
-      ctx.fill();
-    }
-  }
+  // A tuft of down instead of a comb.
+  ctx.beginPath();
+  ctx.moveTo(-0.02 * r, 1.0 * r);
+  ctx.lineTo(-0.14 * r, 0.7 * r);
+  ctx.moveTo(0.1 * r, 1.0 * r);
+  ctx.lineTo(0.08 * r, 0.72 * r);
+  ctx.strokeStyle = P.strawDeep;
+  ctx.lineWidth = 0.08 * r;
+  ctx.stroke();
   // Wing.
   ctx.beginPath();
   ctx.arc(-0.32 * r, -0.08 * r, 0.36 * r, Math.PI * 1.08, Math.PI * 1.88);
-  ctx.strokeStyle = chick ? P.strawDeep : P.creamEdge;
-  ctx.lineWidth = 0.08 * r;
   ctx.stroke();
   // Beak.
   ctx.beginPath();
@@ -110,15 +104,8 @@ function paintBird(ctx: CanvasRenderingContext2D, r: number, chick: boolean): st
   ctx.lineTo(0.97 * r, 0.03 * r);
   ctx.lineTo(0.5 * r, -0.14 * r);
   ctx.closePath();
-  ctx.fillStyle = chick ? P.chickBeak : P.straw;
+  ctx.fillStyle = P.chickBeak;
   ctx.fill();
-  if (!chick) {
-    // Wattle.
-    ctx.beginPath();
-    ctx.ellipse(0.52 * r, -0.3 * r, 0.09 * r, 0.15 * r, 0, 0, TAU);
-    ctx.fillStyle = P.barn;
-    ctx.fill();
-  }
   // Eye with a glint.
   ctx.beginPath();
   ctx.arc(0.22 * r, 0.3 * r, 0.12 * r, 0, TAU);
@@ -128,7 +115,7 @@ function paintBird(ctx: CanvasRenderingContext2D, r: number, chick: boolean): st
   ctx.arc(0.26 * r, 0.34 * r, 0.045 * r, 0, TAU);
   ctx.fillStyle = '#fff';
   ctx.fill();
-  return chick ? P.strawDeep : P.creamEdge;
+  return P.strawDeep;
 }
 
 function paintBasket(ctx: CanvasRenderingContext2D, def: PieceDef): string {

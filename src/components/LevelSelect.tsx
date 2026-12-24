@@ -1,16 +1,19 @@
 import { useEffect, useRef } from 'react';
+import { ITEMS, isEarned, nameInText, nextPrize, totalStars, unseenItems } from '../game/flock';
 import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
-import { LockIcon, Mascot, MusicIcon, SoundIcon, Star, Stars } from './icons';
+import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
+import { LockIcon, MusicIcon, SoundIcon, Star, Stars } from './icons';
 import { useMusic, useSound } from './useSound';
 
 interface Props {
   levels: LevelDef[];
   progress: Progress;
   onPlay: (index: number) => void;
-  /** The level the player just came back from; it is scrolled into view and focused. */
-  returnTo: number | null;
+  onHenhouse: () => void;
+  /** Where the player just came back from (a level or the henhouse); it is scrolled into view and focused. */
+  returnTo: number | 'henhouse' | null;
 }
 
 /**
@@ -20,16 +23,23 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
-  const earned = levels.reduce((n, l) => n + (progress[l.id]?.stars ?? 0), 0);
+export function LevelSelect({ levels, progress, onPlay, onHenhouse, returnTo }: Props) {
+  const earned = totalStars(progress, levels);
+  const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
+  const fresh = unseenItems(earned, levels);
+  const next = nextPrize(earned, levels);
+  const outfit = useOutfit();
+  // The henhouse sign shows the newest prize, or else the shape of the one to play for.
+  const onSign = fresh.at(-1) ?? next?.item;
   const firstOpen = levels.findIndex((l) => !progress[l.id]);
   const stalls = useRef<Array<HTMLButtonElement | null>>([]);
+  const henhouse = useRef<HTMLButtonElement>(null);
   const [musicOn, toggleMusic] = useMusic();
   const [soundOn, toggleSound] = useSound();
 
   useEffect(() => {
     if (returnTo === null) return;
-    const el = stalls.current[returnTo];
+    const el = returnTo === 'henhouse' ? henhouse.current : stalls.current[returnTo];
     el?.scrollIntoView({ block: 'center' });
     el?.focus({ preventScroll: true });
   }, [returnTo]);
@@ -75,6 +85,26 @@ export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
 
         <div className="barn-wall">
           <p className="lede">Draw a line. Let gravity do the rest.</p>
+
+          <button className="henhouse-sign" ref={henhouse} onClick={onHenhouse}>
+            <HenPicture
+              outfit={onSign ? withItem(outfit, onSign) : outfit}
+              size={64}
+              shadow={fresh.length === 0 && next ? 'breed' : undefined}
+            />
+            <span className="henhouse-sign-text">
+              <strong>Henhouse</strong>
+              <span>
+                {owned} of {ITEMS.length} breeds and hats
+              </span>
+              {next && (
+                <span>
+                  {next.toGo} more {next.toGo === 1 ? 'star' : 'stars'} to the {nameInText(next.item)}
+                </span>
+              )}
+            </span>
+            {fresh.length > 0 && <span className="new-tag">{fresh.length} new</span>}
+          </button>
 
           {SECTIONS.map((tier, rank) => {
             // Levels keep their place in the full list: that index is their number and their key for play.

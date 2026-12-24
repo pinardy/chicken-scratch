@@ -1,5 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Henhouse } from './components/Henhouse';
 import { LevelSelect } from './components/LevelSelect';
+import { rewardFor, totalStars, type Reward } from './game/flock';
 import { LEVELS } from './game/levels';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
 import type { Result } from './game/types';
@@ -9,14 +11,14 @@ import type { Result } from './game/types';
 const loadGame = () => import('./components/GameScreen');
 const GameScreen = lazy(loadGame);
 
-/** History entries carry the open level, so the browser/Android back button returns to the level list. */
+/** History entries carry the open screen, so the browser/Android back button returns to the level list. */
 interface NavState {
   level?: number;
+  henhouse?: boolean;
 }
 
-function navigate(mode: 'push' | 'replace', level: number): void {
+function navigate(mode: 'push' | 'replace', state: NavState): void {
   try {
-    const state: NavState = { level };
     if (mode === 'push') history.pushState(state, '');
     else history.replaceState(state, '');
   } catch {
@@ -27,13 +29,21 @@ function navigate(mode: 'push' | 'replace', level: number): void {
 export function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [playing, setPlaying] = useState<number | null>(null);
-  const lastPlayed = useRef<number | null>(null);
+  // Survives a reload, because the history entry does.
+  const [inHenhouse, setInHenhouse] = useState(() => (history.state as NavState | null)?.henhouse === true);
+  const [reward, setReward] = useState<Reward | null>(null);
+  /** The latest progress, so that a solve can be compared with what came before it. */
+  const latest = useRef(progress);
+  /** Where the player was last; the level list puts focus back there. */
+  const cameFrom = useRef<number | 'henhouse' | null>(null);
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 300));
     idle(() => void loadGame());
     const onPop = (e: PopStateEvent) => {
-      const level = (e.state as NavState | null)?.level;
+      const { level, henhouse } = (e.state as NavState | null) ?? {};
+      setInHenhouse(henhouse === true);
+      if (henhouse) cameFrom.current = 'henhouse';
       setPlaying(typeof level === 'number' && level >= 0 && level < LEVELS.length ? level : null);
     };
     window.addEventListener('popstate', onPop);
@@ -41,27 +51,49 @@ export function App() {
   }, []);
 
   const open = useCallback((index: number) => {
-    lastPlayed.current = index;
-    navigate('push', index);
+    cameFrom.current = index;
+    navigate('push', { level: index });
     setPlaying(index);
+  }, []);
+
+  const openHenhouse = useCallback(() => {
+    cameFrom.current = 'henhouse';
+    navigate('push', { henhouse: true });
+    setInHenhouse(true);
   }, []);
 
   const back = useCallback(() => {
     const state = history.state as NavState | null;
-    if (typeof state?.level === 'number') history.back();
-    else setPlaying(null);
+    if (typeof state?.level === 'number' || state?.henhouse) history.back();
+    else {
+      setPlaying(null);
+      setInHenhouse(false);
+    }
   }, []);
 
   const onSolved = useCallback((levelId: string, result: Result) => {
-    setProgress((p) => {
-      const next = mergeResult(p, levelId, result);
-      saveProgress(next);
-      return next;
-    });
+    const before = latest.current;
+    const next = mergeResult(before, levelId, result);
+    latest.current = next;
+    saveProgress(next);
+    setProgress(next);
+    setReward(rewardFor(before, next));
   }, []);
 
+  if (playing === null && inHenhouse) {
+    return <Henhouse stars={totalStars(progress)} onBack={back} />;
+  }
+
   if (playing === null) {
-    return <LevelSelect levels={LEVELS} progress={progress} onPlay={open} returnTo={lastPlayed.current} />;
+    return (
+      <LevelSelect
+        levels={LEVELS}
+        progress={progress}
+        onPlay={open}
+        onHenhouse={openHenhouse}
+        returnTo={cameFrom.current}
+      />
+    );
   }
 
   const level = LEVELS[playing];
@@ -76,11 +108,12 @@ export function App() {
         best={progress[level.id]}
         onBack={back}
         onSolved={onSolved}
+        reward={reward}
         onNext={
           hasNext
             ? () => {
-                lastPlayed.current = nextIndex;
-                navigate('replace', nextIndex);
+                cameFrom.current = nextIndex;
+                navigate('replace', { level: nextIndex });
                 setPlaying(nextIndex);
               }
             : undefined

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Game } from '../game/engine';
+import type { Reward } from '../game/flock';
 import { SECTIONS, sectionOf } from '../game/levels';
 import type { Best } from '../game/storage';
 import type { LevelDef, Result } from '../game/types';
@@ -16,9 +17,11 @@ interface Props {
   onBack: () => void;
   onSolved: (levelId: string, result: Result) => void;
   onNext?: () => void;
+  /** What the latest solve added to the hen collection, if it earned any new stars. */
+  reward: Reward | null;
 }
 
-export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Props) {
+export function GameScreen({ level, number, best, onBack, onSolved, onNext, reward }: Props) {
   const [attempt, setAttempt] = useState(0);
   // One Game per attempt. Restarting just bumps `attempt`.
   const game = useMemo(() => new Game(level), [level, attempt]);
@@ -167,6 +170,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Pr
               level={level}
               result={result}
               newBest={newBest}
+              reward={reward}
               onRestart={restart}
               onBack={onBack}
               onNext={onNext}
