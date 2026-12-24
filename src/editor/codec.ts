@@ -1,0 +1,437 @@
+import type { Boundary, Cond, InkChoice, InkId, LevelDef, PieceDef, Rect, ShapeDef, Skin, Vec, ZoneDef } from '../game/types';
+import { defaultGoal, defaultLost } from './goals';
+import { NUM, type Num } from './limits';
+import { cleanLevel, levelId, sceneOf } from './validate';
+
+/**
+ * A level as a short piece of text, for links and for storage. The bytes are packed by hand: a typical
+ * level comes to about a hundred of them plus its texts, which is less than compressed JSON would be, and
+ * with nothing to unpack there is no "zip bomb" to guard against and nothing Safari might lack.
+ *
+ *   version | checksum (2 bytes) | body         written as base64url, then a closing 'e'
+ *
+ * In the body every number is a varint in the steps of limits.ts, pieces are named by their place in the
+ * list, and each piece and the level itself start with a set of flags for the optional fields that follow.
+ *
+ * KEEPING OLD LINKS WORKING: only ever append. A new optional field takes the next free flag, and is
+ * written after the ones before it. A new shape, skin, ink or condition goes on the end of its list. Then
+ * every old link still reads the same, and an older copy of the game that meets a flag it doesn't know
+ * says so. Raise VERSION only for a change that can't be made that way, and keep a reader for the old one.
+ */
+const VERSION = 1;
+/** Chat apps leave a trailing "-" or "_" out of a link, so a code always ends in a letter. */
+const END = 'e';
+/** Longer than any level the validator would accept, and checked before anything is decoded. */
+export const MAX_CODE = 8000;
+
+const SHAPES: Array<ShapeDef['kind']> = ['ball', 'box', 'poly', 'cup', 'plank', 'star', 'fox'];
+const SKIN_LIST: Skin[] = ['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'timber'];
+const INK_LIST: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon'];
+const CONDS: Array<Cond['type']> = ['touch', 'inZone', 'above', 'below', 'tilted'];
+/** Things a condition can mention besides pieces. Pieces are numbered after these. */
+const NAMED = ['drawn', 'floor', 'leftWall', 'rightWall'];
+
+export type Decoded =
+  | { ok: true; level: LevelDef }
+  /** `newer`: made with a version of the game that knows more than this one. */
+  | { ok: false; why: 'damaged' | 'newer' };
+
+class Newer extends Error {}
+
+// --------------------------------------------------------------------- bytes
+
+class Writer {
+  readonly bytes: number[] = [];
+
+  /** A whole number of zero or more, seven bits at a time. */
+  uint(n: number): void {
+    let rest = Math.max(0, Math.round(n));
+    while (rest >= 128) {
+      this.bytes.push((rest % 128) + 128);
+      rest = Math.floor(rest / 128);
+    }
+    this.bytes.push(rest);
+  }
+
+  num(v: number, { min, per }: Num): void {
+    const n = Math.round(v * per);
+    // Ranges that go below zero take turns: 0, -1, 1, -2, 2...
+    this.uint(min < 0 ? (n < 0 ? -2 * n - 1 : 2 * n) : n);
+  }
+
+  text(s: string): void {
+    const b = new TextEncoder().encode(s);
+    this.uint(b.length);
+    for (const x of b) this.bytes.push(x);
+  }
+
+  /** Flags for which of these fields are there, then the ones that are. Returns nothing for the rest. */
+  optional(fields: Array<[present: unknown, write: () => void]>): void {
+    this.uint(fields.reduce((n, [there], i) => n + (there ? 2 ** i : 0), 0));
+    for (const [there, write] of fields) if (there) write();
+  }
+}
+
+class Reader {
+  private at = 0;
+  constructor(private readonly bytes: Uint8Array) {}
+
+  uint(): number {
+    let n = 0;
+    for (let i = 0; i < 5; i++) {
+      if (this.at >= this.bytes.length) throw new RangeError('ran out');
+      const b = this.bytes[this.at++];
+      n += (b % 128) * 128 ** i;
+      if (b < 128) return n;
+    }
+    throw new RangeError('number too long');
+  }
+
+  num({ min, per }: Num): number {
+    const n = this.uint();
+    return (min < 0 ? (n % 2 ? -(n + 1) / 2 : n / 2) : n) / per;
+  }
+
+  text(): string {
+    const n = this.uint();
+    if (n > this.bytes.length - this.at) throw new RangeError('ran out');
+    this.at += n;
+    return new TextDecoder().decode(this.bytes.subarray(this.at - n, this.at));
+  }
+
+  many<T>(read: (i: number) => T): T[] {
+    const n = this.uint();
+    // Every item takes at least a byte, so a silly count can't run away with the memory.
+    if (n > this.bytes.length - this.at) throw new RangeError('ran out');
+    return Array.from({ length: n }, (_, i) => read(i));
+  }
+
+  optional(readers: Array<() => void>): void {
+    const flags = this.uint();
+    if (flags >= 2 ** readers.length) throw new Newer();
+    readers.forEach((read, i) => Math.floor(flags / 2 ** i) % 2 && read());
+  }
+
+  pick<T>(from: T[]): T {
+    const i = this.uint();
+    if (i >= from.length) throw new Newer();
+    return from[i];
+  }
+
+  get done(): boolean {
+    return this.at === this.bytes.length;
+  }
+}
+
+/** Catches links that were cut short or retyped. It is no protection against someone who means it. */
+function checksum(b: ArrayLike<number>): [number, number] {
+  let h = 2166136261;
+  for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619);
+  h ^= h >>> 16;
+  return [h & 255, (h >>> 8) & 255];
+}
+
+function toText(bytes: number[]): string {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromText(code: string): Uint8Array {
+  const s = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+
+/** For tests: the text for a body that may be nonsense, with a checksum that says it is fine. */
+export function seal(body: number[], version = VERSION): string {
+  return toText([version, ...checksum(body), ...body]) + END;
+}
+
+// --------------------------------------------------------------------- write
+
+function writeShape(w: Writer, s: ShapeDef): void {
+  switch (s.kind) {
+    case 'ball':
+    case 'star':
+      return w.num(s.r, NUM.radius);
+    case 'box':
+      w.num(s.w, NUM.side);
+      return w.num(s.h, NUM.side);
+    case 'poly':
+      w.uint(s.points.length);
+      for (const [x, y] of s.points) {
+        w.num(x, NUM.corner);
+        w.num(y, NUM.corner);
+      }
+      return;
+    case 'cup':
+      w.num(s.w, NUM.cupW);
+      w.num(s.h, NUM.cupH);
+      return w.num(s.t, NUM.cupT);
+    case 'plank':
+      w.num(s.w, NUM.side);
+      w.num(s.h, NUM.side);
+      return w.num(s.lip ?? 0, NUM.lip);
+    case 'fox':
+      return w.num(s.w, NUM.foxW);
+  }
+}
+
+function writePiece(w: Writer, p: PieceDef): void {
+  w.uint(SHAPES.indexOf(p.shape.kind));
+  writeShape(w, p.shape);
+  w.num(p.x, NUM.x);
+  w.num(p.y, NUM.y);
+  const centred = p.pivot && p.pivot[0] === p.x && p.pivot[1] === p.y;
+  const has = (v: unknown) => v !== undefined;
+  w.optional([
+    [p.angle, () => w.num(p.angle!, NUM.angle)],
+    [p.fixed, () => {}],
+    [p.skin, () => w.uint(SKIN_LIST.indexOf(p.skin!))],
+    [has(p.density), () => w.num(p.density!, NUM.density)],
+    [has(p.friction), () => w.num(p.friction!, NUM.friction)],
+    [has(p.bounce), () => w.num(p.bounce!, NUM.bounce)],
+    [centred, () => {}],
+    [p.pivot && !centred, () => writeVec(w, p.pivot!)],
+    [has(p.pivotLimit), () => w.num(p.pivotLimit!, NUM.pivotLimit)],
+    [has(p.pivotFriction), () => w.num(p.pivotFriction!, NUM.pivotFriction)],
+    [
+      p.wind,
+      () => {
+        w.num(p.wind!.reach, NUM.reach);
+        w.num(p.wind!.push, NUM.push);
+      },
+    ],
+    [p.spring, () => w.num(p.spring!, NUM.spring)],
+    [p.fragile, () => w.num(p.fragile!, NUM.fragile)],
+    [p.patrol, () => w.num(p.patrol!.to, NUM.x)],
+    [p.patrol?.speed, () => w.num(p.patrol!.speed!, NUM.speed)],
+    [p.faces === 'left', () => {}],
+  ]);
+}
+
+function writeVec(w: Writer, [x, y]: Vec): void {
+  w.num(x, NUM.x);
+  w.num(y, NUM.y);
+}
+
+function writeArea(w: Writer, r: Rect): void {
+  writeVec(w, [r.x, r.y]);
+  w.num(r.w, NUM.area);
+  w.num(r.h, NUM.area);
+}
+
+function writeCond(w: Writer, c: Cond, level: LevelDef): void {
+  const inner = c.type === 'not' ? c.cond : c;
+  if (inner.type === 'not') throw new Error('nested not');
+  w.uint(CONDS.indexOf(inner.type) * 2 + (c.type === 'not' ? 1 : 0));
+  const ref = (id: string) => {
+    const i = level.pieces.findIndex((p) => p.id === id);
+    w.uint(i >= 0 ? NAMED.length + i : NAMED.indexOf(id));
+  };
+  ref(inner.a);
+  switch (inner.type) {
+    case 'touch':
+      return ref(inner.b);
+    case 'inZone': {
+      const z = (level.zones ?? []).findIndex((x) => x.id === inner.zone);
+      const cup = level.pieces.findIndex((p) => `${p.id}.inside` === inner.zone);
+      return w.uint(z >= 0 ? z * 2 : cup * 2 + 1);
+    }
+    case 'above':
+    case 'below':
+      return w.num(inner.y, NUM.y);
+    case 'tilted':
+      return w.num(inner.min, NUM.tilt);
+  }
+}
+
+/** Pack a level that has been through `cleanLevel`. Ids are not kept: they only matter inside the level. */
+export function encodeLevel(level: LevelDef): string {
+  const w = new Writer();
+  const each = <T>(items: T[], write: (item: T) => void) => {
+    w.uint(items.length);
+    items.forEach(write);
+  };
+  w.uint(sceneOf(level.id));
+  w.text(level.title);
+  w.num(level.hold, NUM.hold);
+  w.num(level.par.time, NUM.parTime);
+  w.num(level.par.shapes, NUM.parShapes);
+  each(level.pieces, (p) => writePiece(w, p));
+  const conds = (list: Cond[]) => each(list, (c) => writeCond(w, c, level));
+  conds(level.win);
+  w.optional([
+    // Texts the editor wrote itself can be written again at the other end.
+    [level.goal !== defaultGoal(level), () => w.text(level.goal)],
+    [level.hint, () => w.text(level.hint)],
+    [level.ink, () => w.uint(INK_LIST.indexOf(level.ink!))],
+    [level.inks, () => each(level.inks!, (i) => w.uint(INK_LIST.indexOf(i)))],
+    [level.inkLimit !== undefined, () => w.num(level.inkLimit!, NUM.inkLimit)],
+    [level.pins !== undefined, () => w.num(level.pins!, NUM.pins)],
+    [level.zones?.length, () => each(level.zones!, (z) => writeArea(w, z))],
+    [level.noDraw?.length, () => each(level.noDraw!, (r) => writeArea(w, r))],
+    [level.water?.length, () => each(level.water!, (r) => writeArea(w, r))],
+    [level.lose?.length, () => conds(level.lose!)],
+    [(level.lost ?? '') !== defaultLost(level), () => w.text(level.lost ?? '')],
+    [level.intro, () => w.text(level.intro!)],
+  ]);
+  return seal(w.bytes);
+}
+
+// ---------------------------------------------------------------------- read
+
+const pieceId = (i: number) => `p${i}`;
+const zoneId = (i: number) => `z${i}`;
+
+function readShape(r: Reader): ShapeDef {
+  const kind = r.pick(SHAPES);
+  switch (kind) {
+    case 'ball':
+    case 'star':
+      return { kind, r: r.num(NUM.radius) };
+    case 'box':
+      return { kind, w: r.num(NUM.side), h: r.num(NUM.side) };
+    case 'poly':
+      return { kind, points: r.many((): Vec => [r.num(NUM.corner), r.num(NUM.corner)]) };
+    case 'cup':
+      return { kind, w: r.num(NUM.cupW), h: r.num(NUM.cupH), t: r.num(NUM.cupT) };
+    case 'plank':
+      return { kind, w: r.num(NUM.side), h: r.num(NUM.side), lip: r.num(NUM.lip) };
+    case 'fox':
+      return { kind, w: r.num(NUM.foxW) };
+  }
+}
+
+const readVec = (r: Reader): Vec => [r.num(NUM.x), r.num(NUM.y)];
+
+function readPiece(r: Reader, i: number): PieceDef {
+  const p: PieceDef = { id: pieceId(i), shape: readShape(r), x: r.num(NUM.x), y: r.num(NUM.y) };
+  // In the order of writePiece.
+  r.optional([
+    () => (p.angle = r.num(NUM.angle)),
+    () => (p.fixed = true),
+    () => (p.skin = r.pick(SKIN_LIST)),
+    () => (p.density = r.num(NUM.density)),
+    () => (p.friction = r.num(NUM.friction)),
+    () => (p.bounce = r.num(NUM.bounce)),
+    () => (p.pivot = [p.x, p.y]),
+    () => (p.pivot = readVec(r)),
+    () => (p.pivotLimit = r.num(NUM.pivotLimit)),
+    () => (p.pivotFriction = r.num(NUM.pivotFriction)),
+    () => (p.wind = { reach: r.num(NUM.reach), push: r.num(NUM.push) }),
+    () => (p.spring = r.num(NUM.spring)),
+    () => (p.fragile = r.num(NUM.fragile)),
+    () => (p.patrol = { to: r.num(NUM.x) }),
+    () => (p.patrol = { to: p.x, ...p.patrol, speed: r.num(NUM.speed) }),
+    () => (p.faces = 'left'),
+  ]);
+  return p;
+}
+
+function readArea(r: Reader): Rect {
+  const [x, y] = readVec(r);
+  return { x, y, w: r.num(NUM.area), h: r.num(NUM.area) };
+}
+
+function readCond(r: Reader): Cond {
+  const tag = r.uint();
+  const type = CONDS[Math.floor(tag / 2)];
+  if (!type) throw new Newer();
+  // A number past the last piece makes an id the validator won't find.
+  const ref = () => {
+    const i = r.uint();
+    return NAMED[i] ?? pieceId(i - NAMED.length);
+  };
+  const a = ref();
+  let c: Cond;
+  switch (type) {
+    case 'inZone': {
+      const z = r.uint();
+      c = { type, a, zone: z % 2 ? `${pieceId((z - 1) / 2)}.inside` : zoneId(z / 2) };
+      break;
+    }
+    case 'above':
+    case 'below':
+      c = { type, a, y: r.num(NUM.y) };
+      break;
+    case 'tilted':
+      c = { type, a, min: r.num(NUM.tilt) };
+      break;
+    default:
+      c = { type: 'touch', a, b: ref() as Boundary };
+  }
+  return tag % 2 ? { type: 'not', cond: c } : c;
+}
+
+function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boolean } {
+  const level: LevelDef = {
+    id: levelId(r.uint()),
+    title: r.text(),
+    difficulty: 'easy',
+    goal: '',
+    hint: '',
+    hold: r.num(NUM.hold),
+    par: { time: r.num(NUM.parTime), shapes: r.num(NUM.parShapes) },
+    pieces: r.many((i) => readPiece(r, i)),
+    win: r.many(() => readCond(r)),
+  };
+  let ownGoal = false;
+  let ownLost = false;
+  // In the order of encodeLevel.
+  r.optional([
+    () => {
+      ownGoal = true;
+      level.goal = r.text();
+    },
+    () => (level.hint = r.text()),
+    () => (level.ink = r.pick(INK_LIST) as InkId),
+    () => (level.inks = r.many(() => r.pick(INK_LIST))),
+    () => (level.inkLimit = r.num(NUM.inkLimit)),
+    () => (level.pins = r.num(NUM.pins)),
+    () => (level.zones = r.many((i): ZoneDef => ({ id: zoneId(i), ...readArea(r) }))),
+    () => (level.noDraw = r.many(() => readArea(r))),
+    () => (level.water = r.many(() => readArea(r))),
+    () => (level.lose = r.many(() => readCond(r))),
+    () => {
+      ownLost = true;
+      level.lost = r.text();
+    },
+    () => (level.intro = r.text()),
+  ]);
+  if (!r.done) throw new RangeError('left over');
+  return { level, ownGoal, ownLost };
+}
+
+/** Unpack a code from anywhere at all. What comes back has been through `cleanLevel`. */
+export function decodeLevel(code: string, opts: { draft?: boolean } = {}): Decoded {
+  const damaged: Decoded = { ok: false, why: 'damaged' };
+  // Punctuation from the sentence the link was in sometimes comes along.
+  const m = /^([\w-]+)e[^\w-]*$/.exec(code.length <= MAX_CODE ? code.trim() : '');
+  if (!m) return damaged;
+  try {
+    const bytes = fromText(m[1]);
+    const body = bytes.subarray(3);
+    const sum = checksum(body);
+    if (bytes.length < 4 || bytes[1] !== sum[0] || bytes[2] !== sum[1]) return damaged;
+    if (bytes[0] !== VERSION) return { ok: false, why: bytes[0] > VERSION ? 'newer' : 'damaged' };
+    const { level: raw, ownGoal, ownLost } = readLevel(new Reader(body));
+    const level = cleanLevel(raw, opts);
+    if (!level) return damaged;
+    if (!ownGoal) level.goal = defaultGoal(level);
+    const lost = ownLost ? '' : defaultLost(level);
+    if (lost) level.lost = lost;
+    return { ok: true, level };
+  } catch (e) {
+    return e instanceof Newer ? { ok: false, why: 'newer' } : damaged;
+  }
+}
+
+/**
+ * Identifies the playable part of a level: everything but its wording, scenery and star targets. A level
+ * stays solved for as long as this stays the same.
+ */
+export function rulesOf(level: LevelDef): string {
+  const { intro: _intro, lost: _lost, ...rest } = level;
+  return encodeLevel({ ...rest, id: levelId(0), title: '', goal: '', hint: '', par: { time: 1, shapes: 1 } });
+}

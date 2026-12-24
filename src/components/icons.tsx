@@ -53,6 +53,17 @@ export const LockIcon = () => (
   </svg>
 );
 
+/** The sign for the player's own levels: a hammer over a half-built ramp. */
+export const WorkshopIcon = () => (
+  <svg className="workshop-icon" viewBox="0 0 60 60" aria-hidden strokeLinejoin="round" strokeLinecap="round">
+    <path d="M5 53h50L5 34z" fill="#f0c24f" stroke="#5a3421" strokeWidth="3" />
+    <path d="M14 53V37.5M25 53V41.7M36 53v-7.3" stroke="#a87c16" strokeWidth="2.5" fill="none" />
+    <path d="M27 34 45 13" stroke="#5a3421" strokeWidth="8.5" />
+    <path d="M27 34 45 13" stroke="#fff6e3" strokeWidth="4" />
+    <path d="m35 6 6-3 13 11-1 7-6 1L34 11z" fill="#b5392c" stroke="#5a3421" strokeWidth="3" />
+  </svg>
+);
+
 export const SoundIcon = ({ on }: { on: boolean }) => (
   <svg {...base}>
     <path d="M3.5 8v4h2.8l3.7 3V5L6.3 8z" />

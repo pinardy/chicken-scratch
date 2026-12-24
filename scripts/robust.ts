@@ -23,7 +23,7 @@ for (const level of LEVELS) {
     const dy = (rnd() - 0.5) * 2 * JITTER;
     const nudge = ([x, y]: Vec): Vec => [x + dx + (rnd() - 0.5) * 0.03, y + dy + (rnd() - 0.5) * 0.03];
     const script = SOLUTIONS[level.id].map((s) => ({
-      at: s.at,
+      ...s,
       points: s.points.map(nudge),
       pins: s.pins?.map(nudge),
     }));

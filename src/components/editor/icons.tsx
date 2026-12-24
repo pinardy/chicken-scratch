@@ -1,0 +1,39 @@
+import type { ReactNode } from 'react';
+
+/** The editor's icons, in the same round-capped stroke as the game's. */
+const icon = (paths: ReactNode) => () => (
+  <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {paths}
+  </svg>
+);
+
+export const UndoIcon = icon(<path d="M7 4 3.5 7.5 7 11M4 7.5h8a4.3 4.3 0 0 1 0 8.6H8" />);
+export const RedoIcon = icon(<path d="m13 4 3.5 3.5L13 11m3-3.5H8a4.3 4.3 0 0 0 0 8.6h4" />);
+export const PlayIcon = icon(<path d="M6 3.8v12.4L16 10z" fill="currentColor" />);
+export const TrashIcon = icon(<path d="M3.5 5.5h13M8 5.3V3.5h4v1.8M5 5.8l.8 10.7h8.4L15 5.8M8.4 9v4.3M11.6 9v4.3" />);
+export const CopyIcon = icon(<path d="M7 7h9.5v9.5H7zM13 6.7V3.5H3.5V13h3.2" />);
+export const EditIcon = icon(<path d="m4 16 .8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.5 5.7l2.8 2.8" />);
+export const ShareIcon = icon(<path d="M10 12.5V3M6.5 6 10 2.8 13.5 6M5 9.5H3.8v7.3h12.4V9.5H15" />);
+export const PlusIcon = icon(<path d="M10 4v12M4 10h12" />);
+export const DoneIcon = icon(<path d="m4 10.5 4 4 8-9" />);
+
+export const ZoneIcon = () => (
+  <svg viewBox="0 0 44 44" aria-hidden>
+    <rect x="8" y="9" width="28" height="26" fill="rgba(255,250,240,0.6)" stroke="#fffaf0" strokeWidth="5" />
+    <rect x="8" y="9" width="28" height="26" fill="none" stroke="#b5392c" strokeWidth="2.6" strokeDasharray="6 4" />
+  </svg>
+);
+
+export const WireIcon = () => (
+  <svg viewBox="0 0 44 44" aria-hidden fill="none" stroke="#3a4654">
+    <path d="M7 8h30v28H7z" fill="rgba(58,70,84,0.14)" strokeWidth="2.4" />
+    <path d="m7 16 5-3 5 3 5-3 5 3 5-3 5 3M12 13V8M22 13V8M32 13V8M7 22l5 3 5-3 5 3 5-3 5 3 5-3M7 16v6M17 16v6M27 16v6M37 16v6M12 25v6M22 25v6M32 25v6m-25 3 5-3 5 3 5-3 5 3 5-3 5 3" strokeWidth="1.5" />
+  </svg>
+);
+
+export const PondIcon = () => (
+  <svg viewBox="0 0 44 44" aria-hidden fill="none" strokeLinecap="round">
+    <path d="M6 17c4-3 7 3 11 0s7 3 11 0 6 2 10 0v18H6z" fill="#5fb0da" stroke="#23648c" strokeWidth="2.2" />
+    <path d="M12 25c3-2 5 2 8 0M23 29c3-2 5 2 8 0" stroke="#e6f5ff" strokeWidth="2" />
+  </svg>
+);

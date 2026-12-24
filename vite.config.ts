@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: {
         name: 'Chicken Scratch',
         short_name: 'Chicken Scratch',
-        description: 'Draw shapes, let gravity do the rest, and help the hens through 48 physics puzzles.',
+        description: 'Draw shapes, let gravity do the rest, and help the hens through 72 physics puzzles.',
         theme_color: '#17493d',
         background_color: '#17493d',
         display: 'standalone',

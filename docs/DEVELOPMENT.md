@@ -36,10 +36,10 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - **Stars:** one for solving, one for finishing inside the time target, one for staying at or under
   the shape target.
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
-  chapter per mechanic: Special inks, Farm hazards and Pins. Every section is open from the start; inside
+  chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs and The pond. Every section is open from the start; inside
   one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
-- Keyboard: `Space` let go (pin levels), `R` restart, `H` hint, `Esc` back to levels, `Enter` next level after a win.
+- Keyboard: `Space` let go (pin levels), `R` restart, `H` hint, `1`-`4` pick an ink (where there is a choice), `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
 - Sound effects are synthesised (no audio files) and can be switched off; the setting also covers vibration.
 - Background music is synthesised too and has its own switch. It starts with the first tap, click or key press
@@ -53,6 +53,17 @@ A level with an `ink` gives every shape drawn in it that ink. The numbers live i
 - **Ice** has almost no friction.
 - **Balloon** floats up, and more ink lifts more. About 2.7 m of line balances one hen. A balloon that
   leaves the top of the board is switched off; it still counts as a shape used.
+
+### Ink choice
+
+A level with `inks` lets the player pick an ink before each shape; the first in the list is picked to begin
+with. Each shape keeps the ink it was drawn with. `InkPicker.tsx` holds the buttons.
+
+### Ink limit
+
+A level with `inkLimit` has that many metres of line for the whole attempt, shared by every shape and every
+ink (`src/game/inkPot.ts`). A line costs the length of the finished, smoothed shape, a dot about 0.33 m, and
+nothing is given back. When the pot runs dry the line stops there. `InkGauge.tsx` shows what is left.
 
 ### Farm hazards
 
@@ -78,10 +89,47 @@ A level with `pins` holds the board still until the player presses **Let go** (o
 - After letting go, players can still draw, pin and unpin.
 - The tap and reach distances are constants at the top of `useDrawingInput.ts`.
 
+### Eggs
+
+Any moving piece with `fragile` breaks at a knock harder than that many m/s, which ends the attempt with no
+`lose` rule needed. The cracks and the spill are painted as an egg's, so pair it with `skin: 'egg'`. The
+rules are at the top of `src/game/eggs.ts`; in short:
+
+- A drop of `h` metres onto something hard is a knock of `sqrt(20 h)`. The chapter uses `fragile: 5`, a drop of
+  1.25 m, everywhere. Before anything moves, a dashed egg shows how far each one can fall.
+- Slopes, light things and things that give way knock less. Bouncy ink and trampolines halve it.
+- Weight and water don't hurt, and knocks don't add up.
+
+### The pond
+
+`water` is a list of rectangles whose top edge is the surface. The simulation is in `src/game/pond.ts`.
+
+- Things float as if they were solid out to their outline, while weight still comes from ink. So hollow
+  shapes and boats float, and bare lines, dots and dense scribbles sink. Ice always floats.
+- Boats and baskets keep their inside dry. Hens and chicks sink, slowly.
+- Wind pushes floating things along, and lines can be drawn through water.
+
+### Level editor
+
+"My levels" in the barn opens the editor, which is a chunk of its own (`Workshop`). Levels are painted, tried
+and played by the real game. Player-made levels never earn stars.
+
+- **Sharing:** a link holds the whole level in its `#l=` part, so there is no server. `src/editor/codec.ts`
+  packs it.
+- **Trust:** links and saved levels are untrusted. Everything goes through `cleanLevel` in
+  `src/editor/validate.ts`, which builds a new level out of known fields and clamps every number to
+  `src/editor/limits.ts`.
+- **Old links must keep working:** only append to the format, and never change a `per` in `limits.ts`. The
+  notes at the top of `codec.ts` explain how.
+- **Adding a level or piece field:** give it a line in `limits.ts`, `validate.ts` and `codec.ts` and a control
+  in `LevelPanel.tsx` or `Inspector.tsx`. A new kind of piece also needs `catalog.ts`, `handles.ts`,
+  `shapes.ts` and `goals.ts`.
+
 ### Hen collection
 
 `src/game/flock.ts` lists the breeds and hats and the total stars each one costs. The Golden Hen costs every
-star in the game, worked out from the number of levels. `src/game/render/hen.ts` is the only place a hen is
+star in the game, worked out from the number of levels. Whatever a player has earned is remembered, so adding
+levels never takes a prize away. `src/game/render/hen.ts` is the only place a hen is
 drawn: the board, the barn, the henhouse and the result card all use it. Breeds stay inside the collision
 circle; hats may stick out slightly and are only paint.
 
@@ -89,7 +137,9 @@ circle; hats may stick out slightly and are only paint.
 
 Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sound setting under
 `chicken-scratch.sound.v1` and the music setting under `chicken-scratch.music.v1`. The outfit is under
-`chicken-scratch.outfit.v1`, and which unlocks have been seen under `chicken-scratch.flock-seen.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
+`chicken-scratch.outfit.v1`, and which unlocks have been seen under `chicken-scratch.flock-seen.v1`.
+Prizes earned so far are under `chicken-scratch.flock-kept.v1`.
+Player-made levels are under `chicken-scratch.my-levels.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 ## Project layout
 
@@ -101,9 +151,12 @@ src/
     buildPiece.ts  piece definition to physics body
     geometry.ts  pure line and point maths
     levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
-    chapters/    levels for each mechanic: inks.ts, yard.ts, pins.ts
+    chapters/    levels for each mechanic: inks, yard, pins, thrift (ink limit), mix (ink choice), eggs, pond
     inks.ts      how each special ink behaves
+    inkPot.ts    the ink limit
     yard.ts      fans, trampolines and the fox
+    eggs.ts      what breaks an egg
+    pond.ts      floating and sinking
     flock.ts     the hen collection: breeds, hats, star costs, what is worn
     render/      canvas renderer
       theme.ts     colours, sizes and shared canvas helpers
@@ -111,33 +164,40 @@ src/
       pieces.ts    piece outlines and skins
       hen.ts       the hen in every breed and hat
       yard.ts      fans and their wind, trampolines, the fox
+      egg.ts       eggs, cracks and spills
+      pond.ts      water, splashes and the dry inside of boats
       live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
     audio.ts     shared audio context and saved on/off switches
     sound.ts     synthesised sound effects + haptics
     music.ts     background music player and its instruments
     tune.ts      the tune itself, as plain data
     storage.ts   progress persistence + unlock rule
+  editor/      the level editor's logic, with no DOM: catalogue, edits, goals, limits, checks, link format, storage
   components/
+    editor/              the level editor's screens (Workshop.tsx is the way in)
     LevelSelect.tsx      the barn
     Henhouse.tsx         the hen collection
     Hen.tsx              pictures of hens outside the board
     InkChip.tsx          label for a level's special ink
+    InkPicker.tsx        buttons to choose an ink
+    InkGauge.tsx         how much ink is left
     GameScreen.tsx       one level: panel, board and keyboard shortcuts
     ResultSheet.tsx      win and loss dialogs
     useGameLoop.ts       board sizing, frame loop, painting
     useDrawingInput.ts   pointer events to strokes
     useSound.ts, icons.tsx
-  styles/        base.css, level-select.css, play.css, henhouse.css (imported in that order)
+  styles/        base.css, level-select.css, play.css, ink-gauge.css, ink-picker.css, henhouse.css
+                 (imported in that order), editor.css (with the editor)
   App.tsx, main.tsx
 tests/
   solutions.ts   one known solution per level (chapters/ holds those for the chapters)
   shapes.ts      helpers for writing solutions
   replay.ts      plays a solution; shared by the tests and scripts
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
-  *.test.ts      one file per mechanic, plus the collection and the tune
+  *.test.ts      one file per mechanic, plus the editor, the collection and the tune
 scripts/
   lab.ts         replay solutions and print a trace       npm run lab -- [levelId]
-  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig] [seconds] [pins|nopins]
+  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2]
   robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...]
 ```
 
@@ -177,7 +237,7 @@ luck, not difficulty, and should be retuned rather than promoted to a harder tie
 - **React stays out of the frame loop.** The clock and hold countdown are written straight to the
   DOM; React re-renders only when status, shape count or the settled flag changes.
 - **Smaller first load.** The game screen and physics engine are a separate chunk, fetched in the
-  background after the level list appears.
+  background after the level list appears. The level editor is another, fetched when it is opened.
 - Canvas resolution is capped at 2x device pixels (`MAX_DPR` in `render/theme.ts`).
 
 ## Adding a level
@@ -204,6 +264,9 @@ at `y = 0`.
   lost: 'The ball hit the floor.',                            // optional: message for that case
   noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
   ink: 'bouncy',                                              // optional: bouncy | ice | balloon
+  inks: ['normal', 'ice'],                                    // optional, instead of ink: the player picks
+  inkLimit: 6,                                                // optional: metres of line for the attempt
+  water: [{ x: 0, y: 0, w: 10, h: 5 }],                       // optional: ponds
   pins: 1,                                                    // optional: how many pins the player has
   par: { time: 8, shapes: 1 },
 }
@@ -212,7 +275,7 @@ at `y = 0`.
 Piece shapes: `ball`, `box`, `poly`, `cup` (gets a `<id>.inside` zone for free), `plank` (beam with
 optional end lips) and `star` (a touch target, drawn as a kernel of corn, that shapes pass through).
 
-Skins decide how a piece looks: `hen` and `chick` for balls, `basket` for cups, `hay` for boxes,
+Skins decide how a piece looks: `hen`, `chick` and `egg` for balls, `basket` for cups, `hay` for boxes,
 `plank` for moving wood, `timber` for wood fixed to the board. Each has a sensible default, and every
 skin is painted inside the collision shape, so the outline you see is exactly what collides. Add `pivot: [x, y]` to pin
 a piece so it can only rotate, e.g. a seesaw.
@@ -226,5 +289,4 @@ also a rough difficulty gauge.
 
 ## Not in this version
 
-An undo for the last shape and a level editor. The data model already covers
-most of what new levels would need.
+An undo for the last shape.

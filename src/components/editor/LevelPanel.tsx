@@ -1,0 +1,87 @@
+import { TEXT } from '../../editor/limits';
+import { suggestPar } from '../../editor/ops';
+import type { Solve } from '../../editor/store';
+import type { InkChoice, InkId, LevelDef } from '../../game/types';
+import { Check, Choice, Slider, TextField } from './fields';
+import { seconds } from './GoalPanel';
+
+interface Props {
+  level: LevelDef;
+  /** The author's own run, if they have solved the level as it is now. */
+  solved: Solve | null;
+  onChange: (level: LevelDef, tag?: string) => void;
+}
+
+const INKS: Array<{ value: InkChoice; label: string }> = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'bouncy', label: 'Bouncy' },
+  { value: 'ice', label: 'Ice' },
+  { value: 'balloon', label: 'Balloon' },
+];
+const PINS = [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n === 0 ? 'None' : String(n) }));
+
+export const shapes = (n: number) => `${n} ${n === 1 ? 'shape' : 'shapes'}`;
+
+function setInks(level: LevelDef, inks: InkChoice[]): LevelDef {
+  const { ink: _ink, inks: _inks, ...rest } = level;
+  // The order is the order of the buttons: the first is what the player starts with.
+  const picked = INKS.map((i) => i.value).filter((i) => inks.includes(i));
+  if (picked.length > 1) return { ...rest, inks: picked };
+  return picked[0] === undefined || picked[0] === 'normal' ? rest : { ...rest, ink: picked[0] as InkId };
+}
+
+/** Everything about the level that isn't on the board. */
+export function LevelPanel({ level, solved, onChange }: Props) {
+  const inks: InkChoice[] = level.inks ?? [level.ink ?? 'normal'];
+  const best = solved && suggestPar(solved);
+  const useBest = best && (best.time !== level.par.time || best.shapes !== level.par.shapes) ? best : null;
+  return (
+    <div className="panel-body">
+      <TextField label="Name" value={level.title} max={TEXT.title} placeholder="Give it a name" onChange={(title) => onChange({ ...level, title }, 'title')} />
+      <TextField label="Hint" value={level.hint} max={TEXT.hint} lines={2} placeholder="A nudge for anyone who gets stuck" onChange={(hint) => onChange({ ...level, hint }, 'hint')} />
+
+      <h2 className="panel-title">Drawing</h2>
+      <Choice
+        label="Ink"
+        options={INKS}
+        value={inks}
+        onChange={(ink) => {
+          const next = inks.includes(ink) ? inks.filter((i) => i !== ink) : [...inks, ink];
+          onChange(setInks(level, next));
+        }}
+      />
+      <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
+      <Check
+        label="Limited ink"
+        on={level.inkLimit !== undefined}
+        onChange={(on) => {
+          const { inkLimit: _, ...rest } = level;
+          onChange(on ? { ...rest, inkLimit: 10 } : rest);
+        }}
+      />
+      {level.inkLimit !== undefined && (
+        <Slider label="Enough for" value={level.inkLimit} min={1} max={40} step={0.5} show={(v) => `${v} m of line`} onChange={(inkLimit) => onChange({ ...level, inkLimit }, 'inkLimit')} />
+      )}
+      <Choice
+        label="Pins"
+        options={PINS}
+        value={level.pins ?? 0}
+        onChange={(n) => {
+          const { pins: _, ...rest } = level;
+          onChange(n ? { ...rest, pins: n } : rest);
+        }}
+      />
+      {level.pins !== undefined && <p className="field-note">Everything waits until the player presses “Let go”.</p>}
+      <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
+
+      <h2 className="panel-title">Stars for</h2>
+      <Slider label="Time" value={level.par.time} min={2} max={60} step={1} show={(v) => `${seconds(v)} or less`} onChange={(time) => onChange({ ...level, par: { ...level.par, time } }, 'time')} />
+      <Slider label="Shapes" value={level.par.shapes} min={1} max={10} step={1} show={(v) => `${v} or fewer`} onChange={(n) => onChange({ ...level, par: { ...level.par, shapes: n } }, 'shapes')} />
+      {useBest && (
+        <button type="button" className="btn btn-add" onClick={() => onChange({ ...level, par: useBest })}>
+          Go by my run: {shapes(useBest.shapes)}, {seconds(useBest.time)}
+        </button>
+      )}
+    </div>
+  );
+}

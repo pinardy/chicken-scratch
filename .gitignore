@@ -4,6 +4,9 @@ node_modules/
 # Build output
 dist/
 dev-dist/
+
+# Agent worktrees
+.claude/worktrees/
 *.tsbuildinfo
 
 # Test coverage

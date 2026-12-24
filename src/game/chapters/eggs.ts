@@ -1,0 +1,113 @@
+import type { LevelDef, PieceDef } from '../types';
+
+/** Every egg in the chapter breaks at the same knock, so what a player learns on one level holds on the next. */
+const egg = (x: number, y: number, r = 0.35): PieceDef => ({ id: 'egg', shape: { kind: 'ball', r }, x, y, skin: 'egg', fragile: 5 });
+
+/** Chapter: eggs that must not be broken. Gentlest first. Solutions live in tests/chapters/eggs.ts. */
+export const EGG_LEVELS: LevelDef[] = [
+  {
+    id: 'egg-touchdown',
+    title: 'Down to earth',
+    chapter: 'eggs',
+    difficulty: 'easy',
+    goal: 'Bring the egg down below the line, in one piece.',
+    hint: 'A long drop cracks it. Rest a line on the post, so that it can roll down instead.',
+    intro: 'The pale egg shows how far it can fall and live. Give it a ramp.',
+    guide: [[4.7, 2], [8, 0.2]],
+    pieces: [
+      { id: 'shelf', shape: { kind: 'box', w: 4.4, h: 0.3 }, x: 2.2, y: 2.37, angle: -5, fixed: true },
+      { id: 'post', shape: { kind: 'box', w: 0.4, h: 1.6 }, x: 4.9, y: 0.8, fixed: true },
+      { id: 'bale', shape: { kind: 'box', w: 0.9, h: 0.9 }, x: 9.5, y: 0.45, skin: 'hay', density: 0.3 },
+      egg(2.2, 2.9),
+    ],
+    win: [{ type: 'below', a: 'egg', y: 1.1 }],
+    hold: 1,
+    par: { time: 8, shapes: 1 },
+  },
+  {
+    id: 'egg-bodyguard',
+    title: 'Bodyguard',
+    chapter: 'eggs',
+    difficulty: 'easy',
+    goal: 'Keep the egg whole for 6 seconds.',
+    hint: 'The hen is coming down in a hurry. Something heavy in her way takes the knock instead.',
+    pieces: [
+      { id: 'slope', shape: { kind: 'box', w: 7.4, h: 0.3 }, x: 2.8, y: 2.7, angle: -36, fixed: true },
+      { id: 'hen', shape: { kind: 'ball', r: 0.45 }, x: 0.6, y: 5.05, skin: 'hen', density: 2.5 },
+      { id: 'post', shape: { kind: 'box', w: 0.4, h: 1.4 }, x: 9.3, y: 0.7, fixed: true },
+      egg(8.7, 0.35),
+    ],
+    // Always true: a broken egg is the only way not to last the 6 seconds.
+    win: [{ type: 'not', cond: { type: 'below', a: 'egg', y: 0 } }],
+    hold: 6,
+    par: { time: 7, shapes: 1 },
+  },
+  {
+    id: 'egg-over-easy',
+    title: 'Over easy',
+    chapter: 'eggs',
+    difficulty: 'medium',
+    ink: 'bouncy',
+    goal: 'Bring the egg to rest below the line, in one piece. No drawing behind the chicken wire.',
+    hint: 'It is a long way to fall, and bouncy ink takes half the knock out of a landing. Draw a wide cradle where the egg will come down, so that it stays in.',
+    intro: 'Bouncy ink makes for a softer landing.',
+    pieces: [
+      { id: 'shelf', shape: { kind: 'box', w: 3, h: 0.3 }, x: 1.5, y: 4.5, angle: -5, fixed: true },
+      egg(1.6, 5.03),
+    ],
+    noDraw: [{ x: 0, y: 2.4, w: 10, h: 11.6 }],
+    win: [{ type: 'below', a: 'egg', y: 1.4 }],
+    hold: 2,
+    par: { time: 8, shapes: 1 },
+  },
+  {
+    id: 'egg-brake-fast',
+    title: 'Brake fast',
+    chapter: 'eggs',
+    difficulty: 'medium',
+    goal: 'Get the egg into the basket, in one piece.',
+    hint: 'It gets going too fast to land safely. Put a sled on the slope for it to push all the way down, but keep it light, or that is what breaks the egg.',
+    pieces: [
+      { id: 'slope', shape: { kind: 'box', w: 8, h: 0.3 }, x: 3.6, y: 4.7, angle: -25, fixed: true },
+      egg(0.6, 6.7),
+      { id: 'cup', shape: { kind: 'cup', w: 2.4, h: 2, t: 0.2 }, x: 8.6, y: 1, skin: 'basket', fixed: true },
+    ],
+    win: [{ type: 'inZone', a: 'egg', zone: 'cup.inside' }],
+    hold: 1,
+    par: { time: 7, shapes: 1 },
+  },
+  {
+    id: 'egg-going-down',
+    title: 'Going down',
+    chapter: 'eggs',
+    difficulty: 'hard',
+    ink: 'balloon',
+    goal: 'Bring the goose egg down below the line, in one piece.',
+    hint: 'A balloon under the egg slows its fall, if it is not so big that it floats away. Give it tall sides and make it nearly as wide as the shaft, or it will tip over.',
+    pieces: [
+      { id: 'left', shape: { kind: 'box', w: 0.3, h: 8 }, x: 3.95, y: 6.6, fixed: true, friction: 0 },
+      { id: 'right', shape: { kind: 'box', w: 0.3, h: 8 }, x: 6.05, y: 6.6, fixed: true, friction: 0 },
+      { ...egg(5, 10, 0.5), density: 1.4 },
+    ],
+    win: [{ type: 'below', a: 'egg', y: 1.5 }],
+    hold: 1,
+    par: { time: 10, shapes: 1 },
+  },
+  {
+    id: 'egg-sunny-side-up',
+    title: 'Sunny side up',
+    chapter: 'eggs',
+    difficulty: 'expert',
+    goal: 'Get the egg into the basket, in one piece.',
+    hint: 'Pin a slanted roof over the trampoline to turn the egg aside. It is gentlest near the top of the bounce, but not so high that it has too far to fall.',
+    pieces: [
+      { id: 'tramp', shape: { kind: 'box', w: 2.4, h: 0.5 }, x: 3, y: 0.25, fixed: true, spring: 7.5 },
+      egg(3, 2.6),
+      { id: 'cup', shape: { kind: 'cup', w: 2.4, h: 1.1, t: 0.2 }, x: 4.8, y: 5.2, skin: 'basket', fixed: true },
+    ],
+    win: [{ type: 'inZone', a: 'egg', zone: 'cup.inside' }],
+    hold: 1,
+    pins: 2,
+    par: { time: 6, shapes: 1 },
+  },
+];

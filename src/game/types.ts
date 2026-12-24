@@ -8,13 +8,14 @@ export type Vec = [number, number];
  * How a piece is dressed. Purely cosmetic; physics comes from the other fields.
  * Every skin is drawn exactly inside its collision shape, so what you see is what collides.
  *  - hen, chick: for `ball` (a round bird that rolls)
+ *  - egg: for `ball`; give it `fragile` so that it can break
  *  - basket: for `cup`
  *  - hay: for `box` (a bale)
  *  - plank: light wood, for things that move
  *  - timber: dark wood nailed to the board, the default for fixed pieces
  * Fans, trampolines and foxes are dressed by what they do, and ignore `skin`.
  */
-export type Skin = 'hen' | 'chick' | 'basket' | 'hay' | 'plank' | 'timber';
+export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber';
 
 export type ShapeDef =
   | { kind: 'ball'; r: number }
@@ -56,6 +57,11 @@ export interface PieceDef {
   wind?: { reach: number; push: number };
   /** Makes a fixed box a trampoline: the first bounce always reaches this many metres above the mat. */
   spring?: number;
+  /**
+   * Makes a piece breakable: a knock harder than this many m/s cracks it, which ends the attempt.
+   * No `lose` needed.
+   */
+  fragile?: number;
   /** Fox only: pace between his starting x and this one. Speed is in m/s. */
   patrol?: { to: number; speed?: number };
   /** Fox only: which way he faces when he stands still. */
@@ -94,10 +100,12 @@ export type Cond =
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
 export type InkId = 'bouncy' | 'ice' | 'balloon';
+/** What a player can be offered where a level has a choice of inks. */
+export type InkChoice = InkId | 'normal';
 
 export interface LevelDef {
   id: string;
@@ -107,6 +115,10 @@ export interface LevelDef {
   chapter?: ChapterId;
   /** The ink every shape in this level is drawn with. Leave out for the normal kind. */
   ink?: InkId;
+  /** Two or more inks the player picks between, shape by shape. The first is picked to begin with. Replaces `ink`. */
+  inks?: InkChoice[];
+  /** Metres of line the player has for the whole attempt, across all shapes. */
+  inkLimit?: number;
   /** The instruction shown to the player. */
   goal: string;
   hint: string;
@@ -114,6 +126,8 @@ export interface LevelDef {
   zones?: ZoneDef[];
   /** Areas where the player may not draw (corner-based: x, y = bottom-left). */
   noDraw?: Rect[];
+  /** Ponds (corner-based: x, y = bottom-left). The surface is the top edge. Lines can be drawn through water. */
+  water?: Rect[];
   /** All must be true at once... */
   win: Cond[];
   /** ...for this many seconds. */

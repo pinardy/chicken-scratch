@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BREEDS,
   HATS,
@@ -134,5 +134,55 @@ describe('saved outfit', () => {
 
   it('can all be reached with the levels there are', () => {
     for (const item of fixed) expect(item.stars, item.name).toBeLessThan(LEVELS.length * 3);
+  });
+});
+
+describe('prizes already earned', () => {
+  const KEPT = 'chicken-scratch.flock-kept.v1';
+  const perfect = (n: number): Progress =>
+    Object.fromEntries(LEVELS.slice(0, n).map((l) => [l.id, { stars: 3, time: 5, shapes: 1 }]));
+
+  /** Open the game on a device with these things saved. */
+  async function open(saved: Record<string, unknown>) {
+    const store = new Map(Object.entries(saved).map(([k, v]) => [k, JSON.stringify(v)]));
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+    vi.resetModules();
+    const flock = await import('../src/game/flock');
+    const golden = flock.BREEDS.find((b) => b.id === 'golden')!;
+    return { flock, golden, kept: () => JSON.parse(store.get(KEPT)!) as string[] };
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('keeps the golden hen, and lets her be worn, for whoever had every star when there were 48 levels', async () => {
+    const { flock, golden } = await open({
+      'chicken-scratch.progress.v1': perfect(48),
+      'chicken-scratch.outfit.v1': { breed: 'golden', hat: 'crown' },
+    });
+    expect(flock.isEarned(golden, 144)).toBe(true);
+    expect(flock.nextPrize(144)).toBeNull();
+    expect(flock.currentOutfit()).toEqual({ breed: 'golden', hat: 'crown' });
+  });
+
+  it('does not give her to anyone who was a star short, or who starts now', async () => {
+    const short = perfect(48);
+    short[LEVELS[7].id].stars = 2;
+    const almost = await open({ 'chicken-scratch.progress.v1': short });
+    expect(almost.flock.isEarned(almost.golden, 143)).toBe(false);
+
+    const fresh = await open({});
+    expect(fresh.kept()).toEqual([]);
+    const later = await open({ [KEPT]: fresh.kept(), 'chicken-scratch.progress.v1': perfect(48) });
+    expect(later.flock.isEarned(later.golden, 144)).toBe(false);
+  });
+
+  it('remembers what a solve unlocks, and shrugs off a damaged list', async () => {
+    const { flock, kept } = await open({ [KEPT]: { nonsense: true } });
+    flock.keepEarned(LEVELS.length * 3 - 1);
+    expect(kept()).not.toContain('golden');
+    flock.keepEarned(LEVELS.length * 3);
+    expect(kept()).toContain('golden');
   });
 });

@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { safeDrop } from '../game/eggs';
 import { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
-import { INKS } from '../game/inks';
+import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
+import { inkLook } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
-import type { LevelDef, Result } from '../game/types';
+import type { InkChoice, LevelDef, Result } from '../game/types';
 import { InkChip } from './InkChip';
+import { InkGauge } from './InkGauge';
+import { InkPicker } from './InkPicker';
 import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
@@ -15,7 +19,10 @@ import { useMusic, useSound } from './useSound';
 
 interface Props {
   level: LevelDef;
-  number: number;
+  /** Its place among the built-in levels. */
+  number?: number;
+  /** For a level that isn't one of those: what to call it, and where its back button leads. */
+  custom?: { label: string; back: string };
   best?: Best;
   onBack: () => void;
   onSolved: (levelId: string, result: Result) => void;
@@ -32,12 +39,18 @@ function pinNote(level: LevelDef, shapes: number, pinsLeft: number): string {
   return 'Ready? Press Let\u00a0go. Tapping a pin takes it out.';
 }
 
-export function GameScreen({ level, number, best, onBack, onSolved, onNext, reward }: Props) {
+/** What to suggest once the board has gone still without a win. */
+function settledNote({ inkOut }: Game): string {
+  if (inkOut) return 'Out of ink. Restart, and try to get by with less.';
+  return 'Everything has settled. Draw another shape, or restart.';
+}
+
+export function GameScreen({ level, number, custom, best, onBack, onSolved, onNext, reward }: Props) {
   const [attempt, setAttempt] = useState(0);
   // One Game per attempt. Restarting just bumps `attempt`.
   const game = useMemo(() => new Game(level), [level, attempt]);
 
-  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, overlayRef, boardRect, hud, result, reset } =
+  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, overlayRef, boardRect, hud, result, reset } =
     useGameLoop(game, onSolved);
   /** The record to beat, as it stood when this attempt began. */
   const bestAtStart = useRef(best);
@@ -46,11 +59,20 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
   const [musicOn, toggleMusic] = useMusic();
   const [soundOn, toggleSound] = useSound();
 
+  // ---- levels with a choice of inks
+  const { inks } = game;
+  const [ink, setInk] = useState<InkChoice>(inks[0]);
+  useEffect(() => {
+    game.inkPick = ink;
+  }, [game, ink]);
+
   const restart = useCallback(() => {
+    // A retry usually repeats the plan, so it opens with the ink this attempt began with.
+    setInk((picked) => game.drawn[0]?.ink ?? picked);
     bestAtStart.current = best;
     reset();
     setAttempt((n) => n + 1);
-  }, [best, reset]);
+  }, [game, best, reset]);
 
   // ---- pin levels: the board is held still until the player lets go
   const pinsLeft = (level.pins ?? 0) - hud.pins;
@@ -58,6 +80,9 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
   const letGo = useCallback(() => {
     if (game.start()) sfx.letGo();
   }, [game]);
+
+  const lost = hud.status === 'lost';
+  const over = lost || result !== null;
 
   // ---- keyboard shortcuts
   useEffect(() => {
@@ -70,17 +95,18 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
         letGo();
       } else if (e.key === 'r' || e.key === 'R') restart();
       else if (e.key === 'h' || e.key === 'H') setShowHint((v) => !v);
+      else if (e.key >= '1' && e.key <= String(inks.length) && !over) setInk(inks[Number(e.key) - 1]);
       else if (e.key === 'Escape') onBack();
       else if (e.key === 'Enter' && !onButton && result && onNext) onNext();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [restart, onBack, onNext, result, letGo]);
+  }, [restart, onBack, onNext, result, letGo, inks, over]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
   const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: () => setShowHint(false) });
 
-  const lost = hud.status === 'lost';
+  const backTo = custom?.back ?? 'Levels';
   const before = bestAtStart.current;
   const newBest =
     result !== null &&
@@ -94,24 +120,28 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
   else if (showHint) note = { kind: 'hint', text: level.hint };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft) };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
-  else if (hud.settled) note = { kind: 'info', text: 'Everything has settled. Draw another shape, or restart.' };
+  else if (hud.settled) note = { kind: 'info', text: settledNote(game) };
 
   return (
     <main className={`play${held ? ' play-held' : ''}`}>
       <section className="panel">
         <div className="bar">
-          <button className="btn btn-quiet btn-back" onClick={onBack} aria-label="Levels" title="Levels (Esc)">
+          <button className="btn btn-quiet btn-back" onClick={onBack} aria-label={backTo} title={`${backTo} (Esc)`}>
             <BackIcon />
-            <span className="btn-label">Levels</span>
+            <span className="btn-label">{backTo}</span>
           </button>
           <span className="bar-level">
-            Level {number} <span className="bar-title">{level.title}</span>
+            {custom?.label ?? `Level ${number}`} <span className="bar-title">{level.title}</span>
           </span>
-          <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>
+          {!custom && <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>}
         </div>
 
         <h1 className="goal">{level.goal}</h1>
-        {level.ink && <InkChip ink={level.ink} />}
+        {inks.length > 1 ? (
+          <InkPicker inks={inks} picked={ink} onPick={setInk} disabled={over} />
+        ) : (
+          ink !== 'normal' && <InkChip ink={ink} />
+        )}
 
         <dl className="stats">
           <div>
@@ -194,6 +224,8 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
         </div>
       </section>
 
+      {level.inkLimit !== undefined && <InkGauge ref={gaugeRef} limit={level.inkLimit} look={inkLook(ink)} />}
+
       <section className="stage" ref={stageRef}>
         <div className="board" ref={boardRef}>
           <canvas ref={matRef} className="board-layer" aria-hidden />
@@ -202,9 +234,13 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
             className="board-layer board-live"
             aria-label={[
               `Game board. ${level.goal}`,
-              level.ink && `You draw with ${INKS[level.ink].label.toLowerCase()}.`,
+              inks.length > 1
+                ? 'Pick an ink before each shape.'
+                : ink !== 'normal' && `You draw with ${INK_CHOICES[ink].label.toLowerCase()}.`,
+              level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
               'Draw with a finger or the mouse.',
               level.pins && 'Tap a drawn shape to pin it.',
+              game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
             ]
               .filter(Boolean)
               .join(' ')}
@@ -228,6 +264,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
               reward={reward}
               onRestart={restart}
               onBack={onBack}
+              backLabel={custom?.back}
               onNext={onNext}
             />
           )}

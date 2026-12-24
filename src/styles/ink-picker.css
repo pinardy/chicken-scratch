@@ -1,0 +1,284 @@
+/* ---------------------------------------------------------- ink picker */
+
+/* One pot per ink, on levels with a choice. What the picked one does is on the ink chip (see play.css). */
+.ink-pots {
+  grid-area: pots;
+  position: relative;
+  /* Clear of the shadow the board casts. */
+  z-index: 1;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.ink-pot {
+  position: relative;
+  display: flex;
+  flex: 0 1 5.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 2.75rem;
+  min-height: 3rem;
+  border: 1.5px solid rgba(247, 243, 230, 0.3);
+  border-radius: 6px;
+  background: rgba(247, 243, 230, 0.06);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ink-pot:hover {
+  background: rgba(247, 243, 230, 0.14);
+}
+
+/* The radio button covers its pot, unseen, so clicks and the focus ring go where they should. */
+.ink-pot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* The picked pot is paper-white and raised, with a tick: not told by colour alone. */
+.ink-pot:has(:checked) {
+  border-color: var(--mark);
+  background: var(--ink);
+  color: var(--dark);
+  box-shadow: 0 0 0 2px var(--mark);
+}
+
+.ink-pot:has(:checked)::after {
+  content: '\2713';
+  position: absolute;
+  top: -0.45rem;
+  right: -0.35rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: var(--mark);
+  color: var(--dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.05rem;
+  text-align: center;
+}
+
+.ink-pot:has(:focus-visible) {
+  outline: 3px solid var(--mark);
+  outline-offset: 4px;
+}
+
+.ink-pot:has(:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The number key for each pot, where there is likely to be a keyboard. */
+.ink-pot kbd {
+  display: none;
+  position: absolute;
+  top: 0.2rem;
+  left: 0.35rem;
+  font: inherit;
+  font-size: 0.6875rem;
+  opacity: 0.65;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ink-pot kbd {
+    display: block;
+  }
+}
+
+/* Landscape: under the goal sign, with the chip below saying what the ink does. */
+.panel:has(.ink-pots) {
+  grid-template-areas: 'bar' 'goal' 'pots' 'ink' 'stats' 'actions';
+}
+
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  .panel:has(.ink-pots) .let-go {
+    grid-row: 7;
+  }
+}
+
+.ink-pots + .ink-chip {
+  margin-top: -0.6rem;
+}
+
+/* A phone on its side: the extra rows only fit if something else gives way. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .panel:has(.ink-pots) {
+    gap: 0.6rem;
+  }
+
+  .panel:has(.ink-pots) .bar-tier,
+  .play-held .ink-pots + .ink-chip {
+    display: none;
+  }
+
+  .ink-pot {
+    min-height: 2.75rem;
+  }
+
+  .ink-pots + .ink-chip {
+    margin-top: 0;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Portrait: in the row under the board, by the right thumb, where "Best" would be. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .ink-pots {
+    grid-area: stats;
+    align-self: center;
+    justify-self: end;
+    gap: 0.35rem;
+  }
+
+  .ink-pot {
+    flex: none;
+    width: 3.1rem;
+    font-size: 0.6875rem;
+  }
+
+  .ink-pots + .ink-chip {
+    margin-top: 0.4rem;
+  }
+
+  /* Four pots only just fit beside the readouts on a narrow phone. */
+  .ink-pots:has(.ink-pot:nth-child(4)) {
+    gap: 0.15rem;
+  }
+
+  .ink-pots:has(.ink-pot:nth-child(4)) .ink-pot {
+    width: 2.75rem;
+  }
+}
+
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 3/2) and (not ((min-width: 52rem) and (min-aspect-ratio: 1/1))), (max-width: 22rem) and (max-aspect-ratio: 1/2) {
+  .play:has(.ink-pots) .stats {
+    justify-content: start;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3rem;
+  }
+
+  .play:has(.ink-pots) .stat-best {
+    display: none;
+  }
+
+  .play:has(.ink-pot:nth-child(4)) .stats {
+    gap: 0.35rem;
+  }
+
+  .play:has(.ink-pot:nth-child(4)) .stats dd {
+    font-size: 1rem;
+  }
+
+  .play:has(.ink-pot:nth-child(4)) .stats dd.par {
+    font-size: 0.71875rem;
+  }
+
+  /* With pins as well, that row is full: "Let go" is there. */
+  .play:has(.ink-pots):has(.stat-pins) {
+    grid-template-rows: auto auto minmax(0, calc((100vw - 1rem) * 1.445)) auto auto;
+    grid-template-areas:
+      'bar actions'
+      'goal goal'
+      'stage stage'
+      'pots pots'
+      'stats stats';
+  }
+
+  .play:has(.stat-pins) .ink-pots {
+    grid-area: pots;
+    justify-self: center;
+  }
+}
+
+/* Tall phones have the height for a row of their own, just under the board. */
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .play:has(.ink-pots) {
+    grid-template-rows: auto auto minmax(0, calc((100vw - 1rem) * 1.445)) auto auto auto;
+    grid-template-areas:
+      'bar bar'
+      'goal goal'
+      'stage stage'
+      'pots pots'
+      'stats stats'
+      'actions actions';
+  }
+
+  .ink-pots {
+    grid-area: pots;
+    justify-self: stretch;
+  }
+
+  .ink-pot {
+    flex: 1;
+    width: auto;
+    flex-direction: row;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+  }
+
+  .ink-pots:has(.ink-pot:nth-child(4)) {
+    gap: 0.4rem;
+  }
+
+  .ink-pots:has(.ink-pot:nth-child(4)) .ink-pot {
+    flex-direction: column;
+    gap: 0.15rem;
+    width: auto;
+    font-size: 0.8125rem;
+  }
+
+  /* With that row spent, the chip goes back to floating over the board, as on shorter phones. */
+  .ink-pots + .ink-chip {
+    grid-area: stage;
+    margin-top: 0.4rem;
+    font-size: 0.8125rem;
+  }
+
+  .play:has(.ink-pots) :is(.board-note, .hold-chip) {
+    top: 2.4rem;
+  }
+
+  .play:has(.ink-pots):has(.sheet) .ink-chip {
+    visibility: hidden;
+  }
+}
+
+/*
+  An ink limit as well: in portrait the gauge pushes the board down by --gauge (ink-gauge.css), so whatever
+  sits right under the board, or is laid over its top, has to move with it.
+*/
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .play:has(.ink-gauge) .ink-pots {
+    margin-top: var(--gauge);
+  }
+
+  .play:has(.ink-gauge) .ink-pots + .ink-chip {
+    margin-top: calc(0.4rem + var(--gauge));
+  }
+
+  /* With pins, the pots have a row of their own and the stats are no longer next to the board. */
+  .play:has(.ink-gauge):has(.ink-pots):has(.stat-pins) .stats {
+    margin-top: 0.3rem;
+  }
+
+  .play:has(.ink-gauge):has(.ink-pots):has(.stat-pins) .let-go {
+    margin-top: 0;
+  }
+}
+
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .play:has(.ink-gauge):has(.ink-pots) .stats {
+    margin-top: 0.3rem;
+  }
+}

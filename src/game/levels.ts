@@ -1,6 +1,10 @@
 import { INK_LEVELS } from './chapters/inks';
 import { PIN_LEVELS } from './chapters/pins';
 import { YARD_LEVELS } from './chapters/yard';
+import { THRIFT_LEVELS } from './chapters/thrift';
+import { MIX_LEVELS } from './chapters/mix';
+import { EGG_LEVELS } from './chapters/eggs';
+import { POND_LEVELS } from './chapters/pond';
 import { DRAWN, type ChapterId, type Difficulty, type LevelDef } from './types';
 
 /**
@@ -558,7 +562,16 @@ const CLASSIC_LEVELS: LevelDef[] = [
 ];
 
 /** Every level in play order. The classic tiers come first, so their numbers never change; chapters follow. */
-export const LEVELS: LevelDef[] = [...CLASSIC_LEVELS, ...INK_LEVELS, ...YARD_LEVELS, ...PIN_LEVELS];
+export const LEVELS: LevelDef[] = [
+  ...CLASSIC_LEVELS,
+  ...INK_LEVELS,
+  ...YARD_LEVELS,
+  ...PIN_LEVELS,
+  ...THRIFT_LEVELS,
+  ...MIX_LEVELS,
+  ...EGG_LEVELS,
+  ...POND_LEVELS,
+];
 
 /** The tiers in play order, with the line shown under each heading in the barn. */
 export const DIFFICULTIES: Array<{ id: Difficulty; label: string; blurb: string }> = [
@@ -573,6 +586,10 @@ export const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = 
   { id: 'inks', label: 'Special inks', blurb: 'The same drawing hand, with ink that bounces, slides or floats.' },
   { id: 'yard', label: 'Farm hazards', blurb: 'Fans, trampolines and a fox. Some help, some do not.' },
   { id: 'pins', label: 'Pins', blurb: 'Tap a shape to pin it to the board, and build your own machines.' },
+  { id: 'thrift', label: 'Ink limit', blurb: 'Only so much ink in the pot. Make every line count.' },
+  { id: 'mix', label: 'Ink choice', blurb: 'More than one pot of ink. Pick the right one for each shape.' },
+  { id: 'eggs', label: 'Eggs', blurb: 'Handle with care: they crack if they land too hard.' },
+  { id: 'pond', label: 'The pond', blurb: 'Some shapes float and some sink. Mind the hen.' },
 ];
 
 export type SectionId = Difficulty | ChapterId;

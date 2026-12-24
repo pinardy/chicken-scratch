@@ -31,6 +31,7 @@ interface ResultProps {
   reward: Reward | null;
   onRestart: () => void;
   onBack: () => void;
+  backLabel?: string;
   onNext?: () => void;
 }
 
@@ -65,7 +66,7 @@ function Prize({ item }: { item: Item }) {
 }
 
 /** Shown over the board when the level is solved. */
-export function ResultSheet({ level, result, newBest, reward, onRestart, onBack, onNext }: ResultProps) {
+export function ResultSheet({ level, result, newBest, reward, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
   const prizeId = useId();
   return (
     <div className="sheet" role="dialog" aria-label="Level solved" aria-describedby={reward ? prizeId : undefined}>
@@ -110,7 +111,7 @@ export function ResultSheet({ level, result, newBest, reward, onRestart, onBack,
           </button>
         ) : (
           <button className="btn btn-primary" onClick={onBack} autoFocus>
-            All levels
+            {backLabel}
           </button>
         )}
       </div>

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Game } from '../game/engine';
+import { CRACK_AT } from '../game/eggs';
 import { subscribeOutfit } from '../game/flock';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
-import { BOARD_ASPECT, MAX_DPR, inkLook, makeView, type Overlay } from '../game/render/theme';
+import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Result, Status } from '../game/types';
+import { gaugeWriter } from './InkGauge';
 
 /** How long the board must be still before we suggest another shape or a restart. */
 const SETTLED_AFTER = 1.4;
@@ -32,6 +34,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
   const liveRef = useRef<HTMLCanvasElement>(null);
   const timeRef = useRef<HTMLElement>(null);
   const holdRef = useRef<HTMLParagraphElement>(null);
+  const gaugeRef = useRef<HTMLDivElement>(null);
 
   const overlayRef = useRef<Overlay>({ clock: 0 });
   /** Cached position of the board on screen; cleared whenever it may have changed. */
@@ -64,7 +67,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       board.style.height = `${w / BOARD_ASPECT}px`;
       const view = makeView(w, Math.min(window.devicePixelRatio || 1, MAX_DPR));
       paintStatic(mat, game, view);
-      painter = new LivePainter(live, view, inkLook(level.ink));
+      painter = new LivePainter(live, view);
       boardRect.current = null;
       dirty = true;
     };
@@ -85,11 +88,18 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     let lastHoldTenths = -2;
     let lastSig = '';
     let coast = 0;
+    const writeGauge = gaugeWriter(gaugeRef.current, game);
+    let splashes = 0;
+    let chipped = false;
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       game.advance(dt);
+      if (game.pond && game.pond.splashCount !== splashes) {
+        splashes = game.pond.splashCount;
+        sfx.splash(game.pond.splashes[game.pond.splashes.length - 1].size);
+      }
 
       const overlay = overlayRef.current;
       if (!reduceMotion) overlay.clock += dt;
@@ -99,12 +109,12 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && Boolean(game.yard?.patrolled);
-      const moving = pacing || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.eggs?.spilling) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
-      // Fans blow until the board has settled, then rest along with everything else.
+      // Fans blow and ponds ripple until the board has settled, then rest along with everything else.
       const blowing =
-        Boolean(game.yard?.winds.length) &&
+        Boolean(game.yard?.winds.length || game.pond) &&
         !reduceMotion &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
@@ -113,6 +123,11 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         dirty = false;
         lastSig = sig;
         if (!moving && coast > 0) coast--;
+      }
+
+      if (!chipped && game.status === 'running' && game.eggs?.eggs.some((e) => e.worst >= CRACK_AT)) {
+        chipped = true;
+        sfx.chip();
       }
 
       // Clock and hold countdown: plain text writes, no React render.
@@ -129,6 +144,8 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         if (holding) holdRef.current.textContent = `Hold it… ${(holdTenths / 10).toFixed(1)} s`;
       }
 
+      writeGauge(fading);
+
       const next: Hud = {
         status: game.status,
         shapes: game.drawn.length,
@@ -141,7 +158,10 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         next.settled !== sent.settled ||
         next.pins !== sent.pins
       ) {
-        if (next.status === 'lost' && sent.status !== 'lost') sfx.lose();
+        if (next.status === 'lost' && sent.status !== 'lost') {
+          if (game.eggs?.spill) sfx.crack();
+          else sfx.lose();
+        }
         sent = next;
         setHud(next);
       }
@@ -163,5 +183,5 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     };
   }, [game, onSolved]);
 
-  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, overlayRef, boardRect, hud, result, reset };
+  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, overlayRef, boardRect, hud, result, reset };
 }

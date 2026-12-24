@@ -69,11 +69,30 @@ export const sfx = {
   letGo(): void {
     note(660, 0, 0.2, 'triangle', 0.12, 220);
   },
+  /** Something falls in the pond: a plop, deeper and louder for something bigger. `size` is 0..1. */
+  splash(size: number): void {
+    note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
+    note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];
     for (let i = 0; i <= stars; i++) note(scale[i], i * 0.11, 0.28, 'triangle', 0.14);
     buzz([18, 50, 18]);
+  },
+  /** An egg took a knock that left a mark. */
+  chip(): void {
+    note(1900, 0, 0.04, 'triangle', 0.07, 1300);
+    note(2500, 0.05, 0.03, 'triangle', 0.045);
+    buzz(8);
+  },
+  /** An egg broke: two snaps of shell, then the splat. */
+  crack(): void {
+    if (isSoundOn()) duckMusic();
+    note(1700, 0, 0.05, 'square', 0.05, 700);
+    note(2300, 0.055, 0.05, 'triangle', 0.1, 900);
+    note(300, 0.16, 0.26, 'triangle', 0.16, 70);
+    buzz([14, 40, 40]);
   },
   lose(): void {
     if (isSoundOn()) duckMusic();

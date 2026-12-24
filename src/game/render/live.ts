@@ -2,7 +2,9 @@ import { DOT_R, STROKE_W, type DrawnShape, type Game, type Pose } from '../engin
 import { pathLength } from '../geometry';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { isYardPiece } from '../yard';
+import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { drawPiece } from './pieces';
+import { paintPondAir, paintPondFront } from './pond';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintYard } from './yard';
 
@@ -42,7 +44,7 @@ export class LivePainter {
    * segment instead of re-stroking the whole line, so a long scribble stays as cheap
    * to draw at its end as at its start.
    */
-  private readonly wet: Array<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }>;
+  private readonly wet: Array<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }> = [];
   private wetStroke: Vec[] | null = null;
   private wetCount = 0;
   /** Length of the wet line so far, so the highlight's dashes carry on from one segment to the next. */
@@ -51,18 +53,10 @@ export class LivePainter {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly view: View,
-    private readonly look: InkLook = inkLook(),
   ) {
     canvas.width = view.width;
     canvas.height = view.height;
     this.ctx = canvas.getContext('2d')!;
-    // Dark edge under coloured centre (under highlight), so new segments never paint an edge over older ink.
-    this.wet = (this.look.shine ? [0, 1, 2] : [0, 1]).map(() => {
-      const c = document.createElement('canvas');
-      c.width = view.width;
-      c.height = view.height;
-      return { canvas: c, ctx: c.getContext('2d')! };
-    });
   }
 
   paint(game: Game, overlay: Overlay): void {
@@ -71,12 +65,15 @@ export class LivePainter {
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
+    paintPondAir(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     this.paintPieces(game);
+    this.paintEggs(game, overlay);
     this.paintPivots(game);
     this.paintStars(game);
     this.paintGuide(game, overlay);
     this.paintShapes(game);
+    paintPondFront(ctx, game, overlay.clock, this.pose);
     this.paintPins(game);
     this.paintPinGuide(game, overlay);
     this.paintStroke(game);
@@ -89,10 +86,31 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (piece.def.fixed || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
+        // Whatever can break has to be able to leave, so it is painted here even when it is fixed.
+        const breakable = piece.def.fragile !== undefined;
+        if ((piece.def.fixed && !breakable) || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
+        if (breakable && game.eggs?.spill?.egg.body === piece.body) continue;
         drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
       }
     }
+  }
+
+  /** What an egg has been through, over the egg itself, and how far it could fall before anything moves. */
+  private paintEggs(game: Game, overlay: Overlay): void {
+    const { ctx } = this;
+    if (!game.eggs) return;
+    for (const egg of game.eggs.eggs) {
+      if (game.status === 'ready') paintSafeDrop(ctx, egg);
+      if (game.eggs.spill?.egg === egg) continue;
+      const p = game.pose(game.pieces.find((q) => q.body === egg.body)!, this.pose);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.a);
+      paintCracks(ctx, egg);
+      ctx.restore();
+    }
+    // The clock never starts for people who prefer reduced motion.
+    paintSpill(ctx, game.eggs, overlay.clock === 0);
   }
 
   /** Pivot bolts. */
@@ -216,7 +234,7 @@ export class LivePainter {
     const { ctx } = this;
     ctx.imageSmoothingEnabled = true;
     if (game.stroke) {
-      this.paintWetInk(game.stroke);
+      this.paintWetInk(game.stroke, inkLook(game.strokeInk));
       if (game.strokeBlocked) {
         const tip = game.stroke[game.stroke.length - 1];
         ctx.strokeStyle = COLORS.deny;
@@ -269,15 +287,24 @@ export class LivePainter {
     }
   }
 
-  private paintWetInk(stroke: Vec[]): void {
-    const { ctx, view, look } = this;
+  private paintWetInk(stroke: Vec[], look: InkLook): void {
+    const { ctx, view } = this;
     const fresh = stroke !== this.wetStroke;
+    // Dark edge under coloured centre (under highlight), so new segments never paint an edge over older ink.
+    const layers = look.shine ? 3 : 2;
+    while (this.wet.length < layers) {
+      const c = document.createElement('canvas');
+      c.width = view.width;
+      c.height = view.height;
+      this.wet.push({ canvas: c, ctx: c.getContext('2d')! });
+    }
+    const wet = this.wet.slice(0, layers);
     if (fresh) {
       this.wetStroke = stroke;
       this.wetCount = 0;
       this.wetLength = 0;
     }
-    this.wet.forEach(({ ctx: w }, layer) => {
+    wet.forEach(({ ctx: w }, layer) => {
       const inset = layer === 0 ? 0 : INK_INSET;
       const shine = layer === 2 ? look.shine : undefined;
       if (fresh) {
@@ -308,7 +335,7 @@ export class LivePainter {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 0.82;
-    for (const { canvas } of this.wet) ctx.drawImage(canvas, 0, 0);
+    for (const { canvas } of wet) ctx.drawImage(canvas, 0, 0);
     ctx.restore();
   }
 
@@ -340,7 +367,7 @@ export class LivePainter {
         strokeInk(ctx, d.points, COLORS.shadow, 0);
       } else {
         // Dark edge at the true collision width, coloured centre inset within it.
-        const { edge, fill, shine } = this.look;
+        const { edge, fill, shine } = inkLook(d.ink);
         strokeInk(ctx, d.points, edge, 0);
         strokeInk(ctx, d.points, fill, INK_INSET);
         if (shine) strokeShine(ctx, d.points, shine);

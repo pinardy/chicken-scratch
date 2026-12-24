@@ -1,0 +1,257 @@
+import type { ReactNode } from 'react';
+import { REGIONS, kindOf, nameOf } from '../../editor/catalog';
+import { snapAngle } from '../../editor/handles';
+import { itemAt, patch, resize, setLine, setPiece, setRect, type Item, type Sel } from '../../editor/ops';
+import { localBox } from '../../editor/shapes';
+import type { LevelDef, PieceDef } from '../../game/types';
+import { Check, Choice, Slider } from './fields';
+import { CopyIcon, DoneIcon, TrashIcon } from './icons';
+
+interface Props {
+  level: LevelDef;
+  sel: Sel;
+  /** `tag` names the control, so that one drag of a slider is one step to undo. */
+  onChange: (level: LevelDef, tag: string) => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  onDone: () => void;
+}
+
+const m = (v: number) => `${Number(v.toFixed(2))} m`;
+const deg = (v: number) => `${Math.round(v)}°`;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Weights are relative: what matters is what tips what. */
+const WEIGHTS = [
+  { value: 0.4, label: 'Light' },
+  { value: 1, label: 'Normal' },
+  { value: 2.5, label: 'Heavy' },
+];
+/** The game's own pieces weigh all sorts of things, so the nearest is shown. */
+const nearest = (d: number) => WEIGHTS.reduce((a, b) => (Math.abs(Math.log(b.value / d)) < Math.abs(Math.log(a.value / d)) ? b : a)).value;
+const SLIPPERY = 0.05;
+
+/** What can be changed about the selected thing. Only what matters for that kind. */
+export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone }: Props) {
+  const item = itemAt(level, sel);
+  if (!item) return null;
+  const title = titleOf(level, item);
+  return (
+    <section className="inspector" aria-label={title}>
+      <header className="tray-head">
+        <h2>{title}</h2>
+        {item.type !== 'line' && (
+          <button type="button" className="btn btn-icon" onClick={onDuplicate} aria-label="Duplicate" title="Duplicate (Ctrl+D)">
+            <CopyIcon />
+          </button>
+        )}
+        <button type="button" className="btn btn-icon" onClick={onDelete} aria-label="Delete" title="Delete (Del)">
+          <TrashIcon />
+        </button>
+        <button type="button" className="btn btn-primary btn-done" onClick={onDone} title="Done (Esc)">
+          <DoneIcon />
+          Done
+        </button>
+      </header>
+      <div className="fields">
+        {item.type === 'piece' ? (
+          <PieceFields p={item.def} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
+        ) : item.type === 'line' ? (
+          <Slider label="Height" value={item.y} min={0.5} max={13.5} step={0.1} show={m} onChange={(y) => onChange(setLine(level, item.list, item.i, y), `${sel} y`)} />
+        ) : (
+          <>
+            <p className="field-note">{ABOUT[item.type]}</p>
+            <Slider label="Width" value={item.rect.w} min={0.5} max={10} step={0.1} show={m} onChange={(w) => onChange(setRect(level, item, { ...item.rect, w }), `${sel} w`)} />
+            <Slider label="Height" value={item.rect.h} min={0.5} max={14} step={0.1} show={m} onChange={(h) => onChange(setRect(level, item, { ...item.rect, h }), `${sel} h`)} />
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const ABOUT = {
+  zone: 'A target for one of the goals.',
+  wire: 'Players can’t draw in here. Drawn shapes can still pass through.',
+  pond: 'Water, up to the top edge.',
+};
+
+export function titleOf(level: LevelDef, item: Item): string {
+  if (item.type === 'piece') return cap(nameOf(level, item.def));
+  if (item.type === 'line') return item.list === 'win' ? 'Goal line' : 'Too-low line';
+  return REGIONS[item.type].label;
+}
+
+function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: PieceDef) => PieceDef, tag: string) => void }) {
+  const kind = kindOf(p);
+  const s = p.shape;
+  const b = localBox(s);
+  const w = b.x1 - b.x0;
+  const h = s.kind === 'plank' ? s.h : b.y1 - b.y0;
+  const set = (change: Partial<PieceDef>, tag: string) => onChange((q) => patch(q, change), tag);
+
+  const size = (label: string, by: 'w' | 'h', min: number, max: number): ReactNode => (
+    <Slider key={by} label={label} value={by === 'w' ? w : h} min={min} max={max} step={0.05} show={m} onChange={(v) => onChange((q) => resize(q, { [by]: v }), by)} />
+  );
+  const round = <Slider label="Size" value={w / 2} min={0.25} max={1} step={0.05} show={(v) => m(v * 2)} onChange={(r) => onChange((q) => resize(q, { w: r * 2 }), 'w')} />;
+  const angle = (
+    <Slider label="Turned" value={p.angle ?? 0} min={-180} max={180} step={1} show={deg} onChange={(a) => set({ angle: snapAngle(a) || undefined }, 'angle')} />
+  );
+  const weight = !p.fixed && <Choice label="Weight" options={WEIGHTS} value={nearest(p.density ?? 1)} onChange={(density) => set({ density }, 'density')} />;
+  const loose = (
+    <Check
+      label="Can move"
+      on={!p.fixed}
+      onChange={(on) =>
+        // Dark wood is nailed down and pale wood is loose, everywhere in the game.
+        set({ fixed: on ? undefined : true, ...(p.skin === 'timber' || p.skin === 'plank' ? { skin: on ? 'plank' : 'timber' } : {}) }, 'fixed')
+      }
+    />
+  );
+  const slippery = <Check label="Slippery" on={(p.friction ?? 0.5) <= SLIPPERY} onChange={(on) => set({ friction: on ? SLIPPERY : undefined }, 'friction')} />;
+  const lips = s.kind === 'plank' && (
+    <Check label="Raised ends" on={Boolean(s.lip)} onChange={(on) => set({ shape: { kind: 'plank', w: s.w, h: s.h, ...(on ? { lip: 0.3 } : {}) } }, 'lip')} />
+  );
+
+  switch (kind) {
+    case 'hen':
+    case 'chick':
+      return (
+        <>
+          {round}
+          {weight}
+        </>
+      );
+    case 'egg':
+      return (
+        <>
+          {/* A knock is a speed to the engine. How far she can be dropped is easier to picture. */}
+          <Slider
+            label="Survives"
+            value={p.fragile ?? 5}
+            min={2}
+            max={12}
+            step={0.5}
+            show={(v) => `a ${Number(((v * v) / 20).toFixed(1))} m drop`}
+            onChange={(fragile) => set({ fragile }, 'fragile')}
+          />
+          {round}
+          {weight}
+        </>
+      );
+    case 'corn':
+      return round;
+    case 'basket':
+    case 'hay':
+      return (
+        <>
+          {loose}
+          {size('Width', 'w', kind === 'basket' ? 0.8 : 0.3, 5)}
+          {size('Height', 'h', kind === 'basket' ? 0.5 : 0.3, 5)}
+          {angle}
+          {weight}
+        </>
+      );
+    case 'shelf':
+    case 'plank':
+      return (
+        <>
+          {loose}
+          {slippery}
+          {lips}
+          {size('Length', 'w', 0.2, 10)}
+          {size('Thickness', 'h', 0.1, s.kind === 'box' ? 10 : 1)}
+          {angle}
+          {weight}
+        </>
+      );
+    case 'slope':
+      return (
+        <>
+          {slippery}
+          {s.kind === 'poly' && (
+            <button type="button" className="btn field" onClick={() => set({ shape: { ...s, points: s.points.map(([x, y]) => [-x, y]) } }, 'flip')}>
+              Face the other way
+            </button>
+          )}
+          {size('Width', 'w', 0.4, 9)}
+          {size('Height', 'h', 0.3, 9)}
+          {angle}
+        </>
+      );
+    case 'seesaw': {
+      const limit = p.pivotLimit ?? 90;
+      return (
+        <>
+          {lips}
+          {size('Length', 'w', 1, 10)}
+          <Slider label="Tips up to" value={limit} min={3} max={90} step={1} show={deg} onChange={(v) => onChange((q) => patch(q, { pivotLimit: v, angle: Math.min(v, Math.max(-v, q.angle ?? 0)) || undefined }), 'limit')} />
+          <Slider label="Starts at" value={p.angle ?? 0} min={-limit} max={limit} step={1} show={deg} onChange={(a) => set({ angle: a || undefined }, 'angle')} />
+          {weight}
+        </>
+      );
+    }
+    case 'fan':
+      return (
+        <>
+          <Slider
+            label="Strength"
+            value={p.wind!.push}
+            min={3}
+            max={30}
+            step={1}
+            show={(v) => (v > 10 ? `${v}, lifts a hen` : `${v}`)}
+            onChange={(push) => set({ wind: { ...p.wind!, push } }, 'push')}
+          />
+          <Slider label="Reaches" value={p.wind!.reach} min={1} max={14} step={0.5} show={m} onChange={(reach) => set({ wind: { ...p.wind!, reach } }, 'reach')} />
+          {size('Size', 'h', 0.6, 3)}
+          {angle}
+        </>
+      );
+    case 'trampoline':
+      return (
+        <>
+          <Slider label="Bounces to" value={p.spring!} min={0.5} max={12} step={0.5} show={m} onChange={(spring) => set({ spring }, 'spring')} />
+          {size('Width', 'w', 0.6, 6)}
+          {angle}
+        </>
+      );
+    case 'fox': {
+      const paces = Boolean(p.patrol);
+      return (
+        <>
+          <Choice
+            label="He"
+            options={[
+              { value: false, label: 'Stands still' },
+              { value: true, label: 'Paces' },
+            ]}
+            value={paces}
+            onChange={(on) =>
+              set(
+                on
+                  ? { fixed: undefined, faces: undefined, patrol: { to: p.x > 5 ? Math.max(w / 2, p.x - 3) : Math.min(10 - w / 2, p.x + 3) } }
+                  : { fixed: true, patrol: undefined, faces: p.patrol!.to < p.x ? 'left' : undefined },
+                'patrol',
+              )
+            }
+          />
+          {paces ? (
+            <Slider label="Speed" value={p.patrol!.speed ?? 1.2} min={0.4} max={3} step={0.2} show={(v) => `${Number(v.toFixed(1))} m/s`} onChange={(speed) => set({ patrol: { ...p.patrol!, speed } }, 'speed')} />
+          ) : (
+            <Choice
+              label="Faces"
+              options={[
+                { value: 'left', label: 'Left' },
+                { value: 'right', label: 'Right' },
+              ]}
+              value={p.faces ?? 'right'}
+              onChange={(f) => set({ faces: f === 'left' ? 'left' : undefined }, 'faces')}
+            />
+          )}
+          <Slider label="Size" value={w} min={0.8} max={3} step={0.1} show={m} onChange={(v) => onChange((q) => resize(q, { w: v }), 'w')} />
+        </>
+      );
+    }
+  }
+}

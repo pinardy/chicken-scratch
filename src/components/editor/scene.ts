@@ -1,0 +1,113 @@
+import { currentOutfit } from '../../game/flock';
+import { CATALOG, KINDS, type Kind } from '../../editor/catalog';
+import { boundsOf } from '../../editor/shapes';
+import { Game } from '../../game/engine';
+import { paintStatic } from '../../game/render/backdrop';
+import { LivePainter } from '../../game/render/live';
+import { MAX_DPR, makeView, type View } from '../../game/render/theme';
+import { BOARD_H, type LevelDef, type PieceDef } from '../../game/types';
+
+/**
+ * Pictures of levels, painted by the game's own renderer from an attempt that never starts. What the author
+ * sees while building is what the player will see.
+ */
+export class Scene {
+  readonly view: View;
+  private readonly painter: LivePainter;
+
+  constructor(
+    private readonly mat: HTMLCanvasElement,
+    live: HTMLCanvasElement,
+    /** In CSS pixels. */
+    readonly width: number,
+  ) {
+    this.view = makeView(width, Math.min(window.devicePixelRatio || 1, MAX_DPR));
+    this.painter = new LivePainter(live, this.view);
+  }
+
+  paint(level: LevelDef): void {
+    const game = attempt(level);
+    // Can't happen with a level that has been validated. If it ever does, the last good picture stays up.
+    if (!game) return;
+    paintStatic(this.mat, game, this.view);
+    this.painter.paint(game, { clock: 0 });
+  }
+}
+
+/** An attempt at the level, or null if the engine won't take it. */
+export function attempt(level: LevelDef): Game | null {
+  try {
+    return new Game(level);
+  } catch {
+    return null;
+  }
+}
+
+/** A small picture of a whole level, on one canvas. */
+export function paintThumb(canvas: HTMLCanvasElement, level: LevelDef, width: number): void {
+  const live = document.createElement('canvas');
+  new Scene(canvas, live, width).paint(level);
+  const ctx = canvas.getContext('2d')!;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(live, 0, 0);
+}
+
+// ------------------------------------------------------------ palette pictures
+
+/** Sizes that make a recognisable picture. The rest of the piece is as it comes from the catalogue. */
+const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
+  basket: { shape: { kind: 'cup', w: 1.7, h: 1.25, t: 0.2 } },
+  shelf: { shape: { kind: 'box', w: 1.9, h: 0.32 } },
+  slope: { shape: { kind: 'poly', points: [[-0.9, -0.45], [0.9, -0.45], [-0.9, 0.45]] } },
+  plank: { shape: { kind: 'plank', w: 1.9, h: 0.24 }, angle: 14 },
+  seesaw: { shape: { kind: 'plank', w: 2, h: 0.2, lip: 0.25 }, angle: -14 },
+  fan: { shape: { kind: 'box', w: 0.7, h: 1.4 }, wind: { reach: 1.4, push: 9 } },
+  trampoline: { shape: { kind: 'box', w: 1.7, h: 0.5 } },
+  fox: { faces: undefined },
+  // No marker for how far it can fall.
+  egg: { fragile: undefined },
+};
+/** Spacing of the pieces on the sheet, in metres, and its size in pixels. */
+const CELL = { w: 3.2, h: 2.7 };
+const SHEET_W = 480;
+
+interface Sheet {
+  canvas: HTMLCanvasElement;
+  /** Middle and width of each picture, in metres. */
+  at: Map<Kind, { x: number; y: number; size: number }>;
+  scale: number;
+  outfit: unknown;
+}
+let sheet: Sheet | null = null;
+
+/** One picture of every piece, painted together once. */
+function pictures(): Sheet {
+  if (sheet && sheet.outfit === currentOutfit()) return sheet;
+  const at: Sheet['at'] = new Map();
+  const pieces = KINDS.map((kind, i): PieceDef => {
+    const x = 1.7 + (i % 3) * CELL.w;
+    const y = 1.5 + Math.floor(i / 3) * CELL.h;
+    // The live painter leaves fixed pieces to the backdrop, and here there is none.
+    const p: PieceDef = { ...CATALOG[kind].make(), ...SAMPLE[kind], id: kind, x, y, fixed: false };
+    if (p.pivot) p.pivot = [x, y];
+    const b = boundsOf(p);
+    const x1 = b.x1 + (p.wind?.reach ?? 0);
+    at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
+    return p;
+  });
+  const canvas = document.createElement('canvas');
+  const view = makeView(SHEET_W, Math.min(window.devicePixelRatio || 1, MAX_DPR));
+  const game = attempt({ id: 'sheet', title: '', difficulty: 'easy', goal: '', hint: '', pieces, win: [], hold: 0, par: { time: 1, shapes: 1 } });
+  if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
+  return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
+}
+
+export function paintPiece(canvas: HTMLCanvasElement, kind: Kind, size: number): void {
+  const px = Math.round(size * Math.min(window.devicePixelRatio || 1, MAX_DPR));
+  canvas.width = canvas.height = px;
+  const { canvas: from, at, scale } = pictures();
+  const p = at.get(kind)!;
+  // Small things look small next to big ones, but not so small that they can't be made out.
+  const m = Math.max(p.size, 1.15);
+  canvas.getContext('2d')!.drawImage(from, (p.x - m / 2) * scale, (BOARD_H - p.y - m / 2) * scale, m * scale, m * scale, 0, 0, px, px);
+}
