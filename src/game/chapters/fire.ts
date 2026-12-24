@@ -72,9 +72,9 @@ export const FIRE_LEVELS: LevelDef[] = [
     chapter: 'fire',
     difficulty: 'medium',
     goal: 'Have both beacons alight at once.',
-    hint: 'The beacons soon burn down, and fire takes its time along a line. Light the long fuse first, then wait before you draw the short one.',
+    hint: 'The beacons soon burn down, and fire takes its time along a line. Draw the long fuse first, and give it a head start before you draw the short one.',
     pieces: [
-      campfire(3.7, 0.2, 0.8),
+      campfire(4.15, 0.2, 0.8),
       { id: 'near', shape: { kind: 'box', w: 0.9, h: 1.3 }, x: 0.9, y: 0.65, skin: 'hay', fixed: true, burns: 2 },
       { id: 'far', shape: { kind: 'box', w: 0.9, h: 1.3 }, x: 9.1, y: 0.65, skin: 'hay', fixed: true, burns: 2 },
     ],

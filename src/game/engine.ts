@@ -65,12 +65,14 @@ export interface DrawnShape {
   /** Pose before the latest physics step, for smooth rendering between steps. */
   prev: Pose;
   /**
-   * Rope only: the bodies it is made of, end to end. `body` is one of them. Use `bodiesOf` (stroke.ts) wherever every
+   * Rope, and lines that have burnt in two: the bodies it is made of. `body` is one of them. Use `bodiesOf` (stroke.ts) wherever every
    * part of a shape matters.
    */
   links?: Body[];
   /** Rope only: its links in detail, and what its ends are tied to. */
   rope?: Rope;
+  /** Rope that has burnt in two or more: all that is left of it, `rope` being the longest. */
+  ropes?: Rope[];
   /** Floated off the top of the board. It still counts as a shape used, but takes no further part. */
   gone?: boolean;
 }
@@ -185,7 +187,8 @@ export class Game {
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
-    this.fires = level.pieces.some((p) => p.fire) ? new Fires(this) : null;
+    // In free play a fire can be gone, and what it lit still be burning.
+    this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 

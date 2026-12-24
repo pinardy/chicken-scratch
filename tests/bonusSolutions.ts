@@ -189,8 +189,8 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'fire-tin-roof': [0, 1, 2, 3, 4, 5].map((i) => ({ at: i * 0.05, points: [[2.94 + i * 0.3, 2.1]] })),
   'fire-crossing': [{ at: 0, ink: 'ice', points: [[3.75, 3.7], [6.3, 3.25]] }],
   'fire-both-ends': [
-    { at: 0, points: [[4, 0.65], [8.54, 0.2]] },
-    { at: 2, points: [[3.4, 0.65], [1.46, 0.2]] },
+    { at: 0, points: [[4.45, 0.65], [8.54, 0.2]] },
+    { at: 1.5, points: [[3.85, 0.65], [1.46, 0.2]] },
   ],
   'fire-hot-potato': [{ at: 0, points: [[2.6, 5.4], [6.7, 3.55]] }],
   'fire-lift-off': [

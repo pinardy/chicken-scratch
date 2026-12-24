@@ -5,8 +5,8 @@ export const FIRE_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'fire-tin-roof': [{ at: 0, points: [[2.2, 2.75], [4.5, 2.1]] }],
   'fire-crossing': [{ at: 0, ink: 'ice', points: [[3.6, 4.2], [7.2, 3.5]] }],
   'fire-both-ends': [
-    { at: 0, points: [[3.9, 0.9], [4.5, 0.2], [8.54, 0.2]] },
-    { at: 2, points: [[3.5, 0.9], [2.9, 0.2], [1.46, 0.2]] },
+    { at: 0, points: [[4.35, 0.9], [4.95, 0.2], [8.54, 0.2]] },
+    { at: 1.5, points: [[3.95, 0.9], [3.35, 0.2], [1.46, 0.2]] },
   ],
   'fire-hot-potato': [{ at: 0, points: [[2.6, 5.4], [7.1, 3.4]] }],
   'fire-lift-off': [

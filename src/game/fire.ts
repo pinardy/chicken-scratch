@@ -107,7 +107,7 @@ interface Board {
   readonly pins: Pin[];
   readonly pond: Pond | null;
   readonly ropes: Ropes | null;
-  readonly level: { water?: Rect[] };
+  readonly level: { water?: Rect[]; free?: boolean };
 }
 
 /** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire. */
@@ -144,7 +144,8 @@ export class Fires {
   constructor(private readonly board: Board) {
     for (const { def, body, prev } of board.pieces) {
       const bird = birdOf(def);
-      if (bird) this.birds.set(body, { def, bird });
+      // Where nothing can be lost, eggs just lie there.
+      if (bird && !(bird === 'egg' && board.level.free)) this.birds.set(body, { def, bird });
       else if (def.fire || (def.burns && !def.metal && def.shape.kind !== 'ball')) {
         const forever = Boolean(def.fire);
         const k: Kindling = { def, body, prev, forever, litAt: null, warm: 0, left: def.burns ?? Infinity, doused: false, burnt: false };
@@ -173,6 +174,11 @@ export class Fires {
     return this.byShape.get(shape);
   }
 
+  /** True if there is a fire here that burns for ever. */
+  get flickering(): boolean {
+    return this.kindling.some((k) => k.forever && k.litAt !== null);
+  }
+
   /** True while something is burning that will be gone, so the board has not settled yet. */
   get busy(): boolean {
     return (
@@ -184,6 +190,64 @@ export class Fires {
   /** True while there is smoke in the air that has to be painted. */
   get smoking(): boolean {
     return this.puffs.some((p) => this.time - p.time < PUFF_TIME) || Boolean(this.scorched && this.time - this.scorched.at < PUFF_TIME);
+  }
+
+  // ----------------------------------------------------------- free play
+
+  /** Free play goes on after a bird has touched the fire. Tells which, and the next can come. */
+  carryOn(): Body | null {
+    if (!this.scorched) return null;
+    const { body } = this.scorched;
+    this.scorched = null;
+    return body;
+  }
+
+  /** All she leaves behind is a little smoke. */
+  singe(bird: Body): void {
+    this.puff(middleOf(bird), 'smoke', 0.6);
+  }
+
+  /** Burn on from another board, of which this one is a copy. `twin` finds what stands in for a body there. */
+  adopt(from: unknown, twin: (body: Body) => Body | undefined): void {
+    const old = from as Fires;
+    this.time = old.time;
+    this.burningFor = old.burningFor;
+    Object.assign(this.count, old.count);
+    this.puffs.push(...old.puffs);
+    for (const k of this.kindling) {
+      k.prev = this.board.pieces.find((p) => p.body === k.body)!.prev;
+      const was = old.kindling.find((o) => twin(o.body) === k.body);
+      if (was) Object.assign(k, { litAt: was.litAt, warm: was.warm, left: was.left, doused: was.doused });
+    }
+    for (const f of old.fuses) if (!f.shape.gone && f.bits.length) this.adoptFuse(f, twin);
+  }
+
+  private adoptFuse(f: Fuse, twin: (body: Body) => Body | undefined): void {
+    const main = twin(f.shape.body);
+    const shape = this.board.drawn.find((d) => d.body === main);
+    if (!main || !shape) return;
+    const same = new Map(f.bits.map((b): [Bit, Bit] => {
+      const body = twin(b.body)!;
+      const [was, now] = [fixturesOf(b.body), fixturesOf(body)];
+      // A body lists its newest fixture first, and so a copy has them the other way round (see copyBody).
+      return [b, { ...b, body, fixtures: b.fixtures.map((x) => now[now.length - 1 - was.indexOf(x)]) }];
+    }));
+    const bitsOf = (bits: Bit[]) => bits.map((b) => same.get(b)!);
+    const parts = f.parts.map((p): Part => {
+      const body = twin(p.body)!;
+      const bits = bitsOf(p.bits);
+      if (body !== main) this.board.pond?.reshape(body, outline(bits), HALF, shape.ink);
+      return { body, bits, prev: body === main ? shape.prev : { ...p.prev, a: p.prev.a + body.getAngle() - p.body.getAngle() } };
+    });
+    const fuse: Fuse = {
+      shape,
+      bits: bitsOf(f.bits),
+      seam: f.seam && [same.get(f.seam[0]) ?? { ...f.seam[0] }, same.get(f.seam[1]) ?? { ...f.seam[1] }],
+      parts,
+      ropes: shape.rope ? (shape.ropes ?? [shape.rope]) : [],
+    };
+    this.fuses.push(fuse);
+    this.byShape.set(shape, fuse);
   }
 
   // ----------------------------------------------------------- simulation
@@ -510,6 +574,7 @@ export class Fires {
     shape.rope = main;
     shape.body = middle.body;
     shape.points = [middle.a, middle.b];
+    shape.ropes = f.ropes;
     shape.links = f.ropes.flatMap((r) => r.links.map((l) => l.body));
   }
 
@@ -517,7 +582,12 @@ export class Fires {
 
   /** Everything that is pinned, tied or stuck to a line, with the bit of it that it is fixed to. */
   private jointsOf({ body, bits }: Part): Array<{ joint: Joint; bit: Bit }> {
-    return jointsOn(body).map((joint) => {
+    return jointsOn(body).flatMap((joint) => {
+      // A finger that is pulling at it (free play) loses its hold.
+      if (joint.getType() === 'mouse-joint') {
+        this.board.world.destroyJoint(joint);
+        return [];
+      }
       const w = joint.getBodyA() === body ? joint.getAnchorA() : joint.getAnchorB();
       const l = body.getLocalPoint(w);
       const p: Vec = [l.x, l.y];
@@ -573,6 +643,12 @@ function takeAway(body: Body): void {
   for (let j = body.getJointList(); j; j = j.next ?? null) j.other?.setAwake(true);
   body.setActive(false);
   body.setAwake(false);
+}
+
+function fixturesOf(body: Body): Fixture[] {
+  const all: Fixture[] = [];
+  for (let f = body.getFixtureList(); f; f = f.getNext()) all.push(f);
+  return all;
 }
 
 function jointsOn(body: Body): Joint[] {
@@ -648,8 +724,7 @@ function cutUp({ body, points }: DrawnShape): Bit[] {
   const bit = (pts: Vec[], fixtures: Fixture[]): Bit => ({
     points: pts, length: Math.max(pathLength(pts), 1e-3), body, fixtures, litAt: null, charred: false, burnt: false,
   });
-  const old: Fixture[] = [];
-  for (let f = body.getFixtureList(); f; f = f.getNext()) old.push(f);
+  const old = fixturesOf(body);
   if (points.length === 1) return [{ ...bit(points, old), length: 2 * DOT_R }];
 
   const mat = materialOf(old[0]);

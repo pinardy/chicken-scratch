@@ -33,7 +33,9 @@ function unpack(level: LevelDef, kind: Kind): { level: LevelDef; id: string } | 
   if (!made) return null;
   // A fox that only stands there is no fun.
   const pace = (p: PieceDef): PieceDef => (p.shape.kind === 'fox' ? patch(p, { patrol: { to: p.x < BOARD_W / 2 ? p.x + 4 : p.x - 4 }, faces: undefined }) : p);
-  return { level: setPiece(made.level, made.sel, pace), id: made.sel };
+  // And hay is there to be burnt.
+  const dry = (p: PieceDef): PieceDef => (p.skin === 'hay' ? patch(p, { burns: 4 }) : p);
+  return { level: setPiece(made.level, made.sel, (p) => dry(pace(p))), id: made.sel };
 }
 
 /** Add a piece without saying where: loose things drop in from above, the rest finds a place of its own. */

@@ -155,7 +155,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
       const blowing =
-        Boolean(game.yard?.winds.length || game.pond || game.fires) &&
+        Boolean(game.yard?.winds.length || game.pond || game.fires?.flickering) &&
         !reduceMotion &&
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
