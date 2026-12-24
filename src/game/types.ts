@@ -227,6 +227,8 @@ export interface LevelDef {
   pinGuide?: Vec;
   /** How many drawn shapes the player may rub out again during the attempt, by tapping them. Not together with `pins`. */
   erasers?: number;
+  /** Every shape is a dot, however far the pointer goes. For the daily puzzle only: never in a link. */
+  dots?: boolean;
   /** Free play: nothing to win or lose, whatever `win` says. Never in a link. */
   free?: boolean;
   /** An extra challenge. Built-in levels only: the editor doesn't offer it and links don't carry it. */
