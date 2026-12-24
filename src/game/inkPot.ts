@@ -66,6 +66,12 @@ export class InkPot {
     if (this.left <= DREGS) this.pending = this.limit - this.spent;
   }
 
+  /** The line was cut shorter just as it was finished. Only what is left of it is paid for. */
+  recharge(line: Vec[]): void {
+    this.pending = this.dot;
+    this.charge(line);
+  }
+
   /** The line has become a shape. */
   commit(): void {
     this.spent += this.pending;

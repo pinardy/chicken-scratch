@@ -91,6 +91,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     const writeGauge = gaugeWriter(gaugeRef.current, game);
     let splashes = 0;
     let chipped = false;
+    const heard = { ...game.gates?.count };
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -99,6 +100,16 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       if (game.pond && game.pond.splashCount !== splashes) {
         splashes = game.pond.splashCount;
         sfx.splash(game.pond.splashes[game.pond.splashes.length - 1].size);
+      }
+
+      if (game.gates) {
+        const { count } = game.gates;
+        if (count.press !== heard.press) sfx.press();
+        else if (count.release !== heard.release) sfx.release();
+        if (count.open !== heard.open) sfx.gate(true);
+        else if (count.close !== heard.close) sfx.gate(false);
+        if (count.shut !== heard.shut) sfx.shut();
+        Object.assign(heard, count);
       }
 
       const overlay = overlayRef.current;

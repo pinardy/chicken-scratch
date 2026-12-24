@@ -75,11 +75,12 @@ export function patch(p: PieceDef, change: Partial<PieceDef>): PieceDef {
   return out;
 }
 
-/** Move a piece and whatever is tied to its place: its pivot, and the far end of a fox's walk. */
+/** Move a piece and whatever is tied to its place: its pivot, and the far end of a fox's walk or a gate's track. */
 export function shift(p: PieceDef, x: number, y: number): PieceDef {
   const out = { ...p, x, y };
   if (p.pivot) out.pivot = [p.pivot[0] + x - p.x, p.pivot[1] + y - p.y];
   if (p.patrol) out.patrol = { ...p.patrol, to: clamp(p.patrol.to + x - p.x, 0, BOARD_W) };
+  if (p.gate) out.gate = { to: [clamp(p.gate.to[0] + x - p.x, 0, BOARD_W), clamp(p.gate.to[1] + y - p.y, 0, BOARD_H)] };
   return out;
 }
 
@@ -133,7 +134,7 @@ function freshId(level: LevelDef, prefix: string): string {
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope']);
+const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'button', 'gate']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -155,7 +156,24 @@ export function addPiece(level: LevelDef, kind: Kind): { level: LevelDef; sel: S
   if (full(level, kind)) return null;
   const id = freshId(level, 'p');
   const piece = findRoom(level, { id, x: 0, y: 0, ...CATALOG[kind].make() });
-  return { level: { ...level, pieces: [...level.pieces, piece] }, sel: id };
+  return { level: hookUp({ ...level, pieces: [...level.pieces, piece] }, piece), sel: id };
+}
+
+/** A new button opens a gate that has none, if there is one, and a new gate is opened by the buttons that did nothing. */
+function hookUp(level: LevelDef, { id, button, gate }: PieceDef): LevelDef {
+  if (button) {
+    const gates = level.pieces.filter((p) => p.gate);
+    const opens = gates.find((g) => !level.pieces.some((p) => p.button?.opens === g.id)) ?? gates[0];
+    return opens ? setPiece(level, id, (p) => wire(p, opens.id)) : level;
+  }
+  if (!gate) return level;
+  return { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
+}
+
+/** Have a button open this gate, or none. */
+export function wire(p: PieceDef, gate?: string): PieceDef {
+  const { opens: _, ...button } = p.button ?? {};
+  return { ...p, button: gate ? { opens: gate, ...button } : button };
 }
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -203,8 +221,10 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
   if (!item) return { level, goals: 0 };
   if (item.type === 'line') return { level: removeGoal(level, item.list, item.i), goals: 1 };
   let next: LevelDef;
-  if (item.type === 'piece') next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel) };
-  else {
+  if (item.type === 'piece') {
+    // The buttons that opened a gate stay behind, and wait for another.
+    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : p)) };
+  } else {
     const key = item.type === 'zone' ? 'zones' : AREA[item.type];
     next = { ...level, [key]: (level[key] as unknown[]).filter((_, i) => i !== item.i) };
   }
@@ -358,7 +378,9 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
   const dx = ((n.x1 - n.x0 - (b.x1 - b.x0)) / 2) * from.x;
   const dy = ((n.y1 - n.y0 - (b.y1 - b.y0)) / 2) * from.y;
   const a = ((p.angle ?? 0) * Math.PI) / 180;
-  return { ...p, shape, x: p.x + dx * Math.cos(a) - dy * Math.sin(a), y: p.y + dx * Math.sin(a) + dy * Math.cos(a) };
+  const out = { ...p, shape, x: p.x + dx * Math.cos(a) - dy * Math.sin(a), y: p.y + dx * Math.sin(a) + dy * Math.cos(a) };
+  // A gate slides as far as before.
+  return p.gate ? { ...out, gate: shift(p, out.x, out.y).gate } : out;
 }
 
 // ------------------------------------------------------------------- new level

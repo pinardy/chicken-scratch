@@ -178,6 +178,16 @@ function paintKnob(ctx: CanvasRenderingContext2D, { knob, side }: Handle, [x, y]
     ctx.moveTo(3.2, 7.4);
     ctx.lineTo(-0.3, 5);
     ctx.lineTo(2.8, 2);
+  } else if (knob === 'to') {
+    // Four ways: it can go anywhere.
+    for (let i = 0; i < 4; i++) {
+      ctx.moveTo(0, 0);
+      ctx.lineTo(6.5, 0);
+      ctx.moveTo(4, -2.5);
+      ctx.lineTo(6.5, 0);
+      ctx.lineTo(4, 2.5);
+      ctx.rotate(Math.PI / 2);
+    }
   } else {
     // A two-headed arrow along the way it can be dragged.
     const along: Record<string, number> = { h: Math.PI / 2, spring: Math.PI / 2, low: -Math.PI / 4, high: -Math.PI / 4 };

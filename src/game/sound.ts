@@ -74,6 +74,25 @@ export const sfx = {
     note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
     note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
   },
+  /** A button goes down: a solid clunk. */
+  press(): void {
+    note(240, 0, 0.09, 'triangle', 0.16, 130);
+    note(980, 0, 0.03, 'triangle', 0.06);
+    buzz(12);
+  },
+  /** And comes up again: a lighter click. */
+  release(): void {
+    note(170, 0, 0.07, 'triangle', 0.09, 260);
+  },
+  /** A gate sets off: the rope runs over the pulley, up the scale to open and down it to close. */
+  gate(opens: boolean): void {
+    const steps = opens ? [294, 370, 440, 587] : [587, 440, 370, 294];
+    steps.forEach((f, i) => note(f, 0.08 + i * 0.09, 0.1, 'triangle', 0.06, f * (opens ? 1.08 : 0.92)));
+  },
+  /** A gate drops back into its place. */
+  shut(): void {
+    note(150, 0, 0.14, 'triangle', 0.14, 70);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];

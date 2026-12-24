@@ -211,6 +211,8 @@
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  /* As tall as their choices, however short the tray: by default a row shrinks to its min-height. */
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 0.1rem 1.25rem;
   padding: 0.35rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
@@ -384,6 +386,12 @@
   display: block;
   font-size: 0.75rem;
   font-weight: 500;
+}
+
+.choice .sign {
+  width: 20px;
+  height: 20px;
+  vertical-align: -5px;
 }
 
 .choice-quiet {
