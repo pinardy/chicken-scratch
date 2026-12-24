@@ -135,7 +135,8 @@ Rope is the fifth ink (`src/game/rope.ts`). A line becomes a chain of short link
 ### Magnets
 
 A fixed box with `magnet: { reach, pull }` pulls every piece with `metal: true`: buckets (cups), weights (boxes)
-and cannonballs (balls). A negative `pull` pushes. The rules are at the top of `src/game/magnets.ts`; in short:
+and cannonballs (balls). A negative `pull` pushes; 40
+either way is as strong as the link format allows. The rules are at the top of `src/game/magnets.ts`; in short:
 
 - The pull is `pull` m/s² at the magnet, half that halfway out, and nothing at `reach`. Gravity is 10.
 - Nothing shields it. It works on metal only, so what is in a bucket is dead weight.
