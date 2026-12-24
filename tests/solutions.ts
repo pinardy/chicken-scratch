@@ -1,31 +1,9 @@
-import type { Vec } from '../src/game/types';
+import { INK_SOLUTIONS } from './chapters/inks';
+import { PIN_SOLUTIONS } from './chapters/pins';
+import { YARD_SOLUTIONS } from './chapters/yard';
+import { loop, zigzag, type ScriptedShape } from './shapes';
 
-/** One scripted shape: drawn when the simulation clock reaches `at` seconds. */
-export interface ScriptedShape {
-  at: number;
-  points: Vec[];
-}
-
-/** A zig-zag column: a compact way to draw a lot of ink (= a lot of weight). */
-export function zigzag(x0: number, x1: number, y0: number, y1: number, rows: number): Vec[] {
-  const pts: Vec[] = [];
-  for (let i = 0; i <= rows; i++) {
-    pts.push([i % 2 === 0 ? x0 : x1, y0 + ((y1 - y0) * i) / rows]);
-  }
-  return pts;
-}
-
-export function loop(cx: number, cy: number, r: number, n = 14): Vec[] {
-  const pts: Vec[] = [];
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-  }
-  return pts;
-}
-
-/** One known solution per level id. These are not the only solutions, just proof that one exists. */
-export const SOLUTIONS: Record<string, ScriptedShape[]> = {
+const CLASSIC_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'first-drop': [{ at: 0, points: [[4.7, 5], [5.3, 5]] }],
   nudge: [{ at: 0, points: [[4.66, 8.06], [6.12, 6.14]] }],
   'off-the-shelf': [{ at: 0, points: [[1.91, 8.82], [5.72, 3.94]] }],
@@ -56,4 +34,12 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   'nest-shot': [{ at: 0, points: zigzag(4.31, 5.71, 4.35, 7.95, 13) }],
   delivery: [{ at: 0, points: zigzag(1.22, 3.13, 9.76, 12.25, 17) }],
   rescue: [{ at: 0, points: [[2.95, 3.96], [7.81, 8.79], [2.73, 6.54]] }],
+};
+
+/** One known solution per level id. These are not the only solutions, just proof that one exists. */
+export const SOLUTIONS: Record<string, ScriptedShape[]> = {
+  ...CLASSIC_SOLUTIONS,
+  ...INK_SOLUTIONS,
+  ...YARD_SOLUTIONS,
+  ...PIN_SOLUTIONS,
 };

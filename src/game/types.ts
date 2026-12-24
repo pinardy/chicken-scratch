@@ -78,10 +78,15 @@ export type Cond =
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
+/** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
+export type ChapterId = 'inks' | 'yard' | 'pins';
+
 export interface LevelDef {
   id: string;
   title: string;
   difficulty: Difficulty;
+  /** Set on levels that belong to a mechanic's chapter instead of the classic tiers. */
+  chapter?: ChapterId;
   /** The instruction shown to the player. */
   goal: string;
   hint: string;

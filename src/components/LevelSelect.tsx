@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { DIFFICULTIES } from '../game/levels';
+import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
 import { LockIcon, Mascot, MusicIcon, SoundIcon, Star, Stars } from './icons';
@@ -14,7 +14,7 @@ interface Props {
 }
 
 /**
- * The level list is the front of a barn, with one floor per difficulty tier. Each level
+ * The level list is the front of a barn, with one floor per difficulty tier or chapter. Each level
  * is a stall, and the stall shows its state:
  *  - solved: the door is open and a hen looks out over it;
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
@@ -76,19 +76,22 @@ export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
         <div className="barn-wall">
           <p className="lede">Draw a line. Let gravity do the rest.</p>
 
-          {DIFFICULTIES.map((tier, rank) => {
+          {SECTIONS.map((tier, rank) => {
             // Levels keep their place in the full list: that index is their number and their key for play.
-            const entries = levels.map((level, i) => ({ level, i })).filter((e) => e.level.difficulty === tier.id);
+            const entries = levels.map((level, i) => ({ level, i })).filter((e) => sectionOf(e.level) === tier.id);
+            if (entries.length === 0) return null;
             const got = entries.reduce((n, e) => n + (progress[e.level.id]?.stars ?? 0), 0);
             return (
               <section className="tier" key={tier.id} aria-labelledby={`tier-${tier.id}`}>
                 <header className="tier-head">
                   <h2 id={`tier-${tier.id}`}>
-                    <span className="pips" aria-hidden>
-                      {DIFFICULTIES.map((d, k) => (
-                        <i key={d.id} className={k <= rank ? 'pip pip-on' : 'pip'} />
-                      ))}
-                    </span>
+                    {rank < DIFFICULTIES.length && (
+                      <span className="pips" aria-hidden>
+                        {DIFFICULTIES.map((d, k) => (
+                          <i key={d.id} className={k <= rank ? 'pip pip-on' : 'pip'} />
+                        ))}
+                      </span>
+                    )}
                     {tier.label}
                   </h2>
                   <p className="tier-blurb">{tier.blurb}</p>
@@ -141,7 +144,7 @@ export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
 
       <footer className="select-foot">
         <p>
-          Every difficulty is open from the start. Solving a level opens the next two in its row, so you can always
+          Every row is open from the start. Solving a level opens the next two in its row, so you can always
           skip one that has you stuck.
         </p>
       </footer>

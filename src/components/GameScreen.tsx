@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Game } from '../game/engine';
-import { DIFFICULTIES } from '../game/levels';
+import { SECTIONS, sectionOf } from '../game/levels';
 import type { Best } from '../game/storage';
 import type { LevelDef, Result } from '../game/types';
 import { BackIcon, HintIcon, MusicIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
@@ -80,7 +80,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Pr
           <span className="bar-level">
             Level {number} <span className="bar-title">{level.title}</span>
           </span>
-          <span className="bar-tier">{DIFFICULTIES.find((d) => d.id === level.difficulty)?.label}</span>
+          <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>
         </div>
 
         <h1 className="goal">{level.goal}</h1>
