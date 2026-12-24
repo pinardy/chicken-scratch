@@ -40,9 +40,11 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - Keyboard: `R` restart, `H` hint, `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
 - Sound effects are synthesised (no audio files) and can be switched off; the setting also covers vibration.
+- Background music is synthesised too and has its own switch. It starts with the first tap, click or key press
+  (browsers block it before that) and pauses while the page is hidden.
 
 Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sound setting under
-`chicken-scratch.sound.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
+`chicken-scratch.sound.v1` and the music setting under `chicken-scratch.music.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 ## Project layout
 
@@ -59,7 +61,10 @@ src/
       backdrop.ts  static layer: farmyard, chicken wire, goal markings, fixed pieces
       pieces.ts    piece outlines and skins
       live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
+    audio.ts     shared audio context and saved on/off switches
     sound.ts     synthesised sound effects + haptics
+    music.ts     background music player and its instruments
+    tune.ts      the tune itself, as plain data
     storage.ts   progress persistence + unlock rule
   components/
     LevelSelect.tsx      the barn

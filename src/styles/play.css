@@ -444,6 +444,17 @@
 
 }
 
+/* The smallest phones: tighten the action buttons so the level number still fits beside them. */
+@media (max-width: 23rem) {
+  .actions {
+    gap: 0.25rem;
+  }
+
+  .actions .btn {
+    width: 2.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet,
   .pop,

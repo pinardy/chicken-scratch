@@ -368,6 +368,11 @@
   color: var(--ink-soft);
 }
 
+.select-audio {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .mascot {
   flex: none;
 }
