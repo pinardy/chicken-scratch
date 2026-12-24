@@ -14,9 +14,11 @@ interface Hud {
   status: Status;
   shapes: number;
   settled: boolean;
+  /** Pins in the board right now. */
+  pins: number;
 }
 
-const FRESH: Hud = { status: 'ready', shapes: 0, settled: false };
+const FRESH: Hud = { status: 'ready', shapes: 0, settled: false, pins: 0 };
 
 /**
  * Sizes the board, runs the frame loop and paints both canvases for one attempt.
@@ -95,8 +97,8 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const moving = game.status !== 'ready' && game.isMoving();
       if (moving) coast = 2;
-      const guiding = Boolean(level.guide) && game.status === 'ready' && !reduceMotion;
-      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}`;
+      const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
+      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || sig !== lastSig)) {
         painter.paint(game, overlay);
         dirty = false;
@@ -122,8 +124,14 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         status: game.status,
         shapes: game.drawn.length,
         settled: game.status === 'running' && game.held === 0 && game.settledFor > SETTLED_AFTER,
+        pins: game.pins.length,
       };
-      if (next.status !== sent.status || next.shapes !== sent.shapes || next.settled !== sent.settled) {
+      if (
+        next.status !== sent.status ||
+        next.shapes !== sent.shapes ||
+        next.settled !== sent.settled ||
+        next.pins !== sent.pins
+      ) {
         if (next.status === 'lost' && sent.status !== 'lost') sfx.lose();
         sent = next;
         setHud(next);

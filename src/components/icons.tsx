@@ -33,6 +33,21 @@ export const HintIcon = () => (
   </svg>
 );
 
+/** A pushpin. Hollow once it has been used. */
+export const PinIcon = ({ left }: { left: boolean }) => (
+  <svg width={18} height={18} viewBox="0 0 20 20" aria-hidden className={left ? 'pin pin-left' : 'pin'}>
+    <path d="M10 12v6.2" />
+    <circle cx="10" cy="7" r="5.2" />
+  </svg>
+);
+
+export const LetGoIcon = () => (
+  <svg {...base}>
+    <path d="M10 3v12" />
+    <path d="m5 10.5 5 5 5-5" />
+  </svg>
+);
+
 export const LockIcon = () => (
   <svg {...base}>
     <rect x="4.5" y="9" width="11" height="8" rx="1.5" />

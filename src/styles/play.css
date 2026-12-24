@@ -597,6 +597,93 @@
   }
 }
 
+/* ---------------------------------------------------------------- pins */
+
+/* Pins still in hand are solid; used ones are outlines. */
+.stats .stat-pins dd {
+  gap: 0.1rem;
+}
+
+.pin {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.pin-left {
+  stroke: var(--ink);
+}
+
+.pin-left circle {
+  fill: var(--signal);
+}
+
+/* "Let go" goes last in the landscape panel, so nothing moves when it leaves. */
+.let-go {
+  grid-row: 5;
+  min-height: 3.25rem;
+  font-size: 1.25rem;
+}
+
+.let-go:disabled {
+  border-color: rgba(247, 243, 230, 0.3);
+  background: none;
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+/* Portrait: it stands in for the "Best" readout, just under the board and by the right thumb. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .let-go {
+    grid-area: stats;
+    align-self: center;
+    justify-self: end;
+    min-height: 3rem;
+    padding: 0 0.9rem;
+    /* Taller than the readouts beside it; the row must not shrink when it leaves. */
+    margin-block: -0.5rem;
+    font-size: 1.125rem;
+  }
+
+  .play-held .stat-best {
+    visibility: hidden;
+  }
+
+  /* Four readouts share the row. */
+  .stats:has(.stat-pins) {
+    gap: 0.5rem;
+  }
+
+  .stats:has(.stat-pins) .star {
+    flex: none;
+  }
+}
+
+/* Narrow phones have no room for a fourth readout, so the pins take the place of "Best". */
+@media (max-width: 24.5rem) and (max-aspect-ratio: 1/1) {
+  .stats:has(.stat-pins) {
+    justify-content: start;
+    gap: 0.8rem;
+  }
+
+  .stats:has(.stat-pins) .stat-best,
+  .let-go svg {
+    display: none;
+  }
+}
+
+@media (max-width: 21.5rem) and (max-aspect-ratio: 1/1) {
+  .stats:has(.stat-pins) {
+    gap: 0.4rem;
+  }
+
+  .let-go {
+    padding: 0 0.5rem;
+    font-size: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet,
   .pop,

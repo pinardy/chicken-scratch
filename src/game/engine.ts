@@ -1,7 +1,7 @@
-import { AABB, BoxShape, CircleShape, Vec2, World } from 'planck';
-import type { Body, Fixture } from 'planck';
+import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck';
+import type { Body, Fixture, Joint } from 'planck';
 import { buildPiece } from './buildPiece';
-import { centroid, clampToBoard, dist, lerp, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
+import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
 import {
   BOARD_W,
   DRAWN,
@@ -29,6 +29,15 @@ const SHARP_TURN = 22 * (Math.PI / 180);
 /** At most this many physics steps per rendered frame, so a slow frame can't snowball. */
 const MAX_STEPS_PER_FRAME = 4;
 const STEP = 1 / 60;
+/** A tap this close to the middle of a drawn line still counts as a tap on it (metres). */
+export const PIN_REACH = 0.45;
+/**
+ * Drag in a pin, as a fraction of the shape's weight times its size. Scaled so that small and large
+ * shapes swing alike: enough to bring a pendulum to rest, too little to hold one up at an angle.
+ */
+const PIN_FRICTION = 0.03;
+const PIN_DAMPING = 0.2;
+const DRAWN_DAMPING = 0.05;
 const DEG = Math.PI / 180;
 
 export interface Pose {
@@ -45,6 +54,25 @@ export interface DrawnShape {
   prev: Pose;
 }
 
+/** A pin the player has put through a drawn shape. The shape turns around it. */
+export interface Pin {
+  /** Where it is stuck in the board. */
+  at: Vec;
+  shape: DrawnShape;
+  joint: Joint;
+}
+
+/** What a tap would act on: a spot on a drawn shape, or the pin already there. */
+export interface PinAim {
+  shape: DrawnShape;
+  /** The spot in the shape's local frame, so it stays right if the shape moves before the finger lifts. */
+  local: Vec;
+  pin?: Pin;
+}
+
+/** `denied`: there is a shape there, but it can't be pinned. `missed`: nothing there to pin. */
+export type PinResult = 'pinned' | 'unpinned' | 'denied' | 'missed';
+
 export interface PieceInstance {
   def: PieceDef;
   body: Body;
@@ -56,17 +84,19 @@ export interface PieceInstance {
  * The UI feeds it pointer positions and frame deltas; tests feed it scripted strokes.
  *
  * The board stays frozen until the first shape is drawn, so the player always
- * gets to study the setup before anything moves.
+ * gets to study the setup before anything moves. On levels with pins it stays frozen
+ * until start() is called, so shapes can be pinned before they fall.
  */
 export class Game {
   readonly level: LevelDef;
   readonly world: World;
   readonly pieces: PieceInstance[] = [];
   readonly drawn: DrawnShape[] = [];
+  readonly pins: Pin[] = [];
   readonly zones = new Map<string, ZoneDef>();
 
   status: Status = 'ready';
-  /** Seconds of simulation since the first shape landed. */
+  /** Seconds of simulation since the first shape landed (or, with pins, since the player let go). */
   time = 0;
   /** How long the win conditions have currently been true. */
   held = 0;
@@ -184,7 +214,7 @@ export class Game {
     const body = this.world.createBody({
       type: 'dynamic',
       position: new Vec2(c[0], c[1]),
-      angularDamping: 0.05,
+      angularDamping: DRAWN_DAMPING,
     });
     const mat = { friction: 0.5, restitution: 0.05 };
     let local: Vec[];
@@ -226,7 +256,7 @@ export class Game {
     }
     this.drawn.push({ body, points: local, prev: poseOf(body) });
     this.settledFor = 0;
-    if (this.status === 'ready') this.status = 'running';
+    if (this.status === 'ready' && !this.level.pins) this.status = 'running';
     return true;
   }
 
@@ -295,6 +325,84 @@ export class Game {
     return (this.level.noDraw ?? []).some(
       (r) => p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.h,
     );
+  }
+
+  // ----------------------------------------------------------------- pins
+
+  get pinsLeft(): number {
+    return (this.level.pins ?? 0) - this.pins.length;
+  }
+
+  /** On levels with pins: let go of everything drawn so far and start the clock. */
+  start(): boolean {
+    if (!this.level.pins || this.status !== 'ready' || this.drawn.length === 0) return false;
+    this.status = 'running';
+    return true;
+  }
+
+  /** Find the drawn shape a tap at p is meant for, if there is one within reach. */
+  aimPin(p: Vec, reach = PIN_REACH): PinAim | null {
+    if (!this.level.pins || this.status === 'won' || this.status === 'lost') return null;
+    let aim: PinAim | null = null;
+    let nearest = reach;
+    for (const shape of this.drawn) {
+      const l = shape.body.getLocalPoint(new Vec2(p[0], p[1]));
+      const tap: Vec = [l.x, l.y];
+      const local = nearestOnPath(tap, shape.points);
+      const d = dist(tap, local);
+      if (d > nearest) continue;
+      nearest = d;
+      const pin = this.pins
+        .filter((q) => q.shape === shape && dist(q.at, p) <= reach)
+        .sort((a, b) => dist(a.at, p) - dist(b.at, p))[0];
+      aim = { shape, local, pin };
+    }
+    return aim;
+  }
+
+  /** Pin the shape at the aimed spot, or take out the pin that is already there. */
+  togglePin({ shape, local, pin }: PinAim): PinResult {
+    const { body } = shape;
+    if (!this.drawn.includes(shape) || this.status === 'won' || this.status === 'lost') return 'missed';
+    if (pin) {
+      const i = this.pins.indexOf(pin);
+      if (i < 0) return 'missed';
+      this.pins.splice(i, 1);
+      this.world.destroyJoint(pin.joint);
+      if (!this.pins.some((q) => q.shape === shape)) body.setAngularDamping(DRAWN_DAMPING);
+    } else {
+      const w = body.getWorldPoint(new Vec2(local[0], local[1]));
+      const at: Vec = [w.x, w.y];
+      // Chicken wire keeps pins out as well as lines, even once a shape has slid behind it.
+      if (this.pinsLeft <= 0 || this.inNoDraw(at)) return 'denied';
+      const mass = body.getMass();
+      const arm = dist([body.getLocalCenter().x, body.getLocalCenter().y], local);
+      const inertia = body.getInertia() - mass * body.getLocalCenter().lengthSquared() + mass * arm * arm;
+      const joint = new RevoluteJoint(
+        {
+          enableMotor: true,
+          motorSpeed: 0,
+          maxMotorTorque: PIN_FRICTION * 10 * Math.sqrt(mass * inertia),
+          // The other end of the joint is the floor, which the shape must still be able to land on.
+          collideConnected: true,
+        },
+        this.byId.get('floor')!,
+        body,
+        w,
+      );
+      this.world.createJoint(joint);
+      body.setAngularDamping(PIN_DAMPING);
+      this.pins.push({ at, shape, joint });
+    }
+    body.setAwake(true);
+    this.settledFor = 0;
+    return pin ? 'unpinned' : 'pinned';
+  }
+
+  /** Tap at p: aim and toggle in one go. */
+  tapPin(p: Vec, reach?: number): PinResult {
+    const aim = this.aimPin(p, reach);
+    return aim ? this.togglePin(aim) : 'missed';
   }
 
   // ----------------------------------------------------------- simulation
