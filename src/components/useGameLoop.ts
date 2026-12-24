@@ -91,6 +91,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     const writeGauge = gaugeWriter(gaugeRef.current, game);
     let splashes = 0;
     let chipped = false;
+    let clanks = 0;
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -99,6 +100,10 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       if (game.pond && game.pond.splashCount !== splashes) {
         splashes = game.pond.splashCount;
         sfx.splash(game.pond.splashes[game.pond.splashes.length - 1].size);
+      }
+      if (game.magnets && game.magnets.clankCount !== clanks) {
+        clanks = game.magnets.clankCount;
+        sfx.clank(game.magnets.clankSize);
       }
 
       const overlay = overlayRef.current;

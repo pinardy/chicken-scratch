@@ -74,6 +74,11 @@ export const sfx = {
     note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
     note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
   },
+  /** Metal reaches a magnet: a soft clank, two notes that don't quite agree. `size` is 0..1. */
+  clank(size: number): void {
+    note(980, 0, 0.09, 'triangle', 0.03 + 0.05 * size, 900);
+    note(1530, 0.004, 0.16 + 0.1 * size, 'sine', 0.02 + 0.03 * size, 1480);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];

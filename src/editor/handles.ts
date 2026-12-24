@@ -33,6 +33,10 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   fan: ['h', 'reach', 'turn'],
   trampoline: ['w', 'spring', 'turn'],
   fox: ['size', 'walk'],
+  magnet: ['w', 'h', 'reach', 'turn'],
+  bucket: ['w', 'h', 'turn'],
+  weight: ['w', 'h', 'turn'],
+  cannonball: ['size'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -84,8 +88,8 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         put(knob, [[left, -1], [right, 1], [bottom, -1], [top, 1], [[b.x0 - gap, b.y1 + gap], -1], [[b.x1 + gap, b.y1 + gap], 1]]);
         break;
       case 'reach': {
-        // The end of the wind may be off the board. The knob waits at the edge.
-        let far = b.x1 + def.wind!.reach;
+        // The end of the wind may be off the board. The knob waits at the edge. A magnet reaches from its middle.
+        let far = def.magnet ? def.magnet.reach : b.x1 + def.wind!.reach;
         while (far > b.x1 + 1 && !inside(toBoard(def, [far, 0]))) far -= 0.1;
         put(knob, [[[far, 0], 1]]);
         break;
@@ -106,7 +110,8 @@ const nearest = (v: number, step: number) => Math.round(v / step) * step;
 export function snapAngle(deg: number): number {
   const a = ((((deg + 180) % 360) + 360) % 360) - 180;
   const notch = nearest(a, 15);
-  return Math.abs(a - notch) < 2.5 ? notch : Math.round(a);
+  const out = Math.abs(a - notch) < 2.5 ? notch : Math.round(a);
+  return out === -180 ? 180 : out;
 }
 
 /** The level with one knob dragged so that it is under p. `from` is the level when the drag began. */
@@ -153,6 +158,7 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
       return set((q) => turn(q, (def.angle ?? 0) + angle(p) - angle(at)));
     }
     case 'reach':
+      if (def.magnet) return set((q) => ({ ...q, magnet: { ...q.magnet!, reach: Math.max(NUM.magnetReach.min, nearest(Math.hypot(...now), 0.1)) } }));
       return set((q) => ({ ...q, wind: { ...q.wind!, reach: Math.max(NUM.reach.min, nearest(now[0] - b.x1, 0.1)) } }));
     case 'spring':
       return set((q) => ({ ...q, spring: Math.max(NUM.spring.min, nearest(now[1] - b.y1, 0.1)) }));

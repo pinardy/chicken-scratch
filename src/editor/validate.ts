@@ -147,7 +147,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (fragile && !fixed && !isFox && shape.kind !== 'star') out.fragile = fragile;
   const breaks = !nailed && isBox ? maybe(r.breaks, NUM.breaks) : undefined;
   if (breaks) out.breaks = breaks;
-  if (r.metal === true && !fixed && !breaks && (isBox || shape.kind === 'ball' || shape.kind === 'cup')) out.metal = true;
+  if (r.metal === true && !fixed && !breaks && !out.fragile && (isBox || shape.kind === 'ball' || shape.kind === 'cup')) out.metal = true;
   if (magnet) out.magnet = { reach: num(magnet.reach, NUM.magnetReach), pull: num(magnet.pull, NUM.pull) };
   if (button) {
     const load = maybe(button.load, NUM.load);

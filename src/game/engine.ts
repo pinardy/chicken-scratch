@@ -5,6 +5,7 @@ import { Eggs } from './eggs';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
+import { Magnets } from './magnets';
 import { Pond } from './pond';
 import {
   BOARD_H,
@@ -145,6 +146,8 @@ export class Game {
   readonly pond: Pond | null;
   /** Breakable pieces, on levels that have them. */
   readonly eggs: Eggs | null;
+  /** Magnets, on levels that have them. */
+  readonly magnets: Magnets | null;
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
@@ -166,6 +169,7 @@ export class Game {
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
+    this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -521,6 +525,7 @@ export class Game {
     for (const d of this.drawn) copyPose(d.body, d.prev);
     this.yard?.before(STEP, this.status === 'running', !this.isMoving());
     this.pond?.before(STEP, !this.isMoving());
+    this.magnets?.before(STEP);
     this.eggs?.before(STEP);
     this.world.step(STEP, 8, 3);
     this.yard?.after();

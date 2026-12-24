@@ -68,7 +68,7 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   egg: { fragile: undefined },
 };
 /** Spacing of the pieces on the sheet, in metres, and its size in pixels. */
-const CELL = { w: 3.2, h: 2.7 };
+const CELL = { w: 2.5, h: 2.7 };
 const SHEET_W = 480;
 
 interface Sheet {
@@ -85,8 +85,9 @@ function pictures(): Sheet {
   if (sheet && sheet.outfit === currentOutfit()) return sheet;
   const at: Sheet['at'] = new Map();
   const pieces = KINDS.map((kind, i): PieceDef => {
-    const x = 1.7 + (i % 3) * CELL.w;
-    const y = 1.5 + Math.floor(i / 3) * CELL.h;
+    // Wind takes up room as well, so the fan stands to the left of its cell.
+    const x = 1.25 + (i % 4) * CELL.w - (SAMPLE[kind]?.wind?.reach ?? 0) / 2;
+    const y = 1.35 + Math.floor(i / 4) * CELL.h;
     // The live painter leaves fixed pieces to the backdrop, and here there is none.
     const p: PieceDef = { ...CATALOG[kind].make(), ...SAMPLE[kind], id: kind, x, y, fixed: false };
     if (p.pivot) p.pivot = [x, y];

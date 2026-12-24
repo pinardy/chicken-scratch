@@ -14,7 +14,11 @@ export type Kind =
   | 'corn'
   | 'fan'
   | 'trampoline'
-  | 'fox';
+  | 'fox'
+  | 'magnet'
+  | 'bucket'
+  | 'weight'
+  | 'cannonball';
 
 /** A piece before it has a place on the board. */
 export type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -42,6 +46,10 @@ export const CATALOG: Record<Kind, Entry> = {
   fan: { label: 'Fan', noun: 'fan', plural: 'fans', make: () => ({ shape: { kind: 'box', w: 0.7, h: 1.6 }, fixed: true, wind: { reach: 6, push: 9 } }) },
   trampoline: { label: 'Trampoline', noun: 'trampoline', plural: 'trampolines', make: () => ({ shape: { kind: 'box', w: 2.2, h: 0.5 }, fixed: true, spring: 4 }) },
   fox: { label: 'Fox', noun: 'fox', plural: 'foxes', make: () => ({ shape: { kind: 'fox', w: 1.6 }, fixed: true, faces: 'left' }) },
+  magnet: { label: 'Magnet', noun: 'magnet', plural: 'magnets', make: () => ({ shape: { kind: 'box', w: 1.1, h: 1.1 }, fixed: true, magnet: { reach: 5, pull: 25 } }) },
+  bucket: { label: 'Bucket', noun: 'bucket', plural: 'buckets', make: () => ({ shape: { kind: 'cup', w: 1.6, h: 1.3, t: 0.15 }, metal: true }) },
+  weight: { label: 'Iron weight', noun: 'iron weight', plural: 'iron weights', make: () => ({ shape: { kind: 'box', w: 0.8, h: 0.8 }, metal: true }) },
+  cannonball: { label: 'Cannonball', noun: 'cannonball', plural: 'cannonballs', make: () => ({ shape: { kind: 'ball', r: 0.35 }, metal: true }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -68,6 +76,8 @@ export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
 export function kindOf(def: PieceDef): Kind {
   if (def.wind) return 'fan';
   if (def.spring) return 'trampoline';
+  if (def.magnet) return 'magnet';
+  if (def.metal) return def.shape.kind === 'cup' ? 'bucket' : def.shape.kind === 'ball' ? 'cannonball' : 'weight';
   switch (def.shape.kind) {
     case 'fox':
       return 'fox';

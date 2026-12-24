@@ -3,6 +3,7 @@ import { REGIONS, kindOf, nameOf } from '../../editor/catalog';
 import { snapAngle } from '../../editor/handles';
 import { itemAt, patch, resize, setLine, setPiece, setRect, type Item, type Sel } from '../../editor/ops';
 import { localBox } from '../../editor/shapes';
+import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { Check, Choice, Slider } from './fields';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
@@ -27,8 +28,14 @@ const WEIGHTS = [
   { value: 1, label: 'Normal' },
   { value: 2.5, label: 'Heavy' },
 ];
+/** Metal is heavier all round, and even the light kind sinks. */
+const METAL_WEIGHTS = [
+  { value: 1.5, label: 'Light' },
+  { value: METAL_DENSITY, label: 'Normal' },
+  { value: 6, label: 'Heavy' },
+];
 /** The game's own pieces weigh all sorts of things, so the nearest is shown. */
-const nearest = (d: number) => WEIGHTS.reduce((a, b) => (Math.abs(Math.log(b.value / d)) < Math.abs(Math.log(a.value / d)) ? b : a)).value;
+const nearest = (d: number, among = WEIGHTS) => among.reduce((a, b) => (Math.abs(Math.log(b.value / d)) < Math.abs(Math.log(a.value / d)) ? b : a)).value;
 const SLIPPERY = 0.05;
 
 /** What can be changed about the selected thing. Only what matters for that kind. */
@@ -97,7 +104,8 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
   const angle = (
     <Slider label="Turned" value={p.angle ?? 0} min={-180} max={180} step={1} show={deg} onChange={(a) => set({ angle: snapAngle(a) || undefined }, 'angle')} />
   );
-  const weight = !p.fixed && <Choice label="Weight" options={WEIGHTS} value={nearest(p.density ?? 1)} onChange={(density) => set({ density }, 'density')} />;
+  const weights = p.metal ? METAL_WEIGHTS : WEIGHTS;
+  const weight = !p.fixed && <Choice label="Weight" options={weights} value={nearest(p.density ?? (p.metal ? METAL_DENSITY : 1), weights)} onChange={(density) => set({ density }, 'density')} />;
   const loose = (
     <Check
       label="Can move"
@@ -116,6 +124,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
   switch (kind) {
     case 'hen':
     case 'chick':
+    case 'cannonball':
       return (
         <>
           {round}
@@ -152,6 +161,47 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {weight}
         </>
       );
+    case 'bucket':
+    case 'weight':
+      return (
+        <>
+          {size('Width', 'w', kind === 'bucket' ? 0.8 : 0.3, 5)}
+          {size('Height', 'h', kind === 'bucket' ? 0.5 : 0.3, 5)}
+          {angle}
+          {slippery}
+          {weight}
+        </>
+      );
+    case 'magnet': {
+      const { pull, reach } = p.magnet!;
+      const side = pull < 0 ? -1 : 1;
+      return (
+        <>
+          <Choice
+            label="It"
+            options={[
+              { value: 1, label: 'Pulls metal' },
+              { value: -1, label: 'Pushes metal' },
+            ]}
+            value={side}
+            onChange={(way) => set({ magnet: { reach, pull: way * Math.abs(pull) } }, 'way')}
+          />
+          <Slider
+            label="Strength"
+            value={Math.abs(pull)}
+            min={3}
+            max={40}
+            step={1}
+            show={(v) => (v > 10 ? `${v}, lifts metal` : `${v}`)}
+            onChange={(v) => set({ magnet: { reach, pull: side * v } }, 'pull')}
+          />
+          <Slider label="Reaches" value={reach} min={1} max={14} step={0.5} show={m} onChange={(v) => set({ magnet: { reach: v, pull } }, 'reach')} />
+          {size('Width', 'w', 0.4, 3)}
+          {size('Height', 'h', 0.4, 3)}
+          {angle}
+        </>
+      );
+    }
     case 'shelf':
     case 'plank':
       return (

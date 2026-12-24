@@ -68,9 +68,9 @@ interface Landing {
   speed: number;
 }
 
-/** Hens and chicks are what the fox is after. A ball with no skin is a hen. */
+/** Hens and chicks are what the fox is after. A ball with no skin is a hen, unless it is made of iron. */
 function isBird(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && ['hen', 'chick'].includes(def.skin ?? 'hen');
+  return def.shape.kind === 'ball' && !def.metal && ['hen', 'chick'].includes(def.skin ?? 'hen');
 }
 
 /** Fan, trampoline or fox. They are painted by render/yard.ts instead of the usual piece painters. */

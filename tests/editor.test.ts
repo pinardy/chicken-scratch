@@ -322,6 +322,7 @@ describe('goals', () => {
     const empty: LevelDef = { ...starter(3), pieces: [], win: [] };
     const possible = GOALS.filter((g) => makeGoal(empty, g.kind)).map((g) => g.kind);
     expect(possible).toEqual(['above', 'below', 'ground', 'wall', 'offFloor']);
+    expect(objects({ ...empty, pieces: [{ id: 'b', ...CATALOG.bucket.make(), x: 5, y: 5 }] }, 'basket').map((o) => o.label)).toEqual(['the bucket']);
     expect(subjects(empty, 'basket').map((o) => o.id)).toEqual(['drawn']);
     expect(objects(empty, 'corn')).toEqual([]);
   });
@@ -404,6 +405,8 @@ describe('editing', () => {
     level = starter(2);
     for (let i = 0; i < 100; i++) level = addPiece(level, 'fan')?.level ?? level;
     expect(level.pieces.filter((p) => p.wind)).toHaveLength(MOST.fans);
+    for (let i = 0; i < 10; i++) level = addPiece(level, 'magnet')?.level ?? level;
+    expect(level.pieces.filter((p) => p.magnet)).toHaveLength(MOST.magnets);
     for (let i = 0; i < 20; i++) level = addRegion(level, 'wire')?.level ?? level;
     expect(level.noDraw).toHaveLength(MOST.wire);
     expect(cleanLevel(level)).not.toBeNull();
@@ -448,7 +451,7 @@ describe('editing', () => {
     const { rnd } = dice(5);
     let level = starter(2);
     for (const k of KINDS) level = finish(level, addPiece(level, k)!.level);
-    level = finish(level, setPiece(level, level.pieces.at(-1)!.id, (p) => ({ ...p, patrol: { to: 2 } })));
+    level = finish(level, setPiece(level, level.pieces.find((p) => kindOf(p) === 'fox')!.id, (p) => ({ ...p, patrol: { to: 2 } })));
     for (const r of ['zone', 'wire', 'pond'] as const) level = finish(level, addRegion(level, r)!.level);
     for (let round = 0; round < 40; round++) {
       for (const sel of allItems(level)) {

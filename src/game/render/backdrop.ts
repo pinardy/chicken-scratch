@@ -1,6 +1,7 @@
 import type { Game, Pose } from '../engine';
 import { BOARD_H, BOARD_W } from '../types';
 import { isYardPiece } from '../yard';
+import { paintField } from './magnet';
 import { drawPiece } from './pieces';
 import { paintPondBack } from './pond';
 import { FLOOR_BAND, strokeMark, toWorldSpace, type View } from './theme';
@@ -36,6 +37,8 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const level = game.level;
   paintFarm(ctx, hash(level.id));
   if (level.water) paintPondBack(ctx, level.water);
+
+  if (game.magnets) paintField(ctx, game.magnets.magnets);
 
   // No-draw areas are fenced off with chicken wire.
   for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h);

@@ -111,7 +111,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
   if (kind === 'tip') {
     const tippable = level.pieces.filter(moves).filter((p) => !isBird(p));
-    return tippable.sort((a, b) => Number(kindOf(b) === 'basket') - Number(kindOf(a) === 'basket')).map(option(level));
+    return tippable.sort((a, b) => Number(b.shape.kind === 'cup') - Number(a.shape.kind === 'cup')).map(option(level));
   }
   const things = [...birds, ...rest].map(option(level));
   // Corn is mostly for drawing at; everything else is mostly about the birds.
@@ -122,7 +122,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
 export function objects(level: LevelDef, kind: GoalKind, subject?: string): Option[] {
   switch (kind) {
     case 'basket':
-      return level.pieces.filter((p) => kindOf(p) === 'basket' && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
+      return level.pieces.filter((p) => p.shape.kind === 'cup' && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
     case 'zone':
       return (level.zones ?? []).map((z, i, all) => ({ id: z.id, label: all.length > 1 ? `zone ${i + 1}` : 'the zone' }));
     case 'corn':
@@ -183,7 +183,7 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
 export function missingFor(kind: GoalKind): string {
   switch (kind) {
     case 'basket':
-      return 'Needs a basket';
+      return 'Needs a basket or bucket';
     case 'corn':
       return 'Needs corn';
     case 'zone':
