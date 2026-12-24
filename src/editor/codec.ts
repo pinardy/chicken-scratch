@@ -27,7 +27,7 @@ export const MAX_CODE = 8000;
 const SHAPES: Array<ShapeDef['kind']> = ['ball', 'box', 'poly', 'cup', 'plank', 'star', 'fox'];
 const SKIN_LIST: Skin[] = ['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'timber'];
 const INK_LIST: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope'];
-const CONDS: Array<Cond['type']> = ['touch', 'inZone', 'above', 'below', 'tilted'];
+const CONDS: Array<Cond['type']> = ['touch', 'inZone', 'above', 'below', 'tilted', 'broken'];
 /** Things a condition can mention besides pieces. Pieces are numbered after these. */
 const NAMED = ['drawn', 'floor', 'leftWall', 'rightWall'];
 
@@ -257,6 +257,8 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
       return w.num(inner.y, NUM.y);
     case 'tilted':
       return w.num(inner.min, NUM.tilt);
+    case 'broken':
+      return;
   }
 }
 
@@ -381,6 +383,9 @@ function readCond(r: Reader): Cond {
       break;
     case 'tilted':
       c = { type, a, min: r.num(NUM.tilt) };
+      break;
+    case 'broken':
+      c = { type, a };
       break;
     default:
       c = { type: 'touch', a, b: ref() as Boundary };

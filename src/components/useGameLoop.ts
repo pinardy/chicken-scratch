@@ -91,6 +91,8 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     const writeGauge = gaugeWriter(gaugeRef.current, game);
     let splashes = 0;
     let chipped = false;
+    let splits = 0;
+    let smashed = 0;
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -109,7 +111,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && Boolean(game.yard?.patrolled);
-      const moving = pacing || Boolean(game.eggs?.spilling) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow and ponds ripple until the board has settled, then rest along with everything else.
@@ -128,6 +130,15 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       if (!chipped && game.status === 'running' && game.eggs?.eggs.some((e) => e.worst >= CRACK_AT)) {
         chipped = true;
         sfx.chip();
+      }
+
+      if (game.crates && game.crates.smashed !== smashed) {
+        smashed = game.crates.smashed;
+        splits = game.crates.splits;
+        sfx.smash();
+      } else if (game.crates && game.crates.splits !== splits) {
+        splits = game.crates.splits;
+        sfx.split();
       }
 
       // Clock and hold countdown: plain text writes, no React render.

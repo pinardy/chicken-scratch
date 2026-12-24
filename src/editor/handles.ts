@@ -33,6 +33,7 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   fan: ['h', 'reach', 'turn'],
   trampoline: ['w', 'spring', 'turn'],
   fox: ['size', 'walk'],
+  crate: ['w', 'h', 'turn'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -106,7 +107,9 @@ const nearest = (v: number, step: number) => Math.round(v / step) * step;
 export function snapAngle(deg: number): number {
   const a = ((((deg + 180) % 360) + 360) % 360) - 180;
   const notch = nearest(a, 15);
-  return Math.abs(a - notch) < 2.5 ? notch : Math.round(a);
+  const snapped = Math.abs(a - notch) < 2.5 ? notch : Math.round(a);
+  // Upside down has one name, the same one the validator uses.
+  return snapped === -180 ? 180 : snapped;
 }
 
 /** The level with one knob dragged so that it is under p. `from` is the level when the drag began. */

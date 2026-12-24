@@ -1,5 +1,6 @@
 import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
+import { closingSpeed, isSpringy, readKnock } from './knocks';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -18,12 +19,6 @@ import type { PieceDef, Vec } from './types';
  * Knocks don't add up: an egg that has taken a hundred small ones is as good as new.
  */
 
-/** Springy things take this share off a knock... */
-const SPRINGY_SOFTENS = 0.5;
-/** ...and this much bounce makes a thing springy. */
-const SPRINGY = 0.5;
-/** Contacts slower than this don't bounce (planck's own threshold), so there is no bounce to discount. */
-const BOUNCE_MIN = 1;
 /** One blow can be spread over this many steps, e.g. down one side of a cradle and then the other. */
 const BLOW_STEPS = 3;
 /** Share of its limit at which an egg starts to show hairline cracks. They are a warning and nothing more. */
@@ -160,15 +155,8 @@ export class Eggs {
     const a = contact.getFixtureA().getBody();
     const b = contact.getFixtureB().getBody();
     if (!this.byBody.has(a) && !this.byBody.has(b)) return;
-    const m = contact.getWorldManifold(null);
-    if (!m) return;
-    let speed = 0;
-    for (let i = 0; i < contact.getManifold().pointCount; i++) {
-      const va = a.getLinearVelocityFromWorldPoint(m.points[i]);
-      const vb = b.getLinearVelocityFromWorldPoint(m.points[i]);
-      speed = Math.max(speed, (va.x - vb.x) * m.normal.x + (va.y - vb.y) * m.normal.y);
-    }
-    this.closing.set(contact, speed);
+    const speed = closingSpeed(contact);
+    if (speed !== null) this.closing.set(contact, speed);
   }
 
   private onSolved(contact: Contact, impulse: ContactImpulse): void {
@@ -177,39 +165,21 @@ export class Eggs {
     for (const [me, other, side] of [[a, b, -1], [b, a, 1]] as const) {
       const egg = this.byBody.get(me);
       if (!egg) continue;
-      const m = contact.getWorldManifold(null);
-      if (!m) continue;
-      let push = 0;
-      let grip = 0;
-      const { normalImpulses, tangentImpulses } = impulse;
-      for (let i = 0; i < contact.getManifold().pointCount; i++) {
-        push += normalImpulses[i];
-        grip += tangentImpulses[i];
-      }
-      let speed = this.closing.get(contact) ?? 0;
-      // A bounce adds to the momentum exchanged, but the harder landing is not the livelier one.
-      let share = 1 / egg.mass;
-      if (speed > BOUNCE_MIN) share /= 1 + contact.getRestitution();
-      if (this.isSpringy(contact, other)) {
-        share *= SPRINGY_SOFTENS;
-        speed *= SPRINGY_SOFTENS;
-      }
+      const k = readKnock(contact, impulse, this.closing.get(contact) ?? 0, isSpringy(contact, other, this.springs));
+      if (!k) continue;
+      const { push, grip } = k;
+      const share = 1 / egg.mass / k.bounce;
       let blows = this.blows.get(egg);
       if (!blows) this.blows.set(egg, (blows = new Map()));
       let blow = blows.get(other);
       if (!blow) blows.set(other, (blow = { push: [0, 0], net: [0, 0], speed: 0 }));
-      const { x, y } = m.normal;
+      const { x, y } = k.normal;
       blow.push[0] += x * push * share * side;
       blow.push[1] += y * push * share * side;
       blow.net[0] += ((x * push + y * grip) * side) / egg.mass;
       blow.net[1] += ((y * push - x * grip) * side) / egg.mass;
-      blow.speed = Math.max(blow.speed, speed);
+      blow.speed = Math.max(blow.speed, k.speed);
     }
-  }
-
-  private isSpringy(contact: Contact, other: Body): boolean {
-    const theirs = contact.getFixtureA().getBody() === other ? contact.getFixtureA() : contact.getFixtureB();
-    return this.springs.has(other) || theirs.getRestitution() >= SPRINGY;
   }
 
   /** The egg leaves the board, and what was in it drops onto whatever is underneath. */

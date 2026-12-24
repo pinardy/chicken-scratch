@@ -94,6 +94,22 @@ export const sfx = {
     note(300, 0.16, 0.26, 'triangle', 0.16, 70);
     buzz([14, 40, 40]);
   },
+  /** A crate took a knock that split a board: a dry snap. */
+  split(): void {
+    note(520, 0, 0.05, 'square', 0.05, 210);
+    note(1250, 0.012, 0.04, 'triangle', 0.08, 480);
+    buzz(10);
+  },
+  /** A crate smashed: a deep thump, and boards snapping one after another as they go. */
+  smash(): void {
+    note(170, 0, 0.2, 'triangle', 0.2, 48);
+    note(700, 0, 0.06, 'square', 0.06, 190);
+    note(1400, 0.035, 0.05, 'sawtooth', 0.045, 380);
+    note(520, 0.075, 0.06, 'square', 0.045, 150);
+    note(980, 0.12, 0.05, 'sawtooth', 0.03, 260);
+    note(380, 0.17, 0.08, 'square', 0.025, 120);
+    buzz([20, 25, 12]);
+  },
   lose(): void {
     if (isSoundOn()) duckMusic();
     note(220, 0, 0.3, 'sawtooth', 0.06, 110);

@@ -81,7 +81,8 @@ export interface PieceDef {
   gate?: { to: Vec };
   /**
    * Makes a box a crate, fixed or not: solid until a knock harder than this many m/s smashes it, and then it
-   * is out of the way. Unlike `fragile`, the attempt goes on.
+   * is out of the way. Unlike `fragile`, the attempt goes on. It is the speed of a full-size hen that would
+   * just do it: something with four times her weight only has to go half as fast (see crates.ts).
    */
   breaks?: number;
   /** Fox only: pace between his starting x and this one. Speed is in m/s. */
@@ -116,6 +117,8 @@ export type Cond =
   | { type: 'above'; a: Target; y: number }
   | { type: 'below'; a: Target; y: number }
   | { type: 'tilted'; a: string; min: number }
+  /** The crate `a` has been smashed. Nothing else is ever true of it from then on. */
+  | { type: 'broken'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */

@@ -145,7 +145,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (spring) out.spring = spring;
   const fragile = maybe(r.fragile, NUM.fragile);
   if (fragile && !fixed && !isFox && shape.kind !== 'star') out.fragile = fragile;
-  const breaks = !nailed && isBox ? maybe(r.breaks, NUM.breaks) : undefined;
+  const breaks = !nailed && isBox && !out.fragile ? maybe(r.breaks, NUM.breaks) : undefined;
   if (breaks) out.breaks = breaks;
   if (r.metal === true && !fixed && !breaks && (isBox || shape.kind === 'ball' || shape.kind === 'cup')) out.metal = true;
   if (magnet) out.magnet = { reach: num(magnet.reach, NUM.magnetReach), pull: num(magnet.pull, NUM.pull) };
@@ -202,6 +202,8 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
       return { type: r.type, a: target(r.a), y: num(r.y, NUM.y) };
     case 'tilted':
       return { type: 'tilted', a: piece(r.a), min: num(r.min, NUM.tilt) };
+    case 'broken':
+      return { type: 'broken', a: pieces.find((p) => p.id === r.a && p.breaks)?.id ?? bad('no such crate') };
     case 'not':
       if (inside) bad('nested too deep');
       return { type: 'not', cond: cleanCond(r.cond, pieces, zones, true) };
