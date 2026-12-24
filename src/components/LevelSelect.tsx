@@ -1,11 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { countFeathers, type Feathers } from '../game/feathers';
 import { ITEMS, isEarned, nameInText, nextPrize, totalStars, unseenItems } from '../game/flock';
 import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
+import { loadLastLevel, matches, nearestTo, nextUp } from '../game/whatsLeft';
+import { ChapterBar } from './ChapterBar';
+import { ContinueSign } from './ContinueSign';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
 import { FeatherIcon, LockIcon, Star, Stars, WorkshopIcon } from './icons';
+import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
 import { SettingsButton } from './Settings';
 
 interface Props {
@@ -35,17 +39,46 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
   const outfit = useOutfit();
   // The henhouse sign shows the newest prize, or else the shape of the one to play for.
   const onSign = fresh.at(-1) ?? next?.item;
-  const firstOpen = levels.findIndex((l) => !progress[l.id]);
+  const [lastLevel] = useState(loadLastLevel);
+  const upNext = nextUp(levels, progress, feathers, lastLevel);
+  const started = levels.some((l) => progress[l.id]);
+  const [filter, setFilter] = useLevelFilter();
+  // Levels keep their place in the full list: that index is their number and their key for play.
+  const sections = SECTIONS.map((tier, rank) => {
+    const all = levels.map((level, i) => ({ level, i })).filter((e) => sectionOf(e.level) === tier.id);
+    return {
+      ...tier,
+      rank,
+      stars: all.reduce((n, e) => n + (progress[e.level.id]?.stars ?? 0), 0),
+      of: all.length * 3,
+      entries: all.filter((e) => matches(filter, e.level, progress, feathers)),
+    };
+  }).filter((s) => s.entries.length > 0);
+  const shown = sections.flatMap((s) => s.entries.map((e) => e.i));
   const stalls = useRef<Array<HTMLButtonElement | null>>([]);
   const henhouse = useRef<HTMLButtonElement>(null);
   const workshop = useRef<HTMLButtonElement>(null);
+  const picker = useRef<HTMLSelectElement>(null);
+  const showAll = useRef<HTMLButtonElement>(null);
+
+  // The effect below picks the place. Left to itself, the browser goes back to where the page was left, which is the
+  // top for a level opened from the sign there. This belongs to the history entry, so the next screen gets its own.
+  useEffect(() => {
+    history.scrollRestoration = 'manual';
+    return () => {
+      history.scrollRestoration = 'auto';
+    };
+  }, []);
 
   useEffect(() => {
     if (returnTo === null) return;
     const signs = { henhouse, workshop };
-    const el = typeof returnTo === 'string' ? signs[returnTo].current : stalls.current[returnTo];
+    // The level just played may have dropped out of the filter. Locked stalls can't take the focus.
+    const stall = (index: number) => stalls.current[nearestTo(index, shown.filter((i) => !stalls.current[i]?.disabled)) ?? -1];
+    const el = typeof returnTo === 'string' ? signs[returnTo].current : (stall(returnTo) ?? showAll.current);
     el?.scrollIntoView({ block: 'center' });
     el?.focus({ preventScroll: true });
+    // Only on the way in: picking another filter must not move the page.
   }, [returnTo]);
 
   return (
@@ -61,12 +94,14 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
               <Mascot />
             </span>
             <h1 className="wordmark">Chicken Scratch</h1>
-            <p className="tally">
-              <Star on size={16} />
-              <span>
-                {earned} of {levels.length * 3} stars
-              </span>
-            </p>
+            {started && (
+              <p className="tally">
+                <Star on size={16} />
+                <span>
+                  {earned} of {levels.length * 3} stars
+                </span>
+              </p>
+            )}
             {earned > 0 && (
               <p className="tally">
                 <FeatherIcon on size={18} />
@@ -79,7 +114,9 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
         </header>
 
         <div className="barn-wall">
-          <p className="lede">Draw a line. Let gravity do the rest.</p>
+          {!started && <p className="lede">Draw a line. Let gravity do the rest.</p>}
+
+          {upNext && <ContinueSign next={upNext} title={levels[upNext.index].title} onPlay={onPlay} />}
 
           <button className="henhouse-sign" ref={henhouse} onClick={onHenhouse}>
             <HenPicture
@@ -109,15 +146,25 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
             </span>
           </button>
 
-          {SECTIONS.map((tier, rank) => {
-            // Levels keep their place in the full list: that index is their number and their key for play.
-            const entries = levels.map((level, i) => ({ level, i })).filter((e) => sectionOf(e.level) === tier.id);
-            if (entries.length === 0) return null;
-            const got = entries.reduce((n, e) => n + (progress[e.level.id]?.stars ?? 0), 0);
+          {started && <LevelFilter ref={picker} filter={filter} onChange={setFilter} count={shown.length} />}
+          {shown.length > 0 ? (
+            <ChapterBar chapters={sections} tallies={started} />
+          ) : (
+            <NothingLeft
+              ref={showAll}
+              filter={filter}
+              onShowAll={() => {
+                setFilter('all');
+                picker.current?.focus();
+              }}
+            />
+          )}
+
+          {sections.map(({ rank, entries, stars, of, ...tier }) => {
             return (
               <section className="tier" key={tier.id} aria-labelledby={`tier-${tier.id}`}>
                 <header className="tier-head">
-                  <h2 id={`tier-${tier.id}`}>
+                  <h2 id={`tier-${tier.id}`} tabIndex={-1}>
                     {rank < DIFFICULTIES.length && (
                       <span className="pips" aria-hidden>
                         {DIFFICULTIES.map((d, k) => (
@@ -128,10 +175,12 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
                     {tier.label}
                   </h2>
                   <p className="tier-blurb">{tier.blurb}</p>
-                  <p className="tier-tally">
-                    <Star on size={14} />
-                    {got} of {entries.length * 3}
-                  </p>
+                  {started && (
+                    <p className="tier-tally">
+                      <Star on size={14} />
+                      {stars} of {of}
+                    </p>
+                  )}
                 </header>
 
                 <ol className="stalls">
@@ -147,7 +196,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
                           ref={(el) => {
                             stalls.current[i] = el;
                           }}
-                          className={`stall ${state}${i === firstOpen ? ' stall-next' : ''}`}
+                          className={`stall ${state}${i === upNext?.index && !best ? ' stall-next' : ''}`}
                           disabled={!open}
                           onClick={() => onPlay(i)}
                           aria-label={

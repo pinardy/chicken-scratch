@@ -8,6 +8,7 @@ import { keepEarned, keepFeathered, rewardFor, totalStars, type Reward } from '.
 import { LEVELS } from './game/levels';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
 import type { Result } from './game/types';
+import { rememberLevel } from './game/whatsLeft';
 
 // The physics engine is the heaviest part of the bundle. Loading it separately lets the
 // level list appear first; it is fetched in the background right after.
@@ -73,6 +74,11 @@ export function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  // However it was opened, so that the barn can offer to go on from there.
+  useEffect(() => {
+    if (playing !== null) rememberLevel(LEVELS[playing].id);
+  }, [playing]);
 
   const open = useCallback((index: number) => {
     cameFrom.current = index;

@@ -5,6 +5,7 @@ import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
 import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
+import { canHurry, hurry } from '../game/speed';
 import type { Result, Status } from '../game/types';
 import type { Attempt } from '../game/undo';
 import { spentWriter } from './Bonus';
@@ -14,6 +15,8 @@ import { isPaused } from './modal';
 
 /** How long the board must be still before we suggest another shape or a restart. */
 const SETTLED_AFTER = 1.4;
+/** While time flies, sounds come at most this often (ms), or a busy board would rattle. */
+const FAST_SOUNDS = 150;
 
 /** Only what changes rarely lives in React state. Per-frame values are written straight to the DOM. */
 interface Hud {
@@ -31,7 +34,7 @@ interface Hud {
 const hudOf = (game: Attempt): Hud => ({
   status: game.status,
   shapes: game.drawn.length,
-  settled: game.status === 'running' && !game.waiting && game.held === 0 && game.settledFor > SETTLED_AFTER,
+  settled: game.status === 'running' && !game.waiting && !game.playback && game.held === 0 && game.settledFor > SETTLED_AFTER,
   pins: game.pins.length,
   waiting: game.waiting,
   bonus: game.bonus?.missed ? 'missed' : game.bonus?.done ? 'done' : null,
@@ -54,6 +57,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
   const spentRef = useRef<HTMLSpanElement>(null);
 
   const overlayRef = useRef<Overlay>({ clock: 0 });
+  /** Whether the player has things hurry along. */
+  const fastRef = useRef(false);
   /** Cached position of the board on screen; cleared whenever it may have changed. */
   const boardRect = useRef<DOMRect | null>(null);
 
@@ -62,7 +67,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
 
   /** Set the readouts for the attempt that is about to take over. */
   const reset = useCallback((next: Attempt) => {
-    setResult(null);
+    // Only the end of a replay goes back to an attempt that is already won.
+    setResult(next.status === 'won' ? next.result() : null);
     setHud(hudOf(next));
   }, []);
 
@@ -106,7 +112,9 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let raf = 0;
     let last = performance.now();
     let sent = hudOf(game);
-    let reported = false;
+    // A win counts once: not when it is replayed, nor when its replay is over.
+    let reported = game.playback || game.status === 'won';
+    let heard = 0;
     let lastTenths = -1;
     let lastHoldTenths = -2;
     let lastSig = '';
@@ -123,8 +131,13 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
         raf = requestAnimationFrame(frame);
         return;
       }
-      game.advance(dt);
-      playSounds();
+      const fast = fastRef.current && canHurry(game);
+      if (fast) hurry(game, dt);
+      else game.advance(dt);
+      if (!fast || now - heard >= FAST_SOUNDS) {
+        playSounds();
+        heard = now;
+      }
 
       const overlay = overlayRef.current;
       if (!reduceMotion) overlay.clock += dt;
@@ -193,5 +206,5 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     };
   }, [game, onSolved]);
 
-  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, boardRect, hud, result, reset };
+  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, boardRect, hud, result, reset };
 }

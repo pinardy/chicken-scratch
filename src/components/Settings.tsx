@@ -6,12 +6,22 @@ import { useModal } from './modal';
 import { useLessMotion, useMusic, useSound, useVibration } from './useSound';
 
 /** The gear, and the sheet it opens. The same on every screen. */
-export function SettingsButton() {
+export function SettingsButton({ onOpen }: { onOpen?: () => void }) {
   const [open, setOpen] = useState(false);
   const gear = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button ref={gear} className="btn" aria-haspopup="dialog" aria-label="Settings" title="Settings" onClick={() => setOpen(true)}>
+      <button
+        ref={gear}
+        className="btn"
+        aria-haspopup="dialog"
+        aria-label="Settings"
+        title="Settings"
+        onClick={() => {
+          onOpen?.();
+          setOpen(true);
+        }}
+      >
         <GearIcon />
       </button>
       {open &&
