@@ -70,6 +70,8 @@ export class Eggs {
   readonly eggs: Egg[] = [];
   /** The first egg to break ends the attempt, so there is only ever one. */
   spill: Spill | null = null;
+  /** Free play goes on without the egg, so there what it left behind is put here, latest last, to make way for the next. */
+  readonly mess: Spill[] = [];
   /** Seconds of simulation, which runs on after the attempt is over. */
   time = 0;
 
@@ -99,7 +101,20 @@ export class Eggs {
 
   /** True while the mess is still spreading. */
   get spilling(): boolean {
-    return this.spill !== null && this.time - this.spill.at < SPILL_TIME;
+    const latest = this.spill ?? this.mess.at(-1);
+    return latest !== undefined && this.time - latest.at < SPILL_TIME;
+  }
+
+  isBroken(body: Body): boolean {
+    return this.spill?.egg.body === body || this.mess.some((m) => m.egg.body === body);
+  }
+
+  /** Get over a broken egg, so that others can break as well. True if there was one. */
+  carryOn(): boolean {
+    if (!this.spill) return false;
+    this.mess.push(this.spill);
+    this.spill = null;
+    return true;
   }
 
   before(dt: number): void {

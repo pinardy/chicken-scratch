@@ -426,3 +426,49 @@ html[data-motion='less'] .stall {
   height: 3.75rem;
   fill: none;
 }
+
+/* My levels and free play share a row, so that the page stays as short as it was. */
+.sign-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: min(100%, 38rem);
+  margin: -0.5rem auto 1.6rem;
+}
+
+.sign-pair .workshop-sign {
+  width: 100%;
+  margin: 0;
+}
+
+.sign-pair .workshop-sign + .workshop-sign {
+  transform: rotate(-0.5deg);
+}
+
+.sign-pair .workshop-sign + .workshop-sign:hover {
+  transform: rotate(-0.5deg) translateY(-3px);
+}
+
+/* On a phone there is room for the names only, over their pictures. */
+@media (max-width: 40rem) {
+  .sign-pair .workshop-sign {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    padding: 0.4rem 1.2rem 0.5rem;
+  }
+
+  .sign-pair .workshop-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .sign-pair .henhouse-sign-text strong {
+    font-size: 1.1875rem;
+    white-space: nowrap;
+  }
+
+  .sign-pair .henhouse-sign-text span {
+    display: none;
+  }
+}
