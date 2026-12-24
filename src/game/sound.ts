@@ -164,6 +164,13 @@ export const sfx = {
     note(380, 0.17, 0.08, 'square', 0.025, 120);
     buzz([20, 25, 12]);
   },
+  /** Down a hole and up out of another: a muffled drop, then a pop like a cork. `size` is 0..1, for how fast. */
+  burrow(size: number): void {
+    note(300, 0, 0.07, 'sine', 0.1, 120);
+    note(230 + 60 * size, 0.055, 0.075, 'sine', 0.14 + 0.06 * size, 820 + 380 * size);
+    note(1500, 0.12, 0.03, 'triangle', 0.03);
+    buzz(10);
+  },
   lose(): void {
     if (isSoundOn()) duckMusic();
     note(220, 0, 0.3, 'sawtooth', 0.06, 110);

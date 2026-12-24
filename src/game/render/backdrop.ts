@@ -1,5 +1,6 @@
 import type { Game, Pose } from '../engine';
 import { BOARD_H, BOARD_W } from '../types';
+import { paintBurrows } from './burrow';
 import { paintField } from './magnet';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
@@ -71,6 +72,8 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
     }
     strokeMark(ctx);
   }
+
+  if (game.burrows) paintBurrows(ctx, game.burrows);
 
   // Fixed pieces.
   const pose: Pose = { x: 0, y: 0, a: 0 };

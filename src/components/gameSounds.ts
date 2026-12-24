@@ -9,6 +9,7 @@ const tally = (game: Game) => ({
   ...game.gates?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
+  burrowed: game.burrows?.count,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   lost: game.status === 'lost',
 });
@@ -31,6 +32,8 @@ export function gameSounds(game: Game): () => void {
     if (isNew('open')) sfx.gate(true);
     else if (isNew('close')) sfx.gate(false);
     if (isNew('shut')) sfx.shut();
+
+    if (isNew('burrowed')) sfx.burrow(game.burrows!.size);
 
     if (isNew('smashed')) sfx.smash();
     else if (isNew('splits')) sfx.split();

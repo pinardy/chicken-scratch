@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { describeBurrows } from '../game/burrows';
 import { cheerFor } from '../game/cheer';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
@@ -310,6 +311,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
               'Draw with a finger or the mouse.',
               game.gates?.gates.length && describeGates(game.gates),
+              game.burrows && describeBurrows(game.burrows),
               level.pins && 'Tap a drawn shape to pin it.',
               game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
             ]

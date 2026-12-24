@@ -2,6 +2,7 @@ import type { DrawnShape, Game, Pose } from '../engine';
 import { pathLength } from '../geometry';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { paintBurrowFronts } from './burrow';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintGates } from './gates';
@@ -83,6 +84,7 @@ export class LivePainter {
     const guided = !overlay.hint && this.paintGuide(game, overlay);
     if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
     this.paintShapes(game);
+    if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);

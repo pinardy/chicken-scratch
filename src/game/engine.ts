@@ -2,6 +2,7 @@ import { AABB, BoxShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
+import { Burrows } from './burrows';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
@@ -150,6 +151,8 @@ export class Game {
   readonly crates: Crates | null;
   /** Buttons and gates, on levels that have them. */
   readonly gates: Gates | null;
+  /** Holes that lead to each other, on levels that have them. */
+  readonly burrows: Burrows | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -178,6 +181,7 @@ export class Game {
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
     this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
+    this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
@@ -544,6 +548,8 @@ export class Game {
   /** Exactly one fixed physics step (1/60 s). */
   step(): void {
     if (this.status === 'ready') return;
+    // First of all, so that nothing is seen to fly across the board from one end to the other.
+    this.burrows?.before(STEP, this.pieces, this.drawn);
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
     this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)));
