@@ -16,7 +16,7 @@ interface Props {
   onGoals: () => void;
 }
 
-const linkTo = (level: LevelDef) => location.origin + location.pathname + LINK_PREFIX + encodeLevel(level);
+export const linkTo = (level: LevelDef) => location.origin + location.pathname + LINK_PREFIX + encodeLevel(level);
 
 export function SharePanel({ level, solved, onTest, onGoals }: Props) {
   const problem = unfinished(level);

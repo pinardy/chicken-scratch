@@ -50,7 +50,7 @@ interface CardProps {
 export function BonusCard({ id, bonus, met, had }: CardProps) {
   if (had && !met) return null;
   return (
-    <div className={`bonus-card${met ? ' bonus-card-met' : ''}`} id={id}>
+    <div className={`bonus-card${met ? ' bonus-card-met' : ''}${met && !had ? ' bonus-card-new' : ''}`} id={id}>
       <span className={met ? 'pop' : undefined}>
         <FeatherIcon on={met} size={34} />
       </span>

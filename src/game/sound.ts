@@ -125,6 +125,8 @@ export const sfx = {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];
     for (let i = 0; i <= stars; i++) note(scale[i], i * 0.11, 0.28, 'triangle', 0.14);
+    // All three: the last note rings on in a chord.
+    if (stars === 3) [659.25, 783.99, 1318.51].forEach((f, i) => note(f, 0.44 + i * 0.03, 0.6, 'triangle', 0.06));
     buzz([18, 50, 18]);
   },
   /** A feather, drifting down once the win has rung out. */

@@ -14,6 +14,7 @@ export const TrashIcon = icon(<path d="M3.5 5.5h13M8 5.3V3.5h4v1.8M5 5.8l.8 10.7
 export const CopyIcon = icon(<path d="M7 7h9.5v9.5H7zM13 6.7V3.5H3.5V13h3.2" />);
 export const EditIcon = icon(<path d="m4 16 .8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.5 5.7l2.8 2.8" />);
 export const ShareIcon = icon(<path d="M10 12.5V3M6.5 6 10 2.8 13.5 6M5 9.5H3.8v7.3h12.4V9.5H15" />);
+export const SaveIcon = icon(<path d="M10 3v9.5M6.5 9.5 10 12.8l3.5-3.3M3.8 14v2.8h12.4V14" />);
 export const PlusIcon = icon(<path d="M10 4v12M4 10h12" />);
 export const DoneIcon = icon(<path d="m4 10.5 4 4 8-9" />);
 
