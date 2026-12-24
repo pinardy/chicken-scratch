@@ -1,3 +1,4 @@
+import { goesBothWays } from '../../editor/burrowLinks';
 import { nameOf } from '../../editor/catalog';
 import type { Handle } from '../../editor/handles';
 import { itemAt, type Guides, type Sel } from '../../editor/ops';
@@ -39,6 +40,7 @@ export function paintMarks(canvas: HTMLCanvasElement, view: View, { level, sel, 
     ctx.setLineDash([]);
   });
   for (const p of level.pieces) if (p.patrol) paintWalk(ctx, p);
+  paintTunnels(ctx, level, sel);
 
   const item = itemAt(level, sel);
   if (item) {
@@ -153,6 +155,43 @@ function paintWalk(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   ctx.lineTo(to, y);
   ctx.lineTo(to - dir * 0.2, y - 0.16);
   strokeMark(ctx, 0.05);
+}
+
+/** Which burrow leads to which: from the one face to the other, with a head where things come out. */
+function paintTunnels(ctx: CanvasRenderingContext2D, level: LevelDef, sel: Sel | null): void {
+  const face = (p: PieceDef, out: number) => toBoard(p, [0, localBox(p.shape).y1 + out]);
+  level.pieces.forEach((p, i) => {
+    const j = level.pieces.findIndex((q) => q.burrow && q.id === p.burrow?.to);
+    if (j < 0) return;
+    const both = goesBothWays(level, p.id);
+    // One line for the two of them.
+    if (both && j < i) return;
+    const q = level.pieces[j];
+    const [a, b] = [face(p, 0.15), face(q, 0.15)];
+    // It leaves and arrives square to the faces, like whatever goes through.
+    const bend = Math.min(2.2, 0.6 + Math.hypot(a[0] - b[0], a[1] - b[1]) * 0.25);
+    const [c, d] = [face(p, bend), face(q, bend)];
+    const width = p.id === sel || q.id === sel ? 0.08 : 0.05;
+    ctx.beginPath();
+    ctx.moveTo(...a);
+    ctx.bezierCurveTo(...c, ...d, ...b);
+    ctx.setLineDash([0.2, 0.16]);
+    strokeMark(ctx, width);
+    ctx.setLineDash([]);
+    for (const [end, on] of both ? [[a, p], [b, q]] as const : [[b, q]] as const) {
+      const tilt = ((on.angle ?? 0) * Math.PI) / 180;
+      ctx.save();
+      ctx.translate(...end);
+      ctx.rotate(tilt);
+      ctx.beginPath();
+      // Out of the hole.
+      ctx.moveTo(-0.18, 0.14);
+      ctx.lineTo(0, 0.38);
+      ctx.lineTo(0.18, 0.14);
+      ctx.restore();
+      strokeMark(ctx, width);
+    }
+  });
 }
 
 const KNOB_R = 11;

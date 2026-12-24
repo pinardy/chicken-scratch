@@ -3,11 +3,12 @@ import type { Body, Fixture, Joint } from 'planck';
 import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
+import { Burrows } from './burrows';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
-import { Followers, isFollower } from './followers';
 import { Eraser } from './eraser';
+import { Followers, isFollower } from './followers';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
@@ -160,6 +161,8 @@ export class Game {
   readonly belts: Belts | null;
   /** Chicks that walk after the hen, on levels that have them. */
   readonly followers: Followers | null;
+  /** Holes that lead to each other, on levels that have them. */
+  readonly burrows: Burrows | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
   /** Honey ink, on levels that offer it. */
@@ -195,6 +198,7 @@ export class Game {
     this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
     // After the belts: their legs add to what a belt does.
     this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
+    this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
@@ -605,6 +609,8 @@ export class Game {
   /** Exactly one fixed physics step (1/60 s). */
   step(): void {
     if (this.status === 'ready') return;
+    // First of all, so that nothing is seen to fly across the board from one end to the other.
+    this.burrows?.before(STEP, this.pieces, this.drawn);
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
     const clump = this.honey ? (body: Body) => this.honey!.clump(body) : undefined;

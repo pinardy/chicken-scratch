@@ -7,6 +7,7 @@ import { henDrop } from '../../game/crates';
 import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { BeltFields } from './BeltFields';
+import { BurrowFields } from './BurrowFields';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
@@ -66,6 +67,8 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
           <GateFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.belt ? (
           <BeltFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' && item.def.burrow ? (
+          <BurrowFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' ? (
           <PieceFields p={item.def} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
         ) : item.type === 'line' ? (

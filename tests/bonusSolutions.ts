@@ -227,4 +227,11 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, ink: 'rope', points: [[3.3, 10.25], [3.5, 5.8]] },
     { at: 1.5, ink: 'normal', points: [[1.1, 7], [1.1, 13.8]] },
   ],
+  // ---- burrows
+  'burrow-hatch': [{ at: 0, points: [[7.1, 4.6], [9.3, 1.4]] }],
+  'burrow-eeny': [{ at: 0, points: [[3.12, 7.3], [4.16, 7.81]] }],
+  'burrow-cannon': [{ at: 0, points: [[2, 12], [2, 13]] }],
+  'burrow-vacancy': [{ at: 0, points: loop(7.9, 1.5, 1.2) }],
+  'burrow-egg': [{ at: 0, points: [[3.95, 0.85], [4.15, 7.1]] }],
+  'burrow-drop': [{ at: 0, points: [[3.2, 3.3], [4, 4.5]] }],
 };

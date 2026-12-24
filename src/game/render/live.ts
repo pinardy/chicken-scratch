@@ -3,6 +3,7 @@ import { dist, pathLength } from '../geometry';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBelts } from './belts';
+import { paintBurrowFronts } from './burrow';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
@@ -91,6 +92,7 @@ export class LivePainter {
     paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
     paintSpots(ctx, game, this.pose);
+    if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
