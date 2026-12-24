@@ -602,7 +602,7 @@ export const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = 
   { id: 'pond', label: 'The pond', blurb: 'Some shapes float and some sink. Mind the hen.' },
   { id: 'rope', label: 'Rope', blurb: 'Tie things up, let them swing, or tow them along.' },
   { id: 'magnets', label: 'Magnets', blurb: 'They pull or push anything metal, even through a wall.' },
-  { id: 'gates', label: 'Buttons and gates', blurb: 'Put some weight on a button and see what opens.' },
+  { id: 'gates', label: 'Gates', blurb: 'Put some weight on a button and see what opens.' },
   { id: 'crates', label: 'Crates', blurb: 'In the way, until something hits them hard enough.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
 ];
