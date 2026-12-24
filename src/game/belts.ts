@@ -106,6 +106,16 @@ export class Belts {
     if (points.length < 2 || (isCircle(points) && Math.min(...far) > ROUND * Math.max(...far))) this.round.add(body);
   }
 
+  /** For a free play board that takes over from another: belts that are still there run on as they did. `twin` has the new body for an old one. */
+  adopt(old: Belts, twin: (body: Body) => Body | undefined): void {
+    for (const b of this.belts) {
+      const was = old.belts.find((o) => twin(o.body) === b.body);
+      // One that was put up just now has known its buttons all along.
+      if (was) Object.assign(b, { speed: was.speed, run: was.run });
+      else b.speed = wish(b);
+    }
+  }
+
   /** True while a belt is being turned round. */
   get turning(): boolean {
     return this.belts.some((b) => b.speed !== wish(b));

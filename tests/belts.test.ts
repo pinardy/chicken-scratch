@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { gameSounds } from '../src/components/gameSounds';
-import { addPiece, remove, starter, worked } from '../src/editor/ops';
+import { decodeLevel, encodeLevel } from '../src/editor/codec';
+import { addPiece, remove, setPiece, starter, worked } from '../src/editor/ops';
 import { cleanLevel } from '../src/editor/validate';
+import { FreeGame } from '../src/free/freeGame';
+import { blank, canTurn, dropIn, turned } from '../src/free/toys';
 import { describeBelts } from '../src/game/belts';
 import { BELT_LEVELS } from '../src/game/chapters/belts';
 import type { Game } from '../src/game/engine';
@@ -224,6 +227,57 @@ describe('undo and replay', () => {
   const at2 = (g: Game) => ({ ...g.body('hen')!.getPosition() });
 });
 
+describe('belts in free play', () => {
+  const free = (pieces: PieceDef[]) => {
+    const g = FreeGame.from({ level: { ...blank(1), pieces }, lines: [] });
+    g.go();
+    return g;
+  };
+
+  it('run when they come off the shelf, and carry on with whatever rides on them on the next board', () => {
+    const empty = free([hen(5, 1)]);
+    const now = empty.board();
+    const made = dropIn(empty, now, 'belt')!;
+    expect(canTurn(made.level.pieces.find((p) => p.id === made.id)!)).toBe(true);
+    const dropped = empty.changed({ now, next: made.level });
+    expect(dropped.belts!.belts[0].speed).toBe(1.5);
+
+    const g = free([belt(4, 5, 7, 2), hen(2, 5.7)]);
+    run(g, 1);
+    const next = g.copy();
+    expect(next.belts!.belts[0].run).toBe(g.belts!.belts[0].run);
+    run(g, 1);
+    run(next, 1);
+    expect(at(next).x).toBeCloseTo(at(g).x, 1);
+  });
+
+  it('stay turned round for good on the next board, without turning round again', () => {
+    const g = free([belt(4, 5, 6, 2), button(8.9, { stays: true }), bale(8.9, 1.2)]);
+    run(g, 2);
+    expect(g.belts!.belts[0].speed).toBe(-2);
+    const now = g.board();
+    const next = g.changed({ now, next: { ...now, pieces: now.pieces.filter((p) => p.id !== 'it') } });
+    expect([next.belts!.belts[0].speed, next.belts!.turning]).toEqual([-2, false]);
+    run(next, 1);
+    expect([next.belts!.belts[0].speed, next.belts!.turns]).toEqual([-2, 0]);
+    // Also when the belt is put up again somewhere else.
+    const moved = g.changed({ now, next: setPiece(now, 'belt', (p) => turned(p, 1)) });
+    expect([moved.belts!.belts[0].speed, moved.belts!.turning]).toEqual([-2, false]);
+  });
+
+  it('can be lifted from under what rides on them, even if that has come to rest', () => {
+    const wall: PieceDef = { id: 'wall', shape: { kind: 'box', w: 0.3, h: 2 }, x: 7, y: 6, fixed: true };
+    for (const seconds of [1, 12]) {
+      const g = free([belt(5, 5, 7, 2), wall, hen(4, 5.7)]);
+      run(g, seconds);
+      const now = g.board();
+      const gone = g.changed({ now, next: { ...now, pieces: now.pieces.filter((p) => p.id !== 'belt') } });
+      run(gone, 3);
+      expect(at(gone).y, `after ${seconds} s`).toBeLessThan(1);
+    }
+  });
+});
+
 describe('belts in the editor', () => {
   it('are joined up with buttons, whichever comes first, and let go of when they go', () => {
     const opens = (l: LevelDef, id: string) => l.pieces.find((p) => p.id === id)!.button!.opens;
@@ -235,6 +289,13 @@ describe('belts in the editor', () => {
     expect(worked(three.level).map((p) => p.id)[0]).toBe(opens(three.level, three.sel));
     expect(cleanLevel(three.level, { draft: true })).not.toBeNull();
     expect(opens(remove(three.level, two.sel).level, one.sel)).toBeUndefined();
+  });
+
+  it('fit in a link, wires and all', () => {
+    for (const level of BELT_LEVELS) {
+      const back = decodeLevel(encodeLevel(level));
+      expect(back.ok && back.level.pieces.map((p) => [p.belt, p.button?.opens !== undefined]), level.id).toEqual(level.pieces.map((p) => [p.belt, p.button !== undefined]));
+    }
   });
 
   it('are what a level says, whatever else it says', () => {
