@@ -49,6 +49,33 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
   }
 }
 
+/** A rubbing noise, once across: a breath of hiss that swells and dies, around a pitch. */
+function rasp(freq: number, at: number, length: number, peak: number): void {
+  if (!isSoundOn()) return;
+  try {
+    const audio = getAudio();
+    if (!audio) return;
+    const t = audio.currentTime + at;
+    const noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    const source = audio.createBufferSource();
+    source.buffer = noise;
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = freq;
+    band.Q.value = 1.4;
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + length * 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    source.connect(band).connect(gain).connect(audio.destination);
+    source.start(t);
+  } catch {
+    /* no audio here */
+  }
+}
+
 function buzz(pattern: number | number[]): void {
   if (!isVibrationOn()) return;
   try {
@@ -66,6 +93,11 @@ export const sfx = {
   /** Taken back: the sound of drawing, the other way round. */
   undo(): void {
     note(340, 0, 0.12, 'triangle', 0.11, 560);
+  },
+  /** Rubbed out: back and forth over the paper, quick and light. */
+  rub(): void {
+    [1500, 2100, 1600, 2300].forEach((f, i) => rasp(f, i * 0.065, 0.085, 0.3));
+    buzz([6, 40, 6]);
   },
   /** A rope is tied on: two tugs, the second tighter. */
   tie(): void {

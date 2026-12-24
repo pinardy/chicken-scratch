@@ -1,0 +1,122 @@
+/* -------------------------------------------------------------- eraser */
+
+/* A readout like the pins, but all of it is a button: it takes the eraser in hand. */
+.stat-eraser {
+  position: relative;
+  /* Clear of the shadow the board casts. */
+  z-index: 1;
+  margin-block: -0.3rem;
+  padding: 0.2rem 0.6rem 0.25rem;
+  border: 1.5px solid rgba(247, 243, 230, 0.3);
+  border-radius: 6px;
+  background: rgba(247, 243, 230, 0.06);
+}
+
+.stat-eraser button {
+  display: flex;
+  gap: 0.1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.stat-eraser button::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 6px;
+}
+
+.stat-eraser button:focus-visible {
+  outline: none;
+}
+
+.stat-eraser button:focus-visible::after {
+  outline: 3px solid var(--mark);
+  outline-offset: 3px;
+}
+
+.stat-eraser:hover {
+  background: rgba(247, 243, 230, 0.14);
+}
+
+.stat-eraser:has([aria-disabled='true']) {
+  border-color: rgba(247, 243, 230, 0.15);
+  background: none;
+}
+
+.stat-eraser [aria-disabled='true'] {
+  cursor: default;
+}
+
+/* In hand: paper-white and raised, with a tick, like the pot of ink that is picked. */
+.stats .stat-eraser-on,
+.stats .stat-eraser-on :is(dt, .par) {
+  color: var(--dark);
+}
+
+.stats .stat-eraser-on {
+  border-color: var(--mark);
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--mark);
+}
+
+.stat-eraser-on::after {
+  content: '\2713';
+  position: absolute;
+  top: -0.45rem;
+  right: -0.35rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: var(--mark);
+  color: var(--dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.05rem;
+  text-align: center;
+}
+
+/* Rubbers still to be used are solid; used ones are outlines. */
+.rubber {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.rubber-left {
+  stroke: var(--ink);
+}
+
+.stat-eraser-on .rubber {
+  stroke: rgba(43, 26, 18, 0.45);
+}
+
+.stat-eraser-on .rubber-left {
+  stroke: var(--dark);
+}
+
+.rubber-left .rubber-tip {
+  fill: #e98a80;
+}
+
+.rubber-left .rubber-sleeve {
+  fill: var(--signal);
+}
+
+/* The corner of the rubber is where it rubs. */
+.play-erasing .board-live {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg stroke='%232b1a12' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M3 25l7-8 8 7-6 6H7z' fill='%23e98a80'/%3E%3Cpath d='M10 17L22 4l8 7-12 13z' fill='%23fff6e3'/%3E%3C/g%3E%3C/svg%3E")
+      6 27,
+    crosshair;
+}
+
+/* Beside the board there is less room for the readouts, but more between them. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  .stat-eraser {
+    margin-inline: -0.4rem;
+  }
+}

@@ -8,6 +8,8 @@ export interface ScriptedShape {
   ink?: InkChoice;
   /** On pin levels: where to tap, right after the shape is drawn. */
   pins?: Vec[];
+  /** On levels with an eraser: this shape is rubbed out again when the clock reaches so many seconds. */
+  rub?: number;
 }
 
 /** A zig-zag column: a compact way to draw a lot of ink (= a lot of weight). */

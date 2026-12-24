@@ -199,6 +199,16 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0.3, ink: 'honey', points: [[5, 1.1], [5, 2.6]] },
     { at: 0.6, ink: 'balloon', points: zigzag(3.9, 6.1, 2.75, 3.4, 4) },
   ],
+  // ---- eraser
+  'eraser-halfway': [{ at: 0, points: [[3.95, 4.6], [6.05, 4.6]], rub: 1.5 }],
+  'eraser-plug': [{ at: 0, points: loop(6, 8.3, 0.75), rub: 3.4 }],
+  'eraser-catapult': [{ at: 0, points: [[6.1, 8.8], [8.9, 8.8]], rub: 2.1 }],
+  'eraser-balloon': [{ at: 0, points: [[2.1, 5], [2.1, 3.7], [2.6, 3.3], [3.1, 3.7], [3.1, 5]], rub: 10 }],
+  'eraser-lift': [
+    { at: 0, points: [[3, 8.3], [3.9, 8.2]], rub: 4.6 },
+    { at: 0.5, points: [[1, 0.8], [3, 0.8]], rub: 7.5 },
+  ],
+  'eraser-swing': [{ at: 0, points: [[4.9, 12.6], [1.1, 10.3]], rub: 1.95 }],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],

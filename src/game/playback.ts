@@ -1,4 +1,4 @@
-import type { PinAim, PinResult } from './engine';
+import type { DrawnShape, PinAim, PinResult } from './engine';
 import { dist, lerp, pathLength } from './geometry';
 import type { Vec } from './types';
 import { Attempt, type Input, type Undoable } from './undo';
@@ -7,6 +7,8 @@ import { Attempt, type Input, type Undoable } from './undo';
 const PEN_LEAST = 20;
 const PEN_PER_METRE = 4;
 const PEN_MOST = 70;
+/** How long a shape is gone over with the eraser before it goes. */
+const RUB = 26;
 /** From one thing the player did to the next, at the very least. In the attempt itself they may have come at once. */
 const BREATH = 18;
 /** A look at the untouched board before anything happens. */
@@ -29,7 +31,7 @@ export const penTime = (line: Vec[]) => Math.round(Math.min(PEN_LEAST + PEN_PER_
 export class Playback extends Attempt {
   /** Steps since the last thing that was done. */
   private beat = BREATH - LEAD_IN;
-  /** Steps spent on the line that is being drawn. */
+  /** Steps spent on the line that is being drawn, or on the shape that is being rubbed out. */
   private pen = 0;
   /** The point of that line which the pen has yet to reach. */
   private nib = 0;
@@ -85,6 +87,11 @@ export class Playback extends Attempt {
         if (this.beat >= BREATH && left <= penTime(next.points)) this.draw(next);
         if (left > 0) return true;
         if (this.pen < penTime(next.points)) return false;
+      } else if (next.type === 'rub') {
+        // It begins a little early, like drawing, so that it need not hold up the board.
+        if (this.beat >= BREATH && left <= RUB && this.pen < RUB) this.pen++;
+        if (left > 0) return true;
+        if (this.pen < RUB) return false;
       } else {
         if (left > 0) return true;
         if (this.beat < BREATH) return false;
@@ -99,6 +106,11 @@ export class Playback extends Attempt {
 
   private get next(): Input | undefined {
     return this.then.inputs[this.inputs.length];
+  }
+
+  override get rubbing(): { shape: DrawnShape; done: number } | null {
+    const { next } = this;
+    return next?.type === 'rub' && this.pen > 0 ? { shape: this.drawn[next.shape], done: this.pen / RUB } : null;
   }
 
   /** Move the pen on by a step's worth. */
@@ -154,6 +166,14 @@ export class Playback extends Attempt {
 
   override togglePin(): PinResult {
     return 'missed';
+  }
+
+  override aimRub(): DrawnShape | null {
+    return null;
+  }
+
+  override rubOut(): boolean {
+    return false;
   }
 
   /** The knots show when the rope does. */

@@ -7,6 +7,7 @@ import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
 import { Followers, isFollower } from './followers';
+import { Eraser } from './eraser';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
@@ -73,8 +74,10 @@ export interface DrawnShape {
   links?: Body[];
   /** Rope only: its links in detail, and what its ends are tied to. */
   rope?: Rope;
-  /** Floated off the top of the board. It still counts as a shape used, but takes no further part. */
+  /** Floated off the top of the board, or rubbed out. It still counts as a shape used, but takes no further part. */
   gone?: boolean;
+  /** It is gone because the player rubbed it out. */
+  rubbed?: boolean;
 }
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
@@ -161,6 +164,8 @@ export class Game {
   readonly ropes: Ropes | null;
   /** Honey ink, on levels that offer it. */
   readonly honey: Honey | null;
+  /** For rubbing out what has been drawn, on levels that allow it. */
+  readonly eraser: Eraser | null;
   /** Watches the extra challenge, on levels that have one. */
   readonly bonus: BonusTracker | null;
 
@@ -196,6 +201,7 @@ export class Game {
       : null;
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
+    this.eraser = level.erasers ? new Eraser(level.erasers) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
@@ -481,6 +487,10 @@ export class Game {
   /** Find the drawn shape a tap at p is meant for, if there is one within reach. */
   aimPin(p: Vec, reach = PIN_REACH): PinAim | null {
     if (!this.level.pins || this.status === 'won' || this.status === 'lost') return null;
+    return this.aimAt(p, reach);
+  }
+
+  private aimAt(p: Vec, reach: number): PinAim | null {
     let aim: PinAim | null = null;
     let nearest = reach;
     for (const shape of this.drawn) {
@@ -559,6 +569,26 @@ export class Game {
     return aim ? this.togglePin(aim) : 'missed';
   }
 
+  // --------------------------------------------------------------- eraser
+
+  /** Find the drawn shape that a tap at p would rub out, if there is one within reach. */
+  aimRub(p: Vec, reach = PIN_REACH): DrawnShape | null {
+    if (!this.eraser?.left || this.status !== 'running' || this.inNoDraw(p)) return null;
+    return this.aimAt(p, reach)?.shape ?? null;
+  }
+
+  /** Rub out a drawn shape, wherever it has got to since it was aimed at. False if that can't be done. */
+  rubOut(shape: DrawnShape): boolean {
+    if (this.status !== 'running' || !this.drawn.includes(shape) || !this.eraser?.rub(shape)) return false;
+    this.settledFor = 0;
+    return true;
+  }
+
+  /** In a replay: the shape that is about to go, and how far along the rubbing is, 0..1. For the painter. */
+  get rubbing(): { shape: DrawnShape; done: number } | null {
+    return null;
+  }
+
   // ----------------------------------------------------------- simulation
 
   /** Advance by real elapsed seconds, in fixed physics steps. */
@@ -589,6 +619,7 @@ export class Game {
     this.followers?.before(STEP);
     this.honey?.before();
     this.ropes?.before(STEP, clump);
+    this.eraser?.before(STEP);
     if (this.ropes) this.ropes.step(STEP);
     else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else this.world.step(STEP, 8, 3);
@@ -641,7 +672,7 @@ export class Game {
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
     for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
-    for (const d of this.drawn) if (bodiesOf(d).some((b) => b.isAwake())) return true;
+    for (const d of this.drawn) if (!d.gone && bodiesOf(d).some((b) => b.isAwake())) return true;
     return Boolean(this.gates?.busy || this.belts?.turning);
   }
 

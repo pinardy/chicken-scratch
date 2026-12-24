@@ -9,6 +9,7 @@ import './styles/barn.css';
 import './styles/play.css';
 import './styles/ink-gauge.css';
 import './styles/ink-picker.css';
+import './styles/eraser.css';
 import './styles/henhouse.css';
 import './styles/undo.css';
 import './styles/hint.css';

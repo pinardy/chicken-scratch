@@ -182,7 +182,7 @@ describe('free play', () => {
   });
 
   it('lets fall what was asleep on something that is taken away', () => {
-    const line: Line = { id: 1, ink: 'normal', points: [[1, 0.1], [3, 0.1]] };
+    const line: Line = { id: 'l', ink: 'normal', points: [[1, 0.1], [3, 0.1]] };
     const game = run(yard([shelf, hen('hen', 5, 4.6), hen('low', 2, 0.65)], [line]), 8);
     expect(game.isMoving()).toBe(false);
     const now = game.board();
