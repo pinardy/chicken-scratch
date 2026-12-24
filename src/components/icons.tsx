@@ -24,10 +24,34 @@ export const RestartIcon = () => (
   </svg>
 );
 
+/** On the sign that leads to the next level. */
+export const PlayIcon = () => (
+  <svg className="play-icon" viewBox="0 0 40 40" aria-hidden strokeLinejoin="round">
+    <circle cx="20" cy="20" r="18" fill="#b5392c" stroke="#5a3421" strokeWidth="3" />
+    <path d="M15.5 12.5v15l12-7.5z" fill="#fff6e3" stroke="#fff6e3" strokeWidth="3" />
+  </svg>
+);
+
 export const HintIcon = () => (
   <svg {...base}>
     <path d="M7.5 13.5c-1.4-1-2.3-2.4-2.3-4.1a4.8 4.8 0 0 1 9.6 0c0 1.7-.9 3.1-2.3 4.1" />
     <path d="M8 16.5h4" />
+  </svg>
+);
+
+/** Two arrowheads, filled in while time flies. */
+export const FastIcon = ({ on }: { on: boolean }) => (
+  <svg {...base} fill={on ? 'currentColor' : 'none'}>
+    <path d="M3 5v10l7-5zM10.5 5v10l7-5z" />
+  </svg>
+);
+
+/** A play button, going round again. */
+export const ReplayIcon = () => (
+  <svg {...base}>
+    <path d="M16.8 10a6.8 6.8 0 1 1-2.2-5" />
+    <path d="M15.3 1.8v3.6h-3.6" />
+    <path d="M8.4 7.4v5.2l4-2.6z" fill="currentColor" strokeWidth={1.4} />
   </svg>
 );
 
@@ -84,6 +108,29 @@ export const MusicIcon = ({ on }: { on: boolean }) => (
     <circle cx="5.5" cy="14.5" r="2" />
     <circle cx="13.5" cy="13" r="2" />
     {!on && <path d="m3 3 14 14" />}
+  </svg>
+);
+
+export const VibrationIcon = () => (
+  <svg {...base}>
+    <rect x="6.5" y="3.5" width="7" height="13" rx="1.8" />
+    <path d="M3.4 7.5v5M16.6 7.5v5" />
+  </svg>
+);
+
+/** A breeze. */
+export const MotionIcon = () => (
+  <svg {...base}>
+    <path d="M2.5 8h9a2.3 2.3 0 1 0-2.2-3" />
+    <path d="M2.5 11.8h12a2.2 2.2 0 1 1-2.1 2.9" />
+    <path d="M2.5 15.6h5" />
+  </svg>
+);
+
+export const GearIcon = () => (
+  <svg {...base}>
+    <circle cx="10" cy="10" r="2.4" />
+    <path d="m8.7 2.5-.5 2-1.6.9-2-.6-1.3 2.3 1.5 1.4v1.9l-1.5 1.4 1.3 2.3 2-.6 1.6.9.5 2h2.6l.5-2 1.6-.9 2 .6 1.3-2.3-1.5-1.4V8.5l1.5-1.4-1.3-2.3-2 .6-1.6-.9-.5-2z" />
   </svg>
 );
 

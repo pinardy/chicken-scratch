@@ -1,3 +1,4 @@
+import type { Mark } from '../marks';
 import { BOARD_H, BOARD_W, type InkChoice, type InkId, type Vec } from '../types';
 
 /** Extra strip drawn under y = 0 so the floor reads as a solid edge. */
@@ -94,6 +95,10 @@ export interface Overlay {
   deny?: { at: Vec; fade: number };
   /** Seconds since the level opened; drives the "draw here" guide animation. */
   clock: number;
+  /** The shapes of the last try. Those the new one has got past are left out when it is painted. */
+  ghost?: readonly Mark[];
+  /** What a hint points out: where to draw a shape, or with no points only where to put pins. Replaced, never changed. */
+  hint?: Mark;
 }
 
 export function makeView(cssWidth: number, dpr: number): View {

@@ -1,4 +1,4 @@
-import { zigzag, type ScriptedShape } from '../shapes';
+import { zigzag, type ScriptedShape } from './shapes';
 
 export const YARD_SOLUTIONS: Record<string, ScriptedShape[]> = {
   // A heavy scribble in front of the fan: she sits in its shelter.

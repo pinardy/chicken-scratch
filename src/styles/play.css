@@ -153,6 +153,7 @@
   border-radius: 8px;
   overflow: hidden;
   contain: strict;
+  container: board / size;
   box-shadow:
     0 0 0 1.5px rgba(233, 244, 226, 0.18),
     8px 8px 0 rgba(6, 26, 21, 0.45);
@@ -313,6 +314,14 @@
   gap: 0.6rem;
 }
 
+/* Things to do with a win besides moving on: quieter than the buttons under them. */
+.sheet-extras {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+}
+
 .sheet h2 + .sheet-actions {
   margin-top: 1rem;
 }
@@ -440,7 +449,13 @@
     min-height: 1.6rem;
     font-size: 1.375rem;
   }
+}
 
+/*
+  Small boards need a compact card. That goes for phones on their side, but also for levels that keep more than usual
+  above and below the board of a short phone, so it is the board that counts and not the screen.
+*/
+@container board (max-height: 30rem) {
   .sheet {
     top: 50%;
     padding-block: 0.8rem;
@@ -562,11 +577,6 @@
       'actions actions';
     /* Whatever height is left is shared out between the rows. */
     align-content: space-between;
-  }
-
-  .bar-tier {
-    display: inline-block;
-    margin: 0 0.25rem 0 auto;
   }
 
   .goal {
@@ -781,12 +791,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sheet,
-  .pop,
-  .board-note,
-  .btn-nudge {
-    animation: none;
-    transition: none;
-  }
+html[data-motion='less'] :is(.sheet, .pop, .board-note, .btn-nudge) {
+  animation: none;
+  transition: none;
 }

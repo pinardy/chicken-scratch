@@ -166,7 +166,7 @@
 }
 
 /* Short boards: no more than a sliver of air above it, and no line that only repeats the heading. */
-@media (max-height: 44rem) {
+@container board (max-height: 34rem) {
   .sheet:has(.bonus-card) {
     top: 0.6rem;
     padding-block: 0.9rem 0.8rem;
@@ -185,8 +185,8 @@
   }
 }
 
-/* A phone on its side: as with a prize, the checks are left to the panel beside it. */
-@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+/* Small boards: as with a prize, the checks are left to the panel. */
+@container board (max-height: 30rem) {
   .sheet:has(.bonus-card) {
     top: 0.4rem;
     width: 92%;
@@ -224,10 +224,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sheet:has(.bonus-card) {
-    animation: none;
-  }
+html[data-motion='less'] .sheet:has(.bonus-card) {
+  animation: none;
 }
 
 /* ---- in the barn */

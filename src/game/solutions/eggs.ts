@@ -1,4 +1,4 @@
-import { zigzag, type ScriptedShape } from '../shapes';
+import { zigzag, type ScriptedShape } from './shapes';
 
 export const EGG_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'egg-touchdown': [{ at: 0, points: [[4.7, 2], [8, 0.2]] }],

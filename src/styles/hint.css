@@ -1,0 +1,48 @@
+/* ---------------------------------------------------------------- hint */
+
+/* The hint's note has buttons in a row of their own, big enough for a thumb. */
+.hint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0.35rem 0 -0.15rem;
+}
+
+.hint-actions .note-btn {
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.hint-actions .hint-close {
+  margin-right: -0.5rem;
+  background: none;
+  font-weight: 600;
+}
+
+/* With nowhere further to go, "Close" fits beside the words. */
+.board-note-hint:has(.hint-close:only-child) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  text-wrap: wrap;
+}
+
+.hint-actions:has(:only-child) {
+  margin: 0;
+}
+
+.hint-actions .hint-close:hover {
+  background: rgba(43, 26, 18, 0.08);
+}
+
+.hint-actions :focus-visible {
+  outline-color: var(--signal);
+  outline-offset: 0;
+}
+
+/* Out of the way of an outline near the top of the board. Ink labels push notes down from there, so it has to outrank them. */
+.play .stage .board .board-note-below {
+  top: auto;
+  bottom: 5%;
+}

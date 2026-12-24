@@ -40,10 +40,12 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
   Gates and Crates. The last one, Barnyard, mixes them. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
-- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`5` pick an ink (where there is a choice), `Esc` back to levels, `Enter` next level after a win.
+- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`5` pick an ink (where there is a choice), `F` fast-forward (hold or tap),
+  `[` and `]` previous and next level, `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
-- Sound effects are synthesised (no audio files) and can be switched off; the setting also covers vibration.
-- Background music is synthesised too and has its own switch. It starts with the first tap, click or key press
+- Sound effects are synthesised (no audio files). Music, sound effects, vibration and less movement each have a switch
+  in the settings, behind the gear. The game waits while they are open.
+- Background music is synthesised too. It starts with the first tap, click or key press
   (browsers block it before that) and pauses while the page is hidden.
 
 ### Bonus challenges
@@ -133,6 +135,46 @@ spare moments, so that the next undos are ready when they are asked for.
 - **Two rules keep it working.** All the state of an attempt lives in its `Game`, and never comes from the clock
   or `Math.random`. And any new kind of player input has to be noted and repeated in `Attempt`.
 
+### Ghost and hints
+
+Both show where to draw without being on the board: a `Mark` (`src/game/marks.ts`) is painted, never simulated.
+
+- **Ghost:** the shapes of the attempt just given up, where they were drawn. Each goes once the new shape with its
+  number has landed. Restarting an empty board keeps the earlier ghost, and leaving the level forgets it.
+- **Hints:** the level's `hint` first, then the outline of a known solution, one shape at a time
+  (`src/game/hints.ts`). The solutions are in `src/game/solutions/`, a chunk that is fetched when a hint is first
+  opened. The tests play the same ones, so an outline is always one that works. Player-made levels have words only.
+- One guide shows at a time: the hint, else the level's own `guide`, else the ghost.
+- Hints cost no stars or feathers.
+
+### Fast-forward and replay
+
+- **Fast-forward** (`src/game/speed.ts`) runs more of the same physics steps per frame, so an attempt turns out the same
+  at any speed, and time is counted in the game's own seconds. A slow phone speeds up less.
+- **Replay:** `Playback` (`src/game/playback.ts`) is an `Attempt` that plays the inputs of the won one by itself. It takes
+  the place of that attempt as an undo does, ignores the player, and counts for nothing. Use `ownAttempt(game)`
+  for the attempt that the player made.
+
+### Winning
+
+- `src/game/cheer.ts` decides how big the celebration is: a burst for a level's first three stars or a better
+  three-star run, a puff for smaller progress, and nothing for a repeat. It belongs to the won attempt, so it doesn't
+  come back after a replay.
+- **Sharing:** `src/share/picture.ts` paints a 1080 x 1920 PNG with the game's own painters. It is made on the device and
+  nothing is uploaded. It has to be ready before the tap, as iOS only allows sharing right inside one.
+
+### Finding a level
+
+`src/game/whatsLeft.ts` picks the level for the Continue sign, going on from the last one played: unsolved levels first,
+then missing stars, then missing feathers. It also has the rules for the barn's filter.
+
+### Settings and dialogs
+
+- **Less movement:** anything that moves only for show asks `lessMotion()` in `src/game/motion.ts`, or goes by
+  `html[data-motion='less']` in CSS. Don't use the `prefers-reduced-motion` query: the player can overrule the device.
+- **Dialogs** over the game use `PaperDialog.tsx`, which also keeps the game's keys off while it is open. Anything else that
+  covers the game should call `useModal()`.
+
 ### Rope
 
 Rope is the fifth ink (`src/game/rope.ts`). A line becomes a chain of short links that hangs, swings and tows.
@@ -202,7 +244,9 @@ Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sou
 `chicken-scratch.sound.v1` and the music setting under `chicken-scratch.music.v1`. The outfit is under
 `chicken-scratch.outfit.v1`, and which unlocks have been seen under `chicken-scratch.flock-seen.v1`.
 Prizes earned so far are under `chicken-scratch.flock-kept.v1`, and feathers under `chicken-scratch.feathers.v1`.
-Player-made levels are under `chicken-scratch.my-levels.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
+Player-made levels are under `chicken-scratch.my-levels.v1`, and the last level played under
+`chicken-scratch.last-level.v1`. Vibration is under `chicken-scratch.vibration.v1`; until it is set, it follows the sound
+setting. Less movement is under `chicken-scratch.motion.v1`, and follows the device until it is set. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 ## Project layout
 
@@ -230,6 +274,15 @@ src/
     knocks.ts    how hard things hit each other, for eggs and crates
     bonus.ts, bonuses.ts, feathers.ts  the extra challenges: judging them, the list, and what has been earned
     undo.ts      Attempt (a Game that remembers its inputs) and Rewinder
+    playback.ts  an attempt that plays itself, for replays
+    speed.ts     fast-forward
+    marks.ts     shapes that are shown and not simulated: the ghost, and comparing shapes
+    hints.ts     hints in steps
+    solutions/   one known solution per level, for the hints and the tests
+    whatsLeft.ts the level to continue with, and the barn's filters
+    neighbours.ts  the previous and next level, and whether they are open
+    cheer.ts     how much to celebrate, and the confetti's paths
+    motion.ts    whether to keep movement that is only for show to a minimum
     flock.ts     the hen collection: breeds, hats, star costs, what is worn
     render/      canvas renderer
       theme.ts     colours, sizes and shared canvas helpers
@@ -240,6 +293,8 @@ src/
       egg.ts       eggs, cracks and spills
       pond.ts      water, splashes and the dry inside of boats
       rope.ts, magnet.ts, gates.ts, crate.ts
+      marks.ts     the ghost and the hint's outline
+      confetti.ts
       live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
     audio.ts     shared audio context and saved on/off switches
     sound.ts     synthesised sound effects + haptics
@@ -247,9 +302,11 @@ src/
     tune.ts      the tune itself, as plain data
     storage.ts   progress persistence + unlock rule
   editor/      the level editor's logic, with no DOM: catalogue, edits, goals, limits, checks, link format, storage
+  share/       the picture of a win and the words that go with it
   components/
     editor/              the level editor's screens (Workshop.tsx is the way in)
     LevelSelect.tsx      the barn
+    ContinueSign.tsx, ChapterBar.tsx, LevelFilter.tsx  finding a level in the barn
     Henhouse.tsx         the hen collection
     Hen.tsx              pictures of hens outside the board
     Bonus.tsx            the extra challenge under the goal and on the win card
@@ -258,18 +315,25 @@ src/
     InkGauge.tsx         how much ink is left
     GameScreen.tsx       one level: panel, board and keyboard shortcuts
     ResultSheet.tsx      win and loss dialogs
+    Confetti.tsx         the celebration
+    ShareWin.tsx, ShareDialog.tsx  sharing a win; the dialog is a chunk of its own
+    PaperDialog.tsx, modal.ts  dialogs over the game
+    Settings.tsx         the gear and what is behind it
+    LevelNav.tsx         arrows to the previous and next level
+    FastForward.tsx      the fast-forward button and key
+    useReplay.ts, ReplayNote.tsx  watching a win again
+    useHint.ts, HintNote.tsx  hints in steps
     useGameLoop.ts       board sizing, frame loop, painting
     gameSounds.ts        the sounds that go with what happens on the board
     useDrawingInput.ts   pointer events to strokes
     useUndo.ts           the undo button, and getting undos ready in spare time
     useSound.ts, icons.tsx
-  styles/        base.css, level-select.css, play.css, ink-gauge.css, ink-picker.css, henhouse.css,
-                 undo.css, bonus.css (imported in that order), editor.css (with the editor)
+  styles/        one file per part of the screen, imported in main.tsx in an order that matters; editor.css comes
+                 with the editor and share.css with the share dialog
   App.tsx, main.tsx
 tests/
-  solutions.ts   one known solution per level (chapters/ holds those for the chapters)
+  solutions.ts   the solutions in src/game/solutions/
   bonusSolutions.ts  one solution per level that meets its challenge
-  shapes.ts      helpers for writing solutions
   board.ts       a board that nothing can win, and letting it run
   replay.ts      plays a solution; shared by the tests and scripts
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
@@ -317,7 +381,8 @@ luck, not difficulty, and should be retuned rather than promoted to a harder tie
 - **React stays out of the frame loop.** The clock and hold countdown are written straight to the
   DOM; React re-renders only when status, shape count or the settled flag changes.
 - **Smaller first load.** The game screen and physics engine are a separate chunk, fetched in the
-  background after the level list appears. The level editor is another, fetched when it is opened.
+  background after the level list appears. The level editor, the solutions for hints and the share dialog are
+  others, fetched when they are needed.
 - Canvas resolution is capped at 2x device pixels (`MAX_DPR` in `render/theme.ts`).
 
 ## Adding a level
@@ -363,7 +428,7 @@ a piece so it can only rotate, e.g. a seesaw.
 Conditions: `touch` (piece vs piece, `floor`, `leftWall`, `rightWall`), `inZone`, `above`, `below`,
 `tilted`, `broken` (a crate), and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
 
-Then add a solution to `tests/solutions.ts` (or `tests/chapters/`; `pins` lists where to tap) and run `npm test`. If you don't have one yet,
+Then add a solution to `src/game/solutions/` (`pins` lists where to tap), which the hints show as well, and run `npm test`. If you don't have one yet,
 `npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is
 also a rough difficulty gauge.
 

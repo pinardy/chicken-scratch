@@ -1,0 +1,181 @@
+/* ------------------------------------------------------------ winning */
+
+/*
+  The fuss made of a win. `data-cheering` is on the card for the first moments of a win only, so nothing here starts
+  over when the card comes back later. Everything is an animation *from* somewhere: with less motion, things are
+  simply where they belong.
+*/
+.confetti {
+  pointer-events: none;
+}
+
+/* The small buttons make the win card too tall to be placed by its middle, so it always hangs from its top. */
+.sheet:has(.sheet-extras):not(:has(.bonus-card)) {
+  top: 8%;
+  transform: translateX(-50%);
+  animation-name: sheet-in-high;
+}
+
+/* With all three stars the player's hen comes to stand beside them. */
+.sheet-stars {
+  position: relative;
+}
+
+.sheet-hen {
+  position: absolute;
+  left: -0.4rem;
+  bottom: 0;
+  width: 3rem;
+  height: 3rem;
+  transform-origin: 50% 90%;
+}
+
+:root:not([data-motion='less']) .sheet[data-cheering] .sheet-hen {
+  animation: hen-dance 420ms 800ms 4 both ease-in-out;
+}
+
+@keyframes hen-dance {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: scale(1.1, 0.86);
+  }
+  38% {
+    transform: translateY(-26%) rotate(-13deg);
+  }
+  62% {
+    transform: translateY(-10%) rotate(11deg);
+  }
+  84% {
+    transform: scale(1.08, 0.9);
+  }
+}
+
+/* A new feather sails down onto its card, and the card catches the light as it lands. */
+:root:not([data-motion='less']) .sheet[data-cheering] .bonus-card-new {
+  position: relative;
+}
+
+:root:not([data-motion='less']) .sheet[data-cheering] .bonus-card-new .feather {
+  animation: feather-fall 1100ms 550ms both cubic-bezier(0.35, 0.1, 0.5, 1);
+}
+
+:root:not([data-motion='less']) .sheet[data-cheering] .bonus-card-new::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.85) 50%, transparent 62%) no-repeat;
+  background-size: 250% 100%;
+  opacity: 0;
+  pointer-events: none;
+  animation: card-gleam 700ms 1500ms both ease-out;
+}
+
+@keyframes feather-fall {
+  0% {
+    opacity: 0;
+    transform: translate(3.4rem, -7rem) rotate(50deg) scale(1.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-0.6rem, -4.6rem) rotate(-35deg) scale(1.4);
+  }
+  50% {
+    transform: translate(1.7rem, -2.5rem) rotate(28deg) scale(1.25);
+  }
+  75% {
+    transform: translate(-0.35rem, -0.8rem) rotate(-16deg) scale(1.1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes card-gleam {
+  from {
+    opacity: 1;
+    background-position: 100% 0;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    background-position: 0 0;
+  }
+}
+
+/* A new breed or hat is shown off with a hop. */
+:root:not([data-motion='less']) .sheet[data-cheering] .prize canvas {
+  transform-origin: 50% 90%;
+  animation: prize-hop 460ms 1000ms 3 both ease-in-out;
+}
+
+@keyframes prize-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: scale(1.12, 0.84);
+  }
+  50% {
+    transform: translateY(-24%) rotate(-6deg);
+  }
+  85% {
+    transform: scale(1.08, 0.92);
+  }
+}
+
+/*
+  A small board has no height for another row on the card, so the small buttons go up into the corners beside the
+  stars, as icons, and the hen stays on the board.
+*/
+@container board (max-height: 30rem) {
+  .sheet-hen {
+    display: none;
+  }
+
+  .sheet:has(.sheet-extras) {
+    width: 92%;
+    padding-inline: 0.8rem;
+  }
+
+  .sheet .sheet-extras {
+    position: absolute;
+    inset: 0.4rem 0.4rem auto;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .sheet .sheet-extras .btn {
+    width: 2.75rem;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+    pointer-events: auto;
+  }
+
+  .sheet .sheet-extras .btn:last-child {
+    margin-left: auto;
+  }
+
+  .sheet:has(.sheet-extras) .sheet-stars svg {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .sheet:has(.sheet-extras) .sheet-stars {
+    gap: 0.15rem;
+  }
+}
+
+/* The smallest phones of all. Whatever is on the card, its buttons have to be within reach. */
+@container board (max-height: 20rem) {
+  .sheet {
+    max-height: calc(92% - 0.4rem);
+    overflow: hidden auto;
+  }
+}

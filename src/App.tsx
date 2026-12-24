@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Henhouse } from './components/Henhouse';
+import { LevelNav, LevelNews } from './components/LevelNav';
 import { LevelSelect } from './components/LevelSelect';
 import { LINK_PREFIX, type Place } from './components/editor/place';
 import { countFeathers, loadFeathers, saveFeathers } from './game/feathers';
@@ -7,6 +8,7 @@ import { keepEarned, keepFeathered, rewardFor, totalStars, type Reward } from '.
 import { LEVELS } from './game/levels';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
 import type { Result } from './game/types';
+import { rememberLevel } from './game/whatsLeft';
 
 // The physics engine is the heaviest part of the bundle. Loading it separately lets the
 // level list appear first; it is fetched in the background right after.
@@ -73,9 +75,21 @@ export function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // However it was opened, so that the barn can offer to go on from there.
+  useEffect(() => {
+    if (playing !== null) rememberLevel(LEVELS[playing].id);
+  }, [playing]);
+
   const open = useCallback((index: number) => {
     cameFrom.current = index;
     navigate('push', { level: index });
+    setPlaying(index);
+  }, []);
+
+  /** Straight on to another level. It takes the place of this one, so that Back still leads to the barn. */
+  const move = useCallback((index: number) => {
+    cameFrom.current = index;
+    navigate('replace', { level: index });
     setPlaying(index);
   }, []);
 
@@ -150,26 +164,22 @@ export function App() {
   const nextIndex = playing + 1;
   const hasNext = nextIndex < LEVELS.length && isUnlocked(nextIndex, LEVELS, progress);
   return (
-    <Suspense fallback={<main className="play" aria-busy="true" />}>
-      <GameScreen
-        key={level.id}
-        level={level}
-        number={playing + 1}
-        best={progress[level.id]}
-        feather={feathers.has(level.id)}
-        onBack={back}
-        onSolved={onSolved}
-        reward={reward}
-        onNext={
-          hasNext
-            ? () => {
-                cameFrom.current = nextIndex;
-                navigate('replace', { level: nextIndex });
-                setPlaying(nextIndex);
-              }
-            : undefined
-        }
-      />
-    </Suspense>
+    <>
+      <LevelNews number={playing + 1} title={level.title} />
+      <Suspense fallback={<main className="play" aria-busy="true" />}>
+        <GameScreen
+          key={level.id}
+          level={level}
+          number={playing + 1}
+          best={progress[level.id]}
+          feather={feathers.has(level.id)}
+          onBack={back}
+          onSolved={onSolved}
+          reward={reward}
+          onNext={hasNext ? () => move(nextIndex) : undefined}
+          nav={<LevelNav levels={LEVELS} index={playing} progress={progress} onGo={move} />}
+        />
+      </Suspense>
+    </>
   );
 }

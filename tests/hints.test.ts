@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest';
+import { afterInput, askAgain, describe as inWords, noteBelow, planOf, sayMore, sayWhere, todo, type Planned } from '../src/game/hints';
+import { LEVELS } from '../src/game/levels';
+import { alike, ghostAfterRestart, ghostAfterUndo, marksOf, scribbled, type Mark } from '../src/game/marks';
+import { SOLUTIONS } from '../src/game/solutions';
+import type { LevelDef, Vec } from '../src/game/types';
+import { Attempt, Rewinder } from '../src/game/undo';
+
+const levelOf = (id: string): LevelDef => LEVELS.find((l) => l.id === id)!;
+const planFor = (id: string) => planOf(levelOf(id), SOLUTIONS[id]);
+const mark = (points: Vec[], ink: Mark['ink'] = 'normal'): Mark => ({ points, ink, pins: [] });
+const run = (attempt: Attempt, seconds: number) => {
+  for (let i = 0; i < seconds * 60; i++) attempt.step();
+};
+function draw(attempt: Attempt, { points, ink }: Mark, by: Vec = [0, 0]): void {
+  attempt.inkPick = ink;
+  expect(attempt.drawShape(points.map(([x, y]) => [x + by[0], y + by[1]]))).toBe(true);
+}
+const undo = (attempt: Attempt) => new Rewinder().undo(attempt)!;
+
+describe('the ghost of the last try', () => {
+  it('is where shapes were drawn, not where they ended up', () => {
+    const attempt = new Attempt(levelOf('timber'));
+    attempt.drawShape([[1, 8], [3, 8]]);
+    run(attempt, 3);
+    attempt.drawShape([[7, 5], [9, 5]]);
+    run(attempt, 1);
+    expect(marksOf(attempt)).toEqual([mark([[1, 8], [3, 8]]), mark([[7, 5], [9, 5]])]);
+  });
+
+  it('keeps dots and inks', () => {
+    const attempt = new Attempt(levelOf('mix-lid'));
+    attempt.inkPick = 'balloon';
+    attempt.drawShape([[5, 1]]);
+    expect(marksOf(attempt)).toEqual([mark([[5, 1]], 'balloon')]);
+  });
+
+  it('has the pins that are still in, but not one put in after the shape had moved', () => {
+    const attempt = new Attempt(levelOf('pin-chute'));
+    attempt.drawShape([[2.2, 7.6], [6.2, 6]]);
+    attempt.tapPin([2.8, 7.4]);
+    attempt.tapPin([5.4, 6.3]);
+    expect(marksOf(attempt)[0].pins).toHaveLength(2);
+    attempt.tapPin([5.4, 6.3]);
+    expect(marksOf(attempt)[0].pins).toHaveLength(1);
+    const late = new Attempt(levelOf('pin-hang'));
+    late.drawShape([[3.6, 8.2], [6.4, 8.8]]);
+    late.start();
+    run(late, 0.5);
+    const { x, y } = late.drawn[0].body.getPosition();
+    expect(late.tapPin([x, y])).toBe('pinned');
+    expect(marksOf(late)[0].pins).toEqual([]);
+  });
+
+  it('is replaced by a restart, unless nothing had been drawn', () => {
+    const attempt = new Attempt(levelOf('timber'));
+    const before = [mark([[1, 1], [2, 1]])];
+    expect(ghostAfterRestart(before, attempt)).toBe(before);
+    attempt.drawShape([[1, 8], [3, 8]]);
+    expect(ghostAfterRestart(before, attempt)).toEqual([mark([[1, 8], [3, 8]])]);
+  });
+
+  it('shows what an undo took back, and still what was to come after it', () => {
+    const a = mark([[1, 8], [3, 8]]);
+    const b = mark([[7, 5], [9, 5]]);
+    const c = mark([[1, 10], [3, 10]]);
+    const attempt = new Attempt(levelOf('timber'));
+    for (const m of [a, b, c]) draw(attempt, m);
+    const once = undo(attempt);
+    let ghost = ghostAfterUndo([], attempt);
+    expect(ghost.slice(once.drawn.length)).toEqual([c]);
+    const twice = undo(once);
+    ghost = ghostAfterUndo(ghost, once);
+    expect(ghost.slice(twice.drawn.length)).toEqual([b, c]);
+  });
+
+  it('leaves the attempt alone', () => {
+    const attempt = new Attempt(levelOf('timber'));
+    attempt.drawShape([[1, 8], [3, 8]]);
+    const { points } = attempt.inputs[0] as { points: Vec[] };
+    const copy = structuredClone(points);
+    marksOf(attempt)[0].points.reverse();
+    expect(points).toEqual(copy);
+    expect(attempt.drawn).toHaveLength(1);
+  });
+});
+
+describe('telling two shapes apart', () => {
+  it('goes by place, size and ink, not by how it was drawn', () => {
+    const line = mark([[2, 5], [6, 5]]);
+    expect(alike(line, mark([[6, 5.3], [4, 5.1], [1.8, 5.2]]))).toBe(true);
+    expect(alike(line, mark([[2, 7], [6, 7]]))).toBe(false);
+    expect(alike(line, mark([[2, 5], [3, 5]]))).toBe(false);
+    expect(alike(line, mark([[2, 5], [6, 5]], 'ice'))).toBe(false);
+  });
+
+  it('knows a scribble from a line that bends', () => {
+    expect(scribbled(planFor('over-the-fence')[0].points)).toBe(true);
+    expect(scribbled(planFor('reach')[0].points)).toBe(false);
+    expect(scribbled([[5, 5]])).toBe(false);
+  });
+});
+
+describe('hints in steps', () => {
+  it('go from words to an outline and then away', () => {
+    expect([askAgain(null, true), askAgain('words', true), askAgain('where', true)]).toEqual(['words', 'where', null]);
+    expect(askAgain('more', true)).toBe('where');
+  });
+
+  it('stop at words on levels without a known solution', () => {
+    expect([askAgain(null, false), askAgain('words', false)]).toEqual(['words', null]);
+  });
+
+  it.each(LEVELS.map((l) => [l.id, l] as const))('%s can be followed to the end', (id, level) => {
+    const plan = planFor(id);
+    const attempt = new Attempt(level);
+    plan.forEach((shape, i) => {
+      expect(todo(plan, attempt)).toEqual({ type: 'draw', at: i });
+      expect(inWords(plan, { type: 'draw', at: i })).toMatch(/\d/);
+      draw(attempt, shape);
+      if (!shape.pins.length) return;
+      expect(todo(plan, attempt)).toEqual({ type: 'pin', pins: shape.pins });
+      for (const p of shape.pins) expect(attempt.tapPin(p)).toBe('pinned');
+    });
+    expect(todo(plan, attempt).type).toBe(level.pins ? 'letGo' : 'restart');
+  });
+
+  // The board is held while the player looks for where the next shape goes, so how long that takes doesn't matter.
+  it.each(LEVELS.filter((l) => !l.pins && SOLUTIONS[l.id].length > 1).map((l) => [l.id, l] as const))(
+    '%s still works at the pace of someone asking for each step',
+    (id, level) => {
+      for (const pause of [0.3, 1.5, 3]) {
+        const attempt = new Attempt(level);
+        planFor(id).forEach((shape, i) => {
+          if (i > 0) {
+            run(attempt, pause);
+            attempt.waiting = true;
+            run(attempt, 10);
+          }
+          draw(attempt, shape);
+        });
+        run(attempt, 20);
+        expect(attempt.status, `${pause} s`).toBe('won');
+      }
+    },
+  );
+
+  it('take the shapes in any order, and give way to a restart once something else is on the board', () => {
+    const plan = planFor('thrift-chicken-feed');
+    const attempt = new Attempt(levelOf('thrift-chicken-feed'));
+    draw(attempt, plan[1], [0.1, 0.2]);
+    expect(todo(plan, attempt)).toEqual({ type: 'draw', at: 0 });
+    draw(attempt, mark([[5, 10], [5.4, 10]]));
+    expect(todo(plan, attempt)).toEqual({ type: 'restart' });
+  });
+
+  it('see a pin that is in the wrong place, and that letting go early is too soon', () => {
+    const plan = planFor('pin-seesaw');
+    const attempt = new Attempt(levelOf('pin-seesaw'));
+    draw(attempt, plan[0]);
+    attempt.tapPin([2, 2]);
+    expect(todo(plan, attempt)).toEqual({ type: 'restart' });
+    attempt.tapPin([2, 2]);
+    expect(todo(plan, attempt).type).toBe('pin');
+    attempt.start();
+    expect(todo(plan, attempt)).toEqual({ type: 'restart' });
+  });
+
+  it('offer the next shape once one is in place', () => {
+    expect(afterInput({ type: 'draw', at: 1 })).toBe('more');
+    expect(afterInput({ type: 'pin', pins: [[1, 1]] })).toBe('where');
+    expect(afterInput({ type: 'restart' })).toBeNull();
+  });
+
+  it('say which ink, where pins go and when there is a wait', () => {
+    const say = (id: string, at: number) => sayWhere(levelOf(id), planFor(id), { type: 'draw', at });
+    expect(say('mix-lid', 1)).toBe('Pick balloon ink, then draw along the dashes.');
+    expect(say('bridge', 0)).toBe('Draw along the dashes.');
+    expect(say('pin-chute', 0)).toMatch(/rings are for pins/);
+    expect(sayMore(planFor('mix-lid'), { type: 'draw', at: 1 })).toMatch(/a moment later/);
+    expect(sayMore(planFor('rope-well'), { type: 'draw', at: 1 })).not.toMatch(/later/);
+    expect(inWords(planFor('bridge'), { type: 'draw', at: 0 })).toBe('A line from 3 across and 5.2 up, to 7 across and 4.6 up.');
+  });
+
+  it('keep the note clear of the outline', () => {
+    const at = (id: string) => noteBelow((planFor(id)[0] as Planned).points, 14);
+    expect(at('crate-cellar')).toBe(true);
+    expect(at('bridge')).toBe(false);
+  });
+});

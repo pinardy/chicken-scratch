@@ -1,4 +1,4 @@
-import { zigzag, type ScriptedShape } from '../shapes';
+import { zigzag, type ScriptedShape } from './shapes';
 
 export const ROPE_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'rope-tether': [{ at: 0, points: [[5, 11.2], [5, 7.85]] }],

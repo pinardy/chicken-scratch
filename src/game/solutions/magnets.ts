@@ -1,5 +1,5 @@
-import type { Vec } from '../../src/game/types';
-import { zigzag, type ScriptedShape } from '../shapes';
+import type { Vec } from '../types';
+import { zigzag, type ScriptedShape } from './shapes';
 
 /** A ball of scribble: `turns` rings, each inside the last. Heavy, and it rolls. */
 function wheel(cx: number, cy: number, r: number, turns: number): Vec[] {
