@@ -1,0 +1,88 @@
+import { BOARD_H, BOARD_W, type Vec } from '../types';
+
+/** Extra strip drawn under y = 0 so the floor reads as a solid edge. */
+export const FLOOR_BAND = 0.45;
+/** Board aspect ratio (width / height) including the floor strip. */
+export const BOARD_ASPECT = BOARD_W / (BOARD_H + FLOOR_BAND);
+/** Beyond 2x the extra pixels cost fill-rate and memory without looking any sharper in motion. */
+export const MAX_DPR = 2;
+
+export const COLORS = {
+  mark: '#f0c24f',
+  /** Drawn lines are cream with a dark edge, so they read against sky, hills and grass alike. */
+  ink: '#fffaf0',
+  inkEdge: '#3a2418',
+  deny: '#e0432c',
+  shadow: 'rgba(43, 26, 18, 0.2)',
+  /** Goal markings are barn red on a cream halo: distinct from ink, and legible on sky and hills alike. */
+  goal: '#b5392c',
+  goalHalo: 'rgba(255, 250, 240, 0.9)',
+};
+
+/** Piece colours, taken from the exploding-chickens palette: cream bird, barn-red comb, straw, table-brown wood. */
+export const P = {
+  cream: '#fff6e3',
+  creamDeep: '#e9d9b8',
+  creamEdge: '#96805a',
+  barn: '#b5392c',
+  straw: '#f0c24f',
+  strawDeep: '#a87c16',
+  eye: '#2b1a12',
+  chick: '#f6cf5a',
+  chickBelly: '#fbe39a',
+  chickBeak: '#e8852b',
+  wicker: '#bb7b3c',
+  wickerDark: '#84501f',
+  wickerRim: '#dba45e',
+  wood: '#cf9558',
+  woodEdge: '#8a5a2b',
+  timber: '#5a3421',
+  timberGrain: 'rgba(255, 246, 227, 0.14)',
+  timberEdge: '#2b1a12',
+  nail: '#d9c9a6',
+  twine: '#8a5a2b',
+};
+
+/** Offset of the paper-cut-out shadow, in metres. */
+export const SH: Vec = [0.07, -0.07];
+
+export interface View {
+  /** Device pixels per metre. */
+  scale: number;
+  /** Canvas backing-store size in device pixels. */
+  width: number;
+  height: number;
+}
+
+export interface Overlay {
+  /** Where the player last tried to start a line somewhere they can't, with a 0..1 fade. */
+  deny?: { at: Vec; fade: number };
+  /** Seconds since the level opened; drives the "draw here" guide animation. */
+  clock: number;
+}
+
+export function makeView(cssWidth: number, dpr: number): View {
+  const width = Math.round(cssWidth * dpr);
+  const scale = width / BOARD_W;
+  return { scale, width, height: Math.round(scale * (BOARD_H + FLOOR_BAND)) };
+}
+
+export function toWorldSpace(ctx: CanvasRenderingContext2D, view: View): void {
+  // Draw in metres with y pointing up.
+  ctx.setTransform(view.scale, 0, 0, -view.scale, 0, BOARD_H * view.scale);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+}
+
+/**
+ * Stroke the current path as a two-tone line that holds up on any part of the backdrop.
+ * `goal` is for targets (red on a cream halo); `ink` previews a drawn line (cream with a dark edge).
+ */
+export function strokeMark(ctx: CanvasRenderingContext2D, width = 0.06, style: 'goal' | 'ink' = 'goal'): void {
+  ctx.strokeStyle = style === 'goal' ? COLORS.goalHalo : COLORS.inkEdge;
+  ctx.lineWidth = width + 0.07;
+  ctx.stroke();
+  ctx.strokeStyle = style === 'goal' ? COLORS.goal : COLORS.ink;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}

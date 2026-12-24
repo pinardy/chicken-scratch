@@ -1,0 +1,438 @@
+import { AABB, BoxShape, CircleShape, Vec2, World } from 'planck';
+import type { Body, Fixture } from 'planck';
+import { buildPiece } from './buildPiece';
+import { centroid, clampToBoard, dist, lerp, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
+import {
+  BOARD_W,
+  DRAWN,
+  type Cond,
+  type LevelDef,
+  type PieceDef,
+  type Result,
+  type Status,
+  type Vec,
+  type ZoneDef,
+} from './types';
+
+/** Thickness of a drawn line, in metres. Mass of a drawn shape is proportional to its length. */
+export const STROKE_W = 0.16;
+export const DOT_R = 0.13;
+const HALF = STROKE_W / 2;
+/** Pointer samples closer than this to the previous one are ignored. */
+const MIN_STEP = 0.1;
+/** Hard cap on the ink in one shape, so a stroke can't grow without bound. */
+const MAX_INK = 70;
+/** Simplification tolerance for drawn lines (metres). About a pixel on a phone. */
+const SIMPLIFY_EPS = 0.035;
+/** Joints that bend less than this don't need a rounding circle; the two boxes already overlap. */
+const SHARP_TURN = 22 * (Math.PI / 180);
+/** At most this many physics steps per rendered frame, so a slow frame can't snowball. */
+const MAX_STEPS_PER_FRAME = 4;
+const STEP = 1 / 60;
+const DEG = Math.PI / 180;
+
+export interface Pose {
+  x: number;
+  y: number;
+  a: number;
+}
+
+export interface DrawnShape {
+  body: Body;
+  /** Polyline in the body's local frame. A single point means a dot. */
+  points: Vec[];
+  /** Pose before the latest physics step, for smooth rendering between steps. */
+  prev: Pose;
+}
+
+export interface PieceInstance {
+  def: PieceDef;
+  body: Body;
+  prev: Pose;
+}
+
+/**
+ * One attempt at one level. Pure simulation: no DOM, no timers.
+ * The UI feeds it pointer positions and frame deltas; tests feed it scripted strokes.
+ *
+ * The board stays frozen until the first shape is drawn, so the player always
+ * gets to study the setup before anything moves.
+ */
+export class Game {
+  readonly level: LevelDef;
+  readonly world: World;
+  readonly pieces: PieceInstance[] = [];
+  readonly drawn: DrawnShape[] = [];
+  readonly zones = new Map<string, ZoneDef>();
+
+  status: Status = 'ready';
+  /** Seconds of simulation since the first shape landed. */
+  time = 0;
+  /** How long the win conditions have currently been true. */
+  held = 0;
+  /** Stroke being drawn right now, in world coordinates. */
+  stroke: Vec[] | null = null;
+  /** True while the pointer is somewhere the line can't follow. */
+  strokeBlocked = false;
+
+  /** 0..1: how far the current frame sits between the last two physics steps. */
+  alpha = 1;
+  /** Seconds the board has been completely still while an attempt is running. */
+  settledFor = 0;
+  /** Where the pointer is while the line is blocked, so the UI can show the gap. */
+  blockedAt: Vec | null = null;
+
+  private readonly byId = new Map<string, Body>();
+  private ink = 0;
+  private acc = 0;
+
+  constructor(level: LevelDef) {
+    this.level = level;
+    this.world = new World({ gravity: new Vec2(0, -10) });
+    this.buildBounds();
+    for (const def of level.pieces) this.addPiece(def);
+    for (const z of level.zones ?? []) this.zones.set(z.id, z);
+  }
+
+  // ---------------------------------------------------------------- setup
+
+  private buildBounds(): void {
+    const mk = (id: string, hw: number, hh: number, cx: number, cy: number) => {
+      const b = this.world.createBody({ type: 'static', position: new Vec2(cx, cy) });
+      b.createFixture({ shape: new BoxShape(hw, hh), friction: 0.6 });
+      this.byId.set(id, b);
+    };
+    mk('floor', BOARD_W, 1, BOARD_W / 2, -1);
+    mk('leftWall', 1, 40, -1, 38);
+    mk('rightWall', 1, 40, BOARD_W + 1, 38);
+  }
+
+  private addPiece(def: PieceDef): void {
+    const { body, zone } = buildPiece(this.world, this.byId.get('floor')!, def);
+    if (zone) this.zones.set(zone.id, zone);
+    this.byId.set(def.id, body);
+    this.pieces.push({ def, body, prev: poseOf(body) });
+  }
+
+  // -------------------------------------------------------------- drawing
+
+  /** Start a line at p. Returns false if p is inside something or in a no-draw area. */
+  beginStroke(p: Vec): boolean {
+    if (this.status === 'won' || this.status === 'lost') return false;
+    const q = clampToBoard(p, HALF);
+    if (!this.pointClear(q)) return false;
+    this.stroke = [q];
+    this.ink = 0;
+    this.strokeBlocked = false;
+    return true;
+  }
+
+  /** Extend the current line towards p. Lines can't pass through objects or no-draw areas. */
+  extendStroke(p: Vec): void {
+    const s = this.stroke;
+    if (!s) return;
+    const last = s[s.length - 1];
+    const q = clampToBoard(p, HALF);
+    const d = dist(last, q);
+    if (d < MIN_STEP) return;
+    if (this.ink + d > MAX_INK) {
+      this.strokeBlocked = true;
+      this.blockedAt = q;
+      return;
+    }
+    if (this.segmentClear(last, q)) {
+      s.push(q);
+      this.ink += d;
+      this.strokeBlocked = false;
+      this.blockedAt = null;
+      return;
+    }
+    // Blocked: creep as close to the obstacle as we safely can.
+    this.strokeBlocked = true;
+    this.blockedAt = q;
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 5; i++) {
+      const mid = (lo + hi) / 2;
+      if (this.segmentClear(last, lerp(last, q, mid))) lo = mid;
+      else hi = mid;
+    }
+    if (lo * d >= MIN_STEP) {
+      s.push(lerp(last, q, lo));
+      this.ink += lo * d;
+    }
+  }
+
+  cancelStroke(): void {
+    this.stroke = null;
+    this.strokeBlocked = false;
+    this.blockedAt = null;
+  }
+
+  /** Finish the line and turn it into a solid shape. The first shape starts the clock. */
+  endStroke(): boolean {
+    const raw = this.stroke;
+    this.stroke = null;
+    this.strokeBlocked = false;
+    this.blockedAt = null;
+    if (!raw || raw.length === 0) return false;
+    if (this.status === 'won' || this.status === 'lost') return false;
+
+    const pts = simplify(raw, SIMPLIFY_EPS);
+    const isDot = pts.length < 2 || pathLength(pts) < MIN_STEP;
+    const c: Vec = isDot ? pts[0] : centroid(pts);
+    const body = this.world.createBody({
+      type: 'dynamic',
+      position: new Vec2(c[0], c[1]),
+      angularDamping: 0.05,
+    });
+    const mat = { friction: 0.5, restitution: 0.05 };
+    let local: Vec[];
+    if (isDot) {
+      local = [[0, 0]];
+      body.createFixture({ shape: new CircleShape(DOT_R), density: 1, ...mat });
+    } else {
+      local = pts.map(([x, y]) => [x - c[0], y - c[1]] as Vec);
+      const segments: Fixture[] = [];
+      for (let i = 0; i < local.length; i++) {
+        const a = local[i];
+        // Round the ends and the sharp corners so lines slide over edges instead of snagging.
+        // Gentle bends are skipped: every fixture costs collision work on every step.
+        const isEnd = i === 0 || i === local.length - 1;
+        if (isEnd || turnAngle(local[i - 1], a, local[i + 1]) > SHARP_TURN) {
+          body.createFixture({ shape: new CircleShape(new Vec2(a[0], a[1]), HALF), density: 0, ...mat });
+        }
+        if (i === local.length - 1) break;
+        const b = local[i + 1];
+        const len = dist(a, b);
+        if (len < 1e-4) continue;
+        // Created weightless on purpose: giving each fixture density here would make the
+        // engine recompute the whole body's mass after every one (quadratic in line length).
+        segments.push(
+          body.createFixture({
+            shape: new BoxShape(
+              len / 2,
+              HALF,
+              new Vec2((a[0] + b[0]) / 2, (a[1] + b[1]) / 2),
+              Math.atan2(b[1] - a[1], b[0] - a[0]),
+            ),
+            density: 0,
+            ...mat,
+          }),
+        );
+      }
+      for (const f of segments) f.setDensity(1);
+      body.resetMassData();
+    }
+    this.drawn.push({ body, points: local, prev: poseOf(body) });
+    this.settledFor = 0;
+    if (this.status === 'ready') this.status = 'running';
+    return true;
+  }
+
+  /** Convenience for tests and replays: draw a whole polyline in one go. Returns false if any part was blocked. */
+  drawShape(points: Vec[]): boolean {
+    if (!this.beginStroke(points[0])) return false;
+    let clean = true;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const n = Math.max(1, Math.ceil(dist(a, b) / 0.12));
+      for (let k = 1; k <= n; k++) {
+        this.extendStroke(lerp(a, b, k / n));
+        if (this.strokeBlocked) clean = false;
+      }
+    }
+    return this.endStroke() && clean;
+  }
+
+  private pointClear(p: Vec): boolean {
+    if (this.inNoDraw(p)) return false;
+    let clear = true;
+    const probes: Vec[] = [p, [p[0] + HALF, p[1]], [p[0] - HALF, p[1]], [p[0], p[1] + HALF], [p[0], p[1] - HALF]];
+    this.world.queryAABB(
+      new AABB(new Vec2(p[0] - HALF, p[1] - HALF), new Vec2(p[0] + HALF, p[1] + HALF)),
+      (f: Fixture) => {
+        if (f.isSensor()) return true;
+        for (const q of probes) {
+          if (f.testPoint(new Vec2(q[0], q[1]))) {
+            clear = false;
+            return false;
+          }
+        }
+        return true;
+      },
+    );
+    return clear;
+  }
+
+  private segmentClear(a: Vec, b: Vec): boolean {
+    for (const r of this.level.noDraw ?? []) if (segmentHitsRect(a, b, r)) return false;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) return true;
+    const ux = dx / len;
+    const uy = dy / len;
+    // Three parallel rays cover the full width of the line; they overshoot by half a width.
+    for (const off of [0, HALF, -HALF]) {
+      const ox = -uy * off;
+      const oy = ux * off;
+      const p1 = new Vec2(a[0] + ox, a[1] + oy);
+      const p2 = new Vec2(b[0] + ox + ux * HALF, b[1] + oy + uy * HALF);
+      let hit = false;
+      this.world.rayCast(p1, p2, (f: Fixture) => {
+        if (f.isSensor()) return -1;
+        hit = true;
+        return 0;
+      });
+      if (hit) return false;
+    }
+    return this.pointClear(b);
+  }
+
+  private inNoDraw(p: Vec): boolean {
+    return (this.level.noDraw ?? []).some(
+      (r) => p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.h,
+    );
+  }
+
+  // ----------------------------------------------------------- simulation
+
+  /** Advance by real elapsed seconds, in fixed physics steps. */
+  advance(dt: number): void {
+    this.acc += Math.min(dt, 0.1);
+    let steps = 0;
+    while (this.acc >= STEP) {
+      this.acc -= STEP;
+      if (steps++ < MAX_STEPS_PER_FRAME) this.step();
+    }
+    this.alpha = this.acc / STEP;
+  }
+
+  /** Exactly one fixed physics step (1/60 s). */
+  step(): void {
+    if (this.status === 'ready') return;
+    for (const p of this.pieces) if (p.body.isDynamic()) copyPose(p.body, p.prev);
+    for (const d of this.drawn) copyPose(d.body, d.prev);
+    this.world.step(STEP, 8, 3);
+    if (this.status !== 'running') return;
+    this.time += STEP;
+    this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
+
+    if (this.level.lose?.some((c) => this.check(c))) {
+      this.status = 'lost';
+      return;
+    }
+    if (this.level.win.every((c) => this.check(c))) {
+      this.held += STEP;
+      if (this.held >= this.level.hold) this.status = 'won';
+    } else {
+      this.held = 0;
+    }
+  }
+
+  /** True while anything on the board is still in motion. */
+  isMoving(): boolean {
+    // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
+    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake()) return true;
+    for (const d of this.drawn) if (d.body.isAwake()) return true;
+    return false;
+  }
+
+  /** Where to draw a body this frame: blended between its last two physics poses. */
+  pose(item: { body: Body; prev: Pose }, out: Pose): Pose {
+    const p = item.body.getPosition();
+    const a = item.body.getAngle();
+    const t = this.alpha;
+    out.x = item.prev.x + (p.x - item.prev.x) * t;
+    out.y = item.prev.y + (p.y - item.prev.y) * t;
+    out.a = item.prev.a + (a - item.prev.a) * t;
+    return out;
+  }
+
+  /** Seconds still to go on the current hold. */
+  get holdRemaining(): number {
+    return Math.max(0, this.level.hold - this.held);
+  }
+
+  /** 0..1, how close the current hold is to counting as a win. */
+  get holdProgress(): number {
+    if (this.status === 'won') return 1;
+    return this.level.hold > 0 ? Math.min(1, this.held / this.level.hold) : 0;
+  }
+
+  result(): Result {
+    const underTime = this.time <= this.level.par.time;
+    const underShapes = this.drawn.length <= this.level.par.shapes;
+    return {
+      time: this.time,
+      shapes: this.drawn.length,
+      underTime,
+      underShapes,
+      stars: (1 + (underTime ? 1 : 0) + (underShapes ? 1 : 0)) as 1 | 2 | 3,
+    };
+  }
+
+  body(id: string): Body | undefined {
+    return this.byId.get(id);
+  }
+
+  // ---------------------------------------------------------------- goals
+
+  private targets(t: string): Body[] {
+    if (t === DRAWN) return this.drawn.map((d) => d.body);
+    const b = this.byId.get(t);
+    if (!b) throw new Error(`Level ${this.level.id}: unknown piece "${t}"`);
+    return [b];
+  }
+
+  check(c: Cond): boolean {
+    switch (c.type) {
+      case 'not':
+        return !this.check(c.cond);
+      case 'touch': {
+        const others = new Set(this.targets(c.b));
+        return this.targets(c.a).some((body) => {
+          for (let e = body.getContactList(); e; e = e.next ?? null) {
+            if (e.other && others.has(e.other) && e.contact.isTouching()) return true;
+          }
+          return false;
+        });
+      }
+      case 'inZone': {
+        const z = this.zones.get(c.zone);
+        if (!z) throw new Error(`Level ${this.level.id}: unknown zone "${c.zone}"`);
+        const frame = z.on ? this.byId.get(z.on) : undefined;
+        return this.targets(c.a).some((body) => {
+          const w = body.getWorldCenter();
+          const p = frame ? frame.getLocalPoint(w) : w;
+          return Math.abs(p.x - z.x) <= z.w / 2 && Math.abs(p.y - z.y) <= z.h / 2;
+        });
+      }
+      case 'above':
+        return this.targets(c.a).some((b) => b.getWorldCenter().y > c.y);
+      case 'below':
+        return this.targets(c.a).some((b) => b.getWorldCenter().y < c.y);
+      case 'tilted': {
+        const a = this.targets(c.a)[0].getAngle() / DEG;
+        const norm = ((((a + 180) % 360) + 360) % 360) - 180;
+        return Math.abs(norm) >= c.min;
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------------ helpers
+
+function poseOf(body: Body): Pose {
+  const p = body.getPosition();
+  return { x: p.x, y: p.y, a: body.getAngle() };
+}
+
+function copyPose(body: Body, out: Pose): void {
+  const p = body.getPosition();
+  out.x = p.x;
+  out.y = p.y;
+  out.a = body.getAngle();
+}

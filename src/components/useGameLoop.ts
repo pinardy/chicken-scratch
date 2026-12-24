@@ -1,0 +1,149 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Game } from '../game/engine';
+import { paintStatic } from '../game/render/backdrop';
+import { LivePainter } from '../game/render/live';
+import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
+import { sfx } from '../game/sound';
+import type { Result, Status } from '../game/types';
+
+/** How long the board must be still before we suggest another shape or a restart. */
+const SETTLED_AFTER = 1.4;
+
+/** Only what changes rarely lives in React state. Per-frame values are written straight to the DOM. */
+interface Hud {
+  status: Status;
+  shapes: number;
+  settled: boolean;
+}
+
+const FRESH: Hud = { status: 'ready', shapes: 0, settled: false };
+
+/**
+ * Sizes the board, runs the frame loop and paints both canvases for one attempt.
+ * Attach the returned refs to the elements they are named after.
+ */
+export function useGameLoop(game: Game, onSolved: (levelId: string, result: Result) => void) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const matRef = useRef<HTMLCanvasElement>(null);
+  const liveRef = useRef<HTMLCanvasElement>(null);
+  const timeRef = useRef<HTMLElement>(null);
+  const holdRef = useRef<HTMLParagraphElement>(null);
+
+  const overlayRef = useRef<Overlay>({ clock: 0 });
+  /** Cached position of the board on screen; cleared whenever it may have changed. */
+  const boardRect = useRef<DOMRect | null>(null);
+
+  const [hud, setHud] = useState<Hud>(FRESH);
+  const [result, setResult] = useState<Result | null>(null);
+
+  /** Clear the readouts, ready for a new attempt. */
+  const reset = useCallback(() => {
+    setResult(null);
+    setHud(FRESH);
+  }, []);
+
+  useEffect(() => {
+    const { level } = game;
+    const stage = stageRef.current!;
+    const board = boardRef.current!;
+    const mat = matRef.current!;
+    const live = liveRef.current!;
+    let painter: LivePainter | null = null;
+    let dirty = true;
+    let cssWidth = 0;
+
+    const resize = (force = false) => {
+      const w = Math.floor(Math.min(stage.clientWidth, stage.clientHeight * BOARD_ASPECT));
+      if (w <= 0 || (w === cssWidth && !force)) return;
+      cssWidth = w;
+      board.style.width = `${w}px`;
+      board.style.height = `${w / BOARD_ASPECT}px`;
+      const view = makeView(w, Math.min(window.devicePixelRatio || 1, MAX_DPR));
+      paintStatic(mat, game, view);
+      painter = new LivePainter(live, view);
+      boardRect.current = null;
+      dirty = true;
+    };
+    resize(true);
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(stage);
+
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    overlayRef.current = { clock: 0 };
+
+    let raf = 0;
+    let last = performance.now();
+    let sent: Hud = FRESH;
+    let reported = false;
+    let lastTenths = -1;
+    let lastHoldTenths = -2;
+    let lastSig = '';
+    let coast = 0;
+
+    const frame = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      game.advance(dt);
+
+      const overlay = overlayRef.current;
+      if (!reduceMotion) overlay.clock += dt;
+      const deny = overlay.deny;
+      const fading = Boolean(deny && deny.fade > 0);
+      if (deny) deny.fade = Math.max(0, deny.fade - dt * 2.2);
+
+      // Repaint only when something on the board changed. An idle or settled board costs nothing.
+      const moving = game.status !== 'ready' && game.isMoving();
+      if (moving) coast = 2;
+      const guiding = Boolean(level.guide) && game.status === 'ready' && !reduceMotion;
+      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}`;
+      if (painter && (dirty || moving || coast > 0 || fading || guiding || sig !== lastSig)) {
+        painter.paint(game, overlay);
+        dirty = false;
+        lastSig = sig;
+        if (!moving && coast > 0) coast--;
+      }
+
+      // Clock and hold countdown: plain text writes, no React render.
+      const tenths = Math.floor(game.time * 10);
+      if (tenths !== lastTenths && timeRef.current) {
+        lastTenths = tenths;
+        timeRef.current.textContent = `${(tenths / 10).toFixed(1)} s`;
+      }
+      const holding = game.status === 'running' && game.held > 0 && level.hold >= 0.5;
+      const holdTenths = holding ? Math.ceil(game.holdRemaining * 10) : -1;
+      if (holdTenths !== lastHoldTenths && holdRef.current) {
+        lastHoldTenths = holdTenths;
+        holdRef.current.hidden = !holding;
+        if (holding) holdRef.current.textContent = `Hold it… ${(holdTenths / 10).toFixed(1)} s`;
+      }
+
+      const next: Hud = {
+        status: game.status,
+        shapes: game.drawn.length,
+        settled: game.status === 'running' && game.held === 0 && game.settledFor > SETTLED_AFTER,
+      };
+      if (next.status !== sent.status || next.shapes !== sent.shapes || next.settled !== sent.settled) {
+        if (next.status === 'lost' && sent.status !== 'lost') sfx.lose();
+        sent = next;
+        setHud(next);
+      }
+      if (game.status === 'won' && !reported) {
+        reported = true;
+        const r = game.result();
+        sfx.win(r.stars);
+        setResult(r);
+        onSolved(level.id, r);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [game, onSolved]);
+
+  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, overlayRef, boardRect, hud, result, reset };
+}

@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Game } from '../game/engine';
+import { DIFFICULTIES } from '../game/levels';
+import type { Best } from '../game/storage';
+import type { LevelDef, Result } from '../game/types';
+import { BackIcon, HintIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
+import { LostSheet, ResultSheet } from './ResultSheet';
+import { useDrawingInput } from './useDrawingInput';
+import { useGameLoop } from './useGameLoop';
+import { useSound } from './useSound';
+
+interface Props {
+  level: LevelDef;
+  number: number;
+  best?: Best;
+  onBack: () => void;
+  onSolved: (levelId: string, result: Result) => void;
+  onNext?: () => void;
+}
+
+export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Props) {
+  const [attempt, setAttempt] = useState(0);
+  // One Game per attempt. Restarting just bumps `attempt`.
+  const game = useMemo(() => new Game(level), [level, attempt]);
+
+  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, overlayRef, boardRect, hud, result, reset } =
+    useGameLoop(game, onSolved);
+  /** The record to beat, as it stood when this attempt began. */
+  const bestAtStart = useRef(best);
+
+  const [showHint, setShowHint] = useState(false);
+  const [soundOn, toggleSound] = useSound();
+
+  const restart = useCallback(() => {
+    bestAtStart.current = best;
+    reset();
+    setAttempt((n) => n + 1);
+  }, [best, reset]);
+
+  // ---- keyboard shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'r' || e.key === 'R') restart();
+      else if (e.key === 'h' || e.key === 'H') setShowHint((v) => !v);
+      else if (e.key === 'Escape') onBack();
+      else if (e.key === 'Enter' && result && onNext) onNext();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [restart, onBack, onNext, result]);
+
+  // Once the player has read the hint and started drawing, get it out of the way.
+  const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: () => setShowHint(false) });
+
+  const lost = hud.status === 'lost';
+  const before = bestAtStart.current;
+  const newBest =
+    result !== null &&
+    before !== undefined &&
+    (result.stars > before.stars || (result.stars === before.stars && result.time < before.time - 0.05));
+
+  // One note at a time sits at the top of the board. It floats over the scene, so showing or
+  // hiding it never moves anything else on screen.
+  let note: { kind: 'hint' | 'info'; text: string } | null = null;
+  if (result || lost) note = null;
+  else if (showHint) note = { kind: 'hint', text: level.hint };
+  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
+  else if (hud.settled) note = { kind: 'info', text: 'Everything has settled. Draw another shape, or restart.' };
+
+  return (
+    <main className="play">
+      <section className="panel">
+        <div className="bar">
+          <button className="btn btn-quiet btn-back" onClick={onBack} aria-label="Levels" title="Levels (Esc)">
+            <BackIcon />
+            <span className="btn-label">Levels</span>
+          </button>
+          <span className="bar-level">
+            Level {number} <span className="bar-title">{level.title}</span>
+          </span>
+          <span className="bar-tier">{DIFFICULTIES.find((d) => d.id === level.difficulty)?.label}</span>
+        </div>
+
+        <h1 className="goal">{level.goal}</h1>
+
+        <dl className="stats">
+          <div>
+            <dt>Shapes</dt>
+            <dd>{hud.shapes}</dd>
+            <dd className="par">
+              <Star on size={13} /> {level.par.shapes} or fewer
+            </dd>
+          </div>
+          <div>
+            <dt>Time</dt>
+            <dd ref={timeRef}>0.0 s</dd>
+            <dd className="par">
+              <Star on size={13} /> {level.par.time} s or less
+            </dd>
+          </div>
+          <div className="stat-best">
+            <dt>Best</dt>
+            <dd>{best ? <Stars count={best.stars} size={17} /> : <span className="dash">Not solved</span>}</dd>
+            <dd className="par">{best ? `${best.time.toFixed(1)} s` : '\u00a0'}</dd>
+          </div>
+        </dl>
+
+        <div className="actions">
+          <button className={`btn${hud.settled ? ' btn-nudge' : ''}`} onClick={restart} aria-label="Restart" title="Restart (R)">
+            <RestartIcon />
+            <span className="btn-label">Restart</span>
+          </button>
+          <button
+            className={`btn${showHint ? ' btn-on' : ''}`}
+            aria-pressed={showHint}
+            aria-label="Hint"
+            title="Hint (H)"
+            onClick={() => setShowHint((v) => !v)}
+          >
+            <HintIcon />
+            <span className="btn-label">Hint</span>
+          </button>
+          <button
+            className="btn"
+            aria-pressed={soundOn}
+            aria-label="Sound and vibration"
+            title={soundOn ? 'Sound on' : 'Sound off'}
+            onClick={toggleSound}
+          >
+            <SoundIcon on={soundOn} />
+          </button>
+        </div>
+      </section>
+
+      <section className="stage" ref={stageRef}>
+        <div className="board" ref={boardRef}>
+          <canvas ref={matRef} className="board-layer" aria-hidden />
+          <canvas
+            ref={liveRef}
+            className="board-layer board-live"
+            aria-label={`Game board. ${level.goal} Draw with a finger or the mouse.`}
+            {...drawing}
+            onContextMenu={(e) => e.preventDefault()}
+          />
+
+          {note && (
+            <p className={`board-note board-note-${note.kind}`} role={note.kind === 'hint' ? 'status' : undefined}>
+              {note.text}
+            </p>
+          )}
+          <p className="hold-chip" ref={holdRef} hidden />
+
+          {lost && <LostSheet level={level} onRestart={restart} />}
+          {result && (
+            <ResultSheet
+              level={level}
+              result={result}
+              newBest={newBest}
+              onRestart={restart}
+              onBack={onBack}
+              onNext={onNext}
+            />
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default GameScreen;

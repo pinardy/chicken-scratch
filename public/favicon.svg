@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#7cc6ea"/>
+  <path d="M0 44c14-9 34-9 64 2v18H0z" fill="#a3d389"/>
+  <path d="M0 52h64v0c0 6.6-5.4 12-12 12H12C5.4 64 0 58.6 0 52z" fill="#58a546"/>
+  <clipPath id="b"><circle cx="34" cy="31" r="21"/></clipPath>
+  <circle cx="34" cy="31" r="21" fill="#fff6e3"/>
+  <g clip-path="url(#b)">
+    <ellipse cx="33" cy="42" rx="13" ry="9" fill="#e9d9b8"/>
+    <circle cx="30" cy="13.5" r="4.2" fill="#b5392c"/><circle cx="36" cy="11.5" r="4.2" fill="#b5392c"/><circle cx="42" cy="14.2" r="4.2" fill="#b5392c"/>
+    <path d="M44.5 26.4 54.4 30.4 44.5 34z" fill="#f0c24f"/>
+    <ellipse cx="45" cy="37.3" rx="1.9" ry="3.1" fill="#b5392c"/>
+    <circle cx="38.6" cy="24.7" r="2.5" fill="#2b1a12"/><circle cx="39.4" cy="23.9" r="0.9" fill="#fff"/>
+  </g>
+  <circle cx="34" cy="31" r="21" fill="none" stroke="#96805a" stroke-width="1.2"/>
+</svg>

@@ -1,0 +1,249 @@
+import type { Game, Pose } from '../engine';
+import { BOARD_H, BOARD_W } from '../types';
+import { drawPiece } from './pieces';
+import { FLOOR_BAND, strokeMark, toWorldSpace, type View } from './theme';
+
+/** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
+const FARM = {
+  skyTop: '#6dbde6',
+  skyMid: '#b9e3f3',
+  skyLow: '#e6f5ee',
+  sun: '#fff4c9',
+  cloud: 'rgba(255, 255, 255, 0.85)',
+  hillFar: '#c2e2b4',
+  hillNear: '#a3d389',
+  barn: '#dc9485',
+  barnRoof: '#b8695d',
+  barnTrim: '#f6ecd9',
+  silo: '#e6e0d3',
+  fence: 'rgba(255, 252, 240, 0.8)',
+  grass: '#58a546',
+  grassLight: '#80ca62',
+  soil: '#7a4a2b',
+  soilDark: '#63391f',
+  wire: 'rgba(58, 70, 84, 0.5)',
+  wireTint: 'rgba(58, 70, 84, 0.1)',
+};
+
+/** Paint everything that never moves during an attempt. Call on level change and on resize. */
+export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): void {
+  canvas.width = view.width;
+  canvas.height = view.height;
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+  toWorldSpace(ctx, view);
+  const level = game.level;
+  paintFarm(ctx, hash(level.id));
+
+  // No-draw areas are fenced off with chicken wire.
+  for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h);
+
+  // Goal markings: target zones and height lines.
+  for (const z of game.zones.values()) {
+    if (z.hidden || z.on) continue;
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.3)';
+    ctx.fillRect(z.x - z.w / 2, z.y - z.h / 2, z.w, z.h);
+    ctx.setLineDash([0.28, 0.2]);
+    ctx.beginPath();
+    ctx.rect(z.x - z.w / 2, z.y - z.h / 2, z.w, z.h);
+    strokeMark(ctx);
+    ctx.setLineDash([]);
+  }
+  for (const c of level.win) {
+    if (c.type !== 'above' && c.type !== 'below') continue;
+    ctx.setLineDash([0.28, 0.2]);
+    ctx.beginPath();
+    ctx.moveTo(0, c.y);
+    ctx.lineTo(BOARD_W, c.y);
+    strokeMark(ctx);
+    ctx.setLineDash([]);
+    // Chevrons show which side of the line counts.
+    const dir = c.type === 'above' ? 1 : -1;
+    ctx.beginPath();
+    for (let x = 1; x < BOARD_W; x += 2) {
+      ctx.moveTo(x - 0.16, c.y + dir * 0.14);
+      ctx.lineTo(x, c.y + dir * 0.32);
+      ctx.lineTo(x + 0.16, c.y + dir * 0.14);
+    }
+    strokeMark(ctx);
+  }
+
+  // Fixed pieces.
+  const pose: Pose = { x: 0, y: 0, a: 0 };
+  for (const pass of ['shadow', 'body'] as const) {
+    for (const piece of game.pieces) {
+      if (!piece.def.fixed || piece.def.shape.kind === 'star') continue;
+      drawPiece(ctx, piece.def, game.pose(piece, pose), pass);
+    }
+  }
+}
+
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Small seeded generator, so each level gets its own sky and hills, the same every time. */
+function seeded(seed: number): () => number {
+  let a = seed || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The farmyard: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
+function paintFarm(ctx: CanvasRenderingContext2D, seed: number): void {
+  const rnd = seeded(seed);
+  const TAU = Math.PI * 2;
+
+  const sky = ctx.createLinearGradient(0, BOARD_H, 0, 0);
+  sky.addColorStop(0, FARM.skyTop);
+  sky.addColorStop(0.72, FARM.skyMid);
+  sky.addColorStop(1, FARM.skyLow);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, -FLOOR_BAND, BOARD_W, BOARD_H + FLOOR_BAND);
+
+  // Sun with a soft halo.
+  const sx = 1.4 + rnd() * 7.2;
+  const sy = 11.3 + rnd() * 1.5;
+  const halo = ctx.createRadialGradient(sx, sy, 0.3, sx, sy, 2.4);
+  halo.addColorStop(0, 'rgba(255, 246, 205, 0.7)');
+  halo.addColorStop(1, 'rgba(255, 246, 205, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(sx - 2.4, sy - 2.4, 4.8, 4.8);
+  ctx.beginPath();
+  ctx.arc(sx, sy, 0.6, 0, TAU);
+  ctx.fillStyle = FARM.sun;
+  ctx.fill();
+
+  // Clouds.
+  ctx.fillStyle = FARM.cloud;
+  const clouds = 3 + Math.floor(rnd() * 2);
+  for (let i = 0; i < clouds; i++) {
+    const cx = ((i + rnd()) / clouds) * BOARD_W;
+    const cy = 7.6 + rnd() * 5.2;
+    const k = 0.75 + rnd() * 0.6;
+    ctx.beginPath();
+    for (const [ox, oy, rx, ry] of [
+      [0, 0, 1.05, 0.3],
+      [-0.42, 0.2, 0.46, 0.34],
+      [0.16, 0.34, 0.56, 0.42],
+      [0.62, 0.14, 0.4, 0.27],
+    ]) {
+      ctx.moveTo(cx + (ox + rx) * k, cy + oy * k);
+      ctx.ellipse(cx + ox * k, cy + oy * k, rx * k, ry * k, 0, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  const ph = [rnd() * TAU, rnd() * TAU, rnd() * TAU, rnd() * TAU];
+  const far = (x: number) => 1.95 + 0.55 * Math.sin(x * 0.55 + ph[0]) + 0.2 * Math.sin(x * 1.25 + ph[1]);
+  const near = (x: number) => 0.95 + 0.36 * Math.sin(x * 0.75 + ph[2]) + 0.15 * Math.sin(x * 1.7 + ph[3]);
+  const hill = (f: (x: number) => number, color: string) => {
+    ctx.beginPath();
+    ctx.moveTo(0, -FLOOR_BAND);
+    for (let x = 0; x <= BOARD_W + 0.01; x += 0.1) ctx.lineTo(x, f(x));
+    ctx.lineTo(BOARD_W, -FLOOR_BAND);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+
+  hill(far, FARM.hillFar);
+
+  // A barn and silo on the far hill, small and hazy.
+  const bx = rnd() < 0.5 ? 1.3 + rnd() * 1.6 : 7.1 + rnd() * 1.6;
+  const by = far(bx) - 0.06;
+  ctx.fillStyle = FARM.silo;
+  ctx.fillRect(bx + 0.62, by, 0.3, 0.86);
+  ctx.beginPath();
+  ctx.arc(bx + 0.77, by + 0.86, 0.15, 0, Math.PI);
+  ctx.fill();
+  ctx.fillStyle = FARM.barn;
+  ctx.fillRect(bx - 0.5, by, 1, 0.56);
+  ctx.beginPath();
+  ctx.moveTo(bx - 0.57, by + 0.54);
+  ctx.lineTo(bx - 0.4, by + 0.82);
+  ctx.lineTo(bx, by + 0.99);
+  ctx.lineTo(bx + 0.4, by + 0.82);
+  ctx.lineTo(bx + 0.57, by + 0.54);
+  ctx.closePath();
+  ctx.fillStyle = FARM.barnRoof;
+  ctx.fill();
+  ctx.fillStyle = FARM.barnTrim;
+  ctx.fillRect(bx - 0.13, by, 0.26, 0.32);
+  ctx.fillRect(bx - 0.08, by + 0.62, 0.16, 0.14);
+
+  // A fence running along the far ridge, away from the barn.
+  const from = bx < BOARD_W / 2 ? 4.6 : 0.5;
+  ctx.strokeStyle = FARM.fence;
+  ctx.lineWidth = 0.04;
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  for (let x = from; x <= from + 4.4; x += 0.44) {
+    ctx.moveTo(x, far(x) - 0.03);
+    ctx.lineTo(x, far(x) + 0.26);
+  }
+  for (const lift of [0.09, 0.19]) {
+    ctx.moveTo(from - 0.1, far(from - 0.1) + lift);
+    for (let x = from; x <= from + 4.5; x += 0.2) ctx.lineTo(x, far(x) + lift);
+  }
+  ctx.stroke();
+  ctx.lineCap = 'round';
+
+  hill(near, FARM.hillNear);
+
+  // The floor: a band of grass over soil. Its top edge is exactly y = 0, where things come to rest.
+  ctx.fillStyle = FARM.soil;
+  ctx.fillRect(0, -FLOOR_BAND, BOARD_W, FLOOR_BAND);
+  ctx.fillStyle = FARM.soilDark;
+  for (let i = 0; i < 26; i++) {
+    ctx.beginPath();
+    ctx.ellipse(rnd() * BOARD_W, -0.24 - rnd() * 0.17, 0.05 + rnd() * 0.05, 0.022, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = FARM.grass;
+  ctx.fillRect(0, -0.13, BOARD_W, 0.13);
+  ctx.beginPath();
+  for (let x = 0; x < BOARD_W + 0.2; x += 0.17) {
+    ctx.moveTo(x + 0.1, -0.13);
+    ctx.arc(x, -0.13, 0.1, 0, TAU);
+  }
+  ctx.fill();
+  ctx.fillStyle = FARM.grassLight;
+  ctx.fillRect(0, -0.04, BOARD_W, 0.04);
+}
+
+/** Chicken wire over an area where drawing is not allowed. */
+function paintWire(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  const a = 0.24;
+  const dx = Math.sqrt(3) * a;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.fillStyle = FARM.wireTint;
+  ctx.fillRect(x, y, w, h);
+  // Each hexagon contributes three of its sides; its neighbours supply the rest.
+  ctx.beginPath();
+  for (let row = 0; row * 1.5 * a < h + a * 2; row++) {
+    const cy = y + row * 1.5 * a;
+    for (let col = -1; col * dx < w + dx; col++) {
+      const cx = x + col * dx + (row % 2) * (dx / 2);
+      ctx.moveTo(cx - dx / 2, cy + a / 2);
+      ctx.lineTo(cx, cy + a);
+      ctx.lineTo(cx + dx / 2, cy + a / 2);
+      ctx.lineTo(cx + dx / 2, cy - a / 2);
+    }
+  }
+  ctx.strokeStyle = FARM.wire;
+  ctx.lineWidth = 0.03;
+  ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(58, 70, 84, 0.85)';
+  ctx.lineWidth = 0.06;
+  ctx.strokeRect(x, y, w, h);
+}

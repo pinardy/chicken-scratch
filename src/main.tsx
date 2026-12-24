@@ -1,0 +1,19 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
+import '@fontsource-variable/fredoka';
+// Order matters: the screens build on the base styles.
+import './styles/base.css';
+import './styles/level-select.css';
+import './styles/play.css';
+import { App } from './App';
+
+// Precache the app shell so the game keeps working with no network at all.
+// Skipped inside an iframe (embedded previews), where service workers are not allowed.
+if (window.self === window.top) registerSW({ immediate: true });
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

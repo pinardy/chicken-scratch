@@ -1,0 +1,116 @@
+/** World units are metres. The board is BOARD_W wide and BOARD_H tall, floor at y = 0, y points up. */
+export const BOARD_W = 10;
+export const BOARD_H = 14;
+
+export type Vec = [number, number];
+
+/**
+ * How a piece is dressed. Purely cosmetic; physics comes from the other fields.
+ * Every skin is drawn exactly inside its collision shape, so what you see is what collides.
+ *  - hen, chick: for `ball` (a round bird that rolls)
+ *  - basket: for `cup`
+ *  - hay: for `box` (a bale)
+ *  - plank: light wood, for things that move
+ *  - timber: dark wood nailed to the board, the default for fixed pieces
+ */
+export type Skin = 'hen' | 'chick' | 'basket' | 'hay' | 'plank' | 'timber';
+
+export type ShapeDef =
+  | { kind: 'ball'; r: number }
+  | { kind: 'box'; w: number; h: number }
+  | { kind: 'poly'; points: Vec[] }
+  /** Open-topped container: a floor and two walls of thickness t. Origin is the centre of its bounding box. */
+  | { kind: 'cup'; w: number; h: number; t: number }
+  /** A beam with an optional raised lip at each end (stops things sliding off). */
+  | { kind: 'plank'; w: number; h: number; lip?: number }
+  /** A target (drawn as a kernel of corn) that shapes pass through; it only detects touch. */
+  | { kind: 'star'; r: number };
+
+export interface PieceDef {
+  id: string;
+  shape: ShapeDef;
+  x: number;
+  y: number;
+  /** Degrees, counter-clockwise. */
+  angle?: number;
+  /** Fixed pieces never move. */
+  fixed?: boolean;
+  skin?: Skin;
+  density?: number;
+  friction?: number;
+  bounce?: number;
+  /** Pin the piece to the board at this world point so it can only rotate around it. */
+  pivot?: Vec;
+  /** Limit rotation around the pivot to +/- this many degrees. */
+  pivotLimit?: number;
+  /** Resistance of the pivot (N·m). Keeps a balanced beam from drifting. */
+  pivotFriction?: number;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A rectangle (x, y = centre). With `on`, it is expressed in that piece's local frame and moves with it. */
+export interface ZoneDef extends Rect {
+  id: string;
+  on?: string;
+  /** Hide the outline (cup interiors are obvious without one). */
+  hidden?: boolean;
+}
+
+/** A piece id, or `drawn` meaning "any shape the player has drawn". */
+export type Target = string;
+export const DRAWN: Target = 'drawn';
+export type Boundary = 'floor' | 'leftWall' | 'rightWall';
+
+export type Cond =
+  | { type: 'touch'; a: Target; b: Target | Boundary }
+  | { type: 'inZone'; a: Target; zone: string }
+  | { type: 'above'; a: Target; y: number }
+  | { type: 'below'; a: Target; y: number }
+  | { type: 'tilted'; a: string; min: number }
+  | { type: 'not'; cond: Cond };
+
+/** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
+export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
+
+export interface LevelDef {
+  id: string;
+  title: string;
+  difficulty: Difficulty;
+  /** The instruction shown to the player. */
+  goal: string;
+  hint: string;
+  pieces: PieceDef[];
+  zones?: ZoneDef[];
+  /** Areas where the player may not draw (corner-based: x, y = bottom-left). */
+  noDraw?: Rect[];
+  /** All must be true at once... */
+  win: Cond[];
+  /** ...for this many seconds. */
+  hold: number;
+  /** Any of these ends the attempt. */
+  lose?: Cond[];
+  /** What to tell the player when a lose condition fires. */
+  lost?: string;
+  /** Replaces the usual opening note on the board. Used to teach on the first level. */
+  intro?: string;
+  /** A dashed "draw here" line shown until the player draws something. */
+  guide?: Vec[];
+  /** Star thresholds: finish within `time` seconds, using at most `shapes` shapes. */
+  par: { time: number; shapes: number };
+}
+
+export type Status = 'ready' | 'running' | 'won' | 'lost';
+
+export interface Result {
+  time: number;
+  shapes: number;
+  stars: 1 | 2 | 3;
+  underTime: boolean;
+  underShapes: boolean;
+}

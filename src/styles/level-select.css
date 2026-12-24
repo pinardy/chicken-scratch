@@ -1,0 +1,380 @@
+/* -------------------------------------------------------- level select */
+
+/*
+  The level list is the front of a barn: a gambrel roof carrying the title, a red board
+  wall with cream trim, and one stall per level. The colours are the exploding-chickens
+  palette (barn red, cream, straw, table brown).
+*/
+.select {
+  --barn: #b5392c;
+  --barn-deep: #96291f;
+  --roof: #3f2316;
+  --wood: #cf9558;
+  --wood-edge: #8a5a2b;
+  --timber: #5a3421;
+  min-height: 100%;
+  max-width: 47rem;
+  margin: 0 auto;
+  padding: calc(1.25rem + env(safe-area-inset-top)) 1.5rem calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 30rem) {
+  .select {
+    padding-left: 1.15rem;
+    padding-right: 1.15rem;
+  }
+}
+
+/* Roof: a dark gambrel shape, with the red gable set inside it so the roof edge shows all round. */
+.barn-roof {
+  margin: 0 -0.75rem;
+  background: var(--roof);
+  clip-path: polygon(50% 0, 87% 34%, 100% 100%, 0 100%, 13% 34%);
+}
+
+.barn-gable {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 1.15rem 1rem 0;
+  padding: clamp(2rem, 8.5vw, 3.4rem) 15% 1.3rem;
+  background-color: var(--barn);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 2.25rem,
+    rgba(43, 26, 18, 0.2) 2.25rem calc(2.25rem + 2px)
+  );
+  clip-path: polygon(50% 0, 86.5% 35.5%, 100% 100%, 0 100%, 13.5% 35.5%);
+  text-align: center;
+}
+
+/* Hayloft window with the hen looking out. */
+.loft {
+  display: grid;
+  place-items: end center;
+  width: clamp(3.6rem, 15vw, 5rem);
+  aspect-ratio: 1;
+  border: 5px solid var(--ink);
+  border-radius: 50% 50% 6px 6px;
+  background: var(--dark);
+  overflow: hidden;
+}
+
+.loft .mascot {
+  width: 78%;
+  height: 78%;
+  margin-bottom: -6%;
+}
+
+.wordmark {
+  font-size: clamp(2rem, 9.5vw, 3.9rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  text-shadow: 3px 3px 0 rgba(43, 26, 18, 0.35);
+}
+
+.tally {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wall: vertical red boards, cream trim along the top and down both corners. */
+.barn-wall {
+  --wall-pad: clamp(0.7rem, 3vw, 1.4rem);
+  padding: 1.1rem var(--wall-pad) 1.5rem;
+  border: 0.55rem solid var(--ink);
+  border-bottom: 0;
+  background-color: var(--barn);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 2.25rem,
+    rgba(43, 26, 18, 0.2) 2.25rem calc(2.25rem + 2px)
+  );
+}
+
+.lede {
+  max-width: 38ch;
+  margin: 0 auto 1.3rem;
+  font-size: 1.0625rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/*
+  Each difficulty is a floor of the barn. Its heading is the cream beam that floor rests
+  under, running the full width of the wall.
+*/
+.tier + .tier {
+  margin-top: 1.6rem;
+}
+
+.tier-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'name blurb tally';
+  align-items: center;
+  gap: 0.2rem 1rem;
+  margin: 0 calc(var(--wall-pad) * -1) 1.1rem;
+  padding: 0.5rem calc(var(--wall-pad) + 0.15rem) 0.55rem;
+  background: var(--ink);
+  color: var(--dark);
+  box-shadow: 0 4px 0 rgba(43, 26, 18, 0.28);
+}
+
+.tier-head h2 {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.tier-blurb {
+  grid-area: blurb;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  color: #5c463a;
+}
+
+.tier-tally {
+  grid-area: tally;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Four pips; the number filled is the tier's rank. */
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pip {
+  width: 0.5rem;
+  height: 0.95rem;
+  border: 2px solid var(--barn);
+  border-radius: 999px;
+}
+
+.pip-on {
+  background: var(--barn);
+}
+
+@media (max-width: 40rem) {
+  .tier-head {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'name tally'
+      'blurb blurb';
+  }
+
+  .tier-blurb {
+    font-size: 0.875rem;
+  }
+}
+
+/* A line of straw along the foot of the barn. */
+.barn-ground {
+  height: 0.85rem;
+  margin: 0 -1.1rem;
+  border-radius: 3px;
+  background: var(--mark);
+  box-shadow: inset 0 -4px 0 #c99a2a;
+}
+
+.stalls {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.1rem, 1fr));
+  gap: 0.9rem 0.7rem;
+}
+
+@media (min-width: 40rem) {
+  .stalls {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1.2rem 1rem;
+  }
+}
+
+/* One stall. The top is the doorway; the cream plate underneath carries the name and stars. */
+.stall {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 4px solid var(--ink);
+  border-radius: 5px 5px 3px 3px;
+  background: var(--ink);
+  color: var(--dark);
+  text-align: left;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 rgba(43, 26, 18, 0.35);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.stall:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+
+.stall-door {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Not yet solved: a closed plank door with a cross brace. */
+.stall-open .stall-door,
+.stall-locked .stall-door {
+  --brace: var(--wood-edge);
+  background-color: var(--wood);
+  background-image:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 3px),
+      var(--brace) calc(50% - 3px) calc(50% + 3px),
+      transparent calc(50% + 3px)
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - 3px),
+      var(--brace) calc(50% - 3px) calc(50% + 3px),
+      transparent calc(50% + 3px)
+    );
+  box-shadow: inset 0 0 0 4px var(--brace);
+}
+
+/* Locked: the same door, dark, with a padlock. */
+.stall-locked .stall-door {
+  --brace: var(--roof);
+  place-items: center;
+  background-color: var(--timber);
+  color: rgba(255, 246, 227, 0.75);
+}
+
+/* Solved: the top door is open, and a hen looks out over the bottom one. */
+.stall-done .stall-door {
+  background: radial-gradient(circle at 50% 70%, #5a3421, var(--dark) 75%);
+}
+
+.stall-done .mascot {
+  width: 64%;
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: 12%;
+}
+
+.stall-done .stall-door::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+  background: var(--wood);
+  box-shadow:
+    inset 0 4px 0 var(--wood-edge),
+    inset 0 -3px 0 var(--wood-edge);
+}
+
+.stall-num {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px rgba(43, 26, 18, 0.35);
+}
+
+.stall-plate {
+  display: grid;
+  gap: 0.15rem;
+  align-content: center;
+  min-height: 1.75rem;
+  padding: 0.3rem 0.4rem 0.35rem;
+  background: var(--ink);
+}
+
+.stall-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.stall-next {
+  outline: 3px solid var(--mark);
+  outline-offset: 3px;
+}
+
+.stall:disabled {
+  cursor: default;
+  border-color: rgba(255, 246, 227, 0.55);
+  box-shadow: none;
+}
+
+.stall:disabled .stall-plate,
+.stall:disabled .stall-num {
+  background: #d9c9a6;
+  color: rgba(43, 26, 18, 0.7);
+}
+
+/* Room for a two-line name on every plate, so the doorways in a row line up. */
+@container (min-width: 6.4rem) {
+  .stall-plate {
+    min-height: 3.45rem;
+  }
+}
+
+/* Narrow stalls (phones, three across) show the number and stars only; the name is in the label. */
+@container (max-width: 6.4rem) {
+  .stall-title {
+    display: none;
+  }
+
+  .stall-plate {
+    justify-items: center;
+  }
+}
+
+.select-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.5rem;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.mascot {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stall {
+    animation: none;
+    transition: none;
+  }
+}

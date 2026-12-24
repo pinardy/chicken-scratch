@@ -1,0 +1,29 @@
+# 🐔 Chicken Scratch
+
+A draw-to-solve physics puzzle game with chickens.
+
+![A scribble drawn by the player lands on a seesaw and launches a hen towards the fence](docs/screenshot.png)
+
+## How to play
+
+1. **Read the goal**, such as "Launch the hen over the fence."
+2. **Draw a shape** with your finger or mouse. It turns solid and gravity takes over.
+3. **Watch it play out.** Draw more shapes if you need them, or restart and try another idea.
+4. **Earn up to three stars** for solving the level, beating the time target and using few shapes.
+
+## Features
+
+- ✏️ **Draw anything:** lines, loops, scribbles or dots
+- ⚖️ **Ink is weight:** the more you draw, the heavier the shape
+- 🧩 **30 levels:** from Easy to Expert, with every difficulty open from the start
+- 💡 **Hints:** a nudge when you're stuck
+- 📱 **Installable:** add it to your phone or desktop, and play offline
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+For the project layout, deployment and how to add a level, see the [development guide](docs/DEVELOPMENT.md).

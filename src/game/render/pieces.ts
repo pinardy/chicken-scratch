@@ -1,0 +1,304 @@
+import type { Pose } from '../engine';
+import type { PieceDef, Skin, Vec } from '../types';
+import { COLORS, P, SH } from './theme';
+
+function skinOf(def: PieceDef): Skin {
+  if (def.skin) return def.skin;
+  switch (def.shape.kind) {
+    case 'ball':
+      return 'hen';
+    case 'cup':
+      return 'basket';
+    case 'plank':
+      return 'plank';
+    case 'box':
+      return def.fixed ? 'timber' : 'hay';
+    default:
+      return 'timber';
+  }
+}
+
+/**
+ * Draw one piece. The silhouette is always exactly the collision shape; all the
+ * character (comb, beak, weave, straw) is painted inside it, clipped to it.
+ */
+export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Pose, pass: 'shadow' | 'body'): void {
+  ctx.save();
+  if (pass === 'shadow') ctx.translate(SH[0], SH[1]);
+  ctx.translate(pose.x, pose.y);
+  ctx.rotate(pose.a);
+  piecePath(ctx, def);
+  if (pass === 'shadow') {
+    ctx.fillStyle = COLORS.shadow;
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+  const skin = skinOf(def);
+  let edge: string;
+  ctx.save();
+  switch (skin) {
+    case 'hen':
+    case 'chick':
+      edge = paintBird(ctx, def.shape.kind === 'ball' ? def.shape.r : 0.4, skin === 'chick');
+      break;
+    case 'basket':
+      edge = paintBasket(ctx, def);
+      break;
+    case 'hay':
+      edge = paintHay(ctx, def);
+      break;
+    case 'plank':
+      edge = paintPlank(ctx, def);
+      break;
+    case 'timber':
+      edge = paintTimber(ctx, def);
+      break;
+  }
+  ctx.restore();
+  piecePath(ctx, def);
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = skin === 'timber' ? 0.035 : 0.045;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Each painter is called with the silhouette as the current path. It fills, clips, adds detail, and returns the edge colour. */
+
+function paintBird(ctx: CanvasRenderingContext2D, r: number, chick: boolean): string {
+  const TAU = Math.PI * 2;
+  ctx.fillStyle = chick ? P.chick : P.cream;
+  ctx.fill();
+  ctx.clip();
+  // Belly.
+  ctx.beginPath();
+  ctx.ellipse(-0.05 * r, -0.52 * r, 0.62 * r, 0.42 * r, 0, 0, TAU);
+  ctx.fillStyle = chick ? P.chickBelly : P.creamDeep;
+  ctx.fill();
+  if (chick) {
+    // A tuft of down instead of a comb.
+    ctx.beginPath();
+    ctx.moveTo(-0.02 * r, 1.0 * r);
+    ctx.lineTo(-0.14 * r, 0.7 * r);
+    ctx.moveTo(0.1 * r, 1.0 * r);
+    ctx.lineTo(0.08 * r, 0.72 * r);
+    ctx.strokeStyle = P.strawDeep;
+    ctx.lineWidth = 0.08 * r;
+    ctx.stroke();
+  } else {
+    // Comb: three scallops along the top edge, kept inside the body so the outline stays a true circle.
+    ctx.fillStyle = P.barn;
+    for (const [cx, cy] of [
+      [-0.2, 0.84],
+      [0.1, 0.93],
+      [0.38, 0.8],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(cx * r, cy * r, 0.2 * r, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // Wing.
+  ctx.beginPath();
+  ctx.arc(-0.32 * r, -0.08 * r, 0.36 * r, Math.PI * 1.08, Math.PI * 1.88);
+  ctx.strokeStyle = chick ? P.strawDeep : P.creamEdge;
+  ctx.lineWidth = 0.08 * r;
+  ctx.stroke();
+  // Beak.
+  ctx.beginPath();
+  ctx.moveTo(0.5 * r, 0.22 * r);
+  ctx.lineTo(0.97 * r, 0.03 * r);
+  ctx.lineTo(0.5 * r, -0.14 * r);
+  ctx.closePath();
+  ctx.fillStyle = chick ? P.chickBeak : P.straw;
+  ctx.fill();
+  if (!chick) {
+    // Wattle.
+    ctx.beginPath();
+    ctx.ellipse(0.52 * r, -0.3 * r, 0.09 * r, 0.15 * r, 0, 0, TAU);
+    ctx.fillStyle = P.barn;
+    ctx.fill();
+  }
+  // Eye with a glint.
+  ctx.beginPath();
+  ctx.arc(0.22 * r, 0.3 * r, 0.12 * r, 0, TAU);
+  ctx.fillStyle = P.eye;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0.26 * r, 0.34 * r, 0.045 * r, 0, TAU);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  return chick ? P.strawDeep : P.creamEdge;
+}
+
+function paintBasket(ctx: CanvasRenderingContext2D, def: PieceDef): string {
+  ctx.fillStyle = P.wicker;
+  ctx.fill();
+  ctx.clip();
+  if (def.shape.kind !== 'cup') return P.wickerDark;
+  const { w, h, t } = def.shape;
+  // Weave: two sets of diagonals.
+  ctx.beginPath();
+  for (let d = -w - h; d < w + h; d += 0.2) {
+    ctx.moveTo(d - h / 2, -h / 2);
+    ctx.lineTo(d + h / 2, h / 2);
+    ctx.moveTo(d + h / 2, -h / 2);
+    ctx.lineTo(d - h / 2, h / 2);
+  }
+  ctx.strokeStyle = P.wickerDark;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 0.035;
+  ctx.lineCap = 'butt';
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Bound rim at the top of each wall.
+  ctx.fillStyle = P.wickerRim;
+  ctx.fillRect(-w / 2, h / 2 - 0.14, t, 0.14);
+  ctx.fillRect(w / 2 - t, h / 2 - 0.14, t, 0.14);
+  return P.wickerDark;
+}
+
+function paintHay(ctx: CanvasRenderingContext2D, def: PieceDef): string {
+  ctx.fillStyle = P.straw;
+  ctx.fill();
+  ctx.clip();
+  if (def.shape.kind !== 'box') return P.strawDeep;
+  const { w, h } = def.shape;
+  // Stalks: short strokes in staggered rows.
+  ctx.beginPath();
+  const rows = Math.max(3, Math.round(h / 0.16));
+  for (let i = 0; i < rows; i++) {
+    const y = -h / 2 + ((i + 0.5) * h) / rows;
+    for (let x = -w / 2 - (i % 2) * 0.14; x < w / 2; x += 0.3) {
+      ctx.moveTo(x + 0.03, y);
+      ctx.lineTo(x + 0.2, y + (i % 3 === 0 ? 0.03 : -0.02));
+    }
+  }
+  ctx.strokeStyle = P.strawDeep;
+  ctx.lineWidth = 0.03;
+  ctx.stroke();
+  // Two bands of twine.
+  ctx.beginPath();
+  for (const x of [-w * 0.24, w * 0.24]) {
+    ctx.moveTo(x, -h / 2);
+    ctx.lineTo(x, h / 2);
+  }
+  ctx.strokeStyle = P.twine;
+  ctx.lineWidth = 0.055;
+  ctx.lineCap = 'butt';
+  ctx.stroke();
+  return P.strawDeep;
+}
+
+function paintPlank(ctx: CanvasRenderingContext2D, def: PieceDef): string {
+  ctx.fillStyle = P.wood;
+  ctx.fill();
+  ctx.clip();
+  if (def.shape.kind === 'plank' || def.shape.kind === 'box') {
+    const { w, h } = def.shape;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, h * 0.14);
+    ctx.lineTo(w * 0.2, h * 0.14);
+    ctx.moveTo(-w * 0.1, -h * 0.2);
+    ctx.lineTo(w / 2, -h * 0.2);
+    ctx.strokeStyle = P.woodEdge;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 0.025;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  return P.woodEdge;
+}
+
+function paintTimber(ctx: CanvasRenderingContext2D, def: PieceDef): string {
+  ctx.fillStyle = P.timber;
+  ctx.fill();
+  ctx.clip();
+  if (def.shape.kind !== 'box') return P.timberEdge;
+  const { w, h } = def.shape;
+  const along = w >= h;
+  const len = along ? w : h;
+  const thick = along ? h : w;
+  // Work in a frame where x runs along the beam.
+  if (!along) ctx.rotate(Math.PI / 2);
+  ctx.beginPath();
+  ctx.moveTo(-len / 2, thick * 0.18);
+  ctx.lineTo(len * 0.15, thick * 0.18);
+  ctx.moveTo(-len * 0.2, -thick * 0.2);
+  ctx.lineTo(len / 2, -thick * 0.2);
+  ctx.strokeStyle = P.timberGrain;
+  ctx.lineWidth = 0.03;
+  ctx.stroke();
+  // Nail heads: this piece is fixed to the board.
+  if (len > 1) {
+    ctx.fillStyle = P.nail;
+    for (const x of [-len / 2 + 0.2, len / 2 - 0.2]) {
+      ctx.beginPath();
+      ctx.arc(x, 0, Math.min(0.05, thick * 0.22), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  return P.timberEdge;
+}
+
+function polygon(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+}
+
+function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
+  const s = def.shape;
+  ctx.beginPath();
+  switch (s.kind) {
+    case 'ball':
+      ctx.arc(0, 0, s.r, 0, Math.PI * 2);
+      break;
+    case 'box':
+      ctx.rect(-s.w / 2, -s.h / 2, s.w, s.h);
+      break;
+    case 'poly':
+      polygon(ctx, s.points);
+      break;
+    case 'cup': {
+      const { w, h, t } = s;
+      polygon(ctx, [
+        [-w / 2, h / 2],
+        [-w / 2, -h / 2],
+        [w / 2, -h / 2],
+        [w / 2, h / 2],
+        [w / 2 - t, h / 2],
+        [w / 2 - t, -h / 2 + t],
+        [-w / 2 + t, -h / 2 + t],
+        [-w / 2 + t, h / 2],
+      ]);
+      break;
+    }
+    case 'plank': {
+      const { w, h } = s;
+      const lip = s.lip ?? 0;
+      polygon(
+        ctx,
+        lip
+          ? [
+              [-w / 2, -h / 2],
+              [w / 2, -h / 2],
+              [w / 2, h / 2 + lip],
+              [w / 2 - h, h / 2 + lip],
+              [w / 2 - h, h / 2],
+              [-w / 2 + h, h / 2],
+              [-w / 2 + h, h / 2 + lip],
+              [-w / 2, h / 2 + lip],
+            ]
+          : [
+              [-w / 2, -h / 2],
+              [w / 2, -h / 2],
+              [w / 2, h / 2],
+              [-w / 2, h / 2],
+            ],
+      );
+      break;
+    }
+    case 'star':
+      break;
+  }
+}

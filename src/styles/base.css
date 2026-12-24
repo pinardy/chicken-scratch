@@ -1,0 +1,128 @@
+:root {
+  --desk: #10332a;
+  --mat: #1d5546;
+  --mat-deep: #17493d;
+  /* Cream, straw, barn red and dark brown come from the exploding-chickens palette. */
+  --ink: #fff6e3;
+  --ink-soft: rgba(255, 246, 227, 0.7);
+  --tape: #f3e4bb;
+  --kraft: #dcae6e;
+  --mark: #f0c24f;
+  --signal: #b5392c;
+  --dark: #2b1a12;
+  --cut-shadow: rgba(6, 26, 21, 0.4);
+  --font: 'Fredoka Variable', 'Arial Rounded MT Bold', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+h1,
+h2,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------- buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1.5px solid rgba(247, 243, 230, 0.3);
+  border-radius: 6px;
+  background: rgba(247, 243, 230, 0.06);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.btn:hover {
+  background: rgba(247, 243, 230, 0.13);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-quiet {
+  border-color: transparent;
+  background: none;
+  padding-left: 0.35rem;
+}
+
+.btn-primary {
+  border-color: var(--mark);
+  background: var(--mark);
+  color: var(--dark);
+}
+
+.btn-primary:hover {
+  background: #f8dc6c;
+}
+
+/* --------------------------------------------------------------- stars */
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0.4;
+}
+
+.star-on {
+  fill: var(--mark);
+  stroke: #9a7414;
+  opacity: 1;
+}

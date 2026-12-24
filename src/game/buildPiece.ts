@@ -1,0 +1,91 @@
+import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
+import type { Body, World } from 'planck';
+import type { PieceDef, ZoneDef } from './types';
+
+const DEG = Math.PI / 180;
+
+/**
+ * Turn a piece definition into a physics body. `ground` is what pivoted pieces are pinned to.
+ * Cups also get a zone covering their inside, named `<id>.inside`.
+ */
+export function buildPiece(world: World, ground: Body, def: PieceDef): { body: Body; zone?: ZoneDef } {
+  let zone: ZoneDef | undefined;
+  const s = def.shape;
+  const isStar = s.kind === 'star';
+  const body = world.createBody({
+    type: def.fixed || isStar ? 'static' : 'dynamic',
+    position: new Vec2(def.x, def.y),
+    angle: (def.angle ?? 0) * DEG,
+    bullet: s.kind === 'ball',
+    angularDamping: s.kind === 'ball' ? 0.25 : 0.05,
+  });
+  const mat = {
+    density: def.density ?? 1,
+    friction: def.friction ?? 0.5,
+    restitution: def.bounce ?? (s.kind === 'ball' ? 0.2 : 0.05),
+  };
+  switch (s.kind) {
+    case 'ball':
+      body.createFixture({ shape: new CircleShape(s.r), ...mat });
+      break;
+    case 'box':
+      body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
+      break;
+    case 'poly':
+      body.createFixture({ shape: new PolygonShape(s.points.map(([x, y]) => new Vec2(x, y))), ...mat });
+      break;
+    case 'cup': {
+      const { w, h, t } = s;
+      body.createFixture({ shape: new BoxShape(w / 2, t / 2, new Vec2(0, -h / 2 + t / 2)), ...mat });
+      body.createFixture({ shape: new BoxShape(t / 2, h / 2, new Vec2(-w / 2 + t / 2, 0)), ...mat });
+      body.createFixture({ shape: new BoxShape(t / 2, h / 2, new Vec2(w / 2 - t / 2, 0)), ...mat });
+      zone = {
+        id: `${def.id}.inside`,
+        on: def.id,
+        x: 0,
+        y: t / 2,
+        w: w - 2 * t,
+        h: h - t,
+        hidden: true,
+      };
+      break;
+    }
+    case 'plank': {
+      const { w, h } = s;
+      body.createFixture({ shape: new BoxShape(w / 2, h / 2), ...mat });
+      if (s.lip) {
+        for (const side of [-1, 1]) {
+          body.createFixture({
+            shape: new BoxShape(h / 2, s.lip / 2, new Vec2(side * (w / 2 - h / 2), h / 2 + s.lip / 2)),
+            ...mat,
+          });
+        }
+      }
+      break;
+    }
+    case 'star':
+      body.createFixture({ shape: new CircleShape(s.r), isSensor: true });
+      break;
+  }
+  if (def.pivot) {
+    const limit = def.pivotLimit;
+    // Joint angles are measured from the starting pose, so shift the limits by it.
+    const start = def.angle ?? 0;
+    world.createJoint(
+      new RevoluteJoint(
+        {
+          enableLimit: limit !== undefined,
+          lowerAngle: (-(limit ?? 0) - start) * DEG,
+          upperAngle: ((limit ?? 0) - start) * DEG,
+          enableMotor: true,
+          motorSpeed: 0,
+          maxMotorTorque: def.pivotFriction ?? 0.2,
+        },
+        ground,
+        body,
+        new Vec2(def.pivot[0], def.pivot[1]),
+      ),
+    );
+  }
+  return { body, zone };
+}

@@ -1,0 +1,165 @@
+# Development
+
+React 19 + TypeScript + Vite, installable as a PWA, playable offline. Physics by
+[planck](https://github.com/piqnt/planck.js) (a Box2D port).
+
+The bird, palette and typeface follow [pinardy/exploding-chickens](https://github.com/pinardy/exploding-chickens).
+
+## Commands and deployment
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # replays a scripted solution for every level
+npm run build      # typecheck + production build into dist/
+npm run preview    # serve dist/ locally
+```
+
+`dist/` is plain static files with relative paths (`base: './'`), so it can sit behind any path
+prefix on nginx, an OpenShift route, or an IIS virtual directory. Nothing is fetched from a CDN at
+runtime: the font, the physics engine and the icons are all in the bundle, and the service worker
+precaches the lot on first load. Installing as an app needs HTTPS (or `localhost`).
+
+### GitHub Pages
+
+`.github/workflows/deploy.yml` tests and builds every pull request, and publishes `main` to GitHub
+Pages on each push. One-time setup: in the repository's **Settings > Pages**, set **Source** to
+**GitHub Actions**.
+
+## Game rules
+
+- **Draw anywhere that is empty.** A line cannot start inside an object or pass through one; it
+  stops at the obstacle. Areas behind chicken wire are out of bounds for drawing.
+- **Nothing moves until your first shape lands.** The clock starts at the same moment.
+- **Ink is weight.** Lines have a fixed thickness, so a longer line (or a dense scribble) is heavier.
+- **A tap makes a dot.**
+- **Stars:** one for solving, one for finishing inside the time target, one for staying at or under
+  the shape target.
+- **Difficulty:** levels are grouped into Easy, Medium, Hard and Expert. Every tier is open from the
+  start; inside a tier, solving a level opens the next two, so one unsolved level can always be skipped.
+- Keyboard: `R` restart, `H` hint, `Esc` back to levels, `Enter` next level after a win.
+- The browser or Android back button returns from a level to the level list.
+- Sound effects are synthesised (no audio files) and can be switched off; the setting also covers vibration.
+
+Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sound setting under
+`chicken-scratch.sound.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
+
+## Project layout
+
+```
+src/
+  game/
+    types.ts     level + goal data model
+    engine.ts    Game class: physics world, line-to-body, drawing rules, win/lose checks (no DOM)
+    buildPiece.ts  piece definition to physics body
+    geometry.ts  pure line and point maths
+    levels.ts    the 30 levels in four difficulty tiers, as plain data
+    render/      canvas renderer
+      theme.ts     colours, sizes and shared canvas helpers
+      backdrop.ts  static layer: farmyard, chicken wire, goal markings, fixed pieces
+      pieces.ts    piece outlines and skins
+      live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
+    sound.ts     synthesised sound effects + haptics
+    storage.ts   progress persistence + unlock rule
+  components/
+    LevelSelect.tsx      the barn
+    GameScreen.tsx       one level: panel, board and keyboard shortcuts
+    ResultSheet.tsx      win and loss dialogs
+    useGameLoop.ts       board sizing, frame loop, painting
+    useDrawingInput.ts   pointer events to strokes
+    useSound.ts, icons.tsx
+  styles/        base.css, level-select.css, play.css (imported in that order)
+  App.tsx, main.tsx
+tests/
+  solutions.ts   one known solution per level
+  levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
+scripts/
+  lab.ts         replay solutions and print a trace       npm run lab -- [levelId]
+  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig] [seconds]
+  robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...]
+```
+
+The engine is a pure simulation with a fixed 1/60 s step. The UI feeds it pointer positions and frame
+time; the tests feed it scripted strokes through the same `beginStroke / extendStroke / endStroke`
+calls, so a passing test means the level is winnable with the real drawing rules.
+
+## Difficulty tiers
+
+`LEVELS` is grouped by tier, easiest first, and ordered gentlest to toughest inside each tier; that
+order is the numbering players see. A level's tier was set from two things:
+
+- **How many ideas it needs at once.** Easy levels need one. Expert levels need one shape to do two
+  jobs (bridge *and* brake), an exact weight (too little ink falls short, too much overshoots), or
+  an indirect route to the target.
+- **How forgiving it is.** `npm run search` reports the share of random shapes that solve a level.
+  Easy levels sit around 10-50%, Medium around 2-6%, Hard and Expert at a few percent or less, or
+  they need a particular kind of shape altogether.
+
+`npm run robust` is the sanity check on the other side: it replays every scripted solution sixteen
+times with the shape nudged by up to 6 cm. A level whose solution only works to the millimetre is
+luck, not difficulty, and should be retuned rather than promoted to a harder tier.
+
+## Performance notes
+
+- **Two canvases.** The farmyard backdrop, chicken wire, goal markings and fixed pieces are painted once per level
+  and size. Only the live layer (moving pieces, ink, feedback) is repainted.
+- **No work when nothing changes.** The live layer is repainted only on frames where something
+  moved, a line changed, or a hold is counting. An untouched or settled board repaints zero times.
+- **Fewer collision shapes per line.** Drawn lines are simplified to about a pixel of tolerance, and
+  only ends and sharp corners get a rounding circle. Mass is computed once per line, not per segment.
+- **Sprites for drawn shapes.** Each finished shape is rasterised once and then blitted, so paint
+  cost does not grow with the number of segments. The line in progress accumulates on its own
+  canvas, one segment per pointer move.
+- **Smooth motion.** Physics runs at a fixed 60 Hz; rendering blends between the last two steps, so
+  motion stays even on 90/120 Hz screens and when a frame arrives late.
+- **React stays out of the frame loop.** The clock and hold countdown are written straight to the
+  DOM; React re-renders only when status, shape count or the settled flag changes.
+- **Smaller first load.** The game screen and physics engine are a separate chunk, fetched in the
+  background after the level list appears.
+- Canvas resolution is capped at 2x device pixels (`MAX_DPR` in `render/theme.ts`).
+
+## Adding a level
+
+Append an object to `LEVELS` in `src/game/levels.ts`. The board is 10 m wide and 14 m tall, floor
+at `y = 0`.
+
+```ts
+{
+  id: 'my-level',
+  title: 'My level',
+  difficulty: 'medium',                                       // easy | medium | hard | expert
+  goal: 'Put the hen in the basket.',
+  hint: 'One sentence that names the trick.',
+  pieces: [
+    { id: 'shelf', shape: { kind: 'box', w: 4, h: 0.3 }, x: 2, y: 6, fixed: true },
+    { id: 'ball', shape: { kind: 'ball', r: 0.45 }, x: 3, y: 6.6, skin: 'hen' },
+    { id: 'cup', shape: { kind: 'cup', w: 2.4, h: 1.7, t: 0.2 }, x: 5.3, y: 0.85, fixed: true },
+  ],
+  win: [{ type: 'inZone', a: 'ball', zone: 'cup.inside' }],   // all must hold...
+  hold: 1,                                                    // ...for this many seconds
+  lose: [{ type: 'touch', a: 'ball', b: 'floor' }],           // optional: any ends the attempt
+  lost: 'The ball hit the floor.',                            // optional: message for that case
+  noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
+  par: { time: 8, shapes: 1 },
+}
+```
+
+Piece shapes: `ball`, `box`, `poly`, `cup` (gets a `<id>.inside` zone for free), `plank` (beam with
+optional end lips) and `star` (a touch target, drawn as a kernel of corn, that shapes pass through).
+
+Skins decide how a piece looks: `hen` and `chick` for balls, `basket` for cups, `hay` for boxes,
+`plank` for moving wood, `timber` for wood fixed to the board. Each has a sensible default, and every
+skin is painted inside the collision shape, so the outline you see is exactly what collides. Add `pivot: [x, y]` to pin
+a piece so it can only rotate, e.g. a seesaw.
+
+Conditions: `touch` (piece vs piece, `floor`, `leftWall`, `rightWall`), `inZone`, `above`, `below`,
+`tilted`, and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
+
+Then add a solution to `tests/solutions.ts` and run `npm test`. If you don't have one yet,
+`npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is
+also a rough difficulty gauge.
+
+## Not in this version
+
+An undo for the last shape and a level editor. The data model already covers
+most of what new levels would need.

@@ -1,0 +1,337 @@
+import { DOT_R, STROKE_W, type DrawnShape, type Game, type Pose } from '../engine';
+import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { drawPiece } from './pieces';
+import { COLORS, P, SH, strokeMark, toWorldSpace, type Overlay, type View } from './theme';
+
+/**
+ * Rendering is split into two stacked canvases so that a frame only pays for what moved:
+ *
+ *  - the static layer (the farmyard backdrop, chicken wire, goal markings, fixed pieces)
+ *    is painted once per level and size;
+ *  - the live layer (moving pieces, ink, stars, feedback) is cleared and repainted, and
+ *    only on frames where something actually changed.
+ *
+ * Drawn shapes are rasterised once into small sprites. A scribble can have a hundred
+ * segments; stroking that path twice a frame (shadow + ink) is the most expensive thing
+ * the game could do, while blitting a cached bitmap costs the same however long the line is.
+ */
+
+/** How far the cream centre of a drawn line is inset from its dark edge. The edge is the true collision width. */
+const INK_INSET = 0.055;
+
+interface Sprite {
+  ink: HTMLCanvasElement;
+  shadow: HTMLCanvasElement;
+  /** Bottom-left corner and size of the bitmap in the shape's local frame (metres). */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Paints the moving parts of the board. One instance per canvas size. */
+export class LivePainter {
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly sprites = new WeakMap<DrawnShape, Sprite>();
+  private readonly pose: Pose = { x: 0, y: 0, a: 0 };
+  /**
+   * The line being drawn accumulates on its own canvas: each pointer move adds one
+   * segment instead of re-stroking the whole line, so a long scribble stays as cheap
+   * to draw at its end as at its start.
+   */
+  private readonly wet: Array<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }>;
+  private wetStroke: Vec[] | null = null;
+  private wetCount = 0;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly view: View,
+  ) {
+    canvas.width = view.width;
+    canvas.height = view.height;
+    this.ctx = canvas.getContext('2d')!;
+    // Two layers, dark edge under cream centre, so new segments never paint an edge over older ink.
+    this.wet = [0, 1].map(() => {
+      const c = document.createElement('canvas');
+      c.width = view.width;
+      c.height = view.height;
+      return { canvas: c, ctx: c.getContext('2d')! };
+    });
+  }
+
+  paint(game: Game, overlay: Overlay): void {
+    const { ctx, view } = this;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, view.width, view.height);
+    toWorldSpace(ctx, view);
+
+    this.paintPieces(game);
+    this.paintPivots(game);
+    this.paintStars(game);
+    this.paintGuide(game, overlay);
+    this.paintShapes(game);
+    this.paintStroke(game);
+    this.paintDeny(overlay);
+    this.paintHoldMeter(game);
+  }
+
+  /** Moving pieces: all shadows first, so nothing casts onto its neighbour's face. */
+  private paintPieces(game: Game): void {
+    const { ctx } = this;
+    for (const pass of ['shadow', 'body'] as const) {
+      for (const piece of game.pieces) {
+        if (piece.def.fixed || piece.def.shape.kind === 'star') continue;
+        drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
+      }
+    }
+  }
+
+  /** Pivot bolts. */
+  private paintPivots({ pieces }: Game): void {
+    const { ctx } = this;
+    for (const { def } of pieces) {
+      if (!def.pivot) continue;
+      ctx.beginPath();
+      ctx.arc(def.pivot[0], def.pivot[1], 0.11, 0, Math.PI * 2);
+      ctx.fillStyle = P.nail;
+      ctx.fill();
+      ctx.strokeStyle = P.eye;
+      ctx.lineWidth = 0.04;
+      ctx.stroke();
+    }
+  }
+
+  /** Stars, drawn as kernels of corn that light up when touched. */
+  private paintStars(game: Game): void {
+    const { ctx } = this;
+    for (const { def, body } of game.pieces) {
+      if (def.shape.kind !== 'star') continue;
+      const p = body.getPosition();
+      const lit = game.drawn.length > 0 && game.check({ type: 'touch', a: DRAWN, b: def.id });
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, def.shape.r, 0, Math.PI * 2);
+      ctx.setLineDash([0.16, 0.14]);
+      strokeMark(ctx, 0.05);
+      ctx.setLineDash([]);
+      kernelPath(ctx, def.shape.r);
+      ctx.fillStyle = lit ? COLORS.mark : 'rgba(240, 194, 79, 0.5)';
+      ctx.fill();
+      ctx.strokeStyle = P.strawDeep;
+      ctx.lineWidth = 0.05;
+      ctx.stroke();
+      // The pale germ at the tip is what makes it read as a kernel rather than an egg.
+      ctx.beginPath();
+      ctx.ellipse(0, -0.3 * def.shape.r, 0.14 * def.shape.r, 0.2 * def.shape.r, 0, 0, Math.PI * 2);
+      ctx.fillStyle = lit ? 'rgba(255, 246, 227, 0.9)' : 'rgba(255, 246, 227, 0.6)';
+      ctx.fill();
+      if (lit) {
+        // A highlight, so "touched" reads at a glance.
+        ctx.beginPath();
+        ctx.ellipse(-0.1 * def.shape.r, 0.22 * def.shape.r, 0.1 * def.shape.r, 0.18 * def.shape.r, 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  /** "Draw here" guide on the first level, until the player has drawn something. */
+  private paintGuide(game: Game, overlay: Overlay): void {
+    const { ctx } = this;
+    if (game.level.guide && game.status === 'ready' && !game.stroke) {
+      ctx.save();
+      ctx.setLineDash([0.22, 0.2]);
+      ctx.lineDashOffset = -overlay.clock * 0.6;
+      ctx.globalAlpha = 0.7 + 0.3 * Math.sin(overlay.clock * 3);
+      inkPath(ctx, game.level.guide);
+      strokeMark(ctx, STROKE_W * 0.55, 'ink');
+      ctx.restore();
+    }
+  }
+
+  /** Drawn shapes, from cached sprites. */
+  private paintShapes(game: Game): void {
+    const { ctx } = this;
+    for (const pass of ['shadow', 'ink'] as const) {
+      for (const d of game.drawn) {
+        const sp = this.spriteFor(d);
+        const p = game.pose(d, this.pose);
+        ctx.save();
+        if (pass === 'shadow') ctx.translate(SH[0], SH[1]);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.a);
+        // A soft dark shadow doesn't need filtering, and skipping it is a real saving on CPU-rendered canvases.
+        ctx.imageSmoothingEnabled = pass === 'ink';
+        ctx.drawImage(sp[pass], sp.x, sp.y, sp.w, sp.h);
+        ctx.restore();
+      }
+    }
+  }
+
+  /** Line in progress, and where it is blocked. */
+  private paintStroke(game: Game): void {
+    const { ctx } = this;
+    ctx.imageSmoothingEnabled = true;
+    if (game.stroke) {
+      this.paintWetInk(game.stroke);
+      if (game.strokeBlocked) {
+        const tip = game.stroke[game.stroke.length - 1];
+        ctx.strokeStyle = COLORS.deny;
+        ctx.lineWidth = 0.05;
+        if (game.blockedAt) {
+          // Show the gap between where the finger is and where the line had to stop.
+          ctx.setLineDash([0.12, 0.14]);
+          ctx.beginPath();
+          ctx.moveTo(tip[0], tip[1]);
+          ctx.lineTo(game.blockedAt[0], game.blockedAt[1]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.beginPath();
+        ctx.arc(tip[0], tip[1], 0.2, 0, Math.PI * 2);
+        ctx.lineWidth = 0.06;
+        ctx.stroke();
+      }
+    }
+  }
+
+  /** A fading cross where a line was refused. */
+  private paintDeny(overlay: Overlay): void {
+    const { ctx } = this;
+    if (overlay.deny && overlay.deny.fade > 0) {
+      const [x, y] = overlay.deny.at;
+      const r = 0.22;
+      ctx.globalAlpha = overlay.deny.fade;
+      ctx.strokeStyle = COLORS.deny;
+      ctx.lineWidth = 0.08;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y - r);
+      ctx.lineTo(x + r, y + r);
+      ctx.moveTo(x - r, y + r);
+      ctx.lineTo(x + r, y - r);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** Hold meter: fills along the top edge while the goal is being held. */
+  private paintHoldMeter(game: Game): void {
+    const { ctx } = this;
+    const hp = game.holdProgress;
+    if (hp > 0 && game.level.hold >= 0.5) {
+      ctx.fillStyle = 'rgba(43, 26, 18, 0.45)';
+      ctx.fillRect(0, BOARD_H - 0.18, BOARD_W, 0.18);
+      ctx.fillStyle = COLORS.mark;
+      ctx.fillRect(0, BOARD_H - 0.18, BOARD_W * hp, 0.18);
+    }
+  }
+
+  private paintWetInk(stroke: Vec[]): void {
+    const { ctx, view } = this;
+    const fresh = stroke !== this.wetStroke;
+    if (fresh) {
+      this.wetStroke = stroke;
+      this.wetCount = 0;
+    }
+    this.wet.forEach(({ ctx: w }, layer) => {
+      const inset = layer === 0 ? 0 : INK_INSET;
+      if (fresh) {
+        w.setTransform(1, 0, 0, 1, 0, 0);
+        w.clearRect(0, 0, view.width, view.height);
+        toWorldSpace(w, view);
+        w.fillStyle = w.strokeStyle = layer === 0 ? COLORS.inkEdge : COLORS.ink;
+        w.lineWidth = STROKE_W - inset;
+      }
+      if (this.wetCount === 0) {
+        // Start with a dot, so a tap shows up before the pointer has moved.
+        w.beginPath();
+        w.arc(stroke[0][0], stroke[0][1], DOT_R - inset / 2, 0, Math.PI * 2);
+        w.fill();
+      }
+      const start = Math.max(1, this.wetCount);
+      if (stroke.length > start) {
+        w.beginPath();
+        w.moveTo(stroke[start - 1][0], stroke[start - 1][1]);
+        for (let i = start; i < stroke.length; i++) w.lineTo(stroke[i][0], stroke[i][1]);
+        w.stroke();
+      }
+    });
+    this.wetCount = stroke.length;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 0.82;
+    for (const { canvas } of this.wet) ctx.drawImage(canvas, 0, 0);
+    ctx.restore();
+  }
+
+  private spriteFor(d: DrawnShape): Sprite {
+    let sp = this.sprites.get(d);
+    if (sp) return sp;
+    const pad = Math.max(STROKE_W / 2, DOT_R) + 2 / this.view.scale;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const [x, y] of d.points) {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+    const s = this.view.scale;
+    const pw = Math.max(1, Math.ceil((maxX - minX + 2 * pad) * s));
+    const ph = Math.max(1, Math.ceil((maxY - minY + 2 * pad) * s));
+    const make = (shadow: boolean) => {
+      const c = document.createElement('canvas');
+      c.width = pw;
+      c.height = ph;
+      const ctx = c.getContext('2d')!;
+      // Row 0 of the bitmap is the shape's lowest y, because the board is drawn y-up.
+      ctx.setTransform(s, 0, 0, s, -(minX - pad) * s, -(minY - pad) * s);
+      if (shadow) {
+        strokeInk(ctx, d.points, COLORS.shadow, 0);
+      } else {
+        // Dark edge at the true collision width, cream centre inset within it.
+        strokeInk(ctx, d.points, COLORS.inkEdge, 0);
+        strokeInk(ctx, d.points, COLORS.ink, INK_INSET);
+      }
+      return c;
+    };
+    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s };
+    this.sprites.set(d, sp);
+    return sp;
+  }
+}
+
+/** A kernel of corn: wide and rounded on top, pinched at the bottom. Fits inside radius r. */
+function kernelPath(ctx: CanvasRenderingContext2D, r: number): void {
+  ctx.beginPath();
+  ctx.moveTo(0, -0.62 * r);
+  ctx.bezierCurveTo(0.5 * r, -0.5 * r, 0.62 * r, 0.3 * r, 0.32 * r, 0.56 * r);
+  ctx.quadraticCurveTo(0, 0.74 * r, -0.32 * r, 0.56 * r);
+  ctx.bezierCurveTo(-0.62 * r, 0.3 * r, -0.5 * r, -0.5 * r, 0, -0.62 * r);
+  ctx.closePath();
+}
+
+function inkPath(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+}
+
+function strokeInk(ctx: CanvasRenderingContext2D, pts: Vec[], color: string, inset: number): void {
+  if (pts.length === 1) {
+    ctx.beginPath();
+    ctx.arc(pts[0][0], pts[0][1], DOT_R - inset / 2, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    return;
+  }
+  inkPath(ctx, pts);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = STROKE_W - inset;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
