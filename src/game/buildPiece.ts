@@ -2,6 +2,7 @@ import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck
 import type { Body, World } from 'planck';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
+import { shapeMill } from './mills';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
 
@@ -67,6 +68,9 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     }
     case 'fox':
       shapeFox(body, def, foxFacing(def));
+      break;
+    case 'mill':
+      shapeMill(body, def);
       break;
     case 'star':
       body.createFixture({ shape: new CircleShape(s.r), isSensor: true });

@@ -111,7 +111,7 @@ const AIR = 0.09;
 
 function outline(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   const s = def.shape;
-  if (s.kind === 'ball' || s.kind === 'star') {
+  if (s.kind === 'ball' || s.kind === 'star' || s.kind === 'mill') {
     ctx.arc(def.x, def.y, s.r + AIR, 0, Math.PI * 2);
     return;
   }

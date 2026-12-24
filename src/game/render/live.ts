@@ -6,6 +6,7 @@ import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintGates } from './gates';
 import { GhostPainter, paintHint } from './marks';
+import { paintMills } from './mill';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
@@ -75,6 +76,7 @@ export class LivePainter {
     paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
+    paintMills(ctx, game, this.pose);
     this.paintPieces(game);
     this.paintEggs(game, overlay);
     this.paintPivots(game);

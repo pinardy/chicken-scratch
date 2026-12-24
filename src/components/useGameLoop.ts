@@ -149,7 +149,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       if (deny) deny.fade = Math.max(0, deny.fade - dt * 2.2);
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
-      const pacing = game.status === 'running' && !game.waiting && Boolean(game.yard?.patrolled);
+      const pacing = game.status === 'running' && !game.waiting && game.restless;
       const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;

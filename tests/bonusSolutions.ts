@@ -165,6 +165,13 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'crate-knees': [{ at: 0, points: [[6.4, 9.85], [6, 9.15], ...zigzag(6.4, 7, 10.35, 11, 4)] }],
   'crate-wrecking-bawk': [{ at: 0, points: [[4.85, 5.25], ...zigzag(1.8, 2.8, 4.7, 6.55, 10)], pins: [[4.6, 5.2]] }],
   'crate-knock-knock': [{ at: 0, points: [[2.25, 2.9], ...zigzag(2.75, 3.65, 3.95, 5.4, 4)] }],
+  // ---- windmills
+  'mill-run': [{ at: 0, points: [[3.18, 9.8]] }],
+  'mill-spoke': [{ at: 0, points: [[5.61, 8.27], [0.32, 11.97]] }],
+  'mill-winch': [{ at: 0, points: [[3, 1.12], [3, 7.07]] }],
+  'mill-gap': [{ at: 0, points: [[2.84, 11.9], [3.36, 12.19]] }],
+  'mill-through': [{ at: 0, points: loop(5.1, 6.6, 0.45) }, { at: 1, points: loop(0.5, 12, 0.3) }],
+  'mill-tilt': [{ at: 0, points: [[5, 3.6], [2.57, 3.29], [0.12, 1.8]] }],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],

@@ -150,6 +150,14 @@ export const BONUSES: Record<string, Bonus> = {
   'crate-wrecking-bawk': avoid('Don\u2019t touch the roof with anything you draw.', touch(DRAWN, 'roof')),
   'crate-knock-knock': also('Give her a bounce on the trampoline first.', touch('hen', 'tramp')),
 
+  // ---- windmills
+  'mill-run': dots,
+  'mill-spoke': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
+  'mill-winch': ink(6),
+  'mill-gap': straight,
+  'mill-through': circles,
+  'mill-tilt': offTheFloor,
+
   // ---- barnyard
   'barnyard-soft-boiled': circles,
   'barnyard-bubble-wrap': area('Draw only below the hen.', 0, 0, 10, 3.9),

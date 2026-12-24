@@ -126,7 +126,7 @@ export class Playback extends Attempt {
   /** Nothing to see for a while: the player was thinking, on a board that had come to rest. */
   private get dull(): boolean {
     const { next } = this;
-    if (!next || this.status !== 'running' || this.settledFor < 1 || this.held > 0 || this.yard?.patrolled) return false;
+    if (!next || this.status !== 'running' || this.settledFor < 1 || this.held > 0 || this.restless) return false;
     return next.step - this.steps > PEN_MOST;
   }
 

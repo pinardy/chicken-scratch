@@ -311,10 +311,12 @@ export class Ropes {
   /** Everything loose that is tied to a rope or lies on it. */
   private loads({ links, ties }: Rope): Set<Body> {
     const loads = new Set<Body>();
-    for (const t of ties) if (t?.body.isDynamic() && t.body.isActive()) loads.add(t.body);
+    // A mill has a mind of its own.
+    const loose = (b?: Body | null): b is Body => Boolean(b?.isDynamic() && b.isActive() && b.isSleepingAllowed());
+    for (const t of ties) if (loose(t?.body)) loads.add(t!.body);
     for (const l of links) {
       for (let e = l.body.getContactList(); e; e = e.next ?? null) {
-        if (e.other?.isDynamic() && e.contact.isTouching()) loads.add(e.other);
+        if (loose(e.other) && e.contact.isTouching()) loads.add(e.other);
       }
     }
     for (const l of links) loads.delete(l.body);

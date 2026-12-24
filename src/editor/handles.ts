@@ -42,7 +42,7 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   gate: ['to', 'w', 'h', 'turn'],
   burrow: ['w', 'turn'],
   belt: ['w', 'turn'],
-  mill: ['size'],
+  mill: ['size', 'turn'],
   fire: ['w', 'turn'],
 };
 

@@ -90,7 +90,8 @@ export class Pond {
     pieces: Array<{ def: PieceDef; body: Body }>,
   ) {
     for (const { def, body } of pieces) {
-      if (!body.isDynamic()) continue;
+      // Mills are nailed down, and turn in water as they do in air.
+      if (!body.isDynamic() || def.shape.kind === 'mill') continue;
       const round = def.shape.kind === 'ball';
       this.add(body, pieceOutline(def), round ? BALL_LIFT : 1, round);
     }

@@ -336,7 +336,7 @@ export function snap(level: LevelDef, sel: Sel, x: number, y: number): { x: numb
     nearest = Math.abs(v - x);
     guides.x = sx = v;
   }
-  if (item.def.shape.kind !== 'star' && !item.def.pivot) {
+  if (item.def.shape.kind !== 'star' && item.def.shape.kind !== 'mill' && !item.def.pivot) {
     const rest = restingY({ ...item.def, x: sx, y }, others, NEAR);
     if (rest !== null) {
       sy = rest;

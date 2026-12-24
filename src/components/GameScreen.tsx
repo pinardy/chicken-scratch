@@ -4,6 +4,7 @@ import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
 import { describeGates } from '../game/gates';
+import { describeMills } from '../game/mills';
 import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
@@ -121,7 +122,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
       [reset],
     ),
   );
-  const goingOn = replay.playing ? hud.status !== 'won' : hud.status === 'running' && !hud.waiting && (!hud.settled || Boolean(game.yard?.patrolled));
+  const goingOn = replay.playing ? hud.status !== 'won' : hud.status === 'running' && !hud.waiting && (!hud.settled || game.restless);
   const fast = useFastForward(game, goingOn, fastRef);
 
   // ---- pin levels: the board is held still until the player lets go
@@ -310,6 +311,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
               'Draw with a finger or the mouse.',
               game.gates?.gates.length && describeGates(game.gates),
+              game.mills && describeMills(game.mills),
               level.pins && 'Tap a drawn shape to pin it.',
               game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
             ]

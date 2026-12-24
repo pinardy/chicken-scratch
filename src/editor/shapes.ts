@@ -16,6 +16,10 @@ type Part = { c: Vec; r: number } | { pts: Vec[] };
 
 const rect = (x0: number, y0: number, x1: number, y1: number): Vec[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
+/** A mill takes up the whole circle that its sails sweep. */
+type Round = Extract<ShapeDef, { kind: 'ball' | 'star' | 'mill' }>;
+const isRound = (s: ShapeDef): s is Round => s.kind === 'ball' || s.kind === 'star' || s.kind === 'mill';
+
 /** The piece's extent before it is turned. */
 export function localBox(s: ShapeDef): Box {
   switch (s.kind) {
@@ -78,7 +82,7 @@ export function toLocal(def: PieceDef, [x, y]: Vec): Vec {
 }
 
 function partsOf(def: PieceDef): Part[] {
-  if (def.shape.kind === 'ball' || def.shape.kind === 'star') return [{ c: [def.x, def.y], r: def.shape.r }];
+  if (isRound(def.shape)) return [{ c: [def.x, def.y], r: def.shape.r }];
   return localParts(def).map((pts) => ({ pts: pts.map((p) => toBoard(def, p)) }));
 }
 
@@ -104,7 +108,7 @@ const hull = (pts: Vec[]): Box => ({
 
 /** How far p is from the piece; 0 on it. The hollow of a basket counts as part of it, so it is easy to grab. */
 export function distanceTo(def: PieceDef, p: Vec): number {
-  if (def.shape.kind === 'ball' || def.shape.kind === 'star') {
+  if (isRound(def.shape)) {
     return Math.max(0, Math.hypot(p[0] - def.x, p[1] - def.y) - def.shape.r);
   }
   const b = localBox(def.shape);
@@ -179,7 +183,7 @@ export function restingY(def: PieceDef, others: PieceDef[], range: number): numb
   const floor = -boundsOf(def).y0;
   if (Math.abs(floor) <= range) best = floor;
   for (const o of others) {
-    if (o.id === def.id || o.shape.kind === 'star') continue;
+    if (o.id === def.id || o.shape.kind === 'star' || o.shape.kind === 'mill') continue;
     let most: number | null = null;
     for (const a of mine) {
       for (const b of partsOf(o)) {
