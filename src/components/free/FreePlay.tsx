@@ -387,8 +387,8 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const at = toWorld(e);
     const kind = e.pointerType === 'mouse' ? 'mouse' : 'touch';
     const target = thingAt(game, at, REACH[kind]);
-    // Rope is begun on what it is to be tied to, so with rope a press on a thing is the start of one.
-    if (target && ink !== 'rope') {
+    // Rope and honey are begun on what they are to hold on to, so with those a press on a thing is the start of a line.
+    if (target && !holdsOn(ink)) {
       e.currentTarget.setPointerCapture(e.pointerId);
       grab.current = {
         pointer: e.pointerId, sel: target, screen: [e.clientX, e.clientY], from: at, at, slack: SLACK[kind], moved: false,
@@ -412,7 +412,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
       const far = ropeTap.current && Math.hypot(e.clientX - ropeTap.current.screen[0], e.clientY - ropeTap.current.screen[1]) > SLACK.touch;
       if (far) ropeTap.current = null;
       if (e.pointerType === 'mouse' && e.buttons === 0) {
-        const cursor = ink !== 'rope' && thingAt(game, toWorld(e), REACH.mouse) ? 'grab' : 'crosshair';
+        const cursor = !holdsOn(ink) && thingAt(game, toWorld(e), REACH.mouse) ? 'grab' : 'crosshair';
         if (e.currentTarget.style.cursor !== cursor) e.currentTarget.style.cursor = cursor;
       }
       return drawing.onPointerMove(e);
@@ -670,6 +670,8 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     </main>
   );
 }
+
+const holdsOn = (ink: InkChoice) => ink === 'rope' || ink === 'honey';
 
 const lineShape = (game: FreeGame, id: string): DrawnShape | undefined => {
   for (const [shape, line] of game.lineOf) if (line.id === id && !shape.gone) return shape;

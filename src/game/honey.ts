@@ -1,6 +1,7 @@
 import { AABB, Distance, Vec2, WeldJoint } from 'planck';
 import type { Body, Contact, Joint, World } from 'planck';
 import { dist, lerp } from './geometry';
+import { HALF } from './stroke';
 import type { InkChoice, Vec } from './types';
 
 /**
@@ -129,17 +130,21 @@ export class Honey {
 
   /** A shape has been drawn: stick it to what it was drawn up against, if either of them is honey. */
   add(body: Body, points: Vec[], half: number, ink: InkChoice): void {
-    if (ink === 'ice') this.ice.add(body);
-    if (ink === 'honey') {
-      this.shapes.add(body);
-      // Things stay exactly where they are caught, so they had better be caught right at the edge.
-      body.setBullet(true);
-    }
+    this.know(body, ink);
     const { x, y } = body.getPosition();
     for (const [other, spots] of this.near(points.map(([px, py]) => [x + px, y + py]), half, body)) {
       if (ink === 'honey') this.stick(body, other, spots);
       else if (this.shapes.has(other)) this.stick(other, body, spots.map(swap));
     }
+  }
+
+  /** What there is to know about a shape, apart from what it sticks to. That is enough for a copy, which has `adopt` for the rest. */
+  know(body: Body, ink: InkChoice): void {
+    if (ink === 'ice') this.ice.add(body);
+    if (ink !== 'honey') return;
+    this.shapes.add(body);
+    // Things stay exactly where they are caught, so they had better be caught right at the edge.
+    body.setBullet(true);
   }
 
   /** Everything within reach of a line that can be stuck to, nearest spots first. `mine` is the line's own body. */
@@ -295,6 +300,58 @@ export class Honey {
     }
   }
 
+  /**
+   * Free play goes on with another board: whatever was stuck there is stuck here, at the very same angle. `twin` is
+   * what stands in for a body of the old board. A piece that has been turned or made bigger has none, but it has an
+   * `heir`, which sticks as long as the honey still reaches it.
+   */
+  adopt(from: Honey, twin: (body: Body) => Body | undefined, heir: (body: Body) => Body | undefined = twin): void {
+    // Its copy may have been turned right round a few times less.
+    const turned = (body: Body) => twin(body)!.getAngle() - body.getAngle();
+    const again = <T extends Joint>(joint: T): T => {
+      const j = joint as unknown as WeldJoint;
+      const [a, b] = [j.getBodyA(), j.getBodyB()];
+      const def = {
+        bodyA: twin(a)!, bodyB: twin(b)!, localAnchorA: j.getLocalAnchorA(), localAnchorB: j.getLocalAnchorB(),
+        referenceAngle: j.getReferenceAngle() + turned(b) - turned(a),
+      };
+      return this.world.createJoint(new WeldJoint(def)) as unknown as T;
+    };
+    const braces = new Map<Joint, Brace>();
+    const lost: Weld[] = [];
+    for (const w of from.welds) {
+      const [honey, other] = [twin(w.honey), twin(w.other)];
+      if (!honey || !other) {
+        lost.push(w);
+        continue;
+      }
+      const mine: Weld = { honey, other, joint: again(w.joint), braces: [], strained: w.strained, spots: w.spots };
+      for (const b of w.braces) {
+        if (!twin(b.joint.getBodyA()) || !twin(b.joint.getBodyB())) continue;
+        // The things at either end share it.
+        const brace = braces.get(b.joint) ?? { joint: again(b.joint), touching: b.touching };
+        braces.set(b.joint, brace);
+        mine.braces.push(brace);
+      }
+      this.welds.push(mine);
+    }
+    for (const [a, b] of from.torn) if (twin(a) && twin(b)) this.torn.push([twin(a)!, twin(b)!]);
+    for (const w of lost) {
+      const [honey, other] = [twin(w.honey), heir(w.other)];
+      // What it held up may have been fast asleep.
+      honey?.setAwake(true);
+      twin(w.other)?.setAwake(true);
+      if (!honey || !other) continue;
+      const at = w.spots.map((s): Vec => {
+        const p = honey.getWorldPoint(new Vec2(...s.line));
+        return [p.x, p.y];
+      });
+      const spots = at.flatMap((p) => this.near([p], HALF, honey).get(other) ?? []);
+      if (spots.length) this.stick(honey, other, spaced(spots));
+    }
+    this.count = from.count;
+  }
+
   private drop(joint: Joint): void {
     const i = this.welds.findIndex((w) => w.joint === joint);
     if (i < 0) return;
@@ -322,6 +379,11 @@ export class Honey {
     return this.shapes.has(body);
   }
 
+  /** Is it held in place by something that can't move? */
+  isFast(body: Body): boolean {
+    return this.group(body).all.some((b) => b !== body && !b.isDynamic());
+  }
+
   /** Everything that goes where `body` goes, itself included. Null if some of that is held where it is. */
   clump(body: Body): Body[] | null {
     const { all, hinged } = this.group(body);
@@ -335,7 +397,7 @@ export class Honey {
     for (const b of all) {
       if (b !== body && !b.isDynamic()) continue;
       for (let j = b.getJointList(); j; j = j.next ?? null) {
-        if (j.other && !j.other.isDynamic() && j.joint!.getType() !== 'weld-joint') hinged = true;
+        if (j.other && !j.other.isDynamic() && j.joint!.getType() === 'revolute-joint') hinged = true;
       }
       for (const { honey, other } of this.welds) {
         const next = honey === b ? other : other === b ? honey : null;

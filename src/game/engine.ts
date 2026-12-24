@@ -348,10 +348,12 @@ export class Game {
     return true;
   }
 
-  protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice): void {
+  /** `copied` is for a shape from another board, where it has already stuck to what it sticks to. */
+  protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice, copied = false): void {
     this.pond?.addDrawn(body, points, half, ink);
     this.drawn.push({ body, points, ink, prev: poseOf(body) });
-    this.honey?.add(body, points, half, ink);
+    if (copied) this.honey?.know(body, ink);
+    else this.honey?.add(body, points, half, ink);
   }
 
   private addRope(ropes: Ropes, line: Vec[], ink: InkChoice): void {
@@ -575,7 +577,7 @@ export class Game {
     this.honey?.before();
     this.ropes?.before(STEP, clump);
     if (this.ropes) this.ropes.step(STEP);
-    else if (this.honey) this.world.step(STEP, ...HONEY_ROUNDS);
+    else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else this.world.step(STEP, 8, 3);
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
     this.honey?.after();

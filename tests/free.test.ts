@@ -100,6 +100,87 @@ describe('free play', () => {
     expect(fallen.piece('bucket')!.body.getPosition().y).toBeLessThan(1);
   });
 
+  it('keeps stuck what is stuck in honey, and changes nothing by it', () => {
+    let game = yard([shelf, hen('hen', 4, 2.6), hen('chick', 8, 1), { id: 'hay', shape: { kind: 'box', w: 1, h: 1 }, x: 6, y: 2.4 }]);
+    game.inkPick = 'honey';
+    game.drawShape([[4, 3.7], [4, 3.2]]);
+    game.drawShape([[6, 3.7], [6, 3.1]]);
+    // Not near enough to stick now. It must not start to only because the board is a new one.
+    game.inkPick = 'normal';
+    game.drawShape([[8, 1.8], [9.5, 1.8]]);
+    const names = (g: FreeGame) => g.honey!.welds.map((w) => g.pieces.find((p) => p.body === w.other)?.def.id);
+    expect(names(game)).toEqual(['hen', 'shelf', 'hay', 'shelf'].sort((a, b) => names(game).indexOf(a) - names(game).indexOf(b)));
+    run(game, 1);
+    let next = game;
+    for (let i = 0; i < 10; i++) next = next.changed(same(next));
+    expect(state(next)).toEqual(state(game));
+    expect(names(next)).toEqual(names(game));
+    expect(next.honey!.welds.map((w) => w.braces.length)).toEqual(game.honey!.welds.map((w) => w.braces.length));
+    // Drop in a toy, and it all still hangs there.
+    const now = next.board();
+    game = run(next.changed({ now, next: dropIn(next, now, 'egg', dice(3))!.level }), 3);
+    expect(game.piece('hen')!.body.getPosition().y).toBeCloseTo(2.6, 1);
+    expect(game.piece('hay')!.body.getPosition().y).toBeCloseTo(2.4, 1);
+  });
+
+  it('lifts things off honey, and they stick again where they touch it', () => {
+    let game = yard([shelf, hen('hen', 4, 2.6)]);
+    game.inkPick = 'honey';
+    game.drawShape([[4, 3.7], [4, 3.2]]);
+        expect(game.grab(game.piece('hen')!.body, [4, 2.6]), 'the shelf holds her').toBe(false);
+    expect(game.grab(game.drawn[0].body, [4, 3.5])).toBe(false);
+    // Off the board and back on, somewhere else.
+    let now = game.board();
+    const her = now.pieces.find((p) => p.id === 'hen')!;
+    game = game.changed({ now, next: { ...now, pieces: now.pieces.filter((p) => p !== her) } });
+    expect(game.honey!.welds).toHaveLength(1);
+    now = game.board();
+    game = run(game.changed({ now, next: { ...now, pieces: [...now.pieces, { ...her, x: 2 }] } }), 1);
+    expect(game.piece('hen')!.body.getPosition().y).toBeLessThan(1);
+    // Now the honey, put down on top of her.
+    now = game.board();
+    const [line] = game.drawn;
+    const { game: hand, shape } = game.justThis(line);
+    game = game.changed({ now, next: now, without: [line] });
+    FreeGame.shift(shape, 2 - 4, 1.05 - 3.15);
+    game = game.changed({ ...same(game), plus: { from: hand, shape } });
+    expect(game.honey!.welds.map((w) => w.other)).toContain(game.piece('hen')!.body);
+    // Both of them loose, so pulling one brings the other.
+    expect(game.grab(game.piece('hen')!.body, [2, 0.45])).toBe(true);
+    game.drag([1.5, 8]);
+    run(game, 2);
+    expect(game.honey!.welds).toHaveLength(1);
+    expect(game.drawn[0].body.getPosition().y).toBeGreaterThan(7);
+  });
+
+  it('keeps hold of what is turned or grows, while honey still reaches it', () => {
+    let game = yard([shelf, hen('hen', 4, 2.6), { id: 'corn', shape: { kind: 'star', r: 0.45 }, x: 4, y: 2 }]);
+    game.inkPick = 'honey';
+    game.drawShape([[4, 3.7], [4, 3.2]]);
+    run(game, 0.1);
+    game = run(game.fed()!, 1);
+    expect(game.piece('hen')!.def.shape).toMatchObject({ r: 0.45 * 1.15 });
+    // Bigger, but no lower than she was.
+    expect(game.piece('hen')!.body.getPosition().y).toBeCloseTo(2.67, 1);
+    const now = game.board();
+    const far = run(game.changed({ now, next: setPiece(now, 'shelf', (p) => ({ ...p, y: 6 })) }), 2);
+    expect(far.piece('hen')!.body.getPosition().y).toBeLessThan(1);
+    const near = run(game.changed({ now, next: setPiece(now, 'shelf', (p) => ({ ...p, y: 4.05 })) }), 2);
+    expect(near.piece('hen')!.body.getPosition().y).toBeCloseTo(2.67, 1);
+  });
+
+  it('is not spun round by a copy of something that has turned many times', () => {
+    let game = yard([hen('hen', 3, 6)]);
+    game.piece('hen')!.body.setAngle(15);
+    game.inkPick = 'honey';
+    game.drawShape([[3, 6.6], [3, 7.4]]);
+    run(game, 3);
+    const was = state(game);
+    game = run(game.changed(same(game)), 1);
+    state(game).flat().forEach((n, i) => expect(n).toBeCloseTo(was.flat()[i], 2));
+    expect(game.honey!.welds.length).toBeGreaterThan(0);
+  });
+
   it('keeps gates open and foxes on their way', () => {
     const button: PieceDef = { id: 'button', shape: { kind: 'box', w: 1.4, h: 0.5 }, x: 2, y: 0.25, fixed: true, button: { opens: 'gate', load: 1.5 } };
     const gate: PieceDef = { id: 'gate', shape: { kind: 'box', w: 0.4, h: 2 }, x: 5, y: 1, fixed: true, gate: { to: [5, 3.1] } };
