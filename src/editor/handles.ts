@@ -40,6 +40,10 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   crate: ['w', 'h', 'turn'],
   button: ['w', 'turn'],
   gate: ['to', 'w', 'h', 'turn'],
+  burrow: ['w', 'turn'],
+  belt: ['w', 'turn'],
+  mill: ['size', 'turn'],
+  fire: ['w', 'turn'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -78,7 +82,8 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
     out.push({ knob, at: pull(spot.at), side: spot.side });
   };
 
-  for (const knob of KNOBS[kindOf(def)]) {
+  // A coal is round, and a campfire isn't.
+  for (const knob of def.fire && def.shape.kind === 'ball' ? (['size'] as const) : KNOBS[kindOf(def)]) {
     switch (knob) {
       case 'size':
       case 'w':

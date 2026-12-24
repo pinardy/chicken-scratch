@@ -16,6 +16,7 @@ export const seconds = (n: number) => `${Number(n.toFixed(1))} ${n === 1 ? 'seco
 /** How the level is won and lost, one plain sentence at a time. */
 export function GoalPanel({ level, onChange }: Props) {
   const birds = level.pieces.some((p) => p.shape.kind === 'fox');
+  const fire = level.pieces.some((p) => p.fire);
   return (
     <div className="panel-body">
       <h2 className="panel-title">To win</h2>
@@ -37,6 +38,7 @@ export function GoalPanel({ level, onChange }: Props) {
       <h2 className="panel-title">Lose if</h2>
       <Rules level={level} list="lose" onChange={onChange} />
       {birds && <p className="field-note">The fox always ends it if he gets hold of a hen or a chick.</p>}
+      {fire && <p className="field-note">Fire always ends it if a hen, a chick or an egg touches it.</p>}
       {Boolean(level.lose?.length) && (
         <TextField label="What the player is told" value={level.lost ?? ''} max={TEXT.lost} placeholder={defaultLost(level)} onChange={(lost) => onChange({ ...level, lost }, 'lost')} />
       )}

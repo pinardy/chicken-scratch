@@ -1,6 +1,23 @@
+import { Vec2 } from 'planck';
 import { Game } from '../src/game/engine';
-import type { LevelDef } from '../src/game/types';
+import { bodiesOf } from '../src/game/stroke';
+import type { LevelDef, Vec } from '../src/game/types';
 import type { ScriptedShape } from './shapes';
+
+/** Rub out whatever the script says is due, the way a player does: by tapping it where it is by now. False if that didn't work. */
+export function rubDue(game: Game, script: ScriptedShape[]): boolean {
+  return script.every(({ rub }, i) => {
+    const shape = game.drawn[i];
+    if (rub === undefined || game.time < rub || !shape || shape.rubbed) return true;
+    const spots = bodiesOf(shape).flatMap((body) =>
+      (shape.rope ? [[0, 0] as Vec] : shape.points).map(([x, y]): Vec => {
+        const w = body.getWorldPoint(new Vec2(x, y));
+        return [w.x, w.y];
+      }),
+    );
+    return spots.some((p) => game.aimRub(p, 0.01) === shape) && game.rubOut(shape);
+  });
+}
 
 /**
  * Play a script against a level through the same drawing calls the UI uses. Shared by the tests
@@ -21,6 +38,7 @@ export function replay(level: LevelDef, script: ScriptedShape[], seconds = 20, o
       if (!game.drawShape(points)) drawable = false;
       for (const p of pins) if (game.tapPin(p) !== 'pinned') drawable = false;
     }
+    if (!rubDue(game, script)) drawable = false;
     // Pin levels wait for the player to let go. Does nothing on the others, or once it is running.
     game.start();
     game.step();

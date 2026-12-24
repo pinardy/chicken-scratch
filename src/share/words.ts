@@ -10,6 +10,8 @@ export interface Win {
   number?: number;
   /** The link to a player-made level. */
   link?: () => string;
+  /** The date of a daily puzzle, in words. It has no number: that would tell which level it is made from. */
+  daily?: string;
 }
 
 export const starsText = (n: number) => `${n} ${n === 1 ? 'star' : 'stars'}`;
@@ -24,13 +26,14 @@ export const plain = (text: string) =>
     .trim();
 
 /** What goes along with the picture. The address is part of it, as many apps drop a separate one next to a picture. */
-export function boast({ result, title, number, link }: Win): string {
-  const level = number === undefined ? `the level \u201c${plain(title)}\u201d` : `Level ${number}, ${plain(title)},`;
+export function boast({ result, title, number, link, daily }: Win): string {
+  const level = daily ? `the daily puzzle for ${daily}` : number === undefined ? `the level \u201c${plain(title)}\u201d` : `Level ${number}, ${plain(title)},`;
   const how = `${starsText(result.stars)} with ${shapesText(result.shapes)} in ${timeText(result.time)}`;
   return `I solved ${level} in Chicken Scratch: ${how}. ${link?.() ?? `https://${ADDRESS}/`}`;
 }
 
-export const fileName = (number?: number) => `chicken-scratch-${number === undefined ? 'win' : `level-${number}`}.png`;
+export const fileName = (number?: number, daily?: string) =>
+  `chicken-scratch-${daily ? `daily-${daily.toLowerCase().replace(' ', '-')}` : number === undefined ? 'win' : `level-${number}`}.png`;
 
 /** The width of a text at a font size. */
 type Measure = (text: string, size: number) => number;

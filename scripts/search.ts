@@ -1,11 +1,12 @@
 /**
  * Solution search: throw random straight lines at a level and report which ones win.
  * The win rate is a rough difficulty gauge; the winners seed tests/solutions.ts.
- *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--bonus]
+ *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--norub] [--bonus]
  * On pin levels every pin goes to a random spot on the shape; `nopins` leaves them out, which
  * shows whether the level really needs them.
  * On levels with a choice of inks every shape gets a random one; `--ink` sticks to one, which shows
  * whether the choice matters. With `--shapes=2` a second shape follows, half the time straight away.
+ * On levels with an eraser, shapes chosen at random are rubbed out at random moments; `--norub` leaves that out.
  * `--bonus` counts only the wins that meet the level's extra challenge.
  */
 import { Game, PIN_REACH } from '../src/game/engine';
@@ -25,6 +26,7 @@ const onlyInk = flag('ink') as InkChoice | undefined;
 const inks = new Game(level).inks;
 if (onlyInk && !inks.includes(onlyInk)) throw new Error(`this level only has ${inks.join(', ')}`);
 const shapeCount = Number(flag('shapes') ?? 1);
+const rubCount = process.argv.includes('--norub') ? 0 : Math.min(level.erasers ?? 0, shapeCount);
 let seed = 12345;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
@@ -71,7 +73,7 @@ interface Later {
   ink: InkChoice;
   pts: Vec[];
 }
-const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; t: number }> = [];
+const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; t: number }> = [];
 let drawable = 0;
 for (let n = 0; n < tries; n++) {
   const pts = randomShape();
@@ -92,15 +94,22 @@ for (let n = 0; n < tries; n++) {
   while (later.length < shapeCount - 1) later.push({ at: rnd() < 0.5 ? 0 : rnd() * 4, ink: randomInk(), pts: randomShape() });
   later.sort((a, b) => a.at - b.at);
   const waiting = [...later];
+  /** When each shape goes, by its number. */
+  const rubs: number[] = [];
+  while (rubs.filter(() => true).length < rubCount) {
+    const i = Math.floor(rnd() * shapeCount);
+    rubs[i] ??= (i ? later[i - 1].at : 0) + rnd() * 6;
+  }
   for (let i = 0; i < SECONDS * 60 && g.status === 'running'; i++) {
     while (waiting.length && g.time >= waiting[0].at) {
       const next = waiting.shift()!;
       g.inkPick = next.ink;
       g.drawShape(next.pts);
     }
+    rubs.forEach((at, i) => g.time >= at && g.drawn[i] && !g.drawn[i].gone && g.rubOut(g.drawn[i]));
     g.step();
   }
-  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, t: g.time });
+  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, t: g.time });
 }
 wins.sort((a, b) => a.t - b.t);
 console.log(`${level.id}: ${wins.length}/${drawable} random ${shapeCount > 1 ? 'attempts' : 'lines'} win`);
@@ -108,5 +117,6 @@ for (const w of wins.slice(0, 8)) {
   const show = (l: Vec[]) => JSON.stringify(l.map((p) => p.map((v) => +v.toFixed(2))));
   const name = (ink: InkChoice) => (inks.length > 1 ? `${ink} ` : '');
   const more = w.later.map((s) => `  then at ${s.at.toFixed(1)} ${name(s.ink)}${show(s.pts)}`).join('');
-  console.log(`  t=${w.t.toFixed(2)}  ${name(w.ink)}${show(w.pts)}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}`);
+  const gone = w.rubs.map((at, i) => `  rub ${i} at ${at.toFixed(2)}`).join('');
+  console.log(`  t=${w.t.toFixed(2)}  ${name(w.ink)}${show(w.pts)}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}`);
 }

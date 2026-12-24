@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **107 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, and a Barnyard chapter that mixes them. Every row is open from the start
+- 🧩 **149 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, and a Barnyard chapter that mixes them. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -26,7 +26,16 @@ A draw-to-solve physics puzzle game with chickens.
 - 🧲 **Magnets:** they pull buckets, weights and cannonballs, or push them away
 - 🚪 **Buttons and gates:** rest enough weight on a button to open its gate
 - 📦 **Crates:** drop something heavy to smash them
+- 🕳️ **Burrows:** in at one end and out at the other, just as fast
+- 🍯 **Honey ink:** it sticks to whatever it touches
+- 🏭 **Conveyor belts:** they carry things along, and a button can turn them round
+- 🌬️ **Windmills:** time your move, jam the sails or wind up a rope
+- 🔥 **Fire and hay:** ink burns like a fuse, hay goes up in smoke, and water puts it all out
+- 🐥 **Little followers:** where the hen goes, the chicks go
+- 🧽 **Eraser:** rub out a shape at just the right moment
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
+- 📅 **Daily puzzle:** a familiar level with a twist every day, and a streak to keep up
+- 🛝 **Free play:** a yard full of toys, and nothing to solve
 - 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear
 - 🔨 **Level editor:** build your own levels and send them to friends as a link

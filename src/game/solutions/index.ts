@@ -9,6 +9,13 @@ import { ROPE_SOLUTIONS } from './rope';
 import { MAGNET_SOLUTIONS } from './magnets';
 import { GATE_SOLUTIONS } from './gates';
 import { CRATE_SOLUTIONS } from './crates';
+import { BURROW_SOLUTIONS } from './burrows';
+import { HONEY_SOLUTIONS } from './honey';
+import { BELT_SOLUTIONS } from './belts';
+import { MILL_SOLUTIONS } from './mills';
+import { FIRE_SOLUTIONS } from './fire';
+import { CHICK_SOLUTIONS } from './chicks';
+import { ERASER_SOLUTIONS } from './eraser';
 import { BARNYARD_SOLUTIONS } from './barnyard';
 import { loop, zigzag, type ScriptedShape } from './shapes';
 
@@ -62,5 +69,12 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...MAGNET_SOLUTIONS,
   ...GATE_SOLUTIONS,
   ...CRATE_SOLUTIONS,
+  ...BURROW_SOLUTIONS,
+  ...HONEY_SOLUTIONS,
+  ...BELT_SOLUTIONS,
+  ...MILL_SOLUTIONS,
+  ...FIRE_SOLUTIONS,
+  ...CHICK_SOLUTIONS,
+  ...ERASER_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
 };

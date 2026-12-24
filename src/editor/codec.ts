@@ -28,11 +28,11 @@ export const MAX_CODE = 8000;
 const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
   (Object.keys(numbers) as T[]).sort((a, b) => numbers[a] - numbers[b]);
 
-const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6 });
+const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7 });
 const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6 });
-const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5 });
 /** "Not" has no number: it is a flag on the others. */
-const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5 });
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7 });
 /** Things a condition can mention besides pieces. Pieces are numbered after these. */
 const NAMED = ['drawn', 'floor', 'leftWall', 'rightWall'];
 
@@ -179,6 +179,9 @@ function writeShape(w: Writer, s: ShapeDef): void {
       return w.num(s.lip ?? 0, NUM.lip);
     case 'fox':
       return w.num(s.w, NUM.foxW);
+    case 'mill':
+      w.num(s.r, NUM.millR);
+      return w.num(s.sails, NUM.sails);
   }
 }
 
@@ -226,6 +229,13 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
     [p.button?.stays, () => {}],
     [p.gate, () => writeVec(w, p.gate!.to)],
     [p.breaks, () => w.num(p.breaks!, NUM.breaks)],
+    // As with buttons: one more than the place of the other end.
+    [p.burrow, () => w.uint(all.findIndex((g) => g.id === p.burrow!.to) + 1)],
+    [p.belt, () => w.num(p.belt!, NUM.belt)],
+    [p.turn, () => w.num(p.turn!, NUM.turn)],
+    [p.fire, () => {}],
+    [p.burns, () => w.num(p.burns!, NUM.burns)],
+    [p.follows, () => w.num(p.follows!, NUM.follows)],
   ]);
 }
 
@@ -263,6 +273,8 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     case 'tilted':
       return w.num(inner.min, NUM.tilt);
     case 'broken':
+    case 'burning':
+    case 'burnt':
       return;
   }
 }
@@ -296,6 +308,7 @@ export function encodeLevel(level: LevelDef): string {
     [level.lose?.length, () => conds(level.lose!)],
     [(level.lost ?? '') !== defaultLost(level), () => w.text(level.lost ?? '')],
     [level.intro, () => w.text(level.intro!)],
+    [level.erasers !== undefined, () => w.num(level.erasers!, NUM.erasers)],
   ]);
   return seal(w.bytes);
 }
@@ -321,6 +334,8 @@ function readShape(r: Reader): ShapeDef {
       return { kind, w: r.num(NUM.side), h: r.num(NUM.side), lip: r.num(NUM.lip) };
     case 'fox':
       return { kind, w: r.num(NUM.foxW) };
+    case 'mill':
+      return { kind, r: r.num(NUM.millR), sails: r.num(NUM.sails) };
   }
 }
 
@@ -356,6 +371,15 @@ function readPiece(r: Reader, i: number): PieceDef {
     () => (p.button = { ...p.button, stays: true }),
     () => (p.gate = { to: readVec(r) }),
     () => (p.breaks = r.num(NUM.breaks)),
+    () => {
+      const n = r.uint();
+      p.burrow = n ? { to: pieceId(n - 1) } : {};
+    },
+    () => (p.belt = r.num(NUM.belt)),
+    () => (p.turn = r.num(NUM.turn)),
+    () => (p.fire = true),
+    () => (p.burns = r.num(NUM.burns)),
+    () => (p.follows = r.num(NUM.follows)),
   ]);
   return p;
 }
@@ -390,6 +414,8 @@ function readCond(r: Reader): Cond {
       c = { type, a, min: r.num(NUM.tilt) };
       break;
     case 'broken':
+    case 'burning':
+    case 'burnt':
       c = { type, a };
       break;
     default:
@@ -432,6 +458,7 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
       level.lost = r.text();
     },
     () => (level.intro = r.text()),
+    () => (level.erasers = r.num(NUM.erasers)),
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };

@@ -37,10 +37,10 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
   the shape target.
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
   chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs, The pond, Rope, Magnets,
-  Gates and Crates. The last one, Barnyard, mixes them. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
+  Gates, Crates, Burrows, Honey ink, Conveyor belts, Windmills, Fire, Little followers and Eraser. The last one, Barnyard, mixes them. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
-- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`5` pick an ink (where there is a choice), `F` fast-forward (hold or tap),
+- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`6` pick an ink (where there is a choice), `E` eraser (where there is one), `F` fast-forward (hold or tap),
   `[` and `]` previous and next level, `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
 - Sound effects are synthesised (no audio files). Music, sound effects, vibration and less movement each have a switch
@@ -214,6 +214,94 @@ short:
 - Weight alone does nothing, knocks don't add up, and springy things hit half as hard.
 - Whatever smashes a crate goes on through it, slower. A crate that falls hits as hard as it is hit.
 
+### Burrows
+
+A fixed box with `burrow: { to }` is a hole that leads to the burrow with that id. What goes in comes out there. One
+without `to` is only a way out. The code is in `src/game/burrows.ts`; in short:
+
+- Anything goes in that fits through the mouth whichever way round it is, unless it is pinned, pivoted or tied.
+- It comes out as fast as it went in, within 45 degrees of straight out. If the far end is blocked it waits.
+- Falling back into the hole it came out of costs a third of its speed, and nothing goes down one hole more than ten
+  times, so every attempt comes to an end.
+- The sign on a burrow (a carrot, a mushroom and so on) is that of the end it leads to.
+
+### Honey ink
+
+Honey is the sixth ink (`src/game/honey.ts`). It is as stiff as plain ink, and whatever it touches is stuck to it at once
+and for good, except ice, corn and the fox. While a line is being drawn, yellow rings show what it will stick to.
+
+- What is stuck together moves as one, and not at all if any of it is stuck to something fixed. Two things that nothing
+  can stop tear it.
+- It is soft: it never breaks an egg.
+- Other parts of the game ask `clump(body)` what is stuck to what.
+
+### Conveyor belts
+
+A fixed box with `belt`, its speed in m/s along its top (`src/game/belts.ts`). A minus sign turns it round, and so does a button
+whose `opens` is its id. The underside goes the other way.
+
+- It carries things along until they are as fast as it is, uphill too, up to about 30 degrees. On ice things slip.
+- Hens ride sitting down, instead of spinning on the spot. Following chicks use their own feet.
+
+### Windmills
+
+`shape: { kind: 'mill', r, sails }` with `turn`, its speed in degrees a second (`src/game/mills.ts`).
+
+- A mill is a motor with limited strength: at its tip a sail lifts as much as 16 m of line weigh. Anything heavier, or
+  wedged tight, holds it up until it is out of the way.
+- It starts with the attempt and never comes to rest, so nothing may wait for it to. `Game.restless` says that something
+  keeps moving, and `isMoving()` leaves the mills out.
+
+### Fire
+
+A piece with `fire` is alight from the start: a campfire, or a glowing coal if it is a ball. One with `burns` can catch fire,
+and is gone that many seconds later. The code is in `src/game/fire.ts`.
+
+- Fire spreads to what it touches, and to what is just above it.
+- A drawn line is a fuse: fire runs along it at a metre a second, both ways, and leaves nothing. Burnt through in the
+  middle, it falls in two, so a burnt line can have more than one body. Use `bodiesOf(shape)`.
+- Ice doesn't burn, balloons pop, and water puts anything out. A bird that touches fire ends the attempt.
+- The conditions `burning` and `burnt` go with it.
+
+### Chicks that follow
+
+A chick with `follows`, its speed in m/s, walks to the nearest hen (`src/game/followers.ts`).
+
+- It only knows left and right. It walks off edges and into the fox, climbs a bit less than 60 degrees, and is stopped by
+  anything taller.
+- It needs grip: on ice, in the air and in the water it goes nowhere.
+
+### Eraser
+
+A level with `erasers` lets the player rub out that many of the drawn shapes, one at a time (`src/game/eraser.ts`): by tapping
+one once things move, or with the Eraser button. It still counts as a shape, and its ink doesn't come back. It can't be
+combined with pins, as both work by tapping a shape.
+
+### Daily puzzle
+
+One of the older levels with a twist: mirrored, one ink only, less ink, dots only, more chicken wire, or an egg for a hen.
+Everyone has the same one on the same date, and there is no server. The code is in `src/game/daily/`.
+
+- **`rows.ts`** is the table, one row a day from Monday 21 December 2026, over and over. `twist.ts` turns a row into a plain
+  level, so the rest of the game needs to know nothing about it. The solutions are in `src/game/solutions/daily.ts`, and
+  the tests play every one to three stars.
+- **Adding days:** only whole weeks, and only at the end, or the puzzles of days gone by would change. The table first runs out
+  on 18 April 2027. Rows added after that move the puzzles that follow.
+- **Changing an old level can break its daily.** `tests/daily.test.ts` says so.
+- **Days** go by the player's own calendar (`calendar.ts`). The streak is worked out from the days that were solved in time.
+  A puzzle of yesterday can still be played, but doesn't count for it.
+- Its stars count for nothing else: not for the totals, the hens or the feathers.
+
+### Free play
+
+A yard without a goal (`src/free/`, and `src/components/free/` for the screen, a chunk of its own). Everything can be dropped in, dragged,
+thrown, turned and taken away, while time runs, stands still or goes slowly.
+
+- `FreeGame` is an `Attempt`. A `Game` can't get new pieces, so every change makes a new one and moves everything over
+  as it is. A mechanic that keeps something between steps needs `adopt(old, twin)` for that.
+- `level.free` switches off what ends an attempt. Birds are never lost there.
+- The limits are at the top of `freeGame.ts`. The boards to begin with are in `scenes.ts`.
+
 ### Level editor
 
 "My levels" in the barn opens the editor, which is a chunk of its own (`Workshop`). Levels are painted, tried
@@ -248,6 +336,8 @@ Player-made levels are under `chicken-scratch.my-levels.v1`, and the last level 
 `chicken-scratch.last-level.v1`. Vibration is under `chicken-scratch.vibration.v1`; until it is set, it follows the sound
 setting. Less movement is under `chicken-scratch.motion.v1`, and follows the device until it is set. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
+The days of the daily puzzle are under `chicken-scratch.daily.v1`, and the free play yard under `chicken-scratch.free.v1`.
+
 ## Project layout
 
 ```
@@ -261,7 +351,7 @@ src/
     geometry.ts  pure line and point maths
     levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
     chapters/    levels for each mechanic: inks, yard, pins, thrift (ink limit), mix (ink choice), eggs, pond,
-                 rope, magnets, gates, crates, barnyard (all mixed)
+                 rope, magnets, gates, crates, burrows, honey, belts, mills, fire, chicks, eraser, barnyard (all mixed)
     inks.ts      how each special ink behaves
     inkPot.ts    the ink limit
     yard.ts      fans, trampolines and the fox
@@ -271,6 +361,7 @@ src/
     magnets.ts   magnets and metal
     gates.ts     buttons and gates
     crates.ts    what smashes a crate
+    burrows.ts, honey.ts, belts.ts, mills.ts, fire.ts, followers.ts, eraser.ts  one file per mechanic
     knocks.ts    how hard things hit each other, for eggs and crates
     bonus.ts, bonuses.ts, feathers.ts  the extra challenges: judging them, the list, and what has been earned
     undo.ts      Attempt (a Game that remembers its inputs) and Rewinder
@@ -278,6 +369,8 @@ src/
     speed.ts     fast-forward
     marks.ts     shapes that are shown and not simulated: the ghost, and comparing shapes
     hints.ts     hints in steps
+    noteSpot.ts  where the opening note is in nobody's way
+    daily/       the daily puzzle: its table, the twists, and which day it is
     solutions/   one known solution per level, for the hints and the tests
     whatsLeft.ts the level to continue with, and the barn's filters
     neighbours.ts  the previous and next level, and whether they are open
@@ -292,7 +385,7 @@ src/
       yard.ts      fans and their wind, trampolines, the fox
       egg.ts       eggs, cracks and spills
       pond.ts      water, splashes and the dry inside of boats
-      rope.ts, magnet.ts, gates.ts, crate.ts
+      rope.ts, magnet.ts, gates.ts, crate.ts, burrow.ts, honey.ts, belts.ts, mill.ts, fire.ts, flame.ts, follower.ts, eraser.ts
       marks.ts     the ghost and the hint's outline
       confetti.ts
       live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
@@ -302,10 +395,13 @@ src/
     tune.ts      the tune itself, as plain data
     storage.ts   progress persistence + unlock rule
   editor/      the level editor's logic, with no DOM: catalogue, edits, goals, limits, checks, link format, storage
+  free/        free play's logic, with no DOM: the yard, the toys, the boards to begin with, storage
   share/       the picture of a win and the words that go with it
   components/
     editor/              the level editor's screens (Workshop.tsx is the way in)
+    free/                the free play screen
     LevelSelect.tsx      the barn
+    Daily.tsx, DailyScreen.tsx, useToday.ts  the daily puzzle's sign, its game screen, and the date
     ContinueSign.tsx, ChapterBar.tsx, LevelFilter.tsx  finding a level in the barn
     Henhouse.tsx         the hen collection
     Hen.tsx              pictures of hens outside the board
@@ -313,6 +409,8 @@ src/
     InkChip.tsx          label for a level's special ink
     InkPicker.tsx        buttons to choose an ink
     InkGauge.tsx         how much ink is left
+    Eraser.tsx           the eraser's button and count
+    useNoteSpot.ts       keeps the opening note off the pieces
     GameScreen.tsx       one level: panel, board and keyboard shortcuts
     ResultSheet.tsx      win and loss dialogs
     Confetti.tsx         the celebration
@@ -338,6 +436,7 @@ tests/
   replay.ts      plays a solution; shared by the tests and scripts
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
   mixed.test.ts  mechanics that meet on one board
+  together.test.ts, jumble.ts  the newer ones, and boards with everything on them at random
   *.test.ts      one file per mechanic, plus undo, sounds, the editor, the collection and the tune
 scripts/
   lab.ts         replay solutions and print a trace       npm run lab -- [levelId]
@@ -408,11 +507,12 @@ at `y = 0`.
   lose: [{ type: 'touch', a: 'ball', b: 'floor' }],           // optional: any ends the attempt
   lost: 'The ball hit the floor.',                            // optional: message for that case
   noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
-  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope
+  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope | honey
   inks: ['normal', 'ice'],                                    // optional, instead of ink: the player picks
   inkLimit: 6,                                                // optional: metres of line for the attempt
   water: [{ x: 0, y: 0, w: 10, h: 5 }],                       // optional: ponds
   pins: 1,                                                    // optional: how many pins the player has
+  erasers: 1,                                                 // optional, not with pins: how many shapes may be rubbed out
   par: { time: 8, shapes: 1 },
 }
 ```
@@ -426,7 +526,7 @@ skin is painted inside the collision shape, so the outline you see is exactly wh
 a piece so it can only rotate, e.g. a seesaw.
 
 Conditions: `touch` (piece vs piece, `floor`, `leftWall`, `rightWall`), `inZone`, `above`, `below`,
-`tilted`, `broken` (a crate), and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
+`tilted`, `broken` (a crate), `burning`, `burnt`, and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
 
 Then add a solution to `src/game/solutions/` (`pins` lists where to tap), which the hints show as well, and run `npm test`. If you don't have one yet,
 `npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is

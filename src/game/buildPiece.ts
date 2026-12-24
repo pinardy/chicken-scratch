@@ -1,7 +1,10 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
+import { BELT_GRIP } from './belts';
+import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
+import { shapeMill } from './mills';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
 
@@ -18,12 +21,13 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
     bullet: s.kind === 'ball',
+    fixedRotation: isFollower(def),
     // Iron rolls to a stop sooner than a hen does, as it may well have been flung there by a magnet.
     angularDamping: s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : 0.25,
   });
   const mat = {
     density: def.density ?? (def.metal ? METAL_DENSITY : 1),
-    friction: def.friction ?? 0.5,
+    friction: def.friction ?? (def.belt ? BELT_GRIP : 0.5),
     restitution: def.bounce ?? (s.kind === 'ball' ? 0.2 : 0.05),
   };
   switch (s.kind) {
@@ -67,6 +71,9 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     }
     case 'fox':
       shapeFox(body, def, foxFacing(def));
+      break;
+    case 'mill':
+      shapeMill(body, def);
       break;
     case 'star':
       body.createFixture({ shape: new CircleShape(s.r), isSensor: true });

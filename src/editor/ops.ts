@@ -1,4 +1,5 @@
 import { BOARD_H, BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../game/types';
+import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
 import { follow, makeGoal, objectOf, subjectOf } from './goals';
 import { MOST, NUM } from './limits';
@@ -61,7 +62,7 @@ const clamp = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : 
 
 /** Every edit ends here: the generated texts catch up, and the validator has the last word. */
 export function finish(before: LevelDef, after: LevelDef): LevelDef {
-  return cleanLevel(follow(before, after), { draft: true }) ?? before;
+  return cleanLevel(follow(before, pruneGoals(after)), { draft: true }) ?? before;
 }
 
 export function setPiece(level: LevelDef, id: string, change: (p: PieceDef) => PieceDef): LevelDef {
@@ -159,22 +160,40 @@ export function addPiece(level: LevelDef, kind: Kind): { level: LevelDef; sel: S
   return { level: hookUp({ ...level, pieces: [...level.pieces, piece] }, piece), sel: id };
 }
 
-/** A new button opens a gate that has none, if there is one, and a new gate is opened by the buttons that did nothing. */
-function hookUp(level: LevelDef, { id, button, gate }: PieceDef): LevelDef {
+/**
+ * A new button works a gate or belt that has none, if there is one, or else the first. A new gate or belt is worked by the
+ * buttons that did nothing.
+ */
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow }: PieceDef): LevelDef {
+  if (burrow) return pairUp(level, id);
   if (button) {
-    const gates = level.pieces.filter((p) => p.gate);
+    const gates = worked(level);
     const opens = gates.find((g) => !level.pieces.some((p) => p.button?.opens === g.id)) ?? gates[0];
     return opens ? setPiece(level, id, (p) => wire(p, opens.id)) : level;
   }
-  if (!gate) return level;
+  if (!gate && !belt) return level;
   return { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
 }
 
-/** Have a button open this gate, or none. */
+/** What a button can work, in the order of the signs they carry on the board (see belts.ts). */
+export const worked = (level: LevelDef): PieceDef[] => [...level.pieces.filter((p) => p.gate), ...level.pieces.filter((p) => p.belt)];
+
+/** Have a button open this gate or turn this belt round, or none. */
 export function wire(p: PieceDef, gate?: string): PieceDef {
   const { opens: _, ...button } = p.button ?? {};
   return { ...p, button: gate ? { opens: gate, ...button } : button };
 }
+
+/** The kinds that cost the engine enough to have a limit of their own. */
+const MOST_OF: Partial<Record<Kind | Region, number>> = {
+  fan: MOST.fans,
+  fox: MOST.foxes,
+  magnet: MOST.magnets,
+  burrow: MOST.burrows,
+  belt: MOST.belts,
+  mill: MOST.mills,
+  fire: MOST.fires,
+};
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
   if (kind === 'zone') return (level.zones?.length ?? 0) >= MOST.zones;
@@ -182,7 +201,7 @@ export function full(level: LevelDef, kind: Kind | Region): boolean {
   if (kind === 'pond') return (level.water?.length ?? 0) >= MOST.water;
   if (level.pieces.length >= MOST.pieces) return true;
   const alike = level.pieces.filter((p) => kindOf(p) === kind).length;
-  return (kind === 'fan' && alike >= MOST.fans) || (kind === 'fox' && alike >= MOST.foxes) || (kind === 'magnet' && alike >= MOST.magnets);
+  return alike >= (MOST_OF[kind] ?? Infinity);
 }
 
 /** A zone means nothing by itself, so it comes with a goal that uses it. */
@@ -203,11 +222,13 @@ export function addRegion(level: LevelDef, kind: Region): { level: LevelDef; sel
   return { level: { ...level, [key]: [...list, rect] }, sel: `${kind}:${n}` };
 }
 
-/** Drop the goals that mention things no longer there. */
+/** Drop the goals that mention things no longer there, or that are about burning what no longer can. */
 function pruneGoals(level: LevelDef): LevelDef {
   const known = new Set(['drawn', 'leftWall', 'rightWall', ...(level.zones ?? []).map((z) => z.id)]);
   for (const p of level.pieces) known.add(p.id).add(`${p.id}.inside`);
-  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn');
+  const cold = new Set(level.pieces.filter((p) => !p.burns && !p.fire).map((p) => p.id));
+  const burns = (c: Cond): boolean => (c.type === 'not' ? burns(c.cond) : c.type === 'burning' || c.type === 'burnt');
+  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c)));
   const out = { ...level, win: level.win.filter(alive) };
   const lose = level.lose?.filter(alive);
   if (lose?.length) out.lose = lose;
@@ -222,8 +243,8 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
   if (item.type === 'line') return { level: removeGoal(level, item.list, item.i), goals: 1 };
   let next: LevelDef;
   if (item.type === 'piece') {
-    // The buttons that opened a gate stay behind, and wait for another.
-    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : p)) };
+    // The buttons that worked a gate or belt stay behind, and wait for another. So do the burrows that led to this one.
+    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : letGo(p, sel))) };
   } else {
     const key = item.type === 'zone' ? 'zones' : AREA[item.type];
     next = { ...level, [key]: (level[key] as unknown[]).filter((_, i) => i !== item.i) };
@@ -292,7 +313,9 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
   // Beside the original where there is room, so that the copy can be seen.
   const dx = b.x1 + w <= BOARD_W ? w : b.x0 - w >= 0 ? -w : 0.5;
   const at = keepOnBoard(item.def, item.def.x + dx, item.def.y + (Math.abs(dx) === w ? 0 : 0.5));
-  return { level: { ...level, pieces: [...level.pieces, { ...shift(item.def, ...at), id }] }, sel: id };
+  const next = { ...level, pieces: [...level.pieces, { ...shift(item.def, ...at), id }] };
+  // A second burrow is what a burrow without another end was waiting for.
+  return { level: item.def.burrow && !item.def.burrow.to ? pairUp(next, id) : next, sel: id };
 }
 
 // ------------------------------------------------------------------- snapping
@@ -325,7 +348,7 @@ export function snap(level: LevelDef, sel: Sel, x: number, y: number): { x: numb
     nearest = Math.abs(v - x);
     guides.x = sx = v;
   }
-  if (item.def.shape.kind !== 'star' && !item.def.pivot) {
+  if (item.def.shape.kind !== 'star' && item.def.shape.kind !== 'mill' && !item.def.pivot) {
     const rest = restingY({ ...item.def, x: sx, y }, others, NEAR);
     if (rest !== null) {
       sy = rest;
@@ -350,6 +373,8 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
       // A bird on a shelf should still be standing on it when she has grown.
       return { ...p, shape: { ...s, r }, y: s.kind === 'ball' ? p.y + r - s.r : p.y };
     }
+    case 'mill':
+      return { ...p, shape: { ...s, r: lim((size.w ?? size.h ?? 0) / 2, NUM.millR) } };
     case 'fox': {
       const w = lim(size.w ?? s.w, NUM.foxW);
       return { ...p, shape: { ...s, w }, y: p.y + 0.33 * (w - s.w) };

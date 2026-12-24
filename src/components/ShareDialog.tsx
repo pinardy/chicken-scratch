@@ -32,12 +32,12 @@ const BROKEN = 'The picture didn\u2019t come out, sorry. A screenshot will do.';
 /** A picture of the win, and ways to pass it on. */
 export function ShareDialog({ game, win, from, onClose }: Props) {
   const actions = useRef<HTMLDivElement>(null);
-  const [hide, setHide] = useState(false);
+  const [hide, setHide] = useState(win.daily !== undefined);
   const [ready, setReady] = useState<Ready | null>(null);
   const [failed, setFailed] = useState('');
   const [said, setSaid] = useState('');
   // The win doesn't change while the dialog is open, but it is a new object on every render around it.
-  const [{ result, title, number, link }] = useState(win);
+  const [{ result, title, number, link, daily }] = useState(win);
 
   useEffect(() => actions.current?.querySelector('button')?.focus(), []);
 
@@ -45,13 +45,13 @@ export function ShareDialog({ game, win, from, onClose }: Props) {
     let live = true;
     let url = '';
     setReady(null);
-    const about: Win = { result, title, number, link };
+    const about: Win = { result, title, number, link, daily };
     makePicture(game, about, hide)
       .then((blob) => {
         if (!live) return;
         if (!blob) return setFailed(SCRAMBLED);
         url = URL.createObjectURL(blob);
-        const file = new File([blob], fileName(number), { type: 'image/png' });
+        const file = new File([blob], fileName(number, daily), { type: 'image/png' });
         setReady({ blob, url, share: { files: [file], text: boast(about) } });
       })
       .catch(() => live && setFailed(BROKEN));
@@ -59,7 +59,7 @@ export function ShareDialog({ game, win, from, onClose }: Props) {
       live = false;
       URL.revokeObjectURL(url);
     };
-  }, [game, hide, result, title, number, link]);
+  }, [game, hide, result, title, number, link, daily]);
 
   const share = async ({ share }: Ready) => {
     try {
@@ -80,7 +80,7 @@ export function ShareDialog({ game, win, from, onClose }: Props) {
   const save = ({ url }: Ready) => {
     const a = document.createElement('a');
     a.href = url;
-    a.download = fileName(number);
+    a.download = fileName(number, daily);
     a.click();
     setSaid('Look for it in your downloads.');
   };

@@ -47,6 +47,20 @@ describe('what the board sounds like', () => {
     expect(play([egg()], { lose: [{ type: 'touch', a: 'egg', b: 'floor' }] })).toEqual(['lose']);
   });
 
+  it('lights, crackles and goes out', () => {
+    const fire: PieceDef = { id: 'fire', shape: { kind: 'box', w: 1, h: 0.4 }, x: 3, y: 0.2, fixed: true, fire: true };
+    const hay: PieceDef = { id: 'hay', shape: { kind: 'box', w: 0.8, h: 0.8 }, x: 3.95, y: 0.4, skin: 'hay', burns: 2 };
+    const heard = play([fire, hay]);
+    expect(heard[0]).toBe('ignite');
+    // Now and then, and not once it is quiet again.
+    expect(heard.filter((x) => x === 'crackle')).toHaveLength(3);
+    vi.restoreAllMocks();
+    const coal: PieceDef = { id: 'coal', shape: { kind: 'ball', r: 0.3 }, x: 5, y: 3, fire: true };
+    expect(play([coal], { water: [{ x: 2, y: 0, w: 8, h: 1 }] }).filter((x) => x === 'hiss')).toHaveLength(1);
+    vi.restoreAllMocks();
+    expect(play([{ ...fire, x: 5 }, hen(4)])).toEqual(['singe']);
+  });
+
   it('says nothing about what had already happened, as after an undo', () => {
     const g = board([hen(6)], { water: [{ x: 2, y: 0, w: 8, h: 2 }] });
     g.drawShape(DOT);

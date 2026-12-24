@@ -47,6 +47,8 @@ export interface Button {
   body: Body;
   load: number;
   gate: Gate | null;
+  /** The sign it shares with what it opens. A belt gives its buttons theirs (belts.ts). */
+  sign: number | null;
   /** Metres of line resting on it, knocks left out. */
   weight: number;
   down: boolean;
@@ -76,6 +78,10 @@ export interface Gate {
   waiting: boolean;
   buttons: Button[];
 }
+
+/** All that is stuck together with a body, itself included. Null if some of that can't move. */
+type Clump = (body: Body) => Body[] | null;
+const ALONE: Clump = (body) => [body];
 
 /** Buttons and gates are painted by render/gates.ts instead of the usual piece painters. */
 export function isGatePiece(def: PieceDef): boolean {
@@ -107,7 +113,7 @@ export class Gates {
       const gate = this.gates.find((g) => g.def.id === def.button!.opens) ?? null;
       const v = body.getWorldVector(new Vec2(0, 1));
       const b: Button = {
-        def, body, load: def.button.load ?? DEFAULT_LOAD, gate, weight: 0, down: false, sunk: 0, gauge: 0, up: [v.x, v.y], recent: [],
+        def, body, load: def.button.load ?? DEFAULT_LOAD, gate, sign: gate?.sign ?? null, weight: 0, down: false, sunk: 0, gauge: 0, up: [v.x, v.y], recent: [],
       };
       this.buttons.push(b);
       gate?.buttons.push(b);
@@ -137,18 +143,18 @@ export class Gates {
   }
 
   /** Ahead of a physics step: set the gates moving. `tied` says what is tied to a gate, and so goes along. */
-  before(dt: number, tied: (gate: Body, body: Body) => boolean = () => false): void {
-    for (const g of this.gates) this.slide(g, dt, tied);
+  before(dt: number, tied: (gate: Body, body: Body) => boolean = () => false, clump: Clump = ALONE): void {
+    for (const g of this.gates) this.slide(g, dt, tied, clump);
   }
 
   /**
    * After a physics step: read the buttons and tell the gates. Pushes are per round of solving, so if the step
-   * was made in several, `round` is how long each of them was.
+   * was made in several, `round` is how long each of them was. `stuck` is how hard what sticks to a button bears down (N).
    */
-  after(dt: number, round = dt): void {
+  after(dt: number, round = dt, stuck?: (button: Body, up: Vec) => number): void {
     for (const b of this.buttons) {
       const was = b.down;
-      this.feel(b, this.press(b, round));
+      this.feel(b, stuck ? Math.max(0, this.press(b, round) + stuck(b.body, b.up) / METRE) : this.press(b, round));
       if (b.down !== was) this.count[b.down ? 'press' : 'release']++;
       b.sunk = towards(b.sunk, b.down ? 1 : 0, dt / CAP_TIME);
       const full = fullness(b);
@@ -204,7 +210,7 @@ export class Gates {
 
   // ---------------------------------------------------------------- gates
 
-  private slide(g: Gate, dt: number, tied: (gate: Body, body: Body) => boolean): void {
+  private slide(g: Gate, dt: number, tied: (gate: Body, body: Body) => boolean, clump: Clump): void {
     const left = (g.open ? g.length : 0) - g.out;
     // Fast enough to be steady, slow enough to stop in time.
     const wish = Math.sign(left) * Math.min(GATE_SPEED, Math.sqrt(2 * GATE_PULL * Math.abs(left)));
@@ -213,7 +219,10 @@ export class Gates {
     if (step * left > 0 && Math.abs(step) > Math.abs(left)) step = left;
     const way = Math.sign(step);
     const room = Math.abs(step) + (g.waiting ? CLEAR_AGAIN : CLEAR);
-    g.waiting = step !== 0 && this.blocked(g.body, [g.dir[0] * way, g.dir[1] * way], room, (b) => tied(g.body, b));
+    const load = clump(g.body);
+    const seen = new Set(load);
+    g.waiting =
+      step !== 0 && (!load || load.some((b) => this.blocked(b, [g.dir[0] * way, g.dir[1] * way], room, (o) => tied(g.body, o), clump, seen)));
     if (g.waiting) step = 0;
     const arrived = step === left && step !== 0;
     g.out = arrived ? (g.open ? g.length : 0) : g.out + step;
@@ -233,7 +242,7 @@ export class Gates {
   }
 
   /** Whether a gate has to wait. It may lift things, but only if there is room for them above. */
-  private blocked(body: Body, dir: Vec, room: number, tied: (b: Body) => boolean, seen = new Set<Body>([body])): boolean {
+  private blocked(body: Body, dir: Vec, room: number, tied: (b: Body) => boolean, clump: Clump, seen: Set<Body>): boolean {
     for (const other of this.inTheWay(body, dir, room)) {
       if (seen.has(other)) continue;
       seen.add(other);
@@ -243,7 +252,10 @@ export class Gates {
         continue;
       }
       // What is tied to the gate goes along whichever way it goes, unless it would be squeezed against something.
-      if ((!tied(other) && (dir[1] < LIFTS || isHeld(other))) || this.blocked(other, dir, room, tied, seen)) return true;
+      const load = clump(other);
+      if (!load || (!tied(other) && (dir[1] < LIFTS || isHeld(other)))) return true;
+      for (const b of load) seen.add(b);
+      if (load.some((b) => this.blocked(b, dir, room, tied, clump, seen))) return true;
     }
     return false;
   }
@@ -290,7 +302,7 @@ const fullness = (b: Button): number => (b.down ? 1 : Math.min(1, b.weight / b.l
 const towards = (v: number, to: number, by: number): number => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 
 /** Pinned to the board, by its own pivot or by the player: there is no lifting it. */
-function isHeld(body: Body): boolean {
+export function isHeld(body: Body): boolean {
   for (let j = body.getJointList(); j; j = j.next ?? null) if (j.other && !j.other.isDynamic()) return true;
   return false;
 }

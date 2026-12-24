@@ -1,15 +1,22 @@
 import { AABB, BoxShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
+import { Burrows } from './burrows';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
+import { Eraser } from './eraser';
+import { Followers, isFollower } from './followers';
+import { Fires } from './fire';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
+import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
 import { Magnets } from './magnets';
+import { Mills, cutAtMills, isMill } from './mills';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
@@ -64,14 +71,18 @@ export interface DrawnShape {
   /** Pose before the latest physics step, for smooth rendering between steps. */
   prev: Pose;
   /**
-   * Rope only: the bodies it is made of, end to end. `body` is one of them. Use `bodiesOf` (stroke.ts) wherever every
+   * Rope, and lines that have burnt in two: the bodies it is made of. `body` is one of them. Use `bodiesOf` (stroke.ts) wherever every
    * part of a shape matters.
    */
   links?: Body[];
   /** Rope only: its links in detail, and what its ends are tied to. */
   rope?: Rope;
-  /** Floated off the top of the board. It still counts as a shape used, but takes no further part. */
+  /** Rope that has burnt in two or more: all that is left of it, `rope` being the longest. */
+  ropes?: Rope[];
+  /** Floated off the top of the board, burnt, or rubbed out. It still counts as a shape used, but takes no further part. */
   gone?: boolean;
+  /** It is gone because the player rubbed it out. */
+  rubbed?: boolean;
 }
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
@@ -148,10 +159,24 @@ export class Game {
   readonly magnets: Magnets | null;
   /** Things that can be smashed out of the way, on levels that have them. */
   readonly crates: Crates | null;
+  /** What burns, on levels where something is on fire. */
+  readonly fires: Fires | null;
   /** Buttons and gates, on levels that have them. */
   readonly gates: Gates | null;
+  /** Conveyor belts, on levels that have them. */
+  readonly belts: Belts | null;
+  /** Chicks that walk after the hen, on levels that have them. */
+  readonly followers: Followers | null;
+  /** Holes that lead to each other, on levels that have them. */
+  readonly burrows: Burrows | null;
+  /** Windmills, on levels that have them. */
+  readonly mills: Mills | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
+  /** Honey ink, on levels that offer it. */
+  readonly honey: Honey | null;
+  /** For rubbing out what has been drawn, on levels that allow it. */
+  readonly eraser: Eraser | null;
   /** Watches the extra challenge, on levels that have one. */
   readonly bonus: BonusTracker | null;
 
@@ -178,10 +203,20 @@ export class Game {
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
     this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
+    this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
+    // After the belts: their legs add to what a belt does.
+    this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
+    this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
+    this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
+    this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
+    if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
+    this.eraser = level.erasers ? new Eraser(level.erasers) : null;
+    // In free play a fire can be gone, and what it lit still be burning.
+    this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
@@ -245,9 +280,9 @@ export class Game {
   beginStroke(p: Vec): boolean {
     if (this.status === 'won' || this.status === 'lost') return false;
     const q = clampToBoard(p, HALF);
-    const roped = this.picked === 'rope' ? this.ropes : null;
-    // A rope can be started right on top of what it is to be tied to.
-    if (!(roped ? !this.inNoDraw(q) && roped.begin(q) : this.pointClear(q))) return false;
+    const holds = this.clingy(this.picked);
+    // Rope and honey can be started right on top of what they are to hold on to.
+    if (!(holds ? !this.inNoDraw(q) && holds.begin(q) : this.pointClear(q))) return false;
     if (this.pot && !this.pot.begin()) return false;
     this.stroke = [q];
     this.strokeInk = this.picked;
@@ -258,10 +293,11 @@ export class Game {
 
   /** Extend the current line towards p. Lines can't pass through objects or no-draw areas. */
   extendStroke(p: Vec): void {
-    if (!this.stroke) return;
+    if (!this.stroke || this.level.dots) return;
     const wanted = clampToBoard(p, HALF);
-    if (this.roping?.waiting) {
-      const start = this.roping.leave(wanted);
+    const holds = this.clingy(this.strokeInk);
+    if (holds?.waiting) {
+      const start = holds.leave(wanted);
       if (!start) return;
       this.stroke = start;
     }
@@ -305,7 +341,7 @@ export class Game {
 
   /** Give up on the line in progress. Its ink goes back in the pot. */
   cancelStroke(): void {
-    this.roping?.cancel();
+    this.clingy(this.strokeInk)?.cancel();
     this.stroke = null;
     this.pot?.refund();
     this.strokeBlocked = false;
@@ -315,9 +351,11 @@ export class Game {
   /** Finish the line and turn it into a solid shape. The first shape starts the clock. */
   endStroke(): boolean {
     const { roping } = this;
-    const drawn = roping?.waiting ? null : this.stroke; // A rope that never left the piece it was begun on is no rope at all.
+    const drawn = this.clingy(this.strokeInk)?.waiting ? null : this.stroke; // A rope that never left the piece it was begun on is no rope at all.
     // A gate may have slid across the line while it was being drawn. A rope may touch one: it can be tied to it.
-    const raw = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
+    const past = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
+    // And so may the sail of a mill.
+    const raw = past && this.mills ? cutAtMills(past, this.mills.mills, roping ? -KNOT_SLACK : HALF) : past;
     this.stroke = null;
     this.strokeBlocked = false;
     this.blockedAt = null;
@@ -342,9 +380,13 @@ export class Game {
     return true;
   }
 
-  private addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice): void {
+  /** `copied` is for a shape from another board, where it has already stuck to what it sticks to. */
+  protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice, copied = false): void {
     this.pond?.addDrawn(body, points, half, ink);
+    this.belts?.addDrawn(body, points);
     this.drawn.push({ body, points, ink, prev: poseOf(body) });
+    if (copied) this.honey?.know(body, ink);
+    else this.honey?.add(body, points, half, ink);
   }
 
   private addRope(ropes: Ropes, line: Vec[], ink: InkChoice): void {
@@ -360,6 +402,18 @@ export class Game {
   /** Rope, if that is what the line in progress is. */
   private get roping(): Ropes | null {
     return this.stroke && this.strokeInk === 'rope' ? this.ropes : null;
+  }
+
+  /** The inks that hold on to things, and so can be started on top of them. */
+  private clingy(ink: InkChoice): Ropes | Honey | null {
+    return ink === 'rope' ? this.ropes : ink === 'honey' ? this.honey : null;
+  }
+
+  /** Where the line being drawn would stick to something, or something to it, for the painter. */
+  get stickySpots(): Spot[] {
+    if (!this.honey || !this.stroke) return [];
+    const line = simplify(this.stroke, SIMPLIFY_EPS);
+    return pathLength(line) < MIN_STEP ? this.honey.preview([line[0]], DOT_R, this.strokeInk) : this.honey.preview(line, HALF, this.strokeInk);
   }
 
   /** Where the two ends of the rope being drawn would be tied on, for the painter. */
@@ -450,6 +504,10 @@ export class Game {
   /** Find the drawn shape a tap at p is meant for, if there is one within reach. */
   aimPin(p: Vec, reach = PIN_REACH): PinAim | null {
     if (!this.level.pins || this.status === 'won' || this.status === 'lost') return null;
+    return this.aimAt(p, reach);
+  }
+
+  private aimAt(p: Vec, reach: number): PinAim | null {
     let aim: PinAim | null = null;
     let nearest = reach;
     for (const shape of this.drawn) {
@@ -528,6 +586,26 @@ export class Game {
     return aim ? this.togglePin(aim) : 'missed';
   }
 
+  // --------------------------------------------------------------- eraser
+
+  /** Find the drawn shape that a tap at p would rub out, if there is one within reach. */
+  aimRub(p: Vec, reach = PIN_REACH): DrawnShape | null {
+    if (!this.eraser?.left || this.status !== 'running' || this.inNoDraw(p)) return null;
+    return this.aimAt(p, reach)?.shape ?? null;
+  }
+
+  /** Rub out a drawn shape, wherever it has got to since it was aimed at. False if that can't be done. */
+  rubOut(shape: DrawnShape): boolean {
+    if (this.status !== 'running' || !this.drawn.includes(shape) || !this.eraser?.rub(shape)) return false;
+    this.settledFor = 0;
+    return true;
+  }
+
+  /** In a replay: the shape that is about to go, and how far along the rubbing is, 0..1. For the painter. */
+  get rubbing(): { shape: DrawnShape; done: number } | null {
+    return null;
+  }
+
   // ----------------------------------------------------------- simulation
 
   /** Advance by real elapsed seconds, in fixed physics steps. */
@@ -544,30 +622,48 @@ export class Game {
   /** Exactly one fixed physics step (1/60 s). */
   step(): void {
     if (this.status === 'ready') return;
+    // First of all, so that nothing is seen to fly across the board from one end to the other.
+    this.burrows?.before(STEP, this.pieces, this.drawn);
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
-    this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)));
-    this.yard?.before(STEP, this.status === 'running', !this.isMoving());
-    this.pond?.before(STEP, !this.isMoving());
+    const clump = this.honey ? (body: Body) => this.honey!.clump(body) : undefined;
+    const round = this.ropes ? STEP / SUBSTEPS : STEP;
+    this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)), clump);
+    this.belts?.before(STEP, round);
+    // Sails change what the wind gets to, and keep things that touch them awake.
+    this.yard?.before(STEP, this.status === 'running', !this.mills && !this.isMoving());
+    this.pond?.before(STEP, !this.mills && !this.isMoving());
     this.magnets?.before(STEP);
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
-    this.ropes?.before(STEP);
+    this.followers?.before(STEP);
+    this.honey?.before();
+    this.fires?.before(STEP);
+    this.ropes?.before(STEP, clump);
+    this.eraser?.before(STEP);
+    this.mills?.before(this.status === 'running');
     if (this.ropes) this.ropes.step(STEP);
+    else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else this.world.step(STEP, 8, 3);
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
-    this.yard?.after();
-    this.gates?.after(STEP, this.ropes ? STEP / SUBSTEPS : STEP);
+    this.honey?.after();
+    this.yard?.after(clump);
+    this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf)]);
+    this.followers?.after(STEP);
+    this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
+    this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
+    if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
-    this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
+    this.settledFor = this.isMoving() && !this.belts?.idle ? 0 : this.settledFor + STEP;
     this.bonus?.step(this);
+    if (this.level.free) return;
 
-    if (this.yard?.caught || this.eggs?.spill || this.level.lose?.some((c) => this.check(c))) {
+    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
@@ -595,13 +691,25 @@ export class Game {
     }
   }
 
-  /** True while anything on the board is still in motion. */
+  /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
+  get restless(): boolean {
+    return Boolean(this.yard?.patrolled || this.mills);
+  }
+
+  /** True while something is under way that is not a body on the move. */
+  private get busy(): boolean {
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy);
+  }
+
+  /** True while anything on the board is still in motion, other than what always is (see `restless`). */
   isMoving(): boolean {
+    const running = this.status === 'running';
+    if (running && this.mills?.idle) return this.busy;
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
-    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
-    for (const d of this.drawn) if (bodiesOf(d).some((b) => b.isAwake())) return true;
-    return this.gates?.busy ?? false;
+    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive() && !(running && isMill(p.def))) return true;
+    for (const d of this.drawn) if (!d.gone && bodiesOf(d).some((b) => b.isAwake())) return true;
+    return this.busy;
   }
 
   /** Where to draw a body this frame: blended between its last two physics poses. */
@@ -615,13 +723,15 @@ export class Game {
     return out;
   }
 
-  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox and the egg speak for themselves. */
+  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox, the egg and the fire speak for themselves. */
   get lostMessage(): string {
     const { lost, lose } = this.level;
     const bird = this.yard?.caught;
     if (bird && (!lost || lose?.length)) return `The fox got the ${bird.skin === 'chick' ? 'chick' : 'hen'}.`;
     const broken = this.eggs?.spill?.egg.def;
     if (broken && (!lost || lose?.length)) return broken.skin === 'egg' ? 'The egg cracked.' : 'That was fragile, and it broke.';
+    const singed = this.fires?.scorched;
+    if (singed && (!lost || lose?.length)) return `That was too hot for the ${singed.bird}.`;
     return lost ?? 'That attempt is over.';
   }
 

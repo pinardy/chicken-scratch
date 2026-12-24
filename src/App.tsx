@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import type { DailyPick } from './components/Daily';
 import { Henhouse } from './components/Henhouse';
 import { LevelNav, LevelNews } from './components/LevelNav';
 import { LevelSelect } from './components/LevelSelect';
@@ -14,15 +15,20 @@ import { rememberLevel } from './game/whatsLeft';
 // level list appear first; it is fetched in the background right after.
 const loadGame = () => import('./components/GameScreen');
 const GameScreen = lazy(loadGame);
+const DailyScreen = lazy(() => import('./components/DailyScreen'));
 // Building levels is a side door that most visits never use, so it is only fetched when it is opened.
 const Workshop = lazy(() => import('./components/editor/Workshop'));
+const FreePlay = lazy(() => import('./components/free/FreePlay'));
 
 /** History entries carry the open screen, so the browser/Android back button returns to the level list. */
 interface NavState {
   level?: number;
   henhouse?: boolean;
+  /** Not the date: whoever comes back to it the next morning gets the new one. */
+  daily?: DailyPick;
   /** Somewhere among the player's own levels, or a level someone sent them. */
   workshop?: Place;
+  free?: boolean;
 }
 
 /** Where in the workshop the current history entry is, if it is there at all. A link is a fresh entry with a level in its hash. */
@@ -30,8 +36,10 @@ function workshopPlace(): Place | null {
   const state = history.state as NavState | null;
   const code = location.hash.startsWith(LINK_PREFIX) ? location.hash.slice(LINK_PREFIX.length) : undefined;
   if (state?.workshop) return { ...state.workshop, code };
-  return code !== undefined && typeof state?.level !== 'number' && !state?.henhouse ? { view: 'link', code } : null;
+  return code !== undefined && typeof state?.level !== 'number' && !state?.henhouse && !state?.daily ? { view: 'link', code } : null;
 }
+
+const dailyPick = (): DailyPick | null => (history.state as NavState | null)?.daily ?? null;
 
 function navigate(mode: 'push' | 'replace', state: NavState): void {
   // Moving on from someone's link takes the level out of the address, or a reload would bring it back.
@@ -50,22 +58,28 @@ export function App() {
   const [playing, setPlaying] = useState<number | null>(null);
   // Survives a reload, because the history entry does.
   const [inHenhouse, setInHenhouse] = useState(() => (history.state as NavState | null)?.henhouse === true);
+  const [daily, setDaily] = useState(dailyPick);
   const [workshop, setWorkshop] = useState(workshopPlace);
+  const [inFree, setInFree] = useState(() => (history.state as NavState | null)?.free === true);
   const [reward, setReward] = useState<Reward | null>(null);
   /** The latest progress, so that a solve can be compared with what came before it. */
   const latest = useRef(progress);
   const latestFeathers = useRef(feathers);
   /** Where the player was last; the level list puts focus back there. */
-  const cameFrom = useRef<number | 'henhouse' | 'workshop' | null>(null);
+  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | null>(dailyPick() && 'daily');
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 300));
     idle(() => void loadGame());
     const onPop = (e: PopStateEvent) => {
-      const { level, henhouse } = (e.state as NavState | null) ?? {};
+      const { level, henhouse, free } = (e.state as NavState | null) ?? {};
+      setInFree(free === true);
+      if (free) cameFrom.current = 'free';
       setInHenhouse(henhouse === true);
       if (henhouse) cameFrom.current = 'henhouse';
       setPlaying(typeof level === 'number' && level >= 0 && level < LEVELS.length ? level : null);
+      setDaily(dailyPick);
+      if (dailyPick()) cameFrom.current = 'daily';
       const place = workshopPlace();
       setWorkshop(place);
       if (place) cameFrom.current = 'workshop';
@@ -99,6 +113,12 @@ export function App() {
     setInHenhouse(true);
   }, []);
 
+  const openDaily = useCallback((pick: DailyPick) => {
+    cameFrom.current = 'daily';
+    navigate('push', { daily: pick });
+    setDaily(pick);
+  }, []);
+
   /** Go to another place in the workshop, or with null back to the barn. */
   const goWorkshop = useCallback((place: Place | null, mode: 'push' | 'replace') => {
     cameFrom.current = 'workshop';
@@ -106,12 +126,20 @@ export function App() {
     setWorkshop(place && { ...place, code: place.view.startsWith('link') ? workshopPlace()?.code : undefined });
   }, []);
 
+  const openFree = useCallback(() => {
+    cameFrom.current = 'free';
+    navigate('push', { free: true });
+    setInFree(true);
+  }, []);
+
   const back = useCallback(() => {
     const state = history.state as NavState | null;
-    if (typeof state?.level === 'number' || state?.henhouse) history.back();
+    if (typeof state?.level === 'number' || state?.henhouse || state?.daily || state?.free) history.back();
     else {
+      setInFree(false);
       setPlaying(null);
       setInHenhouse(false);
+      setDaily(null);
     }
   }, []);
 
@@ -142,6 +170,22 @@ export function App() {
     );
   }
 
+  if (daily) {
+    return (
+      <Suspense fallback={<main className="play" aria-busy="true" />}>
+        <DailyScreen pick={daily} onBack={back} />
+      </Suspense>
+    );
+  }
+
+  if (inFree) {
+    return (
+      <Suspense fallback={<main className="play" aria-busy="true" />}>
+        <FreePlay onBack={back} onLevel={(id) => goWorkshop({ view: 'edit', id }, 'push')} />
+      </Suspense>
+    );
+  }
+
   if (playing === null && inHenhouse) {
     return <Henhouse stars={totalStars(progress)} feathers={countFeathers(feathers)} onBack={back} />;
   }
@@ -153,8 +197,10 @@ export function App() {
         progress={progress}
         feathers={feathers}
         onPlay={open}
+        onDaily={openDaily}
         onHenhouse={openHenhouse}
         onWorkshop={() => goWorkshop({ view: 'list' }, 'push')}
+        onFree={openFree}
         returnTo={cameFrom.current}
       />
     );

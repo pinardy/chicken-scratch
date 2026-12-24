@@ -15,7 +15,7 @@ interface Props {
 }
 
 const INKS = INK_IDS.map((ink) => ({ value: ink, label: cap(ink) }));
-const PINS = [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n === 0 ? 'None' : String(n) }));
+const COUNTS = [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n === 0 ? 'None' : String(n) }));
 
 export const shapes = (n: number) => `${n} ${n === 1 ? 'shape' : 'shapes'}`;
 
@@ -61,14 +61,28 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       )}
       <Choice
         label="Pins"
-        options={PINS}
+        options={COUNTS}
         value={level.pins ?? 0}
         onChange={(n) => {
-          const { pins: _, ...rest } = level;
+          const { pins: _, erasers: _e, ...rest } = level;
           onChange(n ? { ...rest, pins: n } : rest);
         }}
       />
       {level.pins !== undefined && <p className="field-note">Everything waits until the player presses “Let go”.</p>}
+      <Choice
+        label="Rubbing out"
+        options={COUNTS}
+        value={level.erasers ?? 0}
+        onChange={(n) => {
+          const { erasers: _, pins: _p, ...rest } = level;
+          onChange(n ? { ...rest, erasers: n } : rest);
+        }}
+      />
+      <p className="field-note">
+        {level.erasers === undefined
+          ? 'How many drawn shapes the player may rub out again. A level has pins or an eraser, not both.'
+          : 'Tapping a drawn shape rubs it out, but it still counts as a shape. This takes the place of pins.'}
+      </p>
       <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
 
       <h2 className="panel-title">Stars for</h2>

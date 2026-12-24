@@ -165,6 +165,57 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'crate-knees': [{ at: 0, points: [[6.4, 9.85], [6, 9.15], ...zigzag(6.4, 7, 10.35, 11, 4)] }],
   'crate-wrecking-bawk': [{ at: 0, points: [[4.85, 5.25], ...zigzag(1.8, 2.8, 4.7, 6.55, 10)], pins: [[4.6, 5.2]] }],
   'crate-knock-knock': [{ at: 0, points: [[2.25, 2.9], ...zigzag(2.75, 3.65, 3.95, 5.4, 4)] }],
+  // ---- belts
+  'belt-gap': [{ at: 0, points: [[2.6, 8.2], [4.4, 7.5], [6.2, 8.2]] }],
+  'belt-treadmill': [{ at: 0, points: [[7.9, 0.2], [7.9, 5], [9.7, 5]] }],
+  'belt-parcel': [{ at: 0, points: loop(6.2, 6.2, 0.5) }],
+  'belt-change': [{ at: 0, points: [[5.3, 7.6], [6.5, 9.7]] }],
+  'belt-bus': [{ at: 0, points: [[4.55, 1.4], [4.55, 3.2], [5.9, 3.2]] }],
+  'belt-tow': [
+    { at: 0, ink: 'rope', points: [[2.7, 5.8], [2.95, 8.5], [4.25, 8.6]] },
+    { at: 1, ink: 'normal', points: [[4.6, 9.3], [5.8, 9.45], [4.6, 9.6], [5.4, 9.7]] },
+  ],
+  // ---- little followers
+  'chick-mind-the-gap': [{ at: 0, points: [[3.1, 6.4], [6.9, 6.4]] }],
+  'chick-stay': [{ at: 0, points: [[4, 0.15], [5.7, 1.4], [7.7, 1.4], [7.7, 0.15]] }],
+  'chick-personal-space': [{ at: 0, points: [[0.25, 6.35], [2.2, 5.55]] }],
+  'chick-plank': [{ at: 0, points: loop(3.05, 5.7, 0.75) }],
+  'chick-sitting': [{ at: 0, points: loop(4.62, 1.35, 0.3) }],
+  'chick-change-of-heart': [{ at: 0, points: zigzag(8.75, 9.65, 11.6, 12.9, 11) }],
+  // ---- honey
+  'honey-stay': [{ at: 0, points: [[0.15, 9.7], [3.6, 9.06]] }],
+  'honey-flypaper': [{ at: 0, points: [[0.15, 5.4], [5.7, 5.4]] }],
+  'honey-masthead': [
+    { at: 0, points: zigzag(5.6, 7, 3.9, 5.05, 8) },
+    { at: 0.2, points: [[3.3, 5.77]] },
+  ],
+  'honey-express': [{ at: 0, points: [[1, 7.46]] }],
+  'honey-shelf-life': [
+    { at: 0, ink: 'honey', points: [[3.5, 8.55]] },
+    { at: 0.1, ink: 'normal', points: [[3.6, 8.93], [5.3, 8.2]] },
+  ],
+  'honey-beeloon': [
+    { at: 0, ink: 'honey', points: [[0.15, 10.3], [6.8, 10.3]] },
+    { at: 0.3, ink: 'honey', points: [[5, 1.1], [5, 2.6]] },
+    { at: 0.6, ink: 'balloon', points: zigzag(3.9, 6.1, 2.75, 3.4, 4) },
+  ],
+  // ---- eraser
+  'eraser-halfway': [{ at: 0, points: [[3.95, 4.6], [6.05, 4.6]], rub: 1.5 }],
+  'eraser-plug': [{ at: 0, points: loop(6, 8.3, 0.75), rub: 3.4 }],
+  'eraser-catapult': [{ at: 0, points: [[6.1, 8.8], [8.9, 8.8]], rub: 2.1 }],
+  'eraser-balloon': [{ at: 0, points: [[2.1, 5], [2.1, 3.7], [2.6, 3.3], [3.1, 3.7], [3.1, 5]], rub: 10 }],
+  'eraser-lift': [
+    { at: 0, points: [[3, 8.3], [3.9, 8.2]], rub: 4.6 },
+    { at: 0.5, points: [[1, 0.8], [3, 0.8]], rub: 7.5 },
+  ],
+  'eraser-swing': [{ at: 0, points: [[4.9, 12.6], [1.1, 10.3]], rub: 1.95 }],
+  // ---- windmills
+  'mill-run': [{ at: 0, points: [[3.18, 9.8]] }],
+  'mill-spoke': [{ at: 0, points: [[5.61, 8.27], [0.32, 11.97]] }],
+  'mill-winch': [{ at: 0, points: [[3, 1.12], [3, 7.07]] }],
+  'mill-gap': [{ at: 0, points: [[2.84, 11.9], [3.36, 12.19]] }],
+  'mill-through': [{ at: 0, points: loop(5.1, 6.6, 0.45) }, { at: 1, points: loop(0.5, 12, 0.3) }],
+  'mill-tilt': [{ at: 0, points: [[5, 3.6], [2.57, 3.29], [0.12, 1.8]] }],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],
@@ -182,5 +233,26 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'barnyard-last-straw': [
     { at: 0, ink: 'rope', points: [[3.3, 10.25], [3.5, 5.8]] },
     { at: 1.5, ink: 'normal', points: [[1.1, 7], [1.1, 13.8]] },
+  ],
+  // ---- burrows
+  'burrow-hatch': [{ at: 0, points: [[7.1, 4.6], [9.3, 1.4]] }],
+  'burrow-eeny': [{ at: 0, points: [[3.12, 7.3], [4.16, 7.81]] }],
+  'burrow-cannon': [{ at: 0, points: [[2, 12], [2, 13]] }],
+  'burrow-vacancy': [{ at: 0, points: loop(7.9, 1.5, 1.2) }],
+  'burrow-egg': [{ at: 0, points: [[3.95, 0.85], [4.15, 7.1]] }],
+  'burrow-drop': [{ at: 0, points: [[3.2, 3.3], [4, 4.5]] }],
+
+  // ---- fire
+  'fire-beacon': [{ at: 0, points: [[1.6, 1.7], [7.6, 1.7]] }],
+  'fire-tin-roof': [0, 1, 2, 3, 4, 5].map((i) => ({ at: i * 0.05, points: [[2.94 + i * 0.3, 2.1]] })),
+  'fire-crossing': [{ at: 0, ink: 'ice', points: [[3.75, 3.7], [6.3, 3.25]] }],
+  'fire-both-ends': [
+    { at: 0, points: [[4.45, 0.65], [8.54, 0.2]] },
+    { at: 1.5, points: [[3.85, 0.65], [1.46, 0.2]] },
+  ],
+  'fire-hot-potato': [{ at: 0, points: [[2.6, 5.4], [6.7, 3.55]] }],
+  'fire-lift-off': [
+    { at: 0, points: [[0.45, 2.9], [0.75, 2.45]] },
+    { at: 0.5, ink: 'rope', points: [[4.75, 6.75], [8, 7.1]] },
   ],
 };

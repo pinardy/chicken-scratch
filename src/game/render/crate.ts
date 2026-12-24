@@ -1,6 +1,7 @@
 import { BURST_TIME, SPLIT_AT, type Crate, type Crates } from '../crates';
 import type { Game, Pose } from '../engine';
 import type { PieceDef } from '../types';
+import { paintTag } from './flame';
 import { COLORS, P, SH, TAU } from './theme';
 
 /** Crates: whole, split and in splinters. Weathered grey boards, so that they are neither hay, shelf nor plank. */
@@ -34,7 +35,7 @@ export function paintCrates(ctx: Ctx, game: Game, pose: Pose): void {
   if (!game.crates) return;
   for (const pass of ['shadow', 'body'] as const) {
     for (const crate of game.crates.crates) {
-      if (crate.brokenAt !== null) continue;
+      if (crate.brokenAt !== null || game.fires?.isBurnt(crate.body)) continue;
       const p = game.pose(game.pieces.find((q) => q.body === crate.body)!, pose);
       ctx.save();
       if (pass === 'shadow') ctx.translate(SH[0], SH[1]);
@@ -47,6 +48,7 @@ export function paintCrates(ctx: Ctx, game: Game, pose: Pose): void {
       } else {
         paintCrate(ctx, crate.def);
         paintDamage(ctx, crate);
+        if (crate.def.burns) paintTag(ctx, crate.def);
       }
       ctx.restore();
     }

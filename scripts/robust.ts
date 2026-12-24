@@ -1,7 +1,7 @@
 /**
  * Robustness check: replay each scripted solution with the whole shape nudged by a few
  * centimetres, the way a hand would. A solution that only works to the millimetre means
- * the level is a matter of luck, and should be retuned.
+ * the level is a matter of luck, and should be retuned. Rub-outs come up to 0.3 s early or late as well.
  *   npx tsx scripts/robust.ts [--bonus] [levelId ...]
  * With --bonus it does the same for each level's extra challenge, which has to be met to count.
  */
@@ -15,6 +15,8 @@ const bonus = process.argv.includes('--bonus');
 const only = process.argv.slice(2).filter((a) => a !== '--bonus');
 const RUNS = 16;
 const JITTER = 0.06;
+/** Seconds that a rub-out may come too early or too late. */
+const TIMING = 0.3;
 
 for (const level of LEVELS) {
   if (only.length && !only.includes(level.id)) continue;
@@ -31,6 +33,7 @@ for (const level of LEVELS) {
       ...s,
       points: s.points.map(nudge),
       pins: s.pins?.map(nudge),
+      rub: s.rub === undefined ? undefined : Math.max(0, s.rub + (rnd() - 0.5) * 2 * TIMING),
     }));
     const { game } = replay(level, script, 14);
     if (game.status === 'won' && (!bonus || game.bonusMet)) wins++;

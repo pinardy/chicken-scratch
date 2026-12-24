@@ -9,6 +9,13 @@ import { ROPE_LEVELS } from './chapters/rope';
 import { MAGNET_LEVELS } from './chapters/magnets';
 import { GATE_LEVELS } from './chapters/gates';
 import { CRATE_LEVELS } from './chapters/crates';
+import { BURROW_LEVELS } from './chapters/burrows';
+import { HONEY_LEVELS } from './chapters/honey';
+import { BELT_LEVELS } from './chapters/belts';
+import { MILL_LEVELS } from './chapters/mills';
+import { FIRE_LEVELS } from './chapters/fire';
+import { CHICK_LEVELS } from './chapters/chicks';
+import { ERASER_LEVELS } from './chapters/eraser';
 import { BARNYARD_LEVELS } from './chapters/barnyard';
 import { withBonus } from './bonuses';
 import { DRAWN, type ChapterId, type Difficulty, type LevelDef } from './types';
@@ -581,6 +588,13 @@ export const LEVELS: LevelDef[] = [
   ...MAGNET_LEVELS,
   ...GATE_LEVELS,
   ...CRATE_LEVELS,
+  ...BURROW_LEVELS,
+  ...HONEY_LEVELS,
+  ...BELT_LEVELS,
+  ...MILL_LEVELS,
+  ...FIRE_LEVELS,
+  ...CHICK_LEVELS,
+  ...ERASER_LEVELS,
   ...BARNYARD_LEVELS,
 ].map(withBonus);
 
@@ -605,6 +619,13 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'magnets', label: 'Magnets', blurb: 'They pull or push anything metal, even through a wall.' },
   { id: 'gates', label: 'Gates', blurb: 'Put some weight on a button and see what opens.' },
   { id: 'crates', label: 'Crates', blurb: 'In the way, until something hits them hard enough.' },
+  { id: 'burrows', label: 'Burrows', blurb: 'In at one end and out at the other, just as fast.' },
+  { id: 'honey', label: 'Honey ink', blurb: 'It sticks to whatever it touches, and does not let go.' },
+  { id: 'belts', label: 'Conveyor belts', blurb: 'Hop on. They only go one way, unless a button says so.' },
+  { id: 'mills', label: 'Windmills', blurb: 'Round and round. It is all about the moment.' },
+  { id: 'fire', label: 'Fire', blurb: 'It eats hay and ink alike. Keep the birds well away.' },
+  { id: 'chicks', label: 'Little followers', blurb: 'Where the hen goes, the chicks go.' },
+  { id: 'eraser', label: 'Eraser', blurb: 'What you have drawn, you can rub out again.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
 ];
 

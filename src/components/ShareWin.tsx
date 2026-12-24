@@ -11,10 +11,12 @@ interface Props {
   result: Result;
   number?: number;
   link?: () => string;
+  /** The date, if it is a daily puzzle. */
+  daily?: string;
 }
 
 /** The button on the win card that makes a picture of the win. */
-export function ShareWin({ game, result, number, link }: Props) {
+export function ShareWin({ game, result, number, link, daily }: Props) {
   const [Dialog, setDialog] = useState<Awaited<ReturnType<typeof load>>['ShareDialog'] | null>(null);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -40,7 +42,7 @@ export function ShareWin({ game, result, number, link }: Props) {
         <ShareIcon />
         {failed ? 'Try again' : 'Share'}
       </button>
-      {open && Dialog && <Dialog game={game} win={{ result, title: game.level.title, number, link }} from={button} onClose={() => setOpen(false)} />}
+      {open && Dialog && <Dialog game={game} win={{ result, title: game.level.title, number, link, daily }} from={button} onClose={() => setOpen(false)} />}
     </>
   );
 }

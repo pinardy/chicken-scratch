@@ -1,7 +1,8 @@
 import { AABB, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
-import type { Body, CircleShape, Fixture, World } from 'planck';
+import type { Body, CircleShape, Fixture, Joint, World } from 'planck';
 import type { Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
+import { copyBody } from './stroke';
 import type { Vec } from './types';
 
 /**
@@ -14,6 +15,8 @@ import type { Vec } from './types';
 
 /** How far apart the bends are (metres). Short enough to drape over a post, long enough to be cheap. */
 const LINK = 0.3;
+/** Nothing shorter than this (metres) can do as a link. */
+const STUB = 0.05;
 /** The longest rope, which also bounds what one can cost: 40 links. It is more than the board is wide. */
 export const MAX_ROPE = 12;
 /** An end within this distance of something is tied on to it. Generous, because fingers are. */
@@ -217,6 +220,10 @@ export class Ropes {
     if (ties[1]) path.push(worldOf(ties[1]));
     const length = pathLength(path);
     const nodes = evenly(path, Math.max(LINK, length / (MAX_ROPE / LINK)));
+    // A curl so small that its one link would end where it begins, and weigh nothing: that link goes right across it instead.
+    if (nodes.length === 2 && dist(nodes[0], nodes[1]) < STUB) {
+      nodes[1] = path.reduce((a, b) => (dist(nodes[0], b) > dist(nodes[0], a) ? b : a));
+    }
     const reach = pathLength(nodes);
     const density = pathLength(line) / reach;
     const links = nodes.slice(1).map((q, i): RopeLink => {
@@ -246,6 +253,26 @@ export class Ropes {
     const rope: Rope = { links, ties, idle: { time: 0, from: new Map() } };
     this.join(rope);
     for (const t of ties) t?.body.setAwake(true);
+    this.ropes.push(rope);
+    return rope;
+  }
+
+  /**
+   * The same rope in another world, link for link as it hangs there. `twin` is what stands in for a body in this
+   * one; an end tied to something that has nothing to stand in for it comes loose.
+   */
+  copy(from: Rope, twin: (body: Body, at: Vec) => Body | undefined): Rope {
+    const links = from.links.map((l): RopeLink => {
+      const body = copyBody(this.world, l.body);
+      this.links.add(body);
+      return { body, a: l.a, b: l.b, prev: { ...l.prev, a: l.prev.a + body.getAngle() - l.body.getAngle() } };
+    });
+    const [head, tail] = from.ties.map((t): Tie | null => {
+      const body = t && twin(t.body, t.local);
+      return body ? { body, local: t.local } : null;
+    });
+    const rope: Rope = { links, ties: [head, tail], idle: { time: 0, from: new Map() } };
+    this.join(rope);
     this.ropes.push(rope);
     return rope;
   }
@@ -285,7 +312,7 @@ export class Ropes {
   }
 
   /** Ahead of a physics step. */
-  before(dt: number): void {
+  before(dt: number, clump?: (body: Body) => Body[] | null): void {
     for (const { links } of this.ropes) {
       for (const l of links) {
         const { x, y } = l.body.getPosition();
@@ -299,6 +326,8 @@ export class Ropes {
     for (const rope of this.ropes) {
       if (!rope.links.some((l) => l.body.isAwake())) continue;
       const loads = this.loads(rope);
+      // And whatever honey has stuck to them.
+      if (clump) for (const body of loads) for (const b of clump(body) ?? []) if (!this.links.has(b)) loads.add(b);
       for (const body of loads) {
         if (calmed.has(body) || !body.isAwake() || this.propped(body)) continue;
         calmed.add(body);
@@ -311,10 +340,12 @@ export class Ropes {
   /** Everything loose that is tied to a rope or lies on it. */
   private loads({ links, ties }: Rope): Set<Body> {
     const loads = new Set<Body>();
-    for (const t of ties) if (t?.body.isDynamic() && t.body.isActive()) loads.add(t.body);
+    // A mill has a mind of its own.
+    const loose = (b?: Body | null): b is Body => Boolean(b?.isDynamic() && b.isActive() && b.isSleepingAllowed());
+    for (const t of ties) if (loose(t?.body)) loads.add(t!.body);
     for (const l of links) {
       for (let e = l.body.getContactList(); e; e = e.next ?? null) {
-        if (e.other?.isDynamic() && e.contact.isTouching()) loads.add(e.other);
+        if (loose(e.other) && e.contact.isTouching()) loads.add(e.other);
       }
     }
     for (const l of links) loads.delete(l.body);
@@ -356,6 +387,28 @@ export class Ropes {
     const drag = still + SWING_DRAG + IDLE_DRAG * Math.max(0, 1 - v.length() / IDLE_SPEED);
     body.applyForceToCenter(new Vec2(-v.x * drag * body.getMass(), -v.y * drag * body.getMass()), false);
     body.applyTorque(-spin * (still + SPIN_DRAG) * body.getInertia(), false);
+  }
+
+  /** One link has burnt away (fire.ts). What is left of the rope on either side is a rope of its own from now on. */
+  cut(rope: Rope, link: Body): Rope[] {
+    const i = rope.links.findIndex((l) => l.body === link);
+    const left = [
+      { links: rope.links.slice(0, i), ties: [rope.ties[0], null] },
+      { links: rope.links.slice(i + 1), ties: [null, rope.ties[1]] },
+    ].filter((r) => r.links.length > 0).map((r) => ({ ...r, idle: { time: 0, from: new Map() } }) as Rope);
+    this.ropes.splice(this.ropes.indexOf(rope), 1, ...left);
+    this.links.delete(link);
+    return left;
+  }
+
+  /** What a rope is tied to by this joint has come apart: the knot goes along to another body, or comes undone. */
+  retie(joint: Joint, from: Body, to: Body | null): void {
+    const l = from.getLocalPoint(joint.getBodyA() === from ? joint.getAnchorA() : joint.getAnchorB());
+    for (const { ties } of this.ropes) {
+      ties.forEach((t, i) => {
+        if (t?.body === from && dist(t.local, [l.x, l.y]) < 1e-4) ties[i] = to && { body: to, local: t.local };
+      });
+    }
   }
 
   /** Is this body part of a rope that is tied to `to`? Then it goes where that goes. */

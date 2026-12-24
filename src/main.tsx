@@ -9,6 +9,7 @@ import './styles/barn.css';
 import './styles/play.css';
 import './styles/ink-gauge.css';
 import './styles/ink-picker.css';
+import './styles/eraser.css';
 import './styles/henhouse.css';
 import './styles/undo.css';
 import './styles/hint.css';
@@ -18,6 +19,7 @@ import './styles/win.css';
 import './styles/paper.css';
 import './styles/settings.css';
 import './styles/level-nav.css';
+import './styles/daily.css';
 import { App } from './App';
 import { initMusic } from './game/music';
 

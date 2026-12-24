@@ -10,6 +10,8 @@ export interface Mark {
   ink: InkChoice;
   /** Where it is pinned. */
   pins: Vec[];
+  /** Not a place to draw but a shape to rub out, by its number among those drawn. There are no points then. */
+  rub?: number;
 }
 
 /** About a pixel on a phone. Marks are for looking at, so the samples of a shaky hand can go. */
