@@ -5,6 +5,7 @@ import '@fontsource-variable/fredoka';
 // Order matters: the screens build on the base styles.
 import './styles/base.css';
 import './styles/level-select.css';
+import './styles/barn.css';
 import './styles/play.css';
 import './styles/ink-gauge.css';
 import './styles/ink-picker.css';

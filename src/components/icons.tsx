@@ -24,6 +24,14 @@ export const RestartIcon = () => (
   </svg>
 );
 
+/** On the sign that leads to the next level. */
+export const PlayIcon = () => (
+  <svg className="play-icon" viewBox="0 0 40 40" aria-hidden strokeLinejoin="round">
+    <circle cx="20" cy="20" r="18" fill="#b5392c" stroke="#5a3421" strokeWidth="3" />
+    <path d="M15.5 12.5v15l12-7.5z" fill="#fff6e3" stroke="#fff6e3" strokeWidth="3" />
+  </svg>
+);
+
 export const HintIcon = () => (
   <svg {...base}>
     <path d="M7.5 13.5c-1.4-1-2.3-2.4-2.3-4.1a4.8 4.8 0 0 1 9.6 0c0 1.7-.9 3.1-2.3 4.1" />
