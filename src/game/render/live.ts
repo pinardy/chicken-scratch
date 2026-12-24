@@ -1,10 +1,11 @@
 import type { DrawnShape, Game, Pose } from '../engine';
-import { pathLength } from '../geometry';
+import { dist, pathLength } from '../geometry';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintGates } from './gates';
+import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
@@ -83,6 +84,7 @@ export class LivePainter {
     const guided = !overlay.hint && this.paintGuide(game, overlay);
     if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
     this.paintShapes(game);
+    paintSpots(ctx, game, this.pose);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
@@ -253,9 +255,11 @@ export class LivePainter {
       this.paintWetInk(game.stroke, inkLook(game.strokeInk));
       const { knots } = game;
       paintWetKnots(ctx, game.stroke, knots);
-      // A rope that has run into something is where it wants to be.
-      if (game.strokeBlocked && !knots[1]) {
-        const tip = game.stroke[game.stroke.length - 1];
+      const { stickySpots } = game;
+      paintWetSpots(ctx, stickySpots, game.strokeInk === 'honey' ? game.stroke : []);
+      // A rope or honey that has run into something is where it wants to be.
+      const tip = game.stroke[game.stroke.length - 1];
+      if (game.strokeBlocked && !knots[1] && !stickySpots.some((s) => dist(s.line, tip) < STROKE_W)) {
         ctx.strokeStyle = COLORS.deny;
         ctx.lineWidth = 0.05;
         if (game.blockedAt) {

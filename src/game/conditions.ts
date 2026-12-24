@@ -10,14 +10,15 @@ export function holds(c: Cond, game: Game): boolean {
     case 'not':
       return !holds(c.cond, game);
     case 'touch': {
-      const { ropes } = game;
+      const { ropes, honey } = game;
       const others = new Set(targets(c.b, game));
       return targets(c.a, game).some((body) => {
         for (let e = body.getContactList(); e; e = e.next ?? null) {
           if (e.other && others.has(e.other) && e.contact.isTouching()) return true;
         }
         // A knot counts as touching, whichever way round the two were named.
-        return ropes !== null && [...others].some((o) => ropes.tied(body, o) || ropes.tied(o, body));
+        if (ropes && [...others].some((o) => ropes.tied(body, o) || ropes.tied(o, body))) return true;
+        return honey !== null && [...others].some((o) => honey.touches(body, o));
       });
     }
     case 'inZone': {

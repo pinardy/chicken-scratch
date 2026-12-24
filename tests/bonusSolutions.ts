@@ -165,6 +165,23 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'crate-knees': [{ at: 0, points: [[6.4, 9.85], [6, 9.15], ...zigzag(6.4, 7, 10.35, 11, 4)] }],
   'crate-wrecking-bawk': [{ at: 0, points: [[4.85, 5.25], ...zigzag(1.8, 2.8, 4.7, 6.55, 10)], pins: [[4.6, 5.2]] }],
   'crate-knock-knock': [{ at: 0, points: [[2.25, 2.9], ...zigzag(2.75, 3.65, 3.95, 5.4, 4)] }],
+  // ---- honey
+  'honey-stay': [{ at: 0, points: [[0.15, 9.6], [3.6, 8.85]] }],
+  'honey-flypaper': [{ at: 0, points: [[0.15, 5.4], [5.7, 5.4]] }],
+  'honey-masthead': [
+    { at: 0, points: zigzag(5.6, 7, 3.9, 5.05, 8) },
+    { at: 0.2, points: [[3.3, 5.77]] },
+  ],
+  'honey-express': [{ at: 0, points: [[1, 7.46]] }],
+  'honey-shelf-life': [
+    { at: 0, ink: 'honey', points: [[3.5, 8.55]] },
+    { at: 0.1, ink: 'normal', points: [[3.6, 8.93], [5.3, 8.2]] },
+  ],
+  'honey-beeloon': [
+    { at: 0, ink: 'honey', points: [[0.15, 10.3], [6.8, 10.3]] },
+    { at: 0.3, ink: 'honey', points: [[5, 1.1], [5, 2.6]] },
+    { at: 0.6, ink: 'balloon', points: zigzag(3.9, 6.1, 2.75, 3.4, 4) },
+  ],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],

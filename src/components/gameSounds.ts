@@ -7,6 +7,7 @@ const tally = (game: Game) => ({
   splashes: game.pond?.splashCount,
   clanks: game.magnets?.clankCount,
   ...game.gates?.count,
+  stuck: game.honey?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
@@ -25,6 +26,8 @@ export function gameSounds(game: Game): () => void {
 
     if (isNew('splashes')) sfx.splash(game.pond!.splashes.at(-1)!.size);
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
+
+    if (isNew('stuck')) sfx.stick();
 
     if (isNew('press')) sfx.press();
     else if (isNew('release')) sfx.release();

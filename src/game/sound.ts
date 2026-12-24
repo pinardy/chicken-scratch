@@ -73,6 +73,12 @@ export const sfx = {
     note(400, 0.08, 0.1, 'triangle', 0.12, 620);
     buzz(8);
   },
+  /** Honey takes hold: a soft, wet smack. */
+  stick(): void {
+    note(210, 0, 0.13, 'sine', 0.16, 95);
+    note(330, 0.07, 0.09, 'sine', 0.07, 560);
+    buzz(6);
+  },
   /** Tried to draw somewhere that isn't allowed. */
   deny(): void {
     note(150, 0, 0.12, 'square', 0.05);
