@@ -216,7 +216,7 @@ export const BARNYARD_LEVELS: LevelDef[] = [
     chapter: 'barnyard',
     inks: ['rope', 'normal'],
     goal: 'Fly the hen across to the far ledge.',
-    hint: 'The bale is heavy enough for the button, if you smash the crate from under it: drop something heavy from high up. But first tie the hen to the sliding beam with a straight rope, or it leaves without her.',
+    hint: 'First tie the hen to the sliding beam with a straight rope. Then smash the crate with something heavy from high up, so that the bale lands on the button.',
     pieces: [
       { id: 'left', shape: { kind: 'box', w: 0.3, h: 5.2 }, x: 0.25, y: 2.6, fixed: true, friction: 0.05 },
       { id: 'right', shape: { kind: 'box', w: 0.3, h: 5.2 }, x: 2.25, y: 2.6, fixed: true, friction: 0.05 },
