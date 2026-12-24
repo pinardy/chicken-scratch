@@ -15,7 +15,9 @@ export function replay(level: LevelDef, script: ScriptedShape[], seconds = 20, o
   let drawable = true;
   for (let i = 0; i < seconds * 60 && !over(); i++) {
     while (pending.length && game.time >= pending[0].at && !over()) {
-      const { points, pins = [] } = pending.shift()!;
+      const { points, pins = [], ink = game.inkPick } = pending.shift()!;
+      game.inkPick = ink;
+      if (game.inkPick !== ink) drawable = false;
       if (!game.drawShape(points)) drawable = false;
       for (const p of pins) if (game.tapPin(p) !== 'pinned') drawable = false;
     }

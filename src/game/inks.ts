@@ -1,4 +1,5 @@
-import type { InkId } from './types';
+import type { Body } from 'planck';
+import type { InkChoice, InkId } from './types';
 
 /** How a drawn shape behaves once it is solid. Weight is always proportional to length, whatever the ink. */
 export interface InkPhysics {
@@ -45,3 +46,22 @@ export const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> 
     damping: 4,
   },
 };
+
+/** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */
+export const INK_CHOICES: Record<InkChoice, InkPhysics & { label: string; blurb: string }> = {
+  normal: { label: 'Plain ink', blurb: 'heavy, with a good grip', ...NORMAL_INK },
+  ...INKS,
+};
+
+/**
+ * How springy a new contact is, where bouncy ink makes that differ from the bouncier of the two surfaces.
+ * Bouncy ink springs off whatever drops onto it, but when it is the one arriving it lands softly, so that
+ * it can be laid across other shapes as well as on the floor. Balloons never spring off: they press up
+ * against a bouncy line and carry it. Two bouncy shapes bounce, as they do on levels with nothing else.
+ */
+export function springOf(a: Body, inkA: InkChoice | undefined, b: Body, inkB: InkChoice | undefined): number | undefined {
+  if ((inkA === 'bouncy') === (inkB === 'bouncy')) return undefined;
+  const [mat, other, otherInk] = inkA === 'bouncy' ? [a, b, inkB] : [b, a, inkA];
+  const arriving = otherInk !== undefined && mat.getLinearVelocity().length() >= other.getLinearVelocity().length();
+  return other.isStatic() || otherInk === 'balloon' || arriving ? INKS.bouncy.landing : undefined;
+}

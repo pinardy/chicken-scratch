@@ -1,9 +1,11 @@
-import type { Vec } from '../src/game/types';
+import type { InkChoice, Vec } from '../src/game/types';
 
 /** One scripted shape: drawn when the simulation clock reaches `at` seconds. */
 export interface ScriptedShape {
   at: number;
   points: Vec[];
+  /** On levels with a choice of inks: the one to pick first. Left out, the pick stays as it was. */
+  ink?: InkChoice;
   /** On pin levels: where to tap, right after the shape is drawn. */
   pins?: Vec[];
 }

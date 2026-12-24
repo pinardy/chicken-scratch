@@ -1,6 +1,6 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
-import type { InkId, PieceDef, Rect, Vec } from './types';
+import type { InkChoice, PieceDef, Rect, Vec } from './types';
 
 /**
  * Still water. The engine calls `before` ahead of every physics step; levels without `water` never
@@ -97,7 +97,7 @@ export class Pond {
   }
 
   /** A drawn shape joins in. `points` is its line, in the body's frame. */
-  addDrawn(body: Body, points: Vec[], halfWidth: number, ink?: InkId): void {
+  addDrawn(body: Body, points: Vec[], halfWidth: number, ink?: InkChoice): void {
     const round = points.length === 1;
     const edge = points.flatMap((p) => circle(p, halfWidth, 8));
     this.add(body, edge, ink === 'ice' ? ICE_LIFT : INK_LIFT, round);

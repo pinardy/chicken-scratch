@@ -53,6 +53,17 @@ describe('floating', () => {
     expect(settle(loop(5, 1, 0.6))).toBeCloseTo(settle(loop(5, 6.5, 0.6)), 1);
   });
 
+  it('goes by the ink each shape was drawn with, where there is a choice', () => {
+    const g = lake([], { inks: ['normal', 'ice'] });
+    g.drawShape([[1, 6], [4, 6]]);
+    g.inkPick = 'ice';
+    g.drawShape([[6, 6], [9, 6]]);
+    run(g, 10);
+    const [plain, ice] = g.drawn.map((d) => d.body.getWorldCenter().y);
+    expect(ice).toBeGreaterThan(SURFACE - 0.2);
+    expect(plain).toBeLessThan(ice - 1);
+  });
+
   it('floats ice even as a bare line, and sends balloons up through the water', () => {
     expect(settle([[3, 6], [7, 6]], { ink: 'ice' })).toBeGreaterThan(SURFACE - 0.2);
     const g = lake([], { ink: 'balloon' });
