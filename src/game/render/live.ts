@@ -99,7 +99,7 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (layerOf(piece.def) !== 'live' || game.eggs?.spill?.egg.body === piece.body) continue;
+        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body)) continue;
         drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
       }
     }
@@ -111,7 +111,7 @@ export class LivePainter {
     if (!game.eggs) return;
     for (const egg of game.eggs.eggs) {
       if (game.status === 'ready') paintSafeDrop(ctx, egg);
-      if (game.eggs.spill?.egg === egg) continue;
+      if (game.eggs.isBroken(egg.body)) continue;
       const p = game.pose(game.pieces.find((q) => q.body === egg.body)!, this.pose);
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -120,7 +120,9 @@ export class LivePainter {
       ctx.restore();
     }
     // The clock never starts for people who prefer reduced motion.
+    const { time, mess } = game.eggs;
     paintSpill(ctx, game.eggs, overlay.clock === 0);
+    for (const spill of mess) paintSpill(ctx, { spill, time }, overlay.clock === 0);
   }
 
   /** Pivot bolts. */
