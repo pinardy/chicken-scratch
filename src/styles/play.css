@@ -410,6 +410,11 @@
   .bar-tier {
     display: inline-block;
   }
+
+  /* A long title pushes the label onto its own line rather than being cut short. */
+  .bar {
+    flex-wrap: wrap;
+  }
 }
 
 /* A phone on its side: everything in the panel has to fit in very little height. */
