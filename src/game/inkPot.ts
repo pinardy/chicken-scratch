@@ -1,0 +1,79 @@
+import { dist, lerp, pathLength } from './geometry';
+import type { Vec } from './types';
+
+/** Closer to empty than this counts as empty (metres). It only absorbs rounding. */
+const DREGS = 1e-6;
+
+/**
+ * The ink on a level with an `inkLimit`: one pot, shared by every shape in the attempt, whatever ink
+ * each is drawn with.
+ *
+ * A line costs the length of the shape it turns into, so ink spent is weight gained and a shaky hand
+ * pays nothing extra. That means measuring the smoothed line (`smooth`) as it grows, not the raw path of
+ * the pointer: otherwise the gauge would show one price while drawing and another afterwards.
+ */
+export class InkPot {
+  /** Spent on finished shapes. Never given back, even if the shape leaves the board. */
+  private spent = 0;
+  /** What the line in progress costs so far. */
+  private pending = 0;
+
+  constructor(
+    private readonly limit: number,
+    /** The least any shape costs: what a dot weighs, in metres of line. */
+    private readonly dot: number,
+    private readonly smooth: (path: Vec[]) => Vec[],
+  ) {}
+
+  /** Metres left, counting the line in progress. */
+  get left(): number {
+    return Math.max(0, this.limit - this.spent - this.pending);
+  }
+
+  /** Not enough left for even a dot. */
+  get dry(): boolean {
+    return this.left < this.dot - DREGS;
+  }
+
+  /** Begin a line. It costs a dot until it is longer than one is worth. */
+  begin(): boolean {
+    if (this.dry) return false;
+    this.pending = this.dot;
+    return true;
+  }
+
+  /** How much of the way from the end of the line to `q` there is ink for, from 0 to 1. */
+  reach(line: Vec[], q: Vec): number {
+    if (this.left <= DREGS) return 0;
+    const budget = this.limit - this.spent;
+    const from = line[line.length - 1];
+    const cost = (t: number) => pathLength(this.smooth([...line, lerp(from, q, t)]));
+    if (cost(1) <= budget) return 1;
+    let lo = 0;
+    let hi = 1;
+    while ((hi - lo) * dist(from, q) > DREGS) {
+      const mid = (lo + hi) / 2;
+      if (cost(mid) <= budget) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /** The line has grown. It never gets cheaper again, so the gauge only ever drains. */
+  charge(line: Vec[]): void {
+    const cost = Math.max(this.pending, pathLength(this.smooth(line)));
+    this.pending = Math.min(cost, this.limit - this.spent);
+    if (this.left <= DREGS) this.pending = this.limit - this.spent;
+  }
+
+  /** The line has become a shape. */
+  commit(): void {
+    this.spent += this.pending;
+    this.pending = 0;
+  }
+
+  /** The line was given up, so its ink goes back in the pot. */
+  refund(): void {
+    this.pending = 0;
+  }
+}

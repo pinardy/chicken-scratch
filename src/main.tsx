@@ -6,6 +6,7 @@ import '@fontsource-variable/fredoka';
 import './styles/base.css';
 import './styles/level-select.css';
 import './styles/play.css';
+import './styles/ink-gauge.css';
 import './styles/henhouse.css';
 import { App } from './App';
 import { initMusic } from './game/music';

@@ -1,0 +1,205 @@
+/* ----------------------------------------------------------- ink gauge */
+
+/*
+  How much is left in the pot, on levels with an ink limit. It sits right against the board, where it can be
+  seen while drawing: along the top in portrait, clear of the hand, and up the side in landscape.
+  Its colours are those of the level's ink (--ink-fill and so on, set by InkGauge.tsx).
+*/
+.ink-gauge {
+  position: relative;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ink-gauge-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ink-gauge-pot {
+  flex: none;
+  fill: var(--ink-fill);
+  stroke: var(--dark);
+  stroke-width: 1.4;
+  overflow: visible;
+}
+
+/* A dark glass tube with the ink showing inside. */
+.ink-gauge-tube {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(6, 26, 21, 0.75);
+  box-shadow: 0 0 0 1.5px rgba(255, 246, 227, 0.45);
+}
+
+/* It slides out of the tube instead of being resized, which costs no layout while a line is being drawn. */
+.ink-gauge-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to var(--across), var(--ink-fill) 30%, var(--ink-shine) 30% 45%, var(--ink-fill) 45%);
+  background-color: var(--ink-fill);
+  box-shadow: inset 0 0 0 1.5px var(--ink-edge);
+}
+
+.ink-gauge-text {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.ink-gauge-state:empty,
+.ink-gauge[data-level='empty'] .ink-gauge-amount {
+  display: none;
+}
+
+.ink-gauge-state {
+  padding: 0.1rem 0.35rem;
+  margin-block: -0.1rem;
+  border-radius: 3px;
+  background: var(--mark);
+  color: var(--dark);
+  font-weight: 700;
+}
+
+.ink-gauge[data-level='low'] .ink-gauge-tube {
+  box-shadow: 0 0 0 2px var(--mark);
+}
+
+.ink-gauge[data-level='empty'] .ink-gauge-state {
+  background: var(--signal);
+  color: var(--ink);
+}
+
+.ink-gauge[data-level='empty'] .ink-gauge-tube {
+  box-shadow: 0 0 0 2px #e0705c;
+}
+
+.ink-gauge[data-level='empty'] .ink-gauge-pot {
+  fill: none;
+  stroke: var(--ink-soft);
+}
+
+/* What is left is too little to draw with: dregs. */
+.ink-gauge[data-level='empty'] .ink-gauge-fill {
+  opacity: 0.4;
+}
+
+/* A line was turned down because the pot is empty: say no where the reason is. */
+.ink-gauge-refused .ink-gauge-meter {
+  animation: gauge-no 320ms ease-out;
+}
+
+@keyframes gauge-no {
+  20%,
+  60% {
+    transform: translate(-4px, 0);
+  }
+  40%,
+  80% {
+    transform: translate(4px, 0);
+  }
+}
+
+/* Landscape: an upright tube in the gap between the panel and the board. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  .ink-gauge {
+    flex: none;
+    align-self: center;
+    width: 2.75rem;
+    height: min(100%, 26rem);
+    margin-inline: -1.25rem;
+  }
+
+  .ink-gauge-meter {
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .ink-gauge-tube {
+    width: 0.8rem;
+  }
+
+  .ink-gauge-fill {
+    --across: right;
+    transform: translateY(calc((1 - var(--left, 1)) * 100%));
+  }
+
+  /* Room for two lines, so the tube keeps its length when the warning comes up. */
+  .ink-gauge-text {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    height: 2.1rem;
+  }
+}
+
+/*
+  Portrait: a slim row on top of the board. The board moves down by its height, and the stats keep clear, so
+  no other row has to know about it.
+*/
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .play:has(.ink-gauge) {
+    --gauge: 1.15rem;
+  }
+
+  .ink-gauge {
+    grid-area: stage;
+    align-self: start;
+    justify-self: center;
+    width: 100%;
+    max-width: 36rem;
+    padding-inline: 0.15rem;
+  }
+
+  .ink-gauge-tube {
+    height: 0.6rem;
+  }
+
+  .ink-gauge-fill {
+    --across: bottom;
+    transform: translateX(calc((var(--left, 1) - 1) * 100%));
+  }
+
+  /* Always as wide as its longest text, or the tube would jump. */
+  .ink-gauge-text {
+    width: 4.4rem;
+  }
+
+  .play:has(.ink-gauge) .stage {
+    margin-block: var(--gauge) calc(-1 * var(--gauge));
+  }
+
+  .play:has(.ink-gauge) .stats {
+    margin-top: calc(0.3rem + var(--gauge));
+  }
+
+  /* "Let go" shares that row, and is centred in it. */
+  .play:has(.ink-gauge) .let-go {
+    margin-top: calc(var(--gauge) - 0.5rem);
+  }
+
+  /* On all but tall phones the ink label is laid over the top of the board. Keep it there. */
+  .play:has(.ink-gauge) .ink-chip {
+    margin-top: calc(0.4rem + var(--gauge));
+  }
+}
+
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .play:has(.ink-gauge) .ink-chip {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-gauge-refused .ink-gauge-meter {
+    animation: none;
+  }
+}

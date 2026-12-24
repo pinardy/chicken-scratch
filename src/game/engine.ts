@@ -2,6 +2,7 @@ import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck'
 import type { Body, Fixture, Joint } from 'planck';
 import { buildPiece } from './buildPiece';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
+import { InkPot } from './inkPot';
 import { INKS, NORMAL_INK, type InkPhysics } from './inks';
 import {
   BOARD_H,
@@ -21,6 +22,8 @@ import { Yard, isYardPiece } from './yard';
 export const STROKE_W = 0.16;
 export const DOT_R = 0.13;
 const HALF = STROKE_W / 2;
+/** The least ink any shape uses, and what a dot costs: the length of line that weighs the same, about 0.33 m. */
+export const DOT_INK = (Math.PI * DOT_R ** 2) / STROKE_W;
 /** Pointer samples closer than this to the previous one are ignored. */
 const MIN_STEP = 0.1;
 /** Hard cap on the ink in one shape, so a stroke can't grow without bound. */
@@ -124,6 +127,8 @@ export class Game {
 
   private readonly byId = new Map<string, Body>();
   private readonly inkPhysics: InkPhysics;
+  /** Only on levels with an `inkLimit`. */
+  private readonly pot: InkPot | null;
   private ink = 0;
   private acc = 0;
 
@@ -134,6 +139,7 @@ export class Game {
     for (const def of level.pieces) this.addPiece(def);
     for (const z of level.zones ?? []) this.zones.set(z.id, z);
     this.inkPhysics = level.ink ? INKS[level.ink] : NORMAL_INK;
+    this.pot = level.inkLimit === undefined ? null : new InkPot(level.inkLimit, DOT_INK, (path) => simplify(path, SIMPLIFY_EPS));
     this.softenLandings();
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
   }
@@ -172,11 +178,22 @@ export class Game {
 
   // -------------------------------------------------------------- drawing
 
-  /** Start a line at p. Returns false if p is inside something or in a no-draw area. */
+  /** Metres of ink still in the pot, counting the line in progress as used. Infinite without an `inkLimit`. */
+  get inkLeft(): number {
+    return this.pot?.left ?? Infinity;
+  }
+
+  /** True once there is too little ink left to draw anything more. Never true without an `inkLimit`. */
+  get inkOut(): boolean {
+    return this.pot?.dry ?? false;
+  }
+
+  /** Start a line at p. Returns false if p is inside something or in a no-draw area, or the ink has run out. */
   beginStroke(p: Vec): boolean {
     if (this.status === 'won' || this.status === 'lost') return false;
     const q = clampToBoard(p, HALF);
     if (!this.pointClear(q)) return false;
+    if (this.pot && !this.pot.begin()) return false;
     this.stroke = [q];
     this.ink = 0;
     this.strokeBlocked = false;
@@ -188,19 +205,23 @@ export class Game {
     const s = this.stroke;
     if (!s) return;
     const last = s[s.length - 1];
-    const q = clampToBoard(p, HALF);
+    const wanted = clampToBoard(p, HALF);
+    if (dist(last, wanted) < MIN_STEP) return;
+    // If the pot runs dry on the way there, the line goes exactly as far as the ink does.
+    const paid = this.pot?.reach(s, wanted) ?? 1;
+    const q = paid < 1 ? lerp(last, wanted, paid) : wanted;
     const d = dist(last, q);
-    if (d < MIN_STEP) return;
     if (this.ink + d > MAX_INK) {
       this.strokeBlocked = true;
       this.blockedAt = q;
       return;
     }
     if (this.segmentClear(last, q)) {
-      s.push(q);
+      if (d > 0) s.push(q);
       this.ink += d;
-      this.strokeBlocked = false;
-      this.blockedAt = null;
+      this.pot?.charge(s);
+      this.strokeBlocked = paid < 1;
+      this.blockedAt = paid < 1 ? wanted : null;
       return;
     }
     // Blocked: creep as close to the obstacle as we safely can.
@@ -216,11 +237,14 @@ export class Game {
     if (lo * d >= MIN_STEP) {
       s.push(lerp(last, q, lo));
       this.ink += lo * d;
+      this.pot?.charge(s);
     }
   }
 
+  /** Give up on the line in progress. Its ink goes back in the pot. */
   cancelStroke(): void {
     this.stroke = null;
+    this.pot?.refund();
     this.strokeBlocked = false;
     this.blockedAt = null;
   }
@@ -231,8 +255,11 @@ export class Game {
     this.stroke = null;
     this.strokeBlocked = false;
     this.blockedAt = null;
-    if (!raw || raw.length === 0) return false;
-    if (this.status === 'won' || this.status === 'lost') return false;
+    if (!raw || raw.length === 0 || this.status === 'won' || this.status === 'lost') {
+      this.pot?.refund();
+      return false;
+    }
+    this.pot?.commit();
 
     const pts = simplify(raw, SIMPLIFY_EPS);
     const isDot = pts.length < 2 || pathLength(pts) < MIN_STEP;

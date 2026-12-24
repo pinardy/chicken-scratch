@@ -6,6 +6,7 @@ import { LivePainter } from '../game/render/live';
 import { BOARD_ASPECT, MAX_DPR, inkLook, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Result, Status } from '../game/types';
+import { gaugeWriter } from './InkGauge';
 
 /** How long the board must be still before we suggest another shape or a restart. */
 const SETTLED_AFTER = 1.4;
@@ -32,6 +33,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
   const liveRef = useRef<HTMLCanvasElement>(null);
   const timeRef = useRef<HTMLElement>(null);
   const holdRef = useRef<HTMLParagraphElement>(null);
+  const gaugeRef = useRef<HTMLDivElement>(null);
 
   const overlayRef = useRef<Overlay>({ clock: 0 });
   /** Cached position of the board on screen; cleared whenever it may have changed. */
@@ -85,6 +87,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     let lastHoldTenths = -2;
     let lastSig = '';
     let coast = 0;
+    const writeGauge = gaugeWriter(gaugeRef.current, game);
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -129,6 +132,8 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         if (holding) holdRef.current.textContent = `Hold it… ${(holdTenths / 10).toFixed(1)} s`;
       }
 
+      writeGauge(fading);
+
       const next: Hud = {
         status: game.status,
         shapes: game.drawn.length,
@@ -163,5 +168,5 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     };
   }, [game, onSolved]);
 
-  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, overlayRef, boardRect, hud, result, reset };
+  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, overlayRef, boardRect, hud, result, reset };
 }

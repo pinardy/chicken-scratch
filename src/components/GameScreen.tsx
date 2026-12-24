@@ -3,10 +3,12 @@ import { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
 import { INKS } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
+import { inkLook } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
 import type { LevelDef, Result } from '../game/types';
 import { InkChip } from './InkChip';
+import { InkGauge } from './InkGauge';
 import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
@@ -32,12 +34,18 @@ function pinNote(level: LevelDef, shapes: number, pinsLeft: number): string {
   return 'Ready? Press Let\u00a0go. Tapping a pin takes it out.';
 }
 
+/** What to suggest once the board has gone still without a win. */
+function settledNote({ inkOut }: Game): string {
+  if (inkOut) return 'Out of ink. Restart, and try to get by with less.';
+  return 'Everything has settled. Draw another shape, or restart.';
+}
+
 export function GameScreen({ level, number, best, onBack, onSolved, onNext, reward }: Props) {
   const [attempt, setAttempt] = useState(0);
   // One Game per attempt. Restarting just bumps `attempt`.
   const game = useMemo(() => new Game(level), [level, attempt]);
 
-  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, overlayRef, boardRect, hud, result, reset } =
+  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, overlayRef, boardRect, hud, result, reset } =
     useGameLoop(game, onSolved);
   /** The record to beat, as it stood when this attempt began. */
   const bestAtStart = useRef(best);
@@ -94,7 +102,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
   else if (showHint) note = { kind: 'hint', text: level.hint };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft) };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
-  else if (hud.settled) note = { kind: 'info', text: 'Everything has settled. Draw another shape, or restart.' };
+  else if (hud.settled) note = { kind: 'info', text: settledNote(game) };
 
   return (
     <main className={`play${held ? ' play-held' : ''}`}>
@@ -194,6 +202,8 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
         </div>
       </section>
 
+      {level.inkLimit !== undefined && <InkGauge ref={gaugeRef} limit={level.inkLimit} look={inkLook(level.ink)} />}
+
       <section className="stage" ref={stageRef}>
         <div className="board" ref={boardRef}>
           <canvas ref={matRef} className="board-layer" aria-hidden />
@@ -203,6 +213,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
             aria-label={[
               `Game board. ${level.goal}`,
               level.ink && `You draw with ${INKS[level.ink].label.toLowerCase()}.`,
+              level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
               'Draw with a finger or the mouse.',
               level.pins && 'Tap a drawn shape to pin it.',
             ]
