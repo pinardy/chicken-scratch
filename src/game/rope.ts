@@ -2,6 +2,7 @@ import { AABB, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, CircleShape, Fixture, Joint, World } from 'planck';
 import type { Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
+import { copyBody } from './stroke';
 import type { Vec } from './types';
 
 /**
@@ -246,6 +247,26 @@ export class Ropes {
     const rope: Rope = { links, ties, idle: { time: 0, from: new Map() } };
     this.join(rope);
     for (const t of ties) t?.body.setAwake(true);
+    this.ropes.push(rope);
+    return rope;
+  }
+
+  /**
+   * The same rope in another world, link for link as it hangs there. `twin` is what stands in for a body in this
+   * one; an end tied to something that has nothing to stand in for it comes loose.
+   */
+  copy(from: Rope, twin: (body: Body, at: Vec) => Body | undefined): Rope {
+    const links = from.links.map((l): RopeLink => {
+      const body = copyBody(this.world, l.body);
+      this.links.add(body);
+      return { body, a: l.a, b: l.b, prev: { ...l.prev, a: l.prev.a + body.getAngle() - l.body.getAngle() } };
+    });
+    const [head, tail] = from.ties.map((t): Tie | null => {
+      const body = t && twin(t.body, t.local);
+      return body ? { body, local: t.local } : null;
+    });
+    const rope: Rope = { links, ties: [head, tail], idle: { time: 0, from: new Map() } };
+    this.join(rope);
     this.ropes.push(rope);
     return rope;
   }
