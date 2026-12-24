@@ -31,7 +31,7 @@ interface Options {
 
 /** The hint button and what comes of it (see game/hints.ts). The outline goes to the painter by way of the overlay. */
 export function useHint(attempt: Attempt, { shapes, pins, overlayRef, known, restart }: Options) {
-  const { level } = attempt;
+  const { level, status } = attempt;
   const [step, setStep] = useState<Step | null>(null);
   /** The note gets out of the way when drawing starts. The outline stays until that shape has landed. */
   const [hushed, setHushed] = useState(false);
@@ -55,7 +55,7 @@ export function useHint(attempt: Attempt, { shapes, pins, overlayRef, known, res
   const next = useMemo(
     () => (plan && step && step !== 'words' ? todo(plan, attempt) : null),
     // Drawing changes the attempt from the inside, so what tells that apart is listed too.
-    [plan, step, attempt, attempt.status, shapes, pins],
+    [plan, step, attempt, status, shapes, pins],
   );
 
   const mark = useMemo<Mark | undefined>(() => {
@@ -66,6 +66,11 @@ export function useHint(attempt: Attempt, { shapes, pins, overlayRef, known, res
   useEffect(() => {
     overlayRef.current.hint = mark;
   }, [mark, overlayRef]);
+
+  // A won level needs no more hints, and its replay even less.
+  useEffect(() => {
+    if (status === 'won') setStep(null);
+  }, [status]);
 
   // Something has been drawn or pinned, or taken back.
   const before = useRef({ shapes, pins });
@@ -83,7 +88,7 @@ export function useHint(attempt: Attempt, { shapes, pins, overlayRef, known, res
   }, [shapes, pins, step, plan, attempt]);
 
   const ask = useCallback(() => {
-    if (attempt.status === 'won' || attempt.status === 'lost') return;
+    if (attempt.playback || attempt.status === 'won' || attempt.status === 'lost') return;
     const to = askAgain(step, known);
     setStep(to);
     setHushed(false);

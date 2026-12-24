@@ -1,0 +1,224 @@
+/* ------------------------------------------- finding your way in the barn */
+
+/* The sign to the next level, the filter, and the rail of chapters over the stalls (all in level-select.css's barn). */
+
+/* ---- continue */
+
+.select .continue-sign {
+  margin-bottom: 1.1rem;
+  padding-block: 0.7rem 0.75rem;
+  background-color: var(--mark);
+  transform: none;
+}
+
+.select .continue-sign:hover {
+  transform: translateY(-3px);
+}
+
+.play-icon {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  margin-inline: 0.35rem 0.4rem;
+}
+
+/* A long name goes to the next line as a whole. */
+.continue-title {
+  display: inline-block;
+}
+
+/* A phone on its side: a lower roof, so that the sign is in sight there too. */
+@media (min-width: 40rem) and (max-height: 30rem) {
+  .select .barn-gable {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    column-gap: 1.25rem;
+    padding: 1.9rem 15% 0.9rem;
+  }
+
+  .select .loft,
+  .select .wordmark {
+    grid-column: 1 / -1;
+  }
+
+  .select .loft {
+    width: 3.5rem;
+  }
+
+  .select .wordmark {
+    font-size: 3rem;
+  }
+}
+
+/* ---- filter */
+
+.level-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin: 0 0.15rem 0.9rem;
+  font-weight: 600;
+}
+
+.level-filter label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.level-filter select {
+  min-height: 2.75rem;
+  padding: 0 2.2rem 0 0.8rem;
+  border: 2px solid var(--dark);
+  border-radius: 6px;
+  appearance: none;
+  /* The arrow is the game's own: the browser's differs from phone to phone. */
+  background: var(--ink)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232b1a12' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E")
+    right 0.6rem center / 1.1rem no-repeat;
+  color: var(--dark);
+  font: inherit;
+  cursor: pointer;
+}
+
+.level-filter p {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 40rem) {
+  .level-filter {
+    justify-content: center;
+  }
+}
+
+.nothing-left {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 1.4rem 1rem 1.5rem;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--dark);
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 4px 4px 0 rgba(43, 26, 18, 0.35);
+}
+
+.nothing-left strong {
+  display: block;
+  font-size: 1.375rem;
+}
+
+.nothing-left .mascot {
+  width: 5rem;
+  height: 5rem;
+}
+
+/* ---- the rail of chapters */
+
+.chapters {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 2;
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 calc(var(--wall-pad) * -1);
+  padding: 0.35rem var(--wall-pad);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  background: var(--roof);
+}
+
+.chapters::-webkit-scrollbar {
+  display: none;
+}
+
+/* Behind a phone's status bar, so that stalls don't show above the rail. */
+.select:has(.chapters)::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: env(safe-area-inset-top);
+  background: var(--desk);
+}
+
+.chapter {
+  flex: none;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 2px solid var(--wood-edge);
+  border-radius: 5px;
+  background: var(--wood);
+  color: var(--dark);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.chapter:hover {
+  background: #dba66a;
+}
+
+.chapter:focus-visible {
+  outline-offset: 0;
+}
+
+/* Marked by its light wood and by the bar under it. */
+.chapter[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  box-shadow: inset 0 -4px 0 var(--barn);
+}
+
+.chapter-tally {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter .star:not(.star-on) {
+  opacity: 0.7;
+}
+
+/* With a mouse and room to spare there is no need to scroll sideways. */
+@media (min-width: 48rem) and (min-height: 38rem) {
+  .chapters {
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding-inline: 0.4rem;
+  }
+
+  .chapter {
+    flex: 1 0 auto;
+    padding: 0 0.3rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Jumping to a floor, coming back to a stall and tabbing through them all stay clear of the rail. */
+.tier {
+  scroll-margin-top: calc(var(--bar, 3.5rem) + env(safe-area-inset-top));
+}
+
+.stall {
+  scroll-margin-top: calc(var(--bar, 3.5rem) + env(safe-area-inset-top) + 0.75rem);
+  scroll-margin-bottom: 0.75rem;
+}
+
+/* Straw yellow hardly shows on cream. */
+.tier-head h2:focus-visible,
+.nothing-left .btn:focus-visible {
+  outline-color: var(--barn);
+}

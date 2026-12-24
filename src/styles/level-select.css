@@ -371,14 +371,26 @@
   }
 }
 
-/* Narrow stalls (phones, three across) show the number and stars only; the name is in the label. */
+/* Narrow stalls (phones, three across) have small print, so that the longest words and names fit too. */
 @container (max-width: 6.4rem) {
   .stall-title {
-    display: none;
+    font-size: min(0.75rem, 15.4cqi);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    text-align: center;
+    text-wrap: balance;
   }
 
   .stall-plate {
     justify-items: center;
+    min-height: 3.1rem;
+    padding: 0.2rem 0 0.25rem;
+  }
+
+  /* The door is low here: the padlock hangs beside the number instead of half behind it. */
+  .stall-locked .stall-door {
+    justify-items: end;
+    padding-right: 1rem;
   }
 }
 
