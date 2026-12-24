@@ -113,3 +113,10 @@
       6 27,
     crosshair;
 }
+
+/* Beside the board there is less room for the readouts, but more between them. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  .stat-eraser {
+    margin-inline: -0.4rem;
+  }
+}
