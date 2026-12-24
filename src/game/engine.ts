@@ -5,6 +5,7 @@ import { buildPiece } from './buildPiece';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
+import { Followers, isFollower } from './followers';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { InkPot } from './inkPot';
@@ -150,6 +151,8 @@ export class Game {
   readonly crates: Crates | null;
   /** Buttons and gates, on levels that have them. */
   readonly gates: Gates | null;
+  /** Chicks that walk after the hen, on levels that have them. */
+  readonly followers: Followers | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -178,6 +181,7 @@ export class Game {
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
     this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
+    this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
@@ -552,11 +556,13 @@ export class Game {
     this.magnets?.before(STEP);
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
+    this.followers?.before(STEP);
     this.ropes?.before(STEP);
     if (this.ropes) this.ropes.step(STEP);
     else this.world.step(STEP, 8, 3);
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
     this.yard?.after();
+    this.followers?.after(STEP);
     this.gates?.after(STEP, this.ropes ? STEP / SUBSTEPS : STEP);
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();

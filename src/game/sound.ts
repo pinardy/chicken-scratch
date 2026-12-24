@@ -121,6 +121,15 @@ export const sfx = {
   shut(): void {
     note(150, 0, 0.14, 'triangle', 0.14, 70);
   },
+  /** A chick sets off after the hen: one small, asking peep. */
+  peep(): void {
+    note(2100, 0, 0.07, 'sine', 0.045, 2900);
+  },
+  /** It has caught up with her: two, and the second settles down. */
+  peepHome(): void {
+    note(2500, 0, 0.06, 'sine', 0.045, 3000);
+    note(2700, 0.1, 0.11, 'sine', 0.045, 2200);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];
