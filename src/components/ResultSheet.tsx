@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { isWorn, markSeen, nameInText, wear, type Item, type Reward } from '../game/flock';
-import type { LevelDef, Result } from '../game/types';
+import type { Bonus, LevelDef, Result } from '../game/types';
+import { BonusCard } from './Bonus';
 import { HenPicture, useOutfit, withItem } from './Hen';
 import { RestartIcon, Star } from './icons';
 
@@ -29,6 +30,9 @@ interface ResultProps {
   result: Result;
   newBest: boolean;
   reward: Reward | null;
+  bonus?: Bonus;
+  /** Whether the player had the feather for it before this attempt. */
+  hadFeather: boolean;
   onRestart: () => void;
   onBack: () => void;
   backLabel?: string;
@@ -66,10 +70,11 @@ function Prize({ item }: { item: Item }) {
 }
 
 /** Shown over the board when the level is solved. */
-export function ResultSheet({ level, result, newBest, reward, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
+export function ResultSheet({ level, result, newBest, reward, bonus, hadFeather, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
   const prizeId = useId();
+  const bonusId = useId();
   return (
-    <div className="sheet" role="dialog" aria-label="Level solved" aria-describedby={reward ? prizeId : undefined}>
+    <div className="sheet" role="dialog" aria-label="Level solved" aria-describedby={`${bonus ? bonusId : ''} ${reward ? prizeId : ''}`.trim() || undefined}>
       <div className="sheet-stars">
         {[1, 2, 3].map((n) => (
           <span key={n} className="pop" style={{ animationDelay: `${n * 140}ms` }}>
@@ -88,6 +93,7 @@ export function ResultSheet({ level, result, newBest, reward, onRestart, onBack,
           {result.time.toFixed(1)} s<span>star at {level.par.time} s or less</span>
         </li>
       </ul>
+      {bonus && <BonusCard id={bonusId} bonus={bonus} met={result.bonus === true} had={hadFeather} />}
       {reward && (
         <div id={prizeId}>
           {reward.unlocked.map((item) => (

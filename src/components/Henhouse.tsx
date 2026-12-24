@@ -15,11 +15,13 @@ import {
   type Item,
 } from '../game/flock';
 import { HenPicture, useOutfit, withItem } from './Hen';
-import { BackIcon, Star } from './icons';
+import { BackIcon, FeatherIcon, Star } from './icons';
 
 interface Props {
   /** Total stars earned. */
   stars: number;
+  /** Feathers earned, one for each extra challenge met. */
+  feathers: number;
   onBack: () => void;
 }
 
@@ -27,7 +29,7 @@ interface Props {
  * The wardrobe: the hen in the henhouse window, and a wall of nest boxes to pick from. Breeds and
  * hats are two plain radio groups, so arrow keys, focus and screen readers work without extra code.
  */
-export function Henhouse({ stars, onBack }: Props) {
+export function Henhouse({ stars, feathers, onBack }: Props) {
   const outfit = useOutfit();
   const heading = useRef<HTMLHeadingElement>(null);
   // Remembered from before this visit marks them as seen, so the tags stay up while the player looks.
@@ -36,6 +38,7 @@ export function Henhouse({ stars, onBack }: Props) {
   const hat = HATS.find((h) => h.id === outfit.hat)!;
   const have = ITEMS.filter((i) => isEarned(i, stars)).length;
   const next = nextPrize(stars);
+  const plume = ITEMS.find((i) => i.feathers && !isEarned(i, stars));
 
   useEffect(() => {
     markSeen(fresh);
@@ -82,9 +85,9 @@ export function Henhouse({ stars, onBack }: Props) {
                 {!open && (
                   <span className="nest-cost">
                     <span className="hidden-text">, locked, needs </span>
-                    <Star on size={13} />
-                    {starsNeeded(item)}
-                    <span className="hidden-text"> stars</span>
+                    {item.feathers ? <FeatherIcon on size={15} /> : <Star on size={13} />}
+                    {item.feathers ?? starsNeeded(item)}
+                    <span className="hidden-text"> {item.feathers ? 'feathers' : 'stars'}</span>
                   </span>
                 )}
               </span>
@@ -135,7 +138,17 @@ export function Henhouse({ stars, onBack }: Props) {
                   <p className="coop-tip">Go back to a solved level for the stars you missed.</p>
                 </>
               ) : (
-                <p className="coop-next">You have collected them all.</p>
+                !plume && <p className="coop-next">You have collected them all.</p>
+              )}
+              {plume && (
+                <>
+                  <p className="coop-next">
+                    <FeatherIcon on size={18} />
+                    {plume.feathers! - feathers} more {plume.feathers! - feathers === 1 ? 'feather' : 'feathers'} to the{' '}
+                    {nameInText(plume)}
+                  </p>
+                  <p className="coop-tip">A solved level has a challenge in store that earns one.</p>
+                </>
               )}
             </div>
           </section>

@@ -1,3 +1,4 @@
+import { countFeathers, loadFeathers } from './feathers';
 import { LEVELS } from './levels';
 import { loadProgress, type Progress } from './storage';
 import type { LevelDef } from './types';
@@ -10,7 +11,7 @@ import type { LevelDef } from './types';
  */
 
 export type BreedId = 'leghorn' | 'rhode' | 'barred' | 'silkie' | 'marans' | 'golden';
-export type HatId = 'bare' | 'straw' | 'daisy' | 'bandana' | 'party' | 'chef' | 'wizard' | 'crown';
+export type HatId = 'bare' | 'straw' | 'daisy' | 'bandana' | 'party' | 'chef' | 'wizard' | 'crown' | 'feathered';
 
 export interface Outfit {
   breed: BreedId;
@@ -21,6 +22,8 @@ interface Prize {
   name: string;
   /** Total stars that unlock it. 'all' is every star there is, however many levels the game has. */
   stars: number | 'all';
+  /** Some are earned with this many feathers instead; then `stars` is Infinity. */
+  feathers?: number;
 }
 export interface Breed extends Prize {
   kind: 'breed';
@@ -55,6 +58,7 @@ export const HATS: Hat[] = [
   { kind: 'hat', id: 'chef', name: 'Chef\u2019s hat', stars: 78 },
   { kind: 'hat', id: 'wizard', name: 'Wizard hat', stars: 108 },
   { kind: 'hat', id: 'crown', name: 'Crown', stars: 126 },
+  { kind: 'hat', id: 'feathered', name: 'Feather cap', stars: Infinity, feathers: 12 },
 ];
 
 export const ITEMS: Item[] = [...BREEDS, ...HATS];
@@ -76,11 +80,11 @@ export function isEarned(item: Item, stars: number, levels: Levels = LEVELS): bo
   return kept.has(item.id) || stars >= starsNeeded(item, levels);
 }
 
-/** The cheapest thing still locked, and how many more stars it takes. Null once everything is unlocked. */
+/** The cheapest thing still locked, and how many more stars it takes. Null once stars have nothing left to unlock. */
 export function nextPrize(stars: number, levels: Levels = LEVELS): { item: Item; toGo: number } | null {
   let next: Item | null = null;
   for (const item of ITEMS) {
-    if (isEarned(item, stars, levels)) continue;
+    if (item.feathers || isEarned(item, stars, levels)) continue;
     if (!next || starsNeeded(item, levels) < starsNeeded(next, levels)) next = item;
   }
   return next && { item: next, toGo: starsNeeded(next, levels) - stars };
@@ -163,9 +167,20 @@ export function keepEarned(stars: number, levels: Levels = LEVELS): void {
   write(KEPT_KEY, [...kept]);
 }
 
+/** Unlock what this many feathers earn, for good. Returns whatever is new. */
+export function keepFeathered(feathers: number): Item[] {
+  const earned = ITEMS.filter((i) => i.feathers && feathers >= i.feathers && !kept.has(i.id));
+  if (earned.length) {
+    kept = new Set([...kept, ...earned.map((i) => i.id)]);
+    write(KEPT_KEY, [...kept]);
+  }
+  return earned;
+}
+
 // The first visit saves a list even if it is empty, so that only older players get the benefit of the doubt.
 let kept = keptFrom(read(KEPT_KEY), loadProgress());
 keepEarned(totalStars(loadProgress()));
+keepFeathered(countFeathers(loadFeathers()));
 
 const listeners = new Set<() => void>();
 let outfit = validOutfit(read(OUTFIT_KEY), totalStars(loadProgress()));

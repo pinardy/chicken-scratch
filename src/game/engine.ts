@@ -1,5 +1,6 @@
 import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { Eggs } from './eggs';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
@@ -27,6 +28,7 @@ export const DOT_R = 0.13;
 const HALF = STROKE_W / 2;
 /** The least ink any shape uses, and what a dot costs: the length of line that weighs the same, about 0.33 m. */
 export const DOT_INK = (Math.PI * DOT_R ** 2) / STROKE_W;
+const inkCost = (line: Vec[]) => Math.max(DOT_INK, pathLength(line));
 /** Pointer samples closer than this to the previous one are ignored. */
 const MIN_STEP = 0.1;
 /** Hard cap on the ink in one shape, so a stroke can't grow without bound. */
@@ -145,6 +147,8 @@ export class Game {
   readonly pond: Pond | null;
   /** Breakable pieces, on levels that have them. */
   readonly eggs: Eggs | null;
+  /** Watches the extra challenge, on levels that have one. */
+  readonly bonus: BonusTracker | null;
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
@@ -166,6 +170,7 @@ export class Game {
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
+    this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -350,6 +355,7 @@ export class Game {
     }
     this.pond?.addDrawn(body, local, isDot ? DOT_R : HALF, ink);
     this.drawn.push({ body, points: local, ink, prev: poseOf(body) });
+    this.bonus?.drew(pts, inkCost(pts), ink);
     this.settledFor = 0;
     if (this.status === 'ready' && !this.level.pins) this.status = 'running';
     return true;
@@ -489,6 +495,7 @@ export class Game {
       this.world.createJoint(joint);
       body.setAngularDamping(PIN_DAMPING);
       this.pins.push({ at, shape, joint });
+      this.bonus?.pinned();
     }
     body.setAwake(true);
     this.settledFor = 0;
@@ -529,6 +536,7 @@ export class Game {
     if (this.status !== 'running') return;
     this.time += STEP;
     this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
+    this.bonus?.step(this);
 
     if (this.yard?.caught || this.eggs?.spill || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
@@ -598,6 +606,16 @@ export class Game {
     return this.level.hold > 0 ? Math.min(1, this.held / this.level.hold) : 0;
   }
 
+  /** True once the level is won with its extra challenge met. */
+  get bonusMet(): boolean {
+    return this.status === 'won' && (this.bonus?.met ?? false);
+  }
+
+  /** Metres of ink spent so far, the line in progress included. */
+  get inkSpent(): number {
+    return (this.bonus?.ink ?? 0) + (this.stroke ? inkCost(simplify(this.stroke, SIMPLIFY_EPS)) : 0);
+  }
+
   result(): Result {
     const underTime = this.time <= this.level.par.time;
     const underShapes = this.drawn.length <= this.level.par.shapes;
@@ -607,6 +625,7 @@ export class Game {
       underTime,
       underShapes,
       stars: (1 + (underTime ? 1 : 0) + (underShapes ? 1 : 0)) as 1 | 2 | 3,
+      bonus: this.bonusMet,
     };
   }
 

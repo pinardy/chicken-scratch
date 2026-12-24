@@ -7,6 +7,7 @@ import { LivePainter } from '../game/render/live';
 import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Result, Status } from '../game/types';
+import { spentWriter } from './Bonus';
 import { gaugeWriter } from './InkGauge';
 
 /** How long the board must be still before we suggest another shape or a restart. */
@@ -19,9 +20,11 @@ interface Hud {
   settled: boolean;
   /** Pins in the board right now. */
   pins: number;
+  /** Whether the extra challenge is out of reach, or already done, in this attempt. */
+  bonus: 'missed' | 'done' | null;
 }
 
-const FRESH: Hud = { status: 'ready', shapes: 0, settled: false, pins: 0 };
+const FRESH: Hud = { status: 'ready', shapes: 0, settled: false, pins: 0, bonus: null };
 
 /**
  * Sizes the board, runs the frame loop and paints both canvases for one attempt.
@@ -35,6 +38,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
   const timeRef = useRef<HTMLElement>(null);
   const holdRef = useRef<HTMLParagraphElement>(null);
   const gaugeRef = useRef<HTMLDivElement>(null);
+  const spentRef = useRef<HTMLSpanElement>(null);
 
   const overlayRef = useRef<Overlay>({ clock: 0 });
   /** Cached position of the board on screen; cleared whenever it may have changed. */
@@ -89,6 +93,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     let lastSig = '';
     let coast = 0;
     const writeGauge = gaugeWriter(gaugeRef.current, game);
+    const writeSpent = spentWriter(spentRef.current, game);
     let splashes = 0;
     let chipped = false;
 
@@ -145,18 +150,21 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       }
 
       writeGauge(fading);
+      writeSpent();
 
       const next: Hud = {
         status: game.status,
         shapes: game.drawn.length,
         settled: game.status === 'running' && game.held === 0 && game.settledFor > SETTLED_AFTER,
         pins: game.pins.length,
+        bonus: game.bonus?.missed ? 'missed' : game.bonus?.done ? 'done' : null,
       };
       if (
         next.status !== sent.status ||
         next.shapes !== sent.shapes ||
         next.settled !== sent.settled ||
-        next.pins !== sent.pins
+        next.pins !== sent.pins ||
+        next.bonus !== sent.bonus
       ) {
         if (next.status === 'lost' && sent.status !== 'lost') {
           if (game.eggs?.spill) sfx.crack();
@@ -169,6 +177,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
         reported = true;
         const r = game.result();
         sfx.win(r.stars);
+        if (r.bonus) sfx.feather();
         setResult(r);
         onSolved(level.id, r);
       }
@@ -183,5 +192,5 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     };
   }, [game, onSolved]);
 
-  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, overlayRef, boardRect, hud, result, reset };
+  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, boardRect, hud, result, reset };
 }

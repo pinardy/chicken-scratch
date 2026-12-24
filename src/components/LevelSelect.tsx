@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react';
+import { countFeathers, type Feathers } from '../game/feathers';
 import { ITEMS, isEarned, nameInText, nextPrize, totalStars, unseenItems } from '../game/flock';
 import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
-import { LockIcon, MusicIcon, SoundIcon, Star, Stars, WorkshopIcon } from './icons';
+import { FeatherIcon, LockIcon, MusicIcon, SoundIcon, Star, Stars, WorkshopIcon } from './icons';
 import { useMusic, useSound } from './useSound';
 
 interface Props {
   levels: LevelDef[];
   progress: Progress;
+  /** The levels whose extra challenge has been met. */
+  feathers: Feathers;
   onPlay: (index: number) => void;
   onHenhouse: () => void;
   onWorkshop: () => void;
@@ -24,7 +27,7 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, onPlay, onHenhouse, onWorkshop, returnTo }: Props) {
+export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, onWorkshop, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -83,6 +86,14 @@ export function LevelSelect({ levels, progress, onPlay, onHenhouse, onWorkshop, 
                 {earned} of {levels.length * 3} stars
               </span>
             </p>
+            {earned > 0 && (
+              <p className="tally">
+                <FeatherIcon on size={18} />
+                <span>
+                  {countFeathers(feathers, levels)} of {levels.filter((l) => l.bonus).length} feathers
+                </span>
+              </p>
+            )}
           </div>
         </header>
 
@@ -146,6 +157,8 @@ export function LevelSelect({ levels, progress, onPlay, onHenhouse, onWorkshop, 
                   {entries.map(({ level, i }) => {
                     const open = isUnlocked(i, levels, progress);
                     const best = progress[level.id];
+                    // Like the challenge itself, its feather stays a secret until the level is solved.
+                    const feather = best && level.bonus ? feathers.has(level.id) : null;
                     const state = best ? 'stall-done' : open ? 'stall-open' : 'stall-locked';
                     return (
                       <li key={level.id}>
@@ -158,7 +171,7 @@ export function LevelSelect({ levels, progress, onPlay, onHenhouse, onWorkshop, 
                           onClick={() => onPlay(i)}
                           aria-label={
                             open
-                              ? `Level ${i + 1}, ${level.title}, ${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}`
+                              ? `Level ${i + 1}, ${level.title}, ${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}`
                               : `Level ${i + 1}, ${tier.label}, locked. Solve an earlier ${tier.label} level to open it.`
                           }
                         >
@@ -167,6 +180,11 @@ export function LevelSelect({ levels, progress, onPlay, onHenhouse, onWorkshop, 
                             {!open && <LockIcon />}
                           </span>
                           <span className="stall-num">{i + 1}</span>
+                          {feather !== null && (
+                            <span className="stall-feather">
+                              <FeatherIcon on={feather} size={20} />
+                            </span>
+                          )}
                           <span className="stall-plate">
                             <span className="stall-title">{level.title}</span>
                             {open && <Stars count={best?.stars ?? 0} size={14} />}
