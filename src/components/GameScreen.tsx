@@ -5,6 +5,7 @@ import type { Reward } from '../game/flock';
 import { describeGates } from '../game/gates';
 import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
+import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
 import { inkLook } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
@@ -12,6 +13,7 @@ import type { InkChoice, LevelDef, Result } from '../game/types';
 import { Attempt } from '../game/undo';
 import { UndoIcon } from './editor/icons';
 import { BonusLine } from './Bonus';
+import { HintNote } from './HintNote';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
 import { InkPicker } from './InkPicker';
@@ -19,6 +21,7 @@ import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIc
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
+import { useHint } from './useHint';
 import { useMusic, useSound } from './useSound';
 import { UNDO_LABEL, useUndo } from './useUndo';
 
@@ -64,7 +67,6 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   const bestAtStart = useRef(best);
   const featherAtStart = useRef(feather);
 
-  const [showHint, setShowHint] = useState(false);
   const [musicOn, toggleMusic] = useMusic();
   const [soundOn, toggleSound] = useSound();
 
@@ -80,10 +82,13 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     setInk((picked) => game.drawn[0]?.ink ?? picked);
     bestAtStart.current = best;
     featherAtStart.current = feather;
+    overlayRef.current.ghost = ghostAfterRestart(overlayRef.current.ghost ?? [], game);
     const fresh = new Attempt(level);
     reset(fresh);
     setGame(fresh);
-  }, [game, level, best, feather, reset]);
+  }, [game, level, best, feather, reset, overlayRef]);
+
+  const hint = useHint(game, { shapes: hud.shapes, pins: hud.pins, overlayRef, known: !custom, restart });
 
   const { undo, last, told, rewinding } = useUndo(
     game,
@@ -91,10 +96,11 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     useCallback(
       (next: Attempt) => {
         setInk(next.inkPick);
+        overlayRef.current.ghost = ghostAfterUndo(overlayRef.current.ghost ?? [], game);
         reset(next);
         setGame(next);
       },
-      [reset],
+      [game, reset, overlayRef],
     ),
   );
 
@@ -123,17 +129,18 @@ export default function GameScreen({ level, number, custom, best, feather = fals
         e.preventDefault();
         letGo();
       } else if (e.key === 'r' || e.key === 'R') restart();
-      else if (e.key === 'h' || e.key === 'H') setShowHint((v) => !v);
+      else if (e.key === 'h' || e.key === 'H') hint.ask();
       else if (e.key >= '1' && e.key <= String(inks.length) && !over) setInk(inks[Number(e.key) - 1]);
+      else if (e.key === 'Escape' && hint.on && !over) hint.close();
       else if (e.key === 'Escape') onBack();
       else if (e.key === 'Enter' && !onButton && result && onNext) onNext();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [restart, undo, onBack, onNext, result, letGo, inks, over]);
+  }, [restart, undo, onBack, onNext, result, letGo, inks, over, hint]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
-  const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: () => setShowHint(false) });
+  const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: hint.hush });
 
   const backTo = custom?.back ?? 'Levels';
   const before = bestAtStart.current;
@@ -146,9 +153,9 @@ export default function GameScreen({ level, number, custom, best, feather = fals
 
   // One note at a time sits at the top of the board. It floats over the scene, so showing or
   // hiding it never moves anything else on screen.
-  let note: { kind: 'hint' | 'info'; text: string } | null = null;
-  if (result || lost) note = null;
-  else if (showHint) note = { kind: 'hint', text: level.hint };
+  const hintNote = over ? null : hint.note;
+  let note: { kind: 'info'; text: string } | null = null;
+  if (over || hintNote) note = null;
   else if (rewinding) note = { kind: 'info', text: 'Rewinding\u2026' };
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : 'Held still. Draw\u00a0again,\u00a0or' };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft) };
@@ -241,11 +248,11 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             <span className="btn-label">Undo</span>
           </button>
           <button
-            className={`btn${showHint ? ' btn-on' : ''}`}
-            aria-pressed={showHint}
+            className={`btn btn-hint${hint.on ? ' btn-on' : ''}`}
+            aria-pressed={hint.on}
             aria-label="Hint"
             title="Hint (H)"
-            onClick={() => setShowHint((v) => !v)}
+            onClick={hint.ask}
           >
             <HintIcon />
             <span className="btn-label">Hint</span>
@@ -297,10 +304,11 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             onContextMenu={(e) => e.preventDefault()}
           />
 
+          {hintNote && <HintNote note={hintNote} onClose={hint.close} />}
           {note && (
-            <p className={`board-note board-note-${note.kind}`} role={note.kind === 'hint' ? 'status' : undefined}>
+            <p className={`board-note board-note-${note.kind}`}>
               {note.text}
-              {hud.waiting && !held && !rewinding && note.kind === 'info' && (
+              {hud.waiting && !held && !rewinding && (
                 <button className="note-btn" onClick={letGo} title="Let go (Space)">
                   Let go
                 </button>

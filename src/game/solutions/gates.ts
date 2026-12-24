@@ -1,4 +1,4 @@
-import { loop, zigzag, type ScriptedShape } from '../shapes';
+import { loop, zigzag, type ScriptedShape } from './shapes';
 
 export const GATE_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'gates-open-sesame': [{ at: 0, points: [[1.7, 1.4], [3.5, 1.4]] }],

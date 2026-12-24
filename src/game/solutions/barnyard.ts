@@ -1,4 +1,4 @@
-import { loop, zigzag, type ScriptedShape } from '../shapes';
+import { loop, zigzag, type ScriptedShape } from './shapes';
 
 export const BARNYARD_SOLUTIONS: Record<string, ScriptedShape[]> = {
   // Down at the bottom, so that the egg is already in the water when they meet.

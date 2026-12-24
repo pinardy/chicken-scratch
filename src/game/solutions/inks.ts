@@ -1,4 +1,4 @@
-import { loop, zigzag, type ScriptedShape } from '../shapes';
+import { loop, zigzag, type ScriptedShape } from './shapes';
 
 export const INK_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'ink-spring-chicken': [{ at: 0, points: [[2.8, 0.15], [5.5, 0.15]] }],

@@ -1,4 +1,4 @@
-import type { ScriptedShape } from '../shapes';
+import type { ScriptedShape } from './shapes';
 
 export const PIN_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'pin-hang': [{ at: 0, points: [[3.6, 8.2], [6.4, 8.8]], pins: [[5, 8.5]] }],

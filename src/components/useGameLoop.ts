@@ -94,7 +94,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     const unsubscribe = subscribeOutfit(() => resize(true));
 
     const reduceMotion = lessMotion();
-    overlayRef.current = { clock: 0 };
+    // What is there to help with drawing outlives the attempt.
+    overlayRef.current = { ...overlayRef.current, clock: 0, deny: undefined };
 
     let raf = 0;
     let last = performance.now();
@@ -103,6 +104,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let lastTenths = -1;
     let lastHoldTenths = -2;
     let lastSig = '';
+    let lastHint = overlayRef.current.hint;
     let coast = 0;
     const writeGauge = gaugeWriter(gaugeRef.current, game);
     const writeSpent = spentWriter(spentRef.current, game);
@@ -132,10 +134,11 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
-      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || sig !== lastSig)) {
+      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || sig !== lastSig || overlay.hint !== lastHint)) {
         painter.paint(game, overlay);
         dirty = false;
         lastSig = sig;
+        lastHint = overlay.hint;
         if (!moving && coast > 0) coast--;
       }
 
