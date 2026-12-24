@@ -176,13 +176,24 @@ export function wire(p: PieceDef, gate?: string): PieceDef {
   return { ...p, button: gate ? { opens: gate, ...button } : button };
 }
 
+/** The kinds that cost the engine enough to have a limit of their own. */
+const MOST_OF: Partial<Record<Kind | Region, number>> = {
+  fan: MOST.fans,
+  fox: MOST.foxes,
+  magnet: MOST.magnets,
+  burrow: MOST.burrows,
+  belt: MOST.belts,
+  mill: MOST.mills,
+  fire: MOST.fires,
+};
+
 export function full(level: LevelDef, kind: Kind | Region): boolean {
   if (kind === 'zone') return (level.zones?.length ?? 0) >= MOST.zones;
   if (kind === 'wire') return (level.noDraw?.length ?? 0) >= MOST.wire;
   if (kind === 'pond') return (level.water?.length ?? 0) >= MOST.water;
   if (level.pieces.length >= MOST.pieces) return true;
   const alike = level.pieces.filter((p) => kindOf(p) === kind).length;
-  return (kind === 'fan' && alike >= MOST.fans) || (kind === 'fox' && alike >= MOST.foxes) || (kind === 'magnet' && alike >= MOST.magnets);
+  return alike >= (MOST_OF[kind] ?? Infinity);
 }
 
 /** A zone means nothing by itself, so it comes with a goal that uses it. */
@@ -350,6 +361,8 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
       // A bird on a shelf should still be standing on it when she has grown.
       return { ...p, shape: { ...s, r }, y: s.kind === 'ball' ? p.y + r - s.r : p.y };
     }
+    case 'mill':
+      return { ...p, shape: { ...s, r: lim((size.w ?? size.h ?? 0) / 2, NUM.millR) } };
     case 'fox': {
       const w = lim(size.w ?? s.w, NUM.foxW);
       return { ...p, shape: { ...s, w }, y: p.y + 0.33 * (w - s.w) };

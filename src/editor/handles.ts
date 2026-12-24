@@ -40,6 +40,10 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   crate: ['w', 'h', 'turn'],
   button: ['w', 'turn'],
   gate: ['to', 'w', 'h', 'turn'],
+  burrow: ['w', 'turn'],
+  belt: ['w', 'turn'],
+  mill: ['size'],
+  fire: ['w', 'turn'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */

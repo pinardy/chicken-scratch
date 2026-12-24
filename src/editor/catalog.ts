@@ -21,7 +21,11 @@ export type Kind =
   | 'cannonball'
   | 'crate'
   | 'button'
-  | 'gate';
+  | 'gate'
+  | 'burrow'
+  | 'belt'
+  | 'mill'
+  | 'fire';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -56,6 +60,10 @@ export const CATALOG: Record<Kind, Entry> = {
   cannonball: { label: 'Cannonball', noun: 'cannonball', plural: 'cannonballs', make: () => ({ shape: { kind: 'ball', r: 0.35 }, metal: true }) },
   button: { label: 'Button', noun: 'button', plural: 'buttons', make: () => ({ shape: { kind: 'box', w: 1.4, h: 0.5 }, fixed: true, button: { load: 1.5 } }) },
   gate: { label: 'Gate', noun: 'gate', plural: 'gates', make: () => ({ shape: { kind: 'box', w: 0.4, h: 2 }, fixed: true, gate: { to: [0, 2.1] } }) },
+  burrow: { label: 'Burrow', noun: 'burrow', plural: 'burrows', make: () => ({ shape: { kind: 'box', w: 1.6, h: 0.5 }, fixed: true, burrow: {} }) },
+  belt: { label: 'Conveyor belt', noun: 'belt', plural: 'belts', make: () => ({ shape: { kind: 'box', w: 3, h: 0.5 }, fixed: true, belt: 1.5 }) },
+  mill: { label: 'Windmill', noun: 'windmill', plural: 'windmills', make: () => ({ shape: { kind: 'mill', r: 1.5, sails: 4 }, fixed: true, turn: 60 }) },
+  fire: { label: 'Campfire', noun: 'fire', plural: 'fires', make: () => ({ shape: { kind: 'box', w: 1.2, h: 0.4 }, fixed: true, fire: true }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -77,6 +85,7 @@ export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
   plank: ['plank', 'timber'],
   star: [],
   fox: [],
+  mill: [],
 };
 
 export function kindOf(def: PieceDef): Kind {
@@ -87,9 +96,14 @@ export function kindOf(def: PieceDef): Kind {
   if (def.breaks) return 'crate';
   if (def.button) return 'button';
   if (def.gate) return 'gate';
+  if (def.burrow) return 'burrow';
+  if (def.belt) return 'belt';
+  if (def.fire) return 'fire';
   switch (def.shape.kind) {
     case 'fox':
       return 'fox';
+    case 'mill':
+      return 'mill';
     case 'star':
       return 'corn';
     case 'cup':

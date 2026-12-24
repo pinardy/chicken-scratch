@@ -45,6 +45,9 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.crates?.isBroken(body));
     }
+    case 'burning':
+    case 'burnt':
+      return false;
   }
 }
 

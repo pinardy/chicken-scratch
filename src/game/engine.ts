@@ -566,6 +566,7 @@ export class Game {
     this.time += STEP;
     this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
     this.bonus?.step(this);
+    if (this.level.free) return;
 
     if (this.yard?.caught || this.eggs?.spill || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';

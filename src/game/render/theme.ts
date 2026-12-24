@@ -41,6 +41,7 @@ export const INK_LOOKS: Record<InkId, InkLook> = {
   ice: { edge: '#1d5a80', fill: '#a9e4fa', shine: { color: '#ffffff', width: 0.04, dash: [0.4, 0.16] } },
   balloon: { edge: '#3b1f66', fill: '#8f5bd0', shine: { color: '#eadcff', width: 0.045, dash: [0.12, 0.42] } },
   rope: { edge: '#6b4a22', fill: '#e0b56c', shine: { color: '#a87a3a', width: 0.05, dash: [0.05, 0.12] } },
+  honey: { edge: '#7a4305', fill: '#f2a51f', shine: { color: '#ffe08a', width: 0.05, dash: [0.22, 0.3] } },
 };
 
 export function inkLook(ink: InkChoice = 'normal'): InkLook {

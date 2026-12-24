@@ -22,6 +22,8 @@ export function localBox(s: ShapeDef): Box {
     case 'ball':
     case 'star':
       return { x0: -s.r, y0: -s.r, x1: s.r, y1: s.r };
+    case 'mill':
+      return { x0: -s.r, y0: -s.r, x1: s.r, y1: s.r };
     case 'box':
     case 'cup':
       return { x0: -s.w / 2, y0: -s.h / 2, x1: s.w / 2, y1: s.h / 2 };

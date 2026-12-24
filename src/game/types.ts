@@ -29,7 +29,9 @@ export type ShapeDef =
   /** A target (drawn as a kernel of corn) that shapes pass through; it only detects touch. */
   | { kind: 'star'; r: number }
   /** The fox, w long and 0.66 w tall. If a hen or chick touches him the attempt is over; no `lose` needed. */
-  | { kind: 'fox'; w: number };
+  | { kind: 'fox'; w: number }
+  /** A windmill: this many sails (2 to 6) of length r on a hub. Give it `turn`. It is always nailed to the board by the hub. */
+  | { kind: 'mill'; r: number; sails: number };
 
 export interface PieceDef {
   id: string;
@@ -73,7 +75,7 @@ export interface PieceDef {
   magnet?: { reach: number; pull: number };
   /**
    * Makes a fixed box a button, pressed by enough weight resting on its top face. While it is down, the gate
-   * with the id `opens` is open; with `stays` it never comes up again. `load` is the weight it takes, in
+   * with the id `opens` is open (or the belt with that id runs the other way); with `stays` it never comes up again. `load` is the weight it takes, in
    * metres of drawn line (default 1).
    */
   button?: { opens?: string; load?: number; stays?: boolean };
@@ -85,6 +87,25 @@ export interface PieceDef {
    * just do it: something with four times her weight only has to go half as fast (see crates.ts).
    */
   breaks?: number;
+  /**
+   * Makes a fixed box a burrow: a hole in its top face (turn it with `angle`). Whatever goes in comes out of the
+   * top face of the burrow with the id `to`, as fast as it went in. Two that lead to each other work both ways.
+   */
+  burrow?: { to?: string };
+  /**
+   * Makes a fixed box a conveyor belt. Its surface runs at this many m/s, clockwise as seen from the front, so that
+   * things on top go to its right (its own +x); negative runs the other way. A button whose `opens` names a belt turns
+   * it round while it is down.
+   */
+  belt?: number;
+  /** Mill only: how fast it turns, in degrees per second, counter-clockwise like angles. Negative turns clockwise. */
+  turn?: number;
+  /** This box or ball is on fire for good, fixed or not: it sets alight what can burn, and is the end of any bird. */
+  fire?: boolean;
+  /** Can catch fire. Once alight it lasts this many seconds, and then it is gone. Water puts it out. */
+  burns?: number;
+  /** A ball that walks after the nearest hen at this many m/s, for as long as it stands on something. Meant for chicks. */
+  follows?: number;
   /** Fox only: pace between his starting x and this one. Speed is in m/s. */
   patrol?: { to: number; speed?: number };
   /** Fox only: which way he faces when he stands still. */
@@ -119,16 +140,20 @@ export type Cond =
   | { type: 'tilted'; a: string; min: number }
   /** The crate `a` has been smashed. Nothing else is ever true of it from then on. */
   | { type: 'broken'; a: string }
+  /** The piece `a` is alight right now. */
+  | { type: 'burning'; a: string }
+  /** The piece `a` has burnt away. As with `broken`, nothing else is ever true of it from then on. */
+  | { type: 'burnt'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'barnyard';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'barnyard';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
 
@@ -200,6 +225,10 @@ export interface LevelDef {
   pins?: number;
   /** A pulsing "tap here" ring shown once something is drawn, until the first pin goes in. */
   pinGuide?: Vec;
+  /** How many drawn shapes the player may rub out again during the attempt, by tapping them. Not together with `pins`. */
+  erasers?: number;
+  /** Free play: nothing to win or lose, whatever `win` says. Never in a link. */
+  free?: boolean;
   /** An extra challenge. Built-in levels only: the editor doesn't offer it and links don't carry it. */
   bonus?: Bonus;
   /** Star thresholds: finish within `time` seconds, using at most `shapes` shapes. */

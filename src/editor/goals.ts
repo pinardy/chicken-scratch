@@ -54,6 +54,9 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
       return 'tip';
     case 'broken':
       return 'smash';
+    case 'burning':
+    case 'burnt':
+      return 'other';
     case 'not':
       if (c.cond.type !== 'touch') return 'other';
       if (c.cond.b === 'floor') return 'offFloor';
