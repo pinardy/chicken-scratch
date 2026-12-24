@@ -1,4 +1,4 @@
-import type { ScriptedShape } from '../shapes';
+import type { ScriptedShape } from './shapes';
 
 export const THRIFT_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'thrift-chicken-feed': [

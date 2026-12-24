@@ -1,4 +1,4 @@
-import { loop, zigzag, type ScriptedShape } from '../shapes';
+import { loop, zigzag, type ScriptedShape } from './shapes';
 
 export const POND_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'pond-boat': [{ at: 0, points: [[3.5, 6.5], [3.5, 5.5], [6.5, 5.5], [6.5, 6.5]] }],

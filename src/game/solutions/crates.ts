@@ -1,4 +1,4 @@
-import { zigzag, type ScriptedShape } from '../shapes';
+import { zigzag, type ScriptedShape } from './shapes';
 
 export const CRATE_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'crate-expectations': [{ at: 0, points: [[5.6, 10], [6.8, 10.35], [5.6, 10.7], [6.8, 11.05]] }],

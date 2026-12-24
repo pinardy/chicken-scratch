@@ -1,4 +1,4 @@
-import { zigzag, type ScriptedShape } from '../shapes';
+import { zigzag, type ScriptedShape } from './shapes';
 
 export const MIX_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'mix-up-and-down': [

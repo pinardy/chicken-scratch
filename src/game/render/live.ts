@@ -5,6 +5,7 @@ import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintGates } from './gates';
+import { GhostPainter, paintHint } from './marks';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
@@ -42,6 +43,7 @@ export class LivePainter {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly sprites = new WeakMap<DrawnShape, Sprite>();
   private readonly pose: Pose = { x: 0, y: 0, a: 0 };
+  private readonly ghost: GhostPainter;
   /**
    * The line being drawn accumulates on its own canvas: each pointer move adds one
    * segment instead of re-stroking the whole line, so a long scribble stays as cheap
@@ -60,6 +62,7 @@ export class LivePainter {
     canvas.width = view.width;
     canvas.height = view.height;
     this.ctx = canvas.getContext('2d')!;
+    this.ghost = new GhostPainter(view);
   }
 
   paint(game: Game, overlay: Overlay): void {
@@ -76,12 +79,16 @@ export class LivePainter {
     this.paintEggs(game, overlay);
     this.paintPivots(game);
     this.paintStars(game);
-    this.paintGuide(game, overlay);
+    // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
+    const guided = !overlay.hint && this.paintGuide(game, overlay);
+    if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
     this.paintShapes(game);
+    if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
     this.paintPins(game);
-    this.paintPinGuide(game, overlay);
+    if (overlay.hint) paintHint(ctx, game, overlay.hint);
+    else this.paintPinGuide(game, overlay);
     this.paintStroke(game);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
@@ -167,10 +174,11 @@ export class LivePainter {
     }
   }
 
-  /** "Draw here" guide on the first level, until the player has drawn something. */
-  private paintGuide(game: Game, overlay: Overlay): void {
+  /** "Draw here" guide on the first level, until the player has drawn something. True while it is there. */
+  private paintGuide(game: Game, overlay: Overlay): boolean {
     const { ctx } = this;
-    if (game.level.guide && game.status === 'ready' && !game.stroke && game.drawn.length === 0) {
+    if (!game.level.guide || game.status !== 'ready' || game.drawn.length > 0) return false;
+    if (!game.stroke) {
       ctx.save();
       ctx.setLineDash([0.22, 0.2]);
       ctx.lineDashOffset = -overlay.clock * 0.6;
@@ -179,6 +187,7 @@ export class LivePainter {
       strokeMark(ctx, STROKE_W * 0.55, 'ink');
       ctx.restore();
     }
+    return true;
   }
 
   /** Drawn shapes, from cached sprites. */

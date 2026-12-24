@@ -11,6 +11,7 @@ import './styles/ink-gauge.css';
 import './styles/ink-picker.css';
 import './styles/henhouse.css';
 import './styles/undo.css';
+import './styles/hint.css';
 import './styles/bonus.css';
 import './styles/time.css';
 import './styles/win.css';
