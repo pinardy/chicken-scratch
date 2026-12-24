@@ -5,7 +5,7 @@ import { GOALS, LOSES, defaultGoal, follow, kindOfGoal, makeGoal, objects, subje
 import { dragHandle, handlesFor, pick, snapAngle } from '../src/editor/handles';
 import { amend, begin, commit, redo, undo, type History } from '../src/editor/history';
 import { MOST, TEXT } from '../src/editor/limits';
-import { addGoal, addPiece, addRegion, allItems, changeGoal, duplicate, finish, itemAt, moveTo, remove, removeGoal, setPiece, snap, starter, suggestPar } from '../src/editor/ops';
+import { addGoal, addPiece, addRegion, allItems, changeGoal, duplicate, finish, itemAt, moveTo, remove, removeGoal, resize, setPiece, snap, starter, suggestPar, wire } from '../src/editor/ops';
 import { boundsOf, restingY } from '../src/editor/shapes';
 import { betterThan, deleteLevel, isSolved, myLevel, myLevels, saveLevel, saveSolve } from '../src/editor/store';
 import { cleanLevel, cleanText } from '../src/editor/validate';
@@ -45,12 +45,17 @@ function canonical(l: LevelDef): LevelDef {
   };
   // Left out of the format on purpose: `chapter` and `difficulty` file a built-in level in the barn, and
   // `guide` and `pinGuide` are the drawn-on lessons of the two tutorial levels. The editor has none of them.
-  const { chapter: _c, guide: _g, pinGuide: _p, ...rest } = l;
+  // `bonus` challenges are for built-in levels only.
+  const { chapter: _c, guide: _g, pinGuide: _p, bonus: _b, ...rest } = l;
   return {
     ...rest,
     id: 'my:0',
     difficulty: 'easy',
-    pieces: l.pieces.map((p) => ({ ...p, id: name(p.id) })),
+    pieces: l.pieces.map((p) => ({
+      ...p,
+      id: name(p.id),
+      ...(p.button?.opens ? { button: { ...p.button, opens: name(p.button.opens) } } : {}),
+    })),
     ...(l.zones ? { zones: l.zones.map((z) => ({ ...z, id: name(z.id) })) } : {}),
     win: l.win.map(cond),
     ...(l.lose ? { lose: l.lose.map(cond) } : {}),
@@ -106,6 +111,12 @@ describe('link format', () => {
         { id: 'e', shape: { kind: 'ball', r: 0.35 }, x: 1, y: 8, skin: 'egg', fragile: 4.5, bounce: 0.3 },
         { id: 'f', shape: { kind: 'fox', w: 1.5 }, x: 7, y: 0.5, faces: 'left', fixed: true },
         { id: 's', shape: { kind: 'plank', w: 4, h: 0.2 }, x: 5, y: 3, pivot: [4, 3], pivotLimit: 12.5 },
+        { id: 'm', shape: { kind: 'box', w: 1, h: 0.6 }, x: 9, y: 9, magnet: { reach: 4, pull: -12.5 } },
+        { id: 'i', shape: { kind: 'cup', w: 1.4, h: 1.2, t: 0.1 }, x: 8, y: 6, metal: true },
+        { id: 'b1', shape: { kind: 'box', w: 1, h: 0.2 }, x: 2, y: 0.1, button: { opens: 'g', load: 2.5, stays: true } },
+        { id: 'b2', shape: { kind: 'box', w: 1, h: 0.2 }, x: 3.5, y: 0.1, button: {} },
+        { id: 'g', shape: { kind: 'box', w: 0.3, h: 3 }, x: 6, y: 1.5, gate: { to: [6, 4.5] } },
+        { id: 'c', shape: { kind: 'box', w: 1, h: 1 }, x: 8, y: 0.5, breaks: 4 },
       ],
       lose: [{ type: 'below', a: 'e', y: 1 }],
       lost: 'Oh no.',
@@ -311,6 +322,7 @@ describe('goals', () => {
     const empty: LevelDef = { ...starter(3), pieces: [], win: [] };
     const possible = GOALS.filter((g) => makeGoal(empty, g.kind)).map((g) => g.kind);
     expect(possible).toEqual(['above', 'below', 'ground', 'wall', 'offFloor']);
+    expect(objects({ ...empty, pieces: [{ id: 'b', ...CATALOG.bucket.make(), x: 5, y: 5 }] }, 'basket').map((o) => o.label)).toEqual(['the bucket']);
     expect(subjects(empty, 'basket').map((o) => o.id)).toEqual(['drawn']);
     expect(objects(empty, 'corn')).toEqual([]);
   });
@@ -378,7 +390,8 @@ describe('editing', () => {
       level = finish(level, made.level);
       const p = level.pieces.at(-1)!;
       expect(kindOf(p), k).toBe(k);
-      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined })));
+      // Pivots and the far end of a gate's track move along to where the piece is put.
+      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined, gate: undefined })));
       const b = boundsOf(p);
       expect(b.x0 >= -0.001 && b.x1 <= 10.001 && b.y0 >= -0.001 && b.y1 <= 14.001, k).toBe(true);
     }
@@ -393,6 +406,8 @@ describe('editing', () => {
     level = starter(2);
     for (let i = 0; i < 100; i++) level = addPiece(level, 'fan')?.level ?? level;
     expect(level.pieces.filter((p) => p.wind)).toHaveLength(MOST.fans);
+    for (let i = 0; i < 10; i++) level = addPiece(level, 'magnet')?.level ?? level;
+    expect(level.pieces.filter((p) => p.magnet)).toHaveLength(MOST.magnets);
     for (let i = 0; i < 20; i++) level = addRegion(level, 'wire')?.level ?? level;
     expect(level.noDraw).toHaveLength(MOST.wire);
     expect(cleanLevel(level)).not.toBeNull();
@@ -408,6 +423,46 @@ describe('editing', () => {
     const code = encodeLevel(finish(l, gone.level));
     expect(decodeLevel(code).ok).toBe(false);
     expect(opened(code, true).win).toEqual([]);
+  });
+
+  it('joins up buttons and gates, and unhooks them when the gate goes', () => {
+    const opens = (l: LevelDef, id: string) => l.pieces.find((p) => p.id === id)!.button!.opens;
+    let level = starter(2);
+    const add = (kind: 'button' | 'gate') => {
+      const made = addPiece(level, kind)!;
+      level = finish(level, made.level);
+      return made.sel;
+    };
+    const b1 = add('button');
+    expect(opens(level, b1)).toBeUndefined();
+    const g1 = add('gate');
+    expect(opens(level, b1)).toBe(g1);
+    const g2 = add('gate');
+    expect(opens(level, b1)).toBe(g1);
+    // The next button goes to the gate that has none.
+    const b2 = add('button');
+    expect(opens(level, b2)).toBe(g2);
+    level = finish(level, setPiece(level, b2, (p) => wire(p, g1)));
+    expect(encodeLevel(level)).toBe(encodeLevel(opened(encodeLevel(level))));
+    const gone = finish(level, remove(level, g1).level);
+    expect(gone.pieces.some((p) => p.id === g1)).toBe(false);
+    expect([opens(gone, b1), opens(gone, b2)]).toEqual([undefined, undefined]);
+    expect(finish(level, setPiece(level, b1, (p) => wire(p))).pieces.find((p) => p.id === b1)!.button).toEqual({ load: 1.5 });
+  });
+
+  it('moves the track along with its gate', () => {
+    const { level, sel } = addPiece(starter(2), 'gate')!;
+    const track = (l: LevelDef) => {
+      const { x, y, gate } = l.pieces.find((p) => p.id === sel)!;
+      return [gate!.to[0] - x, gate!.to[1] - y].map((v) => Number(v.toFixed(3)));
+    };
+    expect(track(level)).toEqual([0, 2.1]);
+    expect(track(moveTo(level, sel, 7, 4))).toEqual([0, 2.1]);
+    expect(track(setPiece(level, sel, (p) => resize(p, { w: 2, h: 3 })))).toEqual([0, 2.1]);
+    // Dragged nearly straight sideways, it goes straight sideways.
+    const { x, y } = level.pieces.find((p) => p.id === sel)!;
+    const knob = handlesFor(level, sel, 37).find((h) => h.knob === 'to')!;
+    expect(track(dragHandle(level, sel, knob, [x + 2, y + 0.1]))).toEqual([2, 0]);
   });
 
   it('keeps a zone and its goal together', () => {
@@ -437,7 +492,7 @@ describe('editing', () => {
     const { rnd } = dice(5);
     let level = starter(2);
     for (const k of KINDS) level = finish(level, addPiece(level, k)!.level);
-    level = finish(level, setPiece(level, level.pieces.at(-1)!.id, (p) => ({ ...p, patrol: { to: 2 } })));
+    level = finish(level, setPiece(level, level.pieces.find((p) => kindOf(p) === 'fox')!.id, (p) => ({ ...p, patrol: { to: 2 } })));
     for (const r of ['zone', 'wire', 'pond'] as const) level = finish(level, addRegion(level, r)!.level);
     for (let round = 0; round < 40; round++) {
       for (const sel of allItems(level)) {

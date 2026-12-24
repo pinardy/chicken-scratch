@@ -99,7 +99,10 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart }: 
     else if (tapped) {
       game.cancelStroke();
       commitTap(tapped);
-    } else if (game.endStroke()) sfx.draw();
+    } else if (game.endStroke()) {
+      if (game.drawn[game.drawn.length - 1].rope?.ties.some(Boolean)) sfx.tie();
+      else sfx.draw();
+    }
   };
 
   return {

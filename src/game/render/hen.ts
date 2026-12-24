@@ -367,6 +367,30 @@ const HAT_PAINTERS: Record<HatId, ((ctx: Ctx) => void) | null> = {
     disc(ctx, -0.27, 0.7, 0.07, '#2c8fd6');
     disc(ctx, 0.37, 0.7, 0.07, '#2c8fd6');
   },
+
+  // A felt cap with its brim turned up behind. The feather goes on last, or its foot would be lost in the band.
+  feathered: (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(-0.62, 0.6);
+    ctx.quadraticCurveTo(-0.5, 1.18, 0.04, 1.12);
+    ctx.quadraticCurveTo(0.36, 1.06, 0.5, 0.66);
+    ctx.lineTo(0.92, 0.5);
+    ctx.quadraticCurveTo(0.2, 0.44, -0.62, 0.6);
+    ctx.closePath();
+    solid(ctx, '#3f8a4a', '#14361d');
+    ctx.beginPath();
+    ctx.moveTo(-0.56, 0.72);
+    ctx.quadraticCurveTo(0, 0.6, 0.48, 0.7);
+    ctx.lineWidth = 0.12;
+    ctx.strokeStyle = '#14361d';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0.08, 0.68);
+    ctx.quadraticCurveTo(-0.02, 1.2, -0.72, 1.28);
+    ctx.quadraticCurveTo(-0.62, 0.76, 0.08, 0.68);
+    ctx.closePath();
+    solid(ctx, '#4fa9cf', '#17445c');
+  },
 };
 
 function star(ctx: Ctx, x: number, y: number, r: number, color: string): void {

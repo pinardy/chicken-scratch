@@ -36,14 +36,27 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - **Stars:** one for solving, one for finishing inside the time target, one for staying at or under
   the shape target.
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
-  chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs and The pond. Every section is open from the start; inside
-  one, solving a level opens the next two, so one unsolved level can always be skipped.
+  chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs, The pond, Rope, Magnets,
+  Gates and Crates. The last one, Barnyard, mixes them. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
+- **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
-- Keyboard: `Space` let go (pin levels), `R` restart, `H` hint, `1`-`4` pick an ink (where there is a choice), `Esc` back to levels, `Enter` next level after a win.
+- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`5` pick an ink (where there is a choice), `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
 - Sound effects are synthesised (no audio files) and can be switched off; the setting also covers vibration.
 - Background music is synthesised too and has its own switch. It starts with the first tap, click or key press
   (browsers block it before that) and pauses while the page is hidden.
+
+### Bonus challenges
+
+Every built-in level has one extra challenge, such as "Use nothing but dots." It is kept back until the level has
+been solved, but meeting it earns the level's feather in any winning attempt, the first included.
+
+- The challenges are in `src/game/bonuses.ts`, one line per level id. The kinds are the `Bonus` type in
+  `types.ts`, and `BonusTracker` in `src/game/bonus.ts` judges them.
+- A pin counts as used even if it is taken out again. Dots count as straight. A circle is a closed, roundish loop.
+- Each has a script in `tests/bonusSolutions.ts`. The tests check that it wins, that the ordinary solution doesn't
+  meet the challenge, and that nudging it does no harm. A challenge should ask for another idea or real finesse.
+- Player-made levels have none.
 
 ### Special inks
 
@@ -63,7 +76,7 @@ with. Each shape keeps the ink it was drawn with. `InkPicker.tsx` holds the butt
 
 A level with `inkLimit` has that many metres of line for the whole attempt, shared by every shape and every
 ink (`src/game/inkPot.ts`). A line costs the length of the finished, smoothed shape, a dot about 0.33 m, and
-nothing is given back. When the pot runs dry the line stops there. `InkGauge.tsx` shows what is left.
+only undo gives anything back. When the pot runs dry the line stops there. `InkGauge.tsx` shows what is left.
 
 ### Farm hazards
 
@@ -109,6 +122,56 @@ rules are at the top of `src/game/eggs.ts`; in short:
 - Boats and baskets keep their inside dry. Hens and chicks sink, slowly.
 - Wind pushes floating things along, and lines can be drawn through water.
 
+### Undo
+
+`Attempt` in `src/game/undo.ts` is the `Game` that a level is played with. It notes every input and the physics
+step it came at. To undo, a second attempt plays them all again from the start and stops just short of the last
+one, which works because the engine always does the same thing with the same inputs. `Rewinder` plays ahead in
+spare moments, so that the next undos are ready when they are asked for.
+
+- If the board was moving at that point, it is held still until the next shape (or Let go).
+- **Two rules keep it working.** All the state of an attempt lives in its `Game`, and never comes from the clock
+  or `Math.random`. And any new kind of player input has to be noted and repeated in `Attempt`.
+
+### Rope
+
+Rope is the fifth ink (`src/game/rope.ts`). A line becomes a chain of short links that hangs, swings and tows.
+
+- An end drawn within 0.35 m of something ties on there: fixed or moving pieces, the floor, walls and drawn
+  shapes, but not the fox or anything behind chicken wire. A rope can be started right on top of a piece.
+- It weighs what plain ink does, sinks, passes through other rope, and is at most 12 m long.
+- Levels that offer rope make each physics step in three rounds. Contact listeners fire in every round, and an
+  impulse read off a contact is that of one round only.
+- A drawn rope has many bodies. Use `bodiesOf(shape)`, not `shape.body`, for anything about a whole shape.
+
+### Magnets
+
+A fixed box with `magnet: { reach, pull }` pulls every piece with `metal: true`: buckets (cups), weights (boxes)
+and cannonballs (balls). A negative `pull` pushes; 40
+either way is as strong as the link format allows. The rules are at the top of `src/game/magnets.ts`; in short:
+
+- The pull is `pull` m/s² at the magnet, half that halfway out, and nothing at `reach`. Gravity is 10.
+- Nothing shields it. It works on metal only, so what is in a bucket is dead weight.
+
+### Buttons and gates
+
+- **Button:** a fixed box with `button: { opens, load, stays }`. It goes down once things weighing `load` metres
+  of plain line rest on it (1 if left out). With `stays` it never comes up again; it has a padlock.
+- **Gate:** a fixed box with `gate: { to }`, the place it slides to while any of its buttons is down. It carries
+  what stands on it or is tied to it, and waits for anything else in its way.
+- A button feels the average of the last 0.4 s, so knocks don't count. A hen weighs about 4 m.
+- What starts out with enough weight on it starts pressed. The code is in `src/game/gates.ts`.
+
+### Crates
+
+A piece with `breaks` is smashed by a knock harder than that. The rules are at the top of `src/game/crates.ts`; in
+short:
+
+- What counts is weight times drop. `breaks: v` just gives way under a hen falling `v * v / 20` metres, or when
+  metres of line times metres of drop reach `v * v / 5`.
+- Weight alone does nothing, knocks don't add up, and springy things hit half as hard.
+- Whatever smashes a crate goes on through it, slower. A crate that falls hits as hard as it is hit.
+
 ### Level editor
 
 "My levels" in the barn opens the editor, which is a chunk of its own (`Workshop`). Levels are painted, tried
@@ -123,12 +186,12 @@ and played by the real game. Player-made levels never earn stars.
   notes at the top of `codec.ts` explain how.
 - **Adding a level or piece field:** give it a line in `limits.ts`, `validate.ts` and `codec.ts` and a control
   in `LevelPanel.tsx` or `Inspector.tsx`. A new kind of piece also needs `catalog.ts`, `handles.ts`,
-  `shapes.ts` and `goals.ts`.
+  `shapes.ts` and `goals.ts`, and the sheet in `scene.ts` has to have room for its picture.
 
 ### Hen collection
 
 `src/game/flock.ts` lists the breeds and hats and the total stars each one costs. The Golden Hen costs every
-star in the game, worked out from the number of levels. Whatever a player has earned is remembered, so adding
+star in the game, worked out from the number of levels. The Feather cap costs feathers instead. Whatever a player has earned is remembered, so adding
 levels never takes a prize away. `src/game/render/hen.ts` is the only place a hen is
 drawn: the board, the barn, the henhouse and the result card all use it. Breeds stay inside the collision
 circle; hats may stick out slightly and are only paint.
@@ -138,7 +201,7 @@ circle; hats may stick out slightly and are only paint.
 Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sound setting under
 `chicken-scratch.sound.v1` and the music setting under `chicken-scratch.music.v1`. The outfit is under
 `chicken-scratch.outfit.v1`, and which unlocks have been seen under `chicken-scratch.flock-seen.v1`.
-Prizes earned so far are under `chicken-scratch.flock-kept.v1`.
+Prizes earned so far are under `chicken-scratch.flock-kept.v1`, and feathers under `chicken-scratch.feathers.v1`.
 Player-made levels are under `chicken-scratch.my-levels.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 ## Project layout
@@ -151,12 +214,20 @@ src/
     buildPiece.ts  piece definition to physics body
     geometry.ts  pure line and point maths
     levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
-    chapters/    levels for each mechanic: inks, yard, pins, thrift (ink limit), mix (ink choice), eggs, pond
+    chapters/    levels for each mechanic: inks, yard, pins, thrift (ink limit), mix (ink choice), eggs, pond,
+                 rope, magnets, gates, crates, barnyard (all mixed)
     inks.ts      how each special ink behaves
     inkPot.ts    the ink limit
     yard.ts      fans, trampolines and the fox
     eggs.ts      what breaks an egg
     pond.ts      floating and sinking
+    rope.ts      rope ink: links, knots and coming to rest
+    magnets.ts   magnets and metal
+    gates.ts     buttons and gates
+    crates.ts    what smashes a crate
+    knocks.ts    how hard things hit each other, for eggs and crates
+    bonus.ts, bonuses.ts, feathers.ts  the extra challenges: judging them, the list, and what has been earned
+    undo.ts      Attempt (a Game that remembers its inputs) and Rewinder
     flock.ts     the hen collection: breeds, hats, star costs, what is worn
     render/      canvas renderer
       theme.ts     colours, sizes and shared canvas helpers
@@ -166,6 +237,7 @@ src/
       yard.ts      fans and their wind, trampolines, the fox
       egg.ts       eggs, cracks and spills
       pond.ts      water, splashes and the dry inside of boats
+      rope.ts, magnet.ts, gates.ts, crate.ts
       live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
     audio.ts     shared audio context and saved on/off switches
     sound.ts     synthesised sound effects + haptics
@@ -178,6 +250,7 @@ src/
     LevelSelect.tsx      the barn
     Henhouse.tsx         the hen collection
     Hen.tsx              pictures of hens outside the board
+    Bonus.tsx            the extra challenge under the goal and on the win card
     InkChip.tsx          label for a level's special ink
     InkPicker.tsx        buttons to choose an ink
     InkGauge.tsx         how much ink is left
@@ -185,20 +258,23 @@ src/
     ResultSheet.tsx      win and loss dialogs
     useGameLoop.ts       board sizing, frame loop, painting
     useDrawingInput.ts   pointer events to strokes
+    useUndo.ts           the undo button, and getting undos ready in spare time
     useSound.ts, icons.tsx
-  styles/        base.css, level-select.css, play.css, ink-gauge.css, ink-picker.css, henhouse.css
-                 (imported in that order), editor.css (with the editor)
+  styles/        base.css, level-select.css, play.css, ink-gauge.css, ink-picker.css, henhouse.css,
+                 undo.css, bonus.css (imported in that order), editor.css (with the editor)
   App.tsx, main.tsx
 tests/
   solutions.ts   one known solution per level (chapters/ holds those for the chapters)
+  bonusSolutions.ts  one solution per level that meets its challenge
   shapes.ts      helpers for writing solutions
   replay.ts      plays a solution; shared by the tests and scripts
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
-  *.test.ts      one file per mechanic, plus the editor, the collection and the tune
+  mixed.test.ts  mechanics that meet on one board
+  *.test.ts      one file per mechanic, plus undo, the editor, the collection and the tune
 scripts/
   lab.ts         replay solutions and print a trace       npm run lab -- [levelId]
-  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2]
-  robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...]
+  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--bonus]
+  robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...] [--bonus]
 ```
 
 The engine is a pure simulation with a fixed 1/60 s step. The UI feeds it pointer positions and frame
@@ -263,7 +339,7 @@ at `y = 0`.
   lose: [{ type: 'touch', a: 'ball', b: 'floor' }],           // optional: any ends the attempt
   lost: 'The ball hit the floor.',                            // optional: message for that case
   noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
-  ink: 'bouncy',                                              // optional: bouncy | ice | balloon
+  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope
   inks: ['normal', 'ice'],                                    // optional, instead of ink: the player picks
   inkLimit: 6,                                                // optional: metres of line for the attempt
   water: [{ x: 0, y: 0, w: 10, h: 5 }],                       // optional: ponds
@@ -281,12 +357,10 @@ skin is painted inside the collision shape, so the outline you see is exactly wh
 a piece so it can only rotate, e.g. a seesaw.
 
 Conditions: `touch` (piece vs piece, `floor`, `leftWall`, `rightWall`), `inZone`, `above`, `below`,
-`tilted`, and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
+`tilted`, `broken` (a crate), and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
 
 Then add a solution to `tests/solutions.ts` (or `tests/chapters/`; `pins` lists where to tap) and run `npm test`. If you don't have one yet,
 `npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is
 also a rough difficulty gauge.
 
-## Not in this version
-
-An undo for the last shape.
+Last, give it a challenge in `src/game/bonuses.ts` and a solution for that in `tests/bonusSolutions.ts`.

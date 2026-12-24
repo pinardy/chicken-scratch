@@ -1,10 +1,14 @@
 import { DOT_R, STROKE_W, type DrawnShape, type Game, type Pose } from '../engine';
+import { isGatePiece } from '../gates';
 import { pathLength } from '../geometry';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { isYardPiece } from '../yard';
+import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
+import { paintGates } from './gates';
 import { drawPiece } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
+import { paintRope, paintWetKnots } from './rope';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintYard } from './yard';
 
@@ -66,13 +70,16 @@ export class LivePainter {
     toWorldSpace(ctx, view);
 
     paintPondAir(ctx, game, this.pose);
+    paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
+    paintCrates(ctx, game, this.pose);
     this.paintPieces(game);
     this.paintEggs(game, overlay);
     this.paintPivots(game);
     this.paintStars(game);
     this.paintGuide(game, overlay);
     this.paintShapes(game);
+    if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
     this.paintPins(game);
     this.paintPinGuide(game, overlay);
@@ -88,7 +95,8 @@ export class LivePainter {
       for (const piece of game.pieces) {
         // Whatever can break has to be able to leave, so it is painted here even when it is fixed.
         const breakable = piece.def.fragile !== undefined;
-        if ((piece.def.fixed && !breakable) || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
+        if ((piece.def.fixed && !breakable) || piece.def.shape.kind === 'star' || isYardPiece(piece.def) || isGatePiece(piece.def)) continue;
+        if (piece.def.breaks !== undefined) continue;
         if (breakable && game.eggs?.spill?.egg.body === piece.body) continue;
         drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
       }
@@ -185,6 +193,10 @@ export class LivePainter {
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
         if (d.gone) continue;
+        if (d.rope) {
+          paintRope(ctx, game, d.rope, this.pose, pass === 'shadow' ? shadow : undefined);
+          continue;
+        }
         const sp = this.spriteFor(d);
         const p = game.pose(d, this.pose);
         ctx.save();
@@ -235,7 +247,10 @@ export class LivePainter {
     ctx.imageSmoothingEnabled = true;
     if (game.stroke) {
       this.paintWetInk(game.stroke, inkLook(game.strokeInk));
-      if (game.strokeBlocked) {
+      const { knots } = game;
+      paintWetKnots(ctx, game.stroke, knots);
+      // A rope that has run into something is where it wants to be.
+      if (game.strokeBlocked && !knots[1]) {
         const tip = game.stroke[game.stroke.length - 1];
         ctx.strokeStyle = COLORS.deny;
         ctx.lineWidth = 0.05;

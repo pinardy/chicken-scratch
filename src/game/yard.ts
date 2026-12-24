@@ -68,9 +68,9 @@ interface Landing {
   speed: number;
 }
 
-/** Hens and chicks are what the fox is after. A ball with no skin is a hen. */
+/** Hens and chicks are what the fox is after. A ball with no skin is a hen, unless it is made of iron. */
 function isBird(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && ['hen', 'chick'].includes(def.skin ?? 'hen');
+  return def.shape.kind === 'ball' && !def.metal && ['hen', 'chick'].includes(def.skin ?? 'hen');
 }
 
 /** Fan, trampoline or fox. They are painted by render/yard.ts instead of the usual piece painters. */
@@ -90,6 +90,8 @@ export class Yard {
   /** The level's own pieces, to tell them from drawn lines. */
   private readonly pieces: Set<Body>;
   private readonly birds = new Map<Body, PieceDef>();
+  /** The engine lets a fox and a gate pass through each other, so he has to look out for them himself. */
+  private readonly gates: Array<{ def: PieceDef; body: Body }>;
   /** Wind force on each body when it was last awake. */
   private readonly felt = new Map<Body, number>();
   private readonly landings: Landing[] = [];
@@ -99,6 +101,7 @@ export class Yard {
     pieces: Array<{ def: PieceDef; body: Body }>,
   ) {
     this.pieces = new Set(pieces.map((p) => p.body));
+    this.gates = pieces.filter((p) => p.def.gate);
     for (const { def, body } of pieces) {
       if (isBird(def)) this.birds.set(body, def);
       if (def.wind && def.shape.kind === 'box') this.winds.push(makeWind(def, body, def.wind.reach, def.shape));
@@ -296,8 +299,18 @@ export class Yard {
       const side = e.contact.getFixtureA().getBody() === f.body ? 1 : -1;
       if (m && m.normal.x * side * f.dir > 0.5) return true;
     }
-    return false;
+    return this.gates.some((g) => meets(f, g.body));
   }
+}
+
+/** Whether his nose, or the tip of his ears above it, is at a gate. */
+function meets(f: Fox, gate: Body): boolean {
+  if (f.def.shape.kind !== 'fox') return false;
+  const box = gate.getFixtureList()!.getAABB(0);
+  const { x, y } = f.body.getPosition();
+  const { w } = f.def.shape;
+  const near = f.dir === 1 ? box.lowerBound.x - x : x - box.upperBound.x;
+  return near > 0 && near < w / 2 + 0.03 && box.lowerBound.y < y + 0.33 * w && box.upperBound.y > y - 0.33 * w;
 }
 
 function makeWind(def: PieceDef, body: Body, reach: number, s: { w: number; h: number }): Wind {

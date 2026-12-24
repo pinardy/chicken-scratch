@@ -1,11 +1,16 @@
 import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
+import { Crates } from './crates';
 import { Eggs } from './eggs';
+import { Gates, cutAtGates, isGatePiece } from './gates';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
+import { Magnets } from './magnets';
 import { Pond } from './pond';
+import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
 import {
   BOARD_H,
   BOARD_W,
@@ -27,8 +32,11 @@ export const DOT_R = 0.13;
 const HALF = STROKE_W / 2;
 /** The least ink any shape uses, and what a dot costs: the length of line that weighs the same, about 0.33 m. */
 export const DOT_INK = (Math.PI * DOT_R ** 2) / STROKE_W;
+const inkCost = (line: Vec[]) => Math.max(DOT_INK, pathLength(line));
 /** Pointer samples closer than this to the previous one are ignored. */
 const MIN_STEP = 0.1;
+/** A rope begun on a gate has its first point right on the edge of it, give or take this much. */
+const KNOT_SLACK = 0.02;
 /** Hard cap on the ink in one shape, so a stroke can't grow without bound. */
 const MAX_INK = 70;
 /** Simplification tolerance for drawn lines (metres). About a pixel on a phone. */
@@ -65,9 +73,19 @@ export interface DrawnShape {
   ink: InkChoice;
   /** Pose before the latest physics step, for smooth rendering between steps. */
   prev: Pose;
+  /**
+   * Rope only: the bodies it is made of, end to end. `body` is one of them. Use `bodiesOf` wherever every
+   * part of a shape matters.
+   */
+  links?: Body[];
+  /** Rope only: its links in detail, and what its ends are tied to. */
+  rope?: Rope;
   /** Floated off the top of the board. It still counts as a shape used, but takes no further part. */
   gone?: boolean;
 }
+
+/** Everything a drawn shape is made of. */
+export const bodiesOf = (d: DrawnShape): Body[] => d.links ?? [d.body];
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
 export interface Pin {
@@ -82,6 +100,8 @@ export interface PinAim {
   shape: DrawnShape;
   /** The spot in the shape's local frame, so it stays right if the shape moves before the finger lifts. */
   local: Vec;
+  /** Rope only: the link that spot is on, whose frame `local` is in. */
+  link?: Body;
   pin?: Pin;
 }
 
@@ -137,12 +157,22 @@ export class Game {
   readonly pond: Pond | null;
   /** Breakable pieces, on levels that have them. */
   readonly eggs: Eggs | null;
+  /** Magnets, on levels that have them. */
+  readonly magnets: Magnets | null;
+  /** Things that can be smashed out of the way, on levels that have them. */
+  readonly crates: Crates | null;
+  /** Buttons and gates, on levels that have them. */
+  readonly gates: Gates | null;
+  /** Rope ink, on levels that offer it. */
+  readonly ropes: Ropes | null;
+  /** Watches the extra challenge, on levels that have one. */
+  readonly bonus: BonusTracker | null;
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
-  private readonly pot: InkPot | null;
+  protected readonly pot: InkPot | null;
   private picked: InkChoice;
-  private ink = 0;
+  protected ink = 0;
   private acc = 0;
 
   constructor(level: LevelDef) {
@@ -158,6 +188,14 @@ export class Game {
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
+    this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
+    this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
+    this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
+    const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
+    this.ropes = this.inks.includes('rope')
+      ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
+      : null;
+    this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -186,8 +224,8 @@ export class Game {
     this.world.on('begin-contact', (contact) => {
       const a = contact.getFixtureA().getBody();
       const b = contact.getFixtureB().getBody();
-      const da = this.drawn.find((d) => d.body === a);
-      const db = this.drawn.find((d) => d.body === b);
+      const da = this.drawn.find((d) => bodiesOf(d).includes(a));
+      const db = this.drawn.find((d) => bodiesOf(d).includes(b));
       const spring = springOf(a, da?.ink, b, db?.ink);
       if (spring !== undefined) contact.setRestitution(spring);
     });
@@ -220,7 +258,9 @@ export class Game {
   beginStroke(p: Vec): boolean {
     if (this.status === 'won' || this.status === 'lost') return false;
     const q = clampToBoard(p, HALF);
-    if (!this.pointClear(q)) return false;
+    const roped = this.picked === 'rope' ? this.ropes : null;
+    // A rope can be started right on top of what it is to be tied to.
+    if (!(roped ? !this.inNoDraw(q) && roped.begin(q) : this.pointClear(q))) return false;
     if (this.pot && !this.pot.begin()) return false;
     this.stroke = [q];
     this.strokeInk = this.picked;
@@ -231,16 +271,22 @@ export class Game {
 
   /** Extend the current line towards p. Lines can't pass through objects or no-draw areas. */
   extendStroke(p: Vec): void {
-    const s = this.stroke;
-    if (!s) return;
-    const last = s[s.length - 1];
+    if (!this.stroke) return;
     const wanted = clampToBoard(p, HALF);
+    if (this.roping?.waiting) {
+      const start = this.roping.leave(wanted);
+      if (!start) return;
+      this.stroke = start;
+    }
+    const s = this.stroke;
+    this.roping?.follow(s);
+    const last = s[s.length - 1];
     if (dist(last, wanted) < MIN_STEP) return;
     // If the pot runs dry on the way there, the line goes exactly as far as the ink does.
     const paid = this.pot?.reach(s, wanted) ?? 1;
     const q = paid < 1 ? lerp(last, wanted, paid) : wanted;
     const d = dist(last, q);
-    if (this.ink + d > MAX_INK) {
+    if (this.ink + d > (this.roping ? MAX_ROPE : MAX_INK)) {
       this.strokeBlocked = true;
       this.blockedAt = q;
       return;
@@ -272,6 +318,7 @@ export class Game {
 
   /** Give up on the line in progress. Its ink goes back in the pot. */
   cancelStroke(): void {
+    this.roping?.cancel();
     this.stroke = null;
     this.pot?.refund();
     this.strokeBlocked = false;
@@ -280,7 +327,10 @@ export class Game {
 
   /** Finish the line and turn it into a solid shape. The first shape starts the clock. */
   endStroke(): boolean {
-    const raw = this.stroke;
+    const { roping } = this;
+    const drawn = roping?.waiting ? null : this.stroke; // A rope that never left the piece it was begun on is no rope at all.
+    // A gate may have slid across the line while it was being drawn. A rope may touch one: it can be tied to it.
+    const raw = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
     this.stroke = null;
     this.strokeBlocked = false;
     this.blockedAt = null;
@@ -288,13 +338,24 @@ export class Game {
       this.pot?.refund();
       return false;
     }
+    if (raw !== drawn) this.pot?.recharge(raw);
     this.pot?.commit();
 
     const ink = this.strokeInk;
     const { damping, gravityScale, friction, restitution } = INK_CHOICES[ink];
     const pts = simplify(raw, SIMPLIFY_EPS);
     const isDot = pts.length < 2 || pathLength(pts) < MIN_STEP;
-    const c: Vec = isDot ? pts[0] : centroid(pts);
+    if (roping && !isDot) {
+      const rope = roping.make(pts, HALF, { friction, restitution });
+      const links = rope.links.map((l) => l.body);
+      const { body, at } = middleOf(rope);
+      // Links overlap at the bends, so each is given a bit less of an outline to float by.
+      for (const { body: link, a, b } of rope.links) this.pond?.addDrawn(link, [lerp(a, b, 0.3), lerp(a, b, 0.7)], HALF, ink);
+      this.drawn.push({ body, points: pts.map(([x, y]) => [x - at[0], y - at[1]]), ink, prev: poseOf(body), links, rope });
+      return this.landed(pts, ink);
+    }
+    // A rope begun on a piece has its first point right on the edge of it.
+    const c: Vec = isDot ? pts[roping ? pts.length - 1 : 0] : centroid(pts);
     const body = this.world.createBody({
       type: 'dynamic',
       position: new Vec2(c[0], c[1]),
@@ -342,9 +403,25 @@ export class Game {
     }
     this.pond?.addDrawn(body, local, isDot ? DOT_R : HALF, ink);
     this.drawn.push({ body, points: local, ink, prev: poseOf(body) });
+    return this.landed(pts, ink);
+  }
+
+  /** There is a new shape on the board. */
+  private landed(line: Vec[], ink: InkChoice): true {
+    this.bonus?.drew(line, inkCost(line), ink);
     this.settledFor = 0;
     if (this.status === 'ready' && !this.level.pins) this.status = 'running';
     return true;
+  }
+
+  /** Rope, if that is what the line in progress is. */
+  private get roping(): Ropes | null {
+    return this.stroke && this.strokeInk === 'rope' ? this.ropes : null;
+  }
+
+  /** Where the two ends of the rope being drawn would be tied on, for the painter. */
+  get knots(): [Vec | null, Vec | null] {
+    return this.roping?.preview(this.stroke!) ?? [null, null];
   }
 
   /** Convenience for tests and replays: draw a whole polyline in one go. Returns false if any part was blocked. */
@@ -434,30 +511,44 @@ export class Game {
     let nearest = reach;
     for (const shape of this.drawn) {
       if (shape.gone) continue;
+      if (shape.rope) {
+        for (const { body: link, a, b } of shape.rope.links) {
+          const l = link.getLocalPoint(new Vec2(p[0], p[1]));
+          const local = nearestOnPath([l.x, l.y], [a, b]);
+          const d = dist([l.x, l.y], local);
+          if (d >= nearest) continue;
+          nearest = d;
+          aim = { shape, link, local, pin: this.pinNear(shape, p, reach) };
+        }
+        continue;
+      }
       const l = shape.body.getLocalPoint(new Vec2(p[0], p[1]));
       const tap: Vec = [l.x, l.y];
       const local = nearestOnPath(tap, shape.points);
       const d = dist(tap, local);
       if (d > nearest) continue;
       nearest = d;
-      const pin = this.pins
-        .filter((q) => q.shape === shape && dist(q.at, p) <= reach)
-        .sort((a, b) => dist(a.at, p) - dist(b.at, p))[0];
-      aim = { shape, local, pin };
+      aim = { shape, local, pin: this.pinNear(shape, p, reach) };
     }
     return aim;
   }
 
+  private pinNear(shape: DrawnShape, p: Vec, reach: number): Pin | undefined {
+    return this.pins
+      .filter((q) => q.shape === shape && dist(q.at, p) <= reach)
+      .sort((a, b) => dist(a.at, p) - dist(b.at, p))[0];
+  }
+
   /** Pin the shape at the aimed spot, or take out the pin that is already there. */
-  togglePin({ shape, local, pin }: PinAim): PinResult {
-    const { body } = shape;
+  togglePin({ shape, local, pin, link }: PinAim): PinResult {
+    const body = link ?? shape.body;
     if (!this.drawn.includes(shape) || this.status === 'won' || this.status === 'lost') return 'missed';
     if (pin) {
       const i = this.pins.indexOf(pin);
       if (i < 0) return 'missed';
       this.pins.splice(i, 1);
       this.world.destroyJoint(pin.joint);
-      if (!this.pins.some((q) => q.shape === shape)) body.setAngularDamping(DRAWN_DAMPING);
+      if (!link && !this.pins.some((q) => q.shape === shape)) body.setAngularDamping(DRAWN_DAMPING);
     } else {
       const w = body.getWorldPoint(new Vec2(local[0], local[1]));
       const at: Vec = [w.x, w.y];
@@ -479,8 +570,9 @@ export class Game {
         w,
       );
       this.world.createJoint(joint);
-      body.setAngularDamping(PIN_DAMPING);
+      if (!link) body.setAngularDamping(PIN_DAMPING);
       this.pins.push({ at, shape, joint });
+      this.bonus?.pinned();
     }
     body.setAwake(true);
     this.settledFor = 0;
@@ -511,16 +603,26 @@ export class Game {
     if (this.status === 'ready') return;
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
+    this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)));
     this.yard?.before(STEP, this.status === 'running', !this.isMoving());
     this.pond?.before(STEP, !this.isMoving());
+    this.magnets?.before(STEP);
     this.eggs?.before(STEP);
-    this.world.step(STEP, 8, 3);
+    this.crates?.before(STEP);
+    this.ropes?.before(STEP);
+    if (this.ropes) this.ropes.step(STEP);
+    else this.world.step(STEP, 8, 3);
+    if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
     this.yard?.after();
+    this.gates?.after(STEP, this.ropes ? STEP / SUBSTEPS : STEP);
+    // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
+    if (!this.eggs?.spill) this.crates?.after();
     this.eggs?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
     this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
+    this.bonus?.step(this);
 
     if (this.yard?.caught || this.eggs?.spill || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
@@ -553,9 +655,10 @@ export class Game {
   /** True while anything on the board is still in motion. */
   isMoving(): boolean {
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
-    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake()) return true;
-    for (const d of this.drawn) if (d.body.isAwake()) return true;
-    return false;
+    // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
+    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
+    for (const d of this.drawn) if (bodiesOf(d).some((b) => b.isAwake())) return true;
+    return this.gates?.busy ?? false;
   }
 
   /** Where to draw a body this frame: blended between its last two physics poses. */
@@ -590,6 +693,16 @@ export class Game {
     return this.level.hold > 0 ? Math.min(1, this.held / this.level.hold) : 0;
   }
 
+  /** True once the level is won with its extra challenge met. */
+  get bonusMet(): boolean {
+    return this.status === 'won' && (this.bonus?.met ?? false);
+  }
+
+  /** Metres of ink spent so far, the line in progress included. */
+  get inkSpent(): number {
+    return (this.bonus?.ink ?? 0) + (this.stroke ? inkCost(simplify(this.stroke, SIMPLIFY_EPS)) : 0);
+  }
+
   result(): Result {
     const underTime = this.time <= this.level.par.time;
     const underShapes = this.drawn.length <= this.level.par.shapes;
@@ -599,6 +712,7 @@ export class Game {
       underTime,
       underShapes,
       stars: (1 + (underTime ? 1 : 0) + (underShapes ? 1 : 0)) as 1 | 2 | 3,
+      bonus: this.bonusMet,
     };
   }
 
@@ -609,10 +723,11 @@ export class Game {
   // ---------------------------------------------------------------- goals
 
   private targets(t: string): Body[] {
-    if (t === DRAWN) return this.drawn.filter((d) => !d.gone).map((d) => d.body);
+    if (t === DRAWN) return this.drawn.filter((d) => !d.gone).flatMap(bodiesOf);
     const b = this.byId.get(t);
     if (!b) throw new Error(`Level ${this.level.id}: unknown piece "${t}"`);
-    return [b];
+    // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it.
+    return this.crates?.isBroken(b) ? [] : [b];
   }
 
   check(c: Cond): boolean {
@@ -625,7 +740,8 @@ export class Game {
           for (let e = body.getContactList(); e; e = e.next ?? null) {
             if (e.other && others.has(e.other) && e.contact.isTouching()) return true;
           }
-          return false;
+          // A knot counts as touching, whichever way round the two were named.
+          return Boolean(this.ropes) && [...others].some((o) => this.ropes!.tied(body, o) || this.ropes!.tied(o, body));
         });
       }
       case 'inZone': {
@@ -643,9 +759,15 @@ export class Game {
       case 'below':
         return this.targets(c.a).some((b) => b.getWorldCenter().y < c.y);
       case 'tilted': {
-        const a = this.targets(c.a)[0].getAngle() / DEG;
+        const [body] = this.targets(c.a);
+        if (!body) return false;
+        const a = body.getAngle() / DEG;
         const norm = ((((a + 180) % 360) + 360) % 360) - 180;
         return Math.abs(norm) >= c.min;
+      }
+      case 'broken': {
+        const body = this.byId.get(c.a);
+        return Boolean(body && this.crates?.isBroken(body));
       }
     }
   }

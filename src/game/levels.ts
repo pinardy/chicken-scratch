@@ -5,6 +5,12 @@ import { THRIFT_LEVELS } from './chapters/thrift';
 import { MIX_LEVELS } from './chapters/mix';
 import { EGG_LEVELS } from './chapters/eggs';
 import { POND_LEVELS } from './chapters/pond';
+import { ROPE_LEVELS } from './chapters/rope';
+import { MAGNET_LEVELS } from './chapters/magnets';
+import { GATE_LEVELS } from './chapters/gates';
+import { CRATE_LEVELS } from './chapters/crates';
+import { BARNYARD_LEVELS } from './chapters/barnyard';
+import { withBonus } from './bonuses';
 import { DRAWN, type ChapterId, type Difficulty, type LevelDef } from './types';
 
 /**
@@ -164,7 +170,7 @@ const CLASSIC_LEVELS: LevelDef[] = [
     title: 'Off the perch',
     difficulty: 'medium',
     goal: 'Get the hen down to the floor.',
-    hint: 'Lean a line over the hen so it tips onto her from the wall side.',
+    hint: 'Draw a long line over the hen, high on the wall side and low past the end of the perch. It slides off and takes her along.',
     pieces: [
       { id: 'shelf', shape: { kind: 'box', w: 4.5, h: 0.3 }, x: 2.25, y: 5, fixed: true },
       { id: 'ball', shape: { kind: 'ball', r: 0.45 }, x: 3.2, y: 5.6, skin: 'hen' },
@@ -571,7 +577,12 @@ export const LEVELS: LevelDef[] = [
   ...MIX_LEVELS,
   ...EGG_LEVELS,
   ...POND_LEVELS,
-];
+  ...ROPE_LEVELS,
+  ...MAGNET_LEVELS,
+  ...GATE_LEVELS,
+  ...CRATE_LEVELS,
+  ...BARNYARD_LEVELS,
+].map(withBonus);
 
 /** The tiers in play order, with the line shown under each heading in the barn. */
 export const DIFFICULTIES: Array<{ id: Difficulty; label: string; blurb: string }> = [
@@ -590,6 +601,11 @@ export const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = 
   { id: 'mix', label: 'Ink choice', blurb: 'More than one pot of ink. Pick the right one for each shape.' },
   { id: 'eggs', label: 'Eggs', blurb: 'Handle with care: they crack if they land too hard.' },
   { id: 'pond', label: 'The pond', blurb: 'Some shapes float and some sink. Mind the hen.' },
+  { id: 'rope', label: 'Rope', blurb: 'Tie things up, let them swing, or tow them along.' },
+  { id: 'magnets', label: 'Magnets', blurb: 'They pull or push anything metal, even through a wall.' },
+  { id: 'gates', label: 'Gates', blurb: 'Put some weight on a button and see what opens.' },
+  { id: 'crates', label: 'Crates', blurb: 'In the way, until something hits them hard enough.' },
+  { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
 ];
 
 export type SectionId = Difficulty | ChapterId;

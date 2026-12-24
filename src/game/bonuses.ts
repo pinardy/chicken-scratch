@@ -1,0 +1,170 @@
+import { DRAWN, type Bonus, type Cond, type LevelDef, type Rect } from './types';
+
+/*
+ * The extra challenge of every built-in level, by level id. Each should ask for a different idea from the one
+ * in the level's hint, or for real finesse, and never be met by the usual solution.
+ *
+ * To add one: a line here, and a script that meets it in tests/bonusSolutions.ts. `npm test` checks both, and
+ * `npm run robust -- --bonus <id>` shows whether a shaky hand can still do it.
+ */
+
+const touch = (a: string, b: string): Cond => ({ type: 'touch', a, b });
+const ink = (max: number): Bonus => ({ type: 'ink', max });
+const time = (max: number): Bonus => ({ type: 'time', max });
+const pins = (max: number): Bonus => ({ type: 'pins', max });
+const area = (text: string, x: number, y: number, w: number, h: number): Bonus => {
+  const rect: Rect = { x, y, w, h };
+  return { type: 'area', rect, text };
+};
+const avoid = (text: string, cond: Cond | Cond[]): Bonus => ({ type: 'avoid', cond, text });
+const also = (text: string, cond: Cond | Cond[]): Bonus => ({ type: 'also', cond, text });
+const dots: Bonus = { type: 'dots' };
+const straight: Bonus = { type: 'straight' };
+const circles: Bonus = { type: 'circles' };
+const offTheFloor = avoid('Don\u2019t let anything you draw touch the floor.', touch(DRAWN, 'floor'));
+
+export const BONUSES: Record<string, Bonus> = {
+  // ---- easy
+  'first-drop': area('Draw only to the left of the basket.', 0, 0, 3.8, 14),
+  nudge: circles,
+  'hands-off': time(2.3),
+  catch: avoid('Keep her up on the slope.', { type: 'below', a: 'ball', y: 5.2 }),
+  'meet-up': dots,
+  guard: avoid('Don\u2019t let the hen set foot on the bale\u2019s perch.', touch('hen', 'perch')),
+  'tip-in': dots,
+  dominoes: avoid('Leave the first plank standing.', { type: 'tilted', a: 'd1', min: 45 }),
+
+  // ---- medium
+  'off-the-shelf': ink(1.5),
+  reach: straight,
+  timber: offTheFloor,
+  roof: offTheFloor,
+  twins: ink(15),
+  bridge: avoid('Get her there without touching the ledge itself.', touch('ball', 'right')),
+  liftoff: ink(10),
+  outweigh: ink(5),
+  'tall-order': straight,
+  'under-the-bar': ink(1),
+
+  // ---- hard
+  'hole-in-one': avoid('Don\u2019t touch the basket with anything you draw.', touch(DRAWN, 'cup')),
+  lean: ink(5),
+  'over-the-fence': avoid('Don\u2019t let her touch the ground.', touch('hen', 'floor')),
+  spill: time(4),
+  'slide-home': circles,
+  topple: avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'tower')),
+  'bale-stack': avoid('Don\u2019t touch the top bale with anything you draw.', touch(DRAWN, 'b2')),
+  'three-bales': circles,
+
+  // ---- expert
+  brake: straight,
+  'nest-shot': ink(13),
+  delivery: ink(8),
+  rescue: time(4),
+
+  // ---- special inks
+  'ink-spring-chicken': circles,
+  'ink-up-and-in': time(2.4),
+  'ink-slippery-slope': avoid('Stop it before it hits the wall.', touch(DRAWN, 'rightWall')),
+  'ink-hay-ride': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
+  'ink-basket-lift': ink(14),
+  'ink-hen-pong': ink(5),
+
+  // ---- farm hazards
+  'yard-windbreak': area('Draw only to the right of the hen.', 5.4, 0, 4.6, 14),
+  'yard-spring-corn': area('Draw only to the left of the trampoline.', 0, 0, 4.8, 14),
+  'yard-good-fences': dots,
+  'yard-updraft': dots,
+  'yard-fox-in-a-box': offTheFloor,
+  'yard-headwind': ink(4),
+
+  // ---- pins
+  'pin-hang': area('Draw only above the corn.', 0, 9.3, 10, 4.7),
+  'pin-swing': also('Knock her all the way to the wall.', touch('hen', 'rightWall')),
+  'pin-chute': pins(1),
+  'pin-seesaw': pins(0),
+  'pin-drawbridge': avoid('Don\u2019t let her bump into the wall.', touch('hen', 'rightWall')),
+  'pin-crowbar': ink(2.6),
+
+  // ---- ink limit
+  'thrift-chicken-feed': time(2.5),
+  'thrift-featherweight': ink(0.9),
+  'thrift-doorstop': dots,
+  'thrift-leg-up': ink(4.1),
+  'thrift-pass-it-on': ink(0.6),
+  'thrift-half-bridge': ink(2.3),
+
+  // ---- ink choice
+  'mix-up-and-down': time(2.5),
+  'mix-lid': { type: 'shapes', max: 1 },
+  'mix-hop-and-stop': { type: 'without', ink: 'normal' },
+  'mix-ice-breaker': ink(7.5),
+  'mix-hold-the-door': time(6.8),
+  'mix-top-floor': ink(12),
+
+  // ---- eggs
+  'egg-touchdown': ink(1),
+  'egg-bodyguard': also('Let the hen give the egg a gentle nudge.', touch('hen', 'egg')),
+  'egg-over-easy': straight,
+  'egg-brake-fast': avoid('Don\u2019t touch the slope with anything you draw.', touch(DRAWN, 'slope')),
+  'egg-going-down': straight,
+  'egg-sunny-side-up': pins(1),
+
+  // ---- the pond
+  'pond-boat': circles,
+  'pond-soggy-bale': ink(5),
+  'pond-ballast': avoid('Take it down without tipping it.', { type: 'tilted', a: 'cup', min: 15 }),
+  'pond-sail': time(5),
+  'pond-pontoon': time(5),
+  'pond-pecking-order': ink(9),
+
+  // ---- rope
+  'rope-trapeze': also('Dip her feet behind the chicken wire on the way.', { type: 'below', a: 'hen', y: 6.4 }),
+  'rope-tether': avoid('Don\u2019t tie anything to the beam.', touch(DRAWN, 'beam')),
+  'rope-rug': avoid('Don\u2019t tie anything to the bale.', touch(DRAWN, 'bale')),
+  'rope-mooring': avoid('Don\u2019t tie anything to the post.', touch(DRAWN, 'post')),
+  'rope-well': avoid('Don\u2019t tie anything to the log.', touch(DRAWN, 'log')),
+  'rope-kite': { type: 'shapes', max: 2 },
+
+  // ---- magnets
+  'magnet-lift': avoid('Don\u2019t let the bucket touch the magnet.', touch('bucket', 'magnet')),
+  'magnet-kick': avoid('Don\u2019t put anything in the bucket.', { type: 'inZone', a: DRAWN, zone: 'bucket.inside' }),
+  'magnet-uphill': avoid('Don\u2019t let the ball touch the ledge.', touch('ball', 'ledge')),
+  'magnet-shove': avoid('Don\u2019t touch the right wall with anything you draw.', touch(DRAWN, 'rightWall')),
+  'magnet-hover': avoid('Don\u2019t touch the chick with anything you draw.', touch(DRAWN, 'chick')),
+  'magnet-relay': circles,
+
+  // ---- gates
+  'gates-open-sesame': dots,
+  'gates-lift': straight,
+  'gates-barn-door': area('Draw only to the left of the button.', 0, 0, 6, 14),
+  'gates-dont-push': time(5),
+  'gates-warm-seat': circles,
+  'gates-passing': straight,
+
+  // ---- crates
+  'crate-cellar': ink(1.1),
+  'crate-expectations': avoid('Don\u2019t touch the basket with anything you draw.', touch(DRAWN, 'cup')),
+  'crate-easy-does-it': avoid('Don\u2019t touch the chick with anything you draw.', touch(DRAWN, 'chick')),
+  'crate-knees': also('Roll her all the way to the right wall.', touch('hen', 'rightWall')),
+  'crate-wrecking-bawk': avoid('Don\u2019t touch the roof with anything you draw.', touch(DRAWN, 'roof')),
+  'crate-knock-knock': also('Give her a bounce on the trampoline first.', touch('hen', 'tramp')),
+
+  // ---- barnyard
+  'barnyard-soft-boiled': circles,
+  'barnyard-bubble-wrap': area('Draw only below the hen.', 0, 0, 10, 3.9),
+  'barnyard-sledge-ahoy': straight,
+  'barnyard-ferry-tale': avoid('Keep her off the trampoline.', touch('hen', 'tramp')),
+  'barnyard-frying-pan': avoid('Don\u2019t let the chick touch the post.', touch('chick', 'post')),
+  'barnyard-hat-trick': circles,
+  'barnyard-pressing-matter': ink(2.5),
+  'barnyard-lid': circles,
+  'barnyard-weathercock': avoid('Don\u2019t touch the perch with anything you draw.', touch(DRAWN, 'perch')),
+  'barnyard-loose-cannon': dots,
+  'barnyard-last-straw': straight,
+};
+
+export function withBonus(level: LevelDef): LevelDef {
+  const bonus = BONUSES[level.id];
+  return bonus ? { ...level, bonus } : level;
+}

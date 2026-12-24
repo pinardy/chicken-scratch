@@ -15,8 +15,8 @@ const DREGS = 1e-6;
 export class InkPot {
   /** Spent on finished shapes. Never given back, even if the shape leaves the board. */
   private spent = 0;
-  /** What the line in progress costs so far. */
-  private pending = 0;
+  /** What the line in progress costs so far. Undo sets it when it draws a line again. */
+  pending = 0;
 
   constructor(
     private readonly limit: number,
@@ -64,6 +64,12 @@ export class InkPot {
     const cost = Math.max(this.pending, pathLength(this.smooth(line)));
     this.pending = Math.min(cost, this.limit - this.spent);
     if (this.left <= DREGS) this.pending = this.limit - this.spent;
+  }
+
+  /** The line was cut shorter just as it was finished. Only what is left of it is paid for. */
+  recharge(line: Vec[]): void {
+    this.pending = this.dot;
+    this.charge(line);
   }
 
   /** The line has become a shape. */

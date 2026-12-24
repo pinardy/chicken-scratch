@@ -14,8 +14,20 @@ export function setSoundOn(value: boolean): void {
   if (value) sfx.draw();
 }
 
+let hushed = false;
+
+/** Do something without a sound. After an undo, the first frame hears of everything that ever happened on the board at once. */
+export function quietly(fn: () => void): void {
+  hushed = true;
+  try {
+    fn();
+  } finally {
+    hushed = false;
+  }
+}
+
 function note(freq: number, at: number, length: number, type: OscillatorType, peak: number, slideTo?: number): void {
-  if (!isSoundOn()) return;
+  if (hushed || !isSoundOn()) return;
   try {
     const audio = getAudio();
     if (!audio) return;
@@ -37,7 +49,7 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
 }
 
 function buzz(pattern: number | number[]): void {
-  if (!isSoundOn()) return;
+  if (hushed || !isSoundOn()) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
@@ -49,6 +61,16 @@ export const sfx = {
   /** A shape has been drawn and dropped. */
   draw(): void {
     note(520, 0, 0.09, 'triangle', 0.12, 340);
+  },
+  /** Taken back: the sound of drawing, the other way round. */
+  undo(): void {
+    note(340, 0, 0.12, 'triangle', 0.11, 560);
+  },
+  /** A rope is tied on: two tugs, the second tighter. */
+  tie(): void {
+    note(300, 0, 0.09, 'triangle', 0.13, 420);
+    note(400, 0.08, 0.1, 'triangle', 0.12, 620);
+    buzz(8);
   },
   /** Tried to draw somewhere that isn't allowed. */
   deny(): void {
@@ -74,11 +96,40 @@ export const sfx = {
     note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
     note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
   },
+  /** Metal reaches a magnet: a soft clank, two notes that don't quite agree. `size` is 0..1. */
+  clank(size: number): void {
+    note(980, 0, 0.09, 'triangle', 0.03 + 0.05 * size, 900);
+    note(1530, 0.004, 0.16 + 0.1 * size, 'sine', 0.02 + 0.03 * size, 1480);
+  },
+  /** A button goes down: a solid clunk. */
+  press(): void {
+    note(240, 0, 0.09, 'triangle', 0.16, 130);
+    note(980, 0, 0.03, 'triangle', 0.06);
+    buzz(12);
+  },
+  /** And comes up again: a lighter click. */
+  release(): void {
+    note(170, 0, 0.07, 'triangle', 0.09, 260);
+  },
+  /** A gate sets off: the rope runs over the pulley, up the scale to open and down it to close. */
+  gate(opens: boolean): void {
+    const steps = opens ? [294, 370, 440, 587] : [587, 440, 370, 294];
+    steps.forEach((f, i) => note(f, 0.08 + i * 0.09, 0.1, 'triangle', 0.06, f * (opens ? 1.08 : 0.92)));
+  },
+  /** A gate drops back into its place. */
+  shut(): void {
+    note(150, 0, 0.14, 'triangle', 0.14, 70);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];
     for (let i = 0; i <= stars; i++) note(scale[i], i * 0.11, 0.28, 'triangle', 0.14);
     buzz([18, 50, 18]);
+  },
+  /** A feather, drifting down once the win has rung out. */
+  feather(): void {
+    const drift = [2093, 1760, 1975.53, 1567.98, 2637.02];
+    drift.forEach((f, i) => note(f, 0.55 + i * 0.09, 0.22, 'sine', 0.06));
   },
   /** An egg took a knock that left a mark. */
   chip(): void {
@@ -93,6 +144,22 @@ export const sfx = {
     note(2300, 0.055, 0.05, 'triangle', 0.1, 900);
     note(300, 0.16, 0.26, 'triangle', 0.16, 70);
     buzz([14, 40, 40]);
+  },
+  /** A crate took a knock that split a board: a dry snap. */
+  split(): void {
+    note(520, 0, 0.05, 'square', 0.05, 210);
+    note(1250, 0.012, 0.04, 'triangle', 0.08, 480);
+    buzz(10);
+  },
+  /** A crate smashed: a deep thump, and boards snapping one after another as they go. */
+  smash(): void {
+    note(170, 0, 0.2, 'triangle', 0.2, 48);
+    note(700, 0, 0.06, 'square', 0.06, 190);
+    note(1400, 0.035, 0.05, 'sawtooth', 0.045, 380);
+    note(520, 0.075, 0.06, 'square', 0.045, 150);
+    note(980, 0.12, 0.05, 'sawtooth', 0.03, 260);
+    note(380, 0.17, 0.08, 'square', 0.025, 120);
+    buzz([20, 25, 12]);
   },
   lose(): void {
     if (isSoundOn()) duckMusic();

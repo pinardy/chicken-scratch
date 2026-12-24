@@ -2,7 +2,8 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Henhouse } from './components/Henhouse';
 import { LevelSelect } from './components/LevelSelect';
 import { LINK_PREFIX, type Place } from './components/editor/place';
-import { keepEarned, rewardFor, totalStars, type Reward } from './game/flock';
+import { countFeathers, loadFeathers, saveFeathers } from './game/feathers';
+import { keepEarned, keepFeathered, rewardFor, totalStars, type Reward } from './game/flock';
 import { LEVELS } from './game/levels';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
 import type { Result } from './game/types';
@@ -43,6 +44,7 @@ function navigate(mode: 'push' | 'replace', state: NavState): void {
 
 export function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [feathers, setFeathers] = useState(loadFeathers);
   const [playing, setPlaying] = useState<number | null>(null);
   // Survives a reload, because the history entry does.
   const [inHenhouse, setInHenhouse] = useState(() => (history.state as NavState | null)?.henhouse === true);
@@ -50,6 +52,7 @@ export function App() {
   const [reward, setReward] = useState<Reward | null>(null);
   /** The latest progress, so that a solve can be compared with what came before it. */
   const latest = useRef(progress);
+  const latestFeathers = useRef(feathers);
   /** Where the player was last; the level list puts focus back there. */
   const cameFrom = useRef<number | 'henhouse' | 'workshop' | null>(null);
 
@@ -104,8 +107,17 @@ export function App() {
     latest.current = next;
     saveProgress(next);
     setProgress(next);
-    setReward(rewardFor(before, next));
+    const won = rewardFor(before, next);
     keepEarned(totalStars(next));
+    if (result.bonus && !latestFeathers.current.has(levelId)) {
+      const plucked = new Set([...latestFeathers.current, levelId]);
+      latestFeathers.current = plucked;
+      saveFeathers(plucked);
+      setFeathers(plucked);
+      const bought = keepFeathered(countFeathers(plucked));
+      if (bought.length) return setReward({ unlocked: [...(won?.unlocked ?? []), ...bought], next: null });
+    }
+    setReward(won);
   }, []);
 
   if (workshop) {
@@ -117,7 +129,7 @@ export function App() {
   }
 
   if (playing === null && inHenhouse) {
-    return <Henhouse stars={totalStars(progress)} onBack={back} />;
+    return <Henhouse stars={totalStars(progress)} feathers={countFeathers(feathers)} onBack={back} />;
   }
 
   if (playing === null) {
@@ -125,6 +137,7 @@ export function App() {
       <LevelSelect
         levels={LEVELS}
         progress={progress}
+        feathers={feathers}
         onPlay={open}
         onHenhouse={openHenhouse}
         onWorkshop={() => goWorkshop({ view: 'list' }, 'push')}
@@ -143,6 +156,7 @@ export function App() {
         level={level}
         number={playing + 1}
         best={progress[level.id]}
+        feather={feathers.has(level.id)}
         onBack={back}
         onSolved={onSolved}
         reward={reward}

@@ -15,16 +15,22 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **72 levels:** 30 classics from Easy to Expert, then a chapter for each new mechanic, with every row open from the start
+- 🧩 **107 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, and a Barnyard chapter that mixes them. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
 - 🖋️ **Ink limit:** solve it before the pot runs dry
 - 🥚 **Eggs:** handle with care, because a hard knock cracks them
 - 🦆 **The pond:** hollow shapes float, so draw a boat
+- 🪢 **Rope ink:** tie things together, and hang, tow or swing them
+- 🧲 **Magnets:** they pull buckets, weights and cannonballs, or push them away
+- 🚪 **Buttons and gates:** rest enough weight on a button to open its gate
+- 📦 **Crates:** drop something heavy to smash them
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
+- 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear
 - 🔨 **Level editor:** build your own levels and send them to friends as a link
+- ↩️ **Undo:** take back your last shape and try it another way
 - 💡 **Hints:** a nudge when you're stuck
 - 🎵 **Farmyard music:** a cheerful tune, with its own on/off button
 - 📱 **Installable:** add it to your phone or desktop, and play offline

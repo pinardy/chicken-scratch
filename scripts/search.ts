@@ -1,11 +1,12 @@
 /**
  * Solution search: throw random straight lines at a level and report which ones win.
  * The win rate is a rough difficulty gauge; the winners seed tests/solutions.ts.
- *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2]
+ *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--bonus]
  * On pin levels every pin goes to a random spot on the shape; `nopins` leaves them out, which
  * shows whether the level really needs them.
  * On levels with a choice of inks every shape gets a random one; `--ink` sticks to one, which shows
  * whether the choice matters. With `--shapes=2` a second shape follows, half the time straight away.
+ * `--bonus` counts only the wins that meet the level's extra challenge.
  */
 import { Game, PIN_REACH } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
@@ -99,7 +100,7 @@ for (let n = 0; n < tries; n++) {
     }
     g.step();
   }
-  if (g.status === 'won') wins.push({ pts, ink, pins, later, t: g.time });
+  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, t: g.time });
 }
 wins.sort((a, b) => a.t - b.t);
 console.log(`${level.id}: ${wins.length}/${drawable} random ${shapeCount > 1 ? 'attempts' : 'lines'} win`);

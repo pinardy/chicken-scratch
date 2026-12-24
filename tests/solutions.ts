@@ -5,12 +5,17 @@ import { THRIFT_SOLUTIONS } from './chapters/thrift';
 import { MIX_SOLUTIONS } from './chapters/mix';
 import { EGG_SOLUTIONS } from './chapters/eggs';
 import { POND_SOLUTIONS } from './chapters/pond';
+import { ROPE_SOLUTIONS } from './chapters/rope';
+import { MAGNET_SOLUTIONS } from './chapters/magnets';
+import { GATE_SOLUTIONS } from './chapters/gates';
+import { CRATE_SOLUTIONS } from './chapters/crates';
+import { BARNYARD_SOLUTIONS } from './chapters/barnyard';
 import { loop, zigzag, type ScriptedShape } from './shapes';
 
 const CLASSIC_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'first-drop': [{ at: 0, points: [[4.7, 5], [5.3, 5]] }],
   nudge: [{ at: 0, points: [[4.66, 8.06], [6.12, 6.14]] }],
-  'off-the-shelf': [{ at: 0, points: [[1.91, 8.82], [5.72, 3.94]] }],
+  'off-the-shelf': [{ at: 0, points: [[1, 7.9], [5.6, 5.6]] }],
   timber: [{ at: 0, points: [[3.5, 0.5], [5.2, 8.19]] }],
   'hands-off': [{ at: 0, points: loop(2.0, 6.3, 0.45) }],
   'hole-in-one': [{ at: 0, points: [[2.31, 8.96], [6.49, 6.27]] }],
@@ -50,4 +55,9 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...MIX_SOLUTIONS,
   ...EGG_SOLUTIONS,
   ...POND_SOLUTIONS,
+  ...ROPE_SOLUTIONS,
+  ...MAGNET_SOLUTIONS,
+  ...GATE_SOLUTIONS,
+  ...CRATE_SOLUTIONS,
+  ...BARNYARD_SOLUTIONS,
 };

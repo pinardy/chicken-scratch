@@ -114,10 +114,14 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const wind = r.wind !== undefined && isBox ? record(r.wind) : undefined;
   const shape = cleanShape(r.shape, Boolean(wind));
   const spring = !wind && isBox ? maybe(r.spring, NUM.spring) : undefined;
+  const magnet = !wind && !spring && isBox && r.magnet !== undefined ? record(r.magnet) : undefined;
+  const button = !wind && !spring && !magnet && isBox && r.button !== undefined ? record(r.button) : undefined;
+  const gate = !wind && !spring && !magnet && !button && isBox && r.gate !== undefined ? record(r.gate) : undefined;
+  const nailed = Boolean(wind || spring || magnet || button || gate);
   const isFox = shape.kind === 'fox';
   const patrol = isFox && r.patrol !== undefined ? record(r.patrol) : undefined;
-  // Fans and trampolines only work nailed down. A corn target has no weight to fix.
-  const fixed = shape.kind !== 'star' && (r.fixed === true || Boolean(wind || spring));
+  // Fans, trampolines, magnets, buttons and gates only work nailed down. A corn target has no weight to fix.
+  const fixed = shape.kind !== 'star' && (r.fixed === true || nailed);
   const swings = r.pivot !== undefined && !fixed && !isFox && shape.kind !== 'star';
 
   const out: PieceDef = { id: cleanId(r.id, used), shape, x: num(r.x, NUM.x), y: num(r.y, NUM.y) };
@@ -141,6 +145,20 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (spring) out.spring = spring;
   const fragile = maybe(r.fragile, NUM.fragile);
   if (fragile && !fixed && !isFox && shape.kind !== 'star') out.fragile = fragile;
+  const breaks = !nailed && isBox && !out.fragile ? maybe(r.breaks, NUM.breaks) : undefined;
+  if (breaks) out.breaks = breaks;
+  if (r.metal === true && !fixed && !breaks && !out.fragile && (isBox || shape.kind === 'ball' || shape.kind === 'cup')) out.metal = true;
+  if (magnet) out.magnet = { reach: num(magnet.reach, NUM.magnetReach), pull: num(magnet.pull, NUM.pull) };
+  if (button) {
+    const load = maybe(button.load, NUM.load);
+    out.button = {
+      // Looked up once every piece is known.
+      ...(typeof button.opens === 'string' ? { opens: button.opens } : {}),
+      ...(load ? { load } : {}),
+      ...(button.stays === true ? { stays: true } : {}),
+    };
+  }
+  if (gate) out.gate = { to: vec(gate.to, NUM.x, NUM.y) };
   if (patrol) {
     const speed = maybe(patrol.speed, NUM.speed);
     out.patrol = { to: num(patrol.to, NUM.x), ...(speed ? { speed } : {}) };
@@ -184,6 +202,8 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
       return { type: r.type, a: target(r.a), y: num(r.y, NUM.y) };
     case 'tilted':
       return { type: 'tilted', a: piece(r.a), min: num(r.min, NUM.tilt) };
+    case 'broken':
+      return { type: 'broken', a: pieces.find((p) => p.id === r.a && p.breaks)?.id ?? bad('no such crate') };
     case 'not':
       if (inside) bad('nested too deep');
       return { type: 'not', cond: cleanCond(r.cond, pieces, zones, true) };
@@ -192,7 +212,7 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
   }
 }
 
-const INK_IDS: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon'];
+const INK_IDS: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope'];
 
 /** Custom levels all have ids like this. Built-in ones never contain a colon, so the two can't meet. */
 const ID = /^my:(\d{1,5})$/;
@@ -213,6 +233,10 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     const pieces = list(r.pieces, MOST.pieces).map((p) => cleanPiece(p, used));
     if (pieces.filter((p) => p.wind).length > MOST.fans) bad('too many fans');
     if (pieces.filter((p) => p.shape.kind === 'fox').length > MOST.foxes) bad('too many foxes');
+    if (pieces.filter((p) => p.magnet).length > MOST.magnets) bad('too many magnets');
+    for (const { button } of pieces) {
+      if (button?.opens !== undefined && !pieces.some((p) => p.gate && p.id === button.opens)) bad('a button for no gate');
+    }
     const zones = list(r.zones, MOST.zones).map((z) => cleanZone(z, used));
     const noDraw = list(r.noDraw, MOST.wire).map(cleanArea);
     const water = list(r.water, MOST.water).map(cleanArea);

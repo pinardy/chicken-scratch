@@ -13,7 +13,8 @@ export type Vec = [number, number];
  *  - hay: for `box` (a bale)
  *  - plank: light wood, for things that move
  *  - timber: dark wood nailed to the board, the default for fixed pieces
- * Fans, trampolines and foxes are dressed by what they do, and ignore `skin`.
+ * Fans, trampolines, foxes, magnets, metal things, buttons, gates and crates are dressed by what they do,
+ * and ignore `skin`.
  */
 export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber';
 
@@ -62,6 +63,28 @@ export interface PieceDef {
    * No `lose` needed.
    */
   fragile?: number;
+  /** Makes a moving box, ball or cup metal: a weight, a cannonball or a bucket. Magnets act on nothing else. */
+  metal?: boolean;
+  /**
+   * Makes a fixed box a magnet. Metal whose centre is within `reach` metres of the magnet's is pulled towards
+   * it, straight through anything in between. `pull` is how hard close by, in m/s^2: gravity is 10. A
+   * negative pull pushes away.
+   */
+  magnet?: { reach: number; pull: number };
+  /**
+   * Makes a fixed box a button, pressed by enough weight resting on its top face. While it is down, the gate
+   * with the id `opens` is open; with `stays` it never comes up again. `load` is the weight it takes, in
+   * metres of drawn line (default 1).
+   */
+  button?: { opens?: string; load?: number; stays?: boolean };
+  /** Makes a fixed box a gate. Its centre slides to this point when a button opens it, and back when it closes. */
+  gate?: { to: Vec };
+  /**
+   * Makes a box a crate, fixed or not: solid until a knock harder than this many m/s smashes it, and then it
+   * is out of the way. Unlike `fragile`, the attempt goes on. It is the speed of a full-size hen that would
+   * just do it: something with four times her weight only has to go half as fast (see crates.ts).
+   */
+  breaks?: number;
   /** Fox only: pace between his starting x and this one. Speed is in m/s. */
   patrol?: { to: number; speed?: number };
   /** Fox only: which way he faces when he stands still. */
@@ -94,18 +117,48 @@ export type Cond =
   | { type: 'above'; a: Target; y: number }
   | { type: 'below'; a: Target; y: number }
   | { type: 'tilted'; a: string; min: number }
+  /** The crate `a` has been smashed. Nothing else is ever true of it from then on. */
+  | { type: 'broken'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'barnyard';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
+
+/**
+ * An extra challenge on a level, for players who have solved it. It is met by a winning attempt that kept to
+ * it from start to finish, whatever stars that attempt gets.
+ */
+export type Bonus =
+  /** Nothing but dots. */
+  | { type: 'dots' }
+  /** At most this many metres of ink, all shapes together. A dot counts as DOT_INK. */
+  | { type: 'ink'; max: number }
+  /** Won within this many seconds. */
+  | { type: 'time'; max: number }
+  /** At most this many shapes. */
+  | { type: 'shapes'; max: number }
+  /** At most this many pins, counting every one put in. */
+  | { type: 'pins'; max: number }
+  /** Never drew with this ink. */
+  | { type: 'without'; ink: InkChoice }
+  /** Every shape is one straight line. */
+  | { type: 'straight' }
+  /** Every shape is a closed, roundish loop. */
+  | { type: 'circles' }
+  /** Nothing was drawn outside this area. `text` says where that is, in terms of things on the board. */
+  | { type: 'area'; rect: Rect; text: string }
+  /** None of these ever became true. `text` tells the player what to avoid, e.g. "Don't let the hen touch the floor." */
+  | { type: 'avoid'; cond: Cond | Cond[]; text: string }
+  /** At some moment before the win, all of these were true. `text` asks for it, e.g. "Send her to the left wall first." */
+  | { type: 'also'; cond: Cond | Cond[]; text: string };
 
 export interface LevelDef {
   id: string;
@@ -147,6 +200,8 @@ export interface LevelDef {
   pins?: number;
   /** A pulsing "tap here" ring shown once something is drawn, until the first pin goes in. */
   pinGuide?: Vec;
+  /** An extra challenge. Built-in levels only: the editor doesn't offer it and links don't carry it. */
+  bonus?: Bonus;
   /** Star thresholds: finish within `time` seconds, using at most `shapes` shapes. */
   par: { time: number; shapes: number };
 }
@@ -159,4 +214,6 @@ export interface Result {
   stars: 1 | 2 | 3;
   underTime: boolean;
   underShapes: boolean;
+  /** The level's extra challenge was met. */
+  bonus?: boolean;
 }

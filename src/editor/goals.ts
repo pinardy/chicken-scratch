@@ -20,6 +20,7 @@ export type GoalKind =
   | 'tip'
   | 'offFloor'
   | 'apart'
+  | 'smash'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
   | 'other';
 
@@ -51,6 +52,8 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
       return c.type;
     case 'tilted':
       return 'tip';
+    case 'broken':
+      return 'smash';
     case 'not':
       if (c.cond.type !== 'touch') return 'other';
       if (c.cond.b === 'floor') return 'offFloor';
@@ -71,6 +74,7 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'tip', label: 'Tip something over', verb: 'tips over' },
   { kind: 'offFloor', label: 'Stay off the floor', verb: 'stays off the floor' },
   { kind: 'apart', label: 'Keep two apart', verb: 'never touches' },
+  { kind: 'smash', label: 'Smash a crate', verb: 'gets smashed' },
 ];
 
 /** What ends the attempt. The same conditions, asked the other way round. */
@@ -78,6 +82,7 @@ export const LOSES: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'ground', label: 'Something hits the floor', verb: 'touches the floor' },
   { kind: 'below', label: 'Something falls too low', verb: 'falls below the line' },
   { kind: 'meet', label: 'Two things touch', verb: 'touches' },
+  { kind: 'smash', label: 'A crate breaks', verb: 'gets smashed' },
 ];
 
 export const verbOf = (kind: GoalKind, losing = false): string =>
@@ -109,9 +114,10 @@ const A_SHAPE: Option = { id: DRAWN, label: 'a drawn shape' };
 export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const birds = level.pieces.filter(isBird);
   const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
+  if (kind === 'smash') return level.pieces.filter((p) => kindOf(p) === 'crate').map(option(level));
   if (kind === 'tip') {
     const tippable = level.pieces.filter(moves).filter((p) => !isBird(p));
-    return tippable.sort((a, b) => Number(kindOf(b) === 'basket') - Number(kindOf(a) === 'basket')).map(option(level));
+    return tippable.sort((a, b) => Number(b.shape.kind === 'cup') - Number(a.shape.kind === 'cup')).map(option(level));
   }
   const things = [...birds, ...rest].map(option(level));
   // Corn is mostly for drawing at; everything else is mostly about the birds.
@@ -122,7 +128,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
 export function objects(level: LevelDef, kind: GoalKind, subject?: string): Option[] {
   switch (kind) {
     case 'basket':
-      return level.pieces.filter((p) => kindOf(p) === 'basket' && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
+      return level.pieces.filter((p) => p.shape.kind === 'cup' && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
     case 'zone':
       return (level.zones ?? []).map((z, i, all) => ({ id: z.id, label: all.length > 1 ? `zone ${i + 1}` : 'the zone' }));
     case 'corn':
@@ -170,6 +176,8 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
       return { type: 'touch', a: first.id, b: 'floor' };
     case 'tip':
       return { type: 'tilted', a: first.id, min: TIPPED };
+    case 'smash':
+      return { type: 'broken', a: first.id };
     case 'offFloor':
       return { type: 'not', cond: { type: 'touch', a: first.id, b: 'floor' } };
     case 'apart':
@@ -183,11 +191,13 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
 export function missingFor(kind: GoalKind): string {
   switch (kind) {
     case 'basket':
-      return 'Needs a basket';
+      return 'Needs a basket or bucket';
     case 'corn':
       return 'Needs corn';
     case 'zone':
       return 'Needs a goal zone';
+    case 'smash':
+      return 'Needs a crate';
     case 'tip':
       return 'Needs something that can move';
     default:
@@ -273,6 +283,8 @@ export function defaultGoal(level: LevelDef): string {
         return `Make ${who} touch the ${bs[0] === 'leftWall' ? 'left' : 'right'} wall`;
       case 'tip':
         return `Tip ${who} over`;
+      case 'smash':
+        return `Smash ${who}`;
       case 'offFloor':
         return `Keep ${who} off the floor`;
       case 'apart':
@@ -302,6 +314,7 @@ export function defaultLost(level: LevelDef): string {
   const who = one ? cap(phrase(level, [subjectOf(c)])) : 'Something';
   if (kind === 'ground') return `${who} hit the floor.`;
   if (kind === 'below') return `${who} fell too low.`;
+  if (kind === 'smash') return `${who} got smashed.`;
   if (kind === 'meet' && one) return `${who} touched ${phrase(level, [objectOf(c)!])}.`;
   return 'That attempt is over.';
 }

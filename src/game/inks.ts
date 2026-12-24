@@ -45,6 +45,8 @@ export const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> 
     gravityScale: -1.5,
     damping: 4,
   },
+  // How it bends and ties is in rope.ts.
+  rope: { label: 'Rope ink', blurb: 'floppy; its ends tie on', friction: 0.5, restitution: 0, gravityScale: 1, damping: 0 },
 };
 
 /** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */

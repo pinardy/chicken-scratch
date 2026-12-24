@@ -26,8 +26,8 @@ export const MAX_CODE = 8000;
 
 const SHAPES: Array<ShapeDef['kind']> = ['ball', 'box', 'poly', 'cup', 'plank', 'star', 'fox'];
 const SKIN_LIST: Skin[] = ['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'timber'];
-const INK_LIST: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon'];
-const CONDS: Array<Cond['type']> = ['touch', 'inZone', 'above', 'below', 'tilted'];
+const INK_LIST: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope'];
+const CONDS: Array<Cond['type']> = ['touch', 'inZone', 'above', 'below', 'tilted', 'broken'];
 /** Things a condition can mention besides pieces. Pieces are numbered after these. */
 const NAMED = ['drawn', 'floor', 'leftWall', 'rightWall'];
 
@@ -177,7 +177,7 @@ function writeShape(w: Writer, s: ShapeDef): void {
   }
 }
 
-function writePiece(w: Writer, p: PieceDef): void {
+function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
   w.uint(SHAPES.indexOf(p.shape.kind));
   writeShape(w, p.shape);
   w.num(p.x, NUM.x);
@@ -207,6 +207,20 @@ function writePiece(w: Writer, p: PieceDef): void {
     [p.patrol, () => w.num(p.patrol!.to, NUM.x)],
     [p.patrol?.speed, () => w.num(p.patrol!.speed!, NUM.speed)],
     [p.faces === 'left', () => {}],
+    [p.metal, () => {}],
+    [
+      p.magnet,
+      () => {
+        w.num(p.magnet!.reach, NUM.magnetReach);
+        w.num(p.magnet!.pull, NUM.pull);
+      },
+    ],
+    // A button is there whether or not it opens anything yet, so the first number is one more than the gate's place.
+    [p.button, () => w.uint(all.findIndex((g) => g.id === p.button!.opens) + 1)],
+    [has(p.button?.load), () => w.num(p.button!.load!, NUM.load)],
+    [p.button?.stays, () => {}],
+    [p.gate, () => writeVec(w, p.gate!.to)],
+    [p.breaks, () => w.num(p.breaks!, NUM.breaks)],
   ]);
 }
 
@@ -243,6 +257,8 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
       return w.num(inner.y, NUM.y);
     case 'tilted':
       return w.num(inner.min, NUM.tilt);
+    case 'broken':
+      return;
   }
 }
 
@@ -258,7 +274,7 @@ export function encodeLevel(level: LevelDef): string {
   w.num(level.hold, NUM.hold);
   w.num(level.par.time, NUM.parTime);
   w.num(level.par.shapes, NUM.parShapes);
-  each(level.pieces, (p) => writePiece(w, p));
+  each(level.pieces, (p) => writePiece(w, p, level.pieces));
   const conds = (list: Cond[]) => each(list, (c) => writeCond(w, c, level));
   conds(level.win);
   w.optional([
@@ -325,6 +341,16 @@ function readPiece(r: Reader, i: number): PieceDef {
     () => (p.patrol = { to: r.num(NUM.x) }),
     () => (p.patrol = { to: p.x, ...p.patrol, speed: r.num(NUM.speed) }),
     () => (p.faces = 'left'),
+    () => (p.metal = true),
+    () => (p.magnet = { reach: r.num(NUM.magnetReach), pull: r.num(NUM.pull) }),
+    () => {
+      const n = r.uint();
+      p.button = n ? { opens: pieceId(n - 1) } : {};
+    },
+    () => (p.button = { ...p.button, load: r.num(NUM.load) }),
+    () => (p.button = { ...p.button, stays: true }),
+    () => (p.gate = { to: readVec(r) }),
+    () => (p.breaks = r.num(NUM.breaks)),
   ]);
   return p;
 }
@@ -357,6 +383,9 @@ function readCond(r: Reader): Cond {
       break;
     case 'tilted':
       c = { type, a, min: r.num(NUM.tilt) };
+      break;
+    case 'broken':
+      c = { type, a };
       break;
     default:
       c = { type: 'touch', a, b: ref() as Boundary };

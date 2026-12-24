@@ -3,6 +3,7 @@ import { currentOutfit } from '../flock';
 import type { PieceDef, Skin, Vec } from '../types';
 import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintHat, paintPlumage } from './hen';
+import { paintIron, paintPail } from './magnet';
 import { COLORS, P, SH } from './theme';
 
 function skinOf(def: PieceDef): Skin {
@@ -35,6 +36,18 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   if (pass === 'shadow') {
     ctx.fillStyle = COLORS.shadow;
     ctx.fill();
+    ctx.restore();
+    if (def.metal && def.shape.kind === 'cup') paintPail(ctx, def.shape, pose);
+    return;
+  }
+  if (def.metal || def.magnet) {
+    ctx.save();
+    const edge = paintIron(ctx, def);
+    ctx.restore();
+    piecePath(ctx, def);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 0.05;
+    ctx.stroke();
     ctx.restore();
     return;
   }
@@ -239,7 +252,7 @@ function polygon(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
 
 function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   const s = def.shape;
-  if (def.skin === 'egg') return eggPath(ctx, eggRadius(def));
+  if (def.skin === 'egg' && !def.metal) return eggPath(ctx, eggRadius(def));
   ctx.beginPath();
   switch (s.kind) {
     case 'ball':

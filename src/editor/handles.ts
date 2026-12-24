@@ -5,7 +5,7 @@ import { itemAt, keepOnBoard, patch, resize, setPiece, setRect, shift, type Sel 
 import { boundsOf, distanceTo, localBox, toBoard, toLocal } from './shapes';
 
 /** The knobs around whatever is selected, and what dragging each of them does. */
-export type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high';
+export type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high' | 'to';
 
 export interface Handle {
   knob: Knob;
@@ -33,6 +33,13 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   fan: ['h', 'reach', 'turn'],
   trampoline: ['w', 'spring', 'turn'],
   fox: ['size', 'walk'],
+  magnet: ['w', 'h', 'reach', 'turn'],
+  bucket: ['w', 'h', 'turn'],
+  weight: ['w', 'h', 'turn'],
+  cannonball: ['size'],
+  crate: ['w', 'h', 'turn'],
+  button: ['w', 'turn'],
+  gate: ['to', 'w', 'h', 'turn'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -84,8 +91,8 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         put(knob, [[left, -1], [right, 1], [bottom, -1], [top, 1], [[b.x0 - gap, b.y1 + gap], -1], [[b.x1 + gap, b.y1 + gap], 1]]);
         break;
       case 'reach': {
-        // The end of the wind may be off the board. The knob waits at the edge.
-        let far = b.x1 + def.wind!.reach;
+        // The end of the wind may be off the board. The knob waits at the edge. A magnet reaches from its middle.
+        let far = def.magnet ? def.magnet.reach : b.x1 + def.wind!.reach;
         while (far > b.x1 + 1 && !inside(toBoard(def, [far, 0]))) far -= 0.1;
         put(knob, [[[far, 0], 1]]);
         break;
@@ -95,6 +102,9 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         break;
       case 'walk':
         if (def.patrol) out.push({ knob, at: pull([def.patrol.to, def.y]), side: 1 });
+        break;
+      case 'to':
+        out.push({ knob, at: pull(def.gate!.to), side: 1 });
     }
   }
   return out;
@@ -106,7 +116,9 @@ const nearest = (v: number, step: number) => Math.round(v / step) * step;
 export function snapAngle(deg: number): number {
   const a = ((((deg + 180) % 360) + 360) % 360) - 180;
   const notch = nearest(a, 15);
-  return Math.abs(a - notch) < 2.5 ? notch : Math.round(a);
+  const snapped = Math.abs(a - notch) < 2.5 ? notch : Math.round(a);
+  // Upside down has one name, the same one the validator uses.
+  return snapped === -180 ? 180 : snapped;
 }
 
 /** The level with one knob dragged so that it is under p. `from` is the level when the drag began. */
@@ -153,6 +165,7 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
       return set((q) => turn(q, (def.angle ?? 0) + angle(p) - angle(at)));
     }
     case 'reach':
+      if (def.magnet) return set((q) => ({ ...q, magnet: { ...q.magnet!, reach: Math.max(NUM.magnetReach.min, nearest(Math.hypot(...now), 0.1)) } }));
       return set((q) => ({ ...q, wind: { ...q.wind!, reach: Math.max(NUM.reach.min, nearest(now[0] - b.x1, 0.1)) } }));
     case 'spring':
       return set((q) => ({ ...q, spring: Math.max(NUM.spring.min, nearest(now[1] - b.y1, 0.1)) }));
@@ -161,9 +174,18 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
         const half = (b.x1 - b.x0) / 2;
         return { ...q, patrol: { ...q.patrol!, to: Math.min(BOARD_W - half, Math.max(half, nearest(p[0], 0.05))) } };
       });
+    case 'to':
+      return set((q) => ({ ...q, gate: { to: slideTo(q, p) } }));
     default:
       return from;
   }
+}
+
+/** Where a gate dragged to p goes. Most slide straight up or along, so it is drawn to those. */
+function slideTo({ x, y }: PieceDef, p: Vec): Vec {
+  const line = (v: number, own: number, most: number) =>
+    Math.abs(v - own) < 0.16 ? own : Math.min(most, Math.max(0, nearest(v, 0.05)));
+  return [line(p[0], x, BOARD_W), line(p[1], y, BOARD_H)];
 }
 
 export function turn(p: PieceDef, deg: number): PieceDef {
