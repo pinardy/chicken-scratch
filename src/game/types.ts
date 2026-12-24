@@ -81,12 +81,17 @@ export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
 export type ChapterId = 'inks' | 'yard' | 'pins';
 
+/** Special inks. Physics in inks.ts, colours in render/theme.ts. */
+export type InkId = 'bouncy' | 'ice' | 'balloon';
+
 export interface LevelDef {
   id: string;
   title: string;
   difficulty: Difficulty;
   /** Set on levels that belong to a mechanic's chapter instead of the classic tiers. */
   chapter?: ChapterId;
+  /** The ink every shape in this level is drawn with. Leave out for the normal kind. */
+  ink?: InkId;
   /** The instruction shown to the player. */
   goal: string;
   hint: string;

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Game } from '../game/engine';
+import { INKS } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import type { Best } from '../game/storage';
 import type { LevelDef, Result } from '../game/types';
+import { InkChip } from './InkChip';
 import { BackIcon, HintIcon, MusicIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
@@ -84,6 +86,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Pr
         </div>
 
         <h1 className="goal">{level.goal}</h1>
+        {level.ink && <InkChip ink={level.ink} />}
 
         <dl className="stats">
           <div>
@@ -149,7 +152,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Pr
           <canvas
             ref={liveRef}
             className="board-layer board-live"
-            aria-label={`Game board. ${level.goal} Draw with a finger or the mouse.`}
+            aria-label={`Game board. ${level.goal} ${level.ink ? `You draw with ${INKS[level.ink].label.toLowerCase()}. ` : ''}Draw with a finger or the mouse.`}
             {...drawing}
             onContextMenu={(e) => e.preventDefault()}
           />

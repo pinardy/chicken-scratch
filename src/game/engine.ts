@@ -2,7 +2,9 @@ import { AABB, BoxShape, CircleShape, Vec2, World } from 'planck';
 import type { Body, Fixture } from 'planck';
 import { buildPiece } from './buildPiece';
 import { centroid, clampToBoard, dist, lerp, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
+import { INKS, NORMAL_INK, type InkPhysics } from './inks';
 import {
+  BOARD_H,
   BOARD_W,
   DRAWN,
   type Cond,
@@ -29,6 +31,8 @@ const SHARP_TURN = 22 * (Math.PI / 180);
 /** At most this many physics steps per rendered frame, so a slow frame can't snowball. */
 const MAX_STEPS_PER_FRAME = 4;
 const STEP = 1 / 60;
+/** A floating shape is let go once all of it is this far above the top of the board. */
+const DRIFT_MARGIN = 1;
 const DEG = Math.PI / 180;
 
 export interface Pose {
@@ -43,6 +47,8 @@ export interface DrawnShape {
   points: Vec[];
   /** Pose before the latest physics step, for smooth rendering between steps. */
   prev: Pose;
+  /** Floated off the top of the board. It still counts as a shape used, but takes no further part. */
+  gone?: boolean;
 }
 
 export interface PieceInstance {
@@ -83,6 +89,7 @@ export class Game {
   blockedAt: Vec | null = null;
 
   private readonly byId = new Map<string, Body>();
+  private readonly inkPhysics: InkPhysics;
   private ink = 0;
   private acc = 0;
 
@@ -92,6 +99,8 @@ export class Game {
     this.buildBounds();
     for (const def of level.pieces) this.addPiece(def);
     for (const z of level.zones ?? []) this.zones.set(z.id, z);
+    this.inkPhysics = level.ink ? INKS[level.ink] : NORMAL_INK;
+    this.softenLandings();
   }
 
   // ---------------------------------------------------------------- setup
@@ -112,6 +121,18 @@ export class Game {
     if (zone) this.zones.set(zone.id, zone);
     this.byId.set(def.id, body);
     this.pieces.push({ def, body, prev: poseOf(body) });
+  }
+
+  /** Give drawn shapes their separate springiness against fixed things, for inks that have one. */
+  private softenLandings(): void {
+    const { landing } = this.inkPhysics;
+    if (landing === undefined) return;
+    this.world.on('begin-contact', (contact) => {
+      const a = contact.getFixtureA().getBody();
+      const b = contact.getFixtureB().getBody();
+      const other = a.isStatic() ? b : b.isStatic() ? a : null;
+      if (other && this.drawn.some((d) => d.body === other)) contact.setRestitution(landing);
+    });
   }
 
   // -------------------------------------------------------------- drawing
@@ -185,8 +206,10 @@ export class Game {
       type: 'dynamic',
       position: new Vec2(c[0], c[1]),
       angularDamping: 0.05,
+      linearDamping: this.inkPhysics.damping,
+      gravityScale: this.inkPhysics.gravityScale,
     });
-    const mat = { friction: 0.5, restitution: 0.05 };
+    const mat = { friction: this.inkPhysics.friction, restitution: this.inkPhysics.restitution };
     let local: Vec[];
     if (isDot) {
       local = [[0, 0]];
@@ -316,6 +339,7 @@ export class Game {
     for (const p of this.pieces) if (p.body.isDynamic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
     this.world.step(STEP, 8, 3);
+    if (this.inkPhysics.gravityScale < 0) this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
     this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
@@ -329,6 +353,22 @@ export class Game {
       if (this.held >= this.level.hold) this.status = 'won';
     } else {
       this.held = 0;
+    }
+  }
+
+  /**
+   * There is no ceiling, so a loose balloon would climb for ever and the board would never settle.
+   * Once it is well out of sight it is switched off where it is: no contacts, no cost, no return.
+   */
+  private releaseDrifters(): void {
+    for (const d of this.drawn) {
+      if (d.gone || d.body.getPosition().y < BOARD_H) continue;
+      let low = Infinity;
+      for (let f = d.body.getFixtureList(); f; f = f.getNext()) low = Math.min(low, f.getAABB(0).lowerBound.y);
+      if (low < BOARD_H + DRIFT_MARGIN) continue;
+      d.gone = true;
+      d.body.setActive(false);
+      d.body.setAwake(false);
     }
   }
 
@@ -381,7 +421,7 @@ export class Game {
   // ---------------------------------------------------------------- goals
 
   private targets(t: string): Body[] {
-    if (t === DRAWN) return this.drawn.map((d) => d.body);
+    if (t === DRAWN) return this.drawn.filter((d) => !d.gone).map((d) => d.body);
     const b = this.byId.get(t);
     if (!b) throw new Error(`Level ${this.level.id}: unknown piece "${t}"`);
     return [b];

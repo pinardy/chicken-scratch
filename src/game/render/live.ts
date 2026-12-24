@@ -1,7 +1,8 @@
 import { DOT_R, STROKE_W, type DrawnShape, type Game, type Pose } from '../engine';
+import { pathLength } from '../geometry';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { drawPiece } from './pieces';
-import { COLORS, P, SH, strokeMark, toWorldSpace, type Overlay, type View } from './theme';
+import { COLORS, INK_INSET, P, SH, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 
 /**
  * Rendering is split into two stacked canvases so that a frame only pays for what moved:
@@ -15,9 +16,6 @@ import { COLORS, P, SH, strokeMark, toWorldSpace, type Overlay, type View } from
  * segments; stroking that path twice a frame (shadow + ink) is the most expensive thing
  * the game could do, while blitting a cached bitmap costs the same however long the line is.
  */
-
-/** How far the cream centre of a drawn line is inset from its dark edge. The edge is the true collision width. */
-const INK_INSET = 0.055;
 
 interface Sprite {
   ink: HTMLCanvasElement;
@@ -42,16 +40,19 @@ export class LivePainter {
   private readonly wet: Array<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }>;
   private wetStroke: Vec[] | null = null;
   private wetCount = 0;
+  /** Length of the wet line so far, so the highlight's dashes carry on from one segment to the next. */
+  private wetLength = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
     private readonly view: View,
+    private readonly look: InkLook = inkLook(),
   ) {
     canvas.width = view.width;
     canvas.height = view.height;
     this.ctx = canvas.getContext('2d')!;
-    // Two layers, dark edge under cream centre, so new segments never paint an edge over older ink.
-    this.wet = [0, 1].map(() => {
+    // Dark edge under coloured centre (under highlight), so new segments never paint an edge over older ink.
+    this.wet = (this.look.shine ? [0, 1, 2] : [0, 1]).map(() => {
       const c = document.createElement('canvas');
       c.width = view.width;
       c.height = view.height;
@@ -156,6 +157,7 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
+        if (d.gone) continue;
         const sp = this.spriteFor(d);
         const p = game.pose(d, this.pose);
         ctx.save();
@@ -229,22 +231,26 @@ export class LivePainter {
   }
 
   private paintWetInk(stroke: Vec[]): void {
-    const { ctx, view } = this;
+    const { ctx, view, look } = this;
     const fresh = stroke !== this.wetStroke;
     if (fresh) {
       this.wetStroke = stroke;
       this.wetCount = 0;
+      this.wetLength = 0;
     }
     this.wet.forEach(({ ctx: w }, layer) => {
       const inset = layer === 0 ? 0 : INK_INSET;
+      const shine = layer === 2 ? look.shine : undefined;
       if (fresh) {
         w.setTransform(1, 0, 0, 1, 0, 0);
         w.clearRect(0, 0, view.width, view.height);
         toWorldSpace(w, view);
-        w.fillStyle = w.strokeStyle = layer === 0 ? COLORS.inkEdge : COLORS.ink;
-        w.lineWidth = STROKE_W - inset;
+        w.fillStyle = w.strokeStyle = shine?.color ?? (layer === 0 ? look.edge : look.fill);
+        w.lineWidth = shine?.width ?? STROKE_W - inset;
+        w.setLineDash(shine?.dash ?? []);
       }
-      if (this.wetCount === 0) {
+      if (shine) w.lineDashOffset = this.wetLength;
+      if (this.wetCount === 0 && !shine) {
         // Start with a dot, so a tap shows up before the pointer has moved.
         w.beginPath();
         w.arc(stroke[0][0], stroke[0][1], DOT_R - inset / 2, 0, Math.PI * 2);
@@ -258,6 +264,7 @@ export class LivePainter {
         w.stroke();
       }
     });
+    if (look.shine) this.wetLength += pathLength(stroke.slice(Math.max(0, this.wetCount - 1)));
     this.wetCount = stroke.length;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -293,9 +300,11 @@ export class LivePainter {
       if (shadow) {
         strokeInk(ctx, d.points, COLORS.shadow, 0);
       } else {
-        // Dark edge at the true collision width, cream centre inset within it.
-        strokeInk(ctx, d.points, COLORS.inkEdge, 0);
-        strokeInk(ctx, d.points, COLORS.ink, INK_INSET);
+        // Dark edge at the true collision width, coloured centre inset within it.
+        const { edge, fill, shine } = this.look;
+        strokeInk(ctx, d.points, edge, 0);
+        strokeInk(ctx, d.points, fill, INK_INSET);
+        if (shine) strokeShine(ctx, d.points, shine);
       }
       return c;
     };
@@ -334,4 +343,21 @@ function strokeInk(ctx: CanvasRenderingContext2D, pts: Vec[], color: string, ins
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.stroke();
+}
+
+/** The highlight down the middle of a special ink. A dot gets a single glint. */
+function strokeShine(ctx: CanvasRenderingContext2D, pts: Vec[], shine: NonNullable<InkLook['shine']>): void {
+  if (pts.length === 1) {
+    ctx.beginPath();
+    ctx.arc(pts[0][0] - 0.03, pts[0][1] + 0.03, shine.width * 0.7, 0, Math.PI * 2);
+    ctx.fillStyle = shine.color;
+    ctx.fill();
+    return;
+  }
+  inkPath(ctx, pts);
+  ctx.strokeStyle = shine.color;
+  ctx.lineWidth = shine.width;
+  ctx.setLineDash(shine.dash);
+  ctx.stroke();
+  ctx.setLineDash([]);
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Game } from '../game/engine';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
-import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
+import { BOARD_ASPECT, MAX_DPR, inkLook, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Result, Status } from '../game/types';
 
@@ -61,7 +61,7 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       board.style.height = `${w / BOARD_ASPECT}px`;
       const view = makeView(w, Math.min(window.devicePixelRatio || 1, MAX_DPR));
       paintStatic(mat, game, view);
-      painter = new LivePainter(live, view);
+      painter = new LivePainter(live, view, inkLook(level.ink));
       boardRect.current = null;
       dirty = true;
     };
