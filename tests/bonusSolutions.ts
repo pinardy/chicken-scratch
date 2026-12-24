@@ -182,6 +182,23 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'chick-plank': [{ at: 0, points: loop(3.05, 5.7, 0.75) }],
   'chick-sitting': [{ at: 0, points: loop(4.62, 1.35, 0.3) }],
   'chick-change-of-heart': [{ at: 0, points: zigzag(8.75, 9.65, 11.6, 12.9, 11) }],
+  // ---- honey
+  'honey-stay': [{ at: 0, points: [[0.15, 9.7], [3.6, 9.06]] }],
+  'honey-flypaper': [{ at: 0, points: [[0.15, 5.4], [5.7, 5.4]] }],
+  'honey-masthead': [
+    { at: 0, points: zigzag(5.6, 7, 3.9, 5.05, 8) },
+    { at: 0.2, points: [[3.3, 5.77]] },
+  ],
+  'honey-express': [{ at: 0, points: [[1, 7.46]] }],
+  'honey-shelf-life': [
+    { at: 0, ink: 'honey', points: [[3.5, 8.55]] },
+    { at: 0.1, ink: 'normal', points: [[3.6, 8.93], [5.3, 8.2]] },
+  ],
+  'honey-beeloon': [
+    { at: 0, ink: 'honey', points: [[0.15, 10.3], [6.8, 10.3]] },
+    { at: 0.3, ink: 'honey', points: [[5, 1.1], [5, 2.6]] },
+    { at: 0.6, ink: 'balloon', points: zigzag(3.9, 6.1, 2.75, 3.4, 4) },
+  ],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],

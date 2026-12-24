@@ -164,6 +164,13 @@ export const BONUSES: Record<string, Bonus> = {
   'chick-plank': circles,
   'chick-sitting': ink(2.2),
   'chick-change-of-heart': time(8.6),
+  // ---- honey
+  'honey-stay': avoid('Don\u2019t touch the roof with anything you draw.', touch(DRAWN, 'roof')),
+  'honey-flypaper': avoid('Don\u2019t touch the right wall with anything you draw.', touch(DRAWN, 'rightWall')),
+  'honey-masthead': avoid('Don\u2019t touch the weight with anything you draw.', touch(DRAWN, 'weight')),
+  'honey-express': dots,
+  'honey-shelf-life': ink(2.5),
+  'honey-beeloon': avoid('Don\u2019t touch the beam with anything you draw.', touch(DRAWN, 'beam')),
 
   // ---- barnyard
   'barnyard-soft-boiled': circles,

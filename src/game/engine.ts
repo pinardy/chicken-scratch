@@ -9,6 +9,7 @@ import { Eggs } from './eggs';
 import { Followers, isFollower } from './followers';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
+import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
 import { Magnets } from './magnets';
@@ -158,6 +159,8 @@ export class Game {
   readonly followers: Followers | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
+  /** Honey ink, on levels that offer it. */
+  readonly honey: Honey | null;
   /** Watches the extra challenge, on levels that have one. */
   readonly bonus: BonusTracker | null;
 
@@ -191,6 +194,8 @@ export class Game {
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
+    this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
+    if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
@@ -254,9 +259,9 @@ export class Game {
   beginStroke(p: Vec): boolean {
     if (this.status === 'won' || this.status === 'lost') return false;
     const q = clampToBoard(p, HALF);
-    const roped = this.picked === 'rope' ? this.ropes : null;
-    // A rope can be started right on top of what it is to be tied to.
-    if (!(roped ? !this.inNoDraw(q) && roped.begin(q) : this.pointClear(q))) return false;
+    const holds = this.clingy(this.picked);
+    // Rope and honey can be started right on top of what they are to hold on to.
+    if (!(holds ? !this.inNoDraw(q) && holds.begin(q) : this.pointClear(q))) return false;
     if (this.pot && !this.pot.begin()) return false;
     this.stroke = [q];
     this.strokeInk = this.picked;
@@ -269,8 +274,9 @@ export class Game {
   extendStroke(p: Vec): void {
     if (!this.stroke) return;
     const wanted = clampToBoard(p, HALF);
-    if (this.roping?.waiting) {
-      const start = this.roping.leave(wanted);
+    const holds = this.clingy(this.strokeInk);
+    if (holds?.waiting) {
+      const start = holds.leave(wanted);
       if (!start) return;
       this.stroke = start;
     }
@@ -314,7 +320,7 @@ export class Game {
 
   /** Give up on the line in progress. Its ink goes back in the pot. */
   cancelStroke(): void {
-    this.roping?.cancel();
+    this.clingy(this.strokeInk)?.cancel();
     this.stroke = null;
     this.pot?.refund();
     this.strokeBlocked = false;
@@ -324,7 +330,7 @@ export class Game {
   /** Finish the line and turn it into a solid shape. The first shape starts the clock. */
   endStroke(): boolean {
     const { roping } = this;
-    const drawn = roping?.waiting ? null : this.stroke; // A rope that never left the piece it was begun on is no rope at all.
+    const drawn = this.clingy(this.strokeInk)?.waiting ? null : this.stroke; // A rope that never left the piece it was begun on is no rope at all.
     // A gate may have slid across the line while it was being drawn. A rope may touch one: it can be tied to it.
     const raw = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
     this.stroke = null;
@@ -351,10 +357,13 @@ export class Game {
     return true;
   }
 
-  protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice): void {
+  /** `copied` is for a shape from another board, where it has already stuck to what it sticks to. */
+  protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice, copied = false): void {
     this.pond?.addDrawn(body, points, half, ink);
     this.belts?.addDrawn(body, points);
     this.drawn.push({ body, points, ink, prev: poseOf(body) });
+    if (copied) this.honey?.know(body, ink);
+    else this.honey?.add(body, points, half, ink);
   }
 
   private addRope(ropes: Ropes, line: Vec[], ink: InkChoice): void {
@@ -370,6 +379,18 @@ export class Game {
   /** Rope, if that is what the line in progress is. */
   private get roping(): Ropes | null {
     return this.stroke && this.strokeInk === 'rope' ? this.ropes : null;
+  }
+
+  /** The inks that hold on to things, and so can be started on top of them. */
+  private clingy(ink: InkChoice): Ropes | Honey | null {
+    return ink === 'rope' ? this.ropes : ink === 'honey' ? this.honey : null;
+  }
+
+  /** Where the line being drawn would stick to something, or something to it, for the painter. */
+  get stickySpots(): Spot[] {
+    if (!this.honey || !this.stroke) return [];
+    const line = simplify(this.stroke, SIMPLIFY_EPS);
+    return pathLength(line) < MIN_STEP ? this.honey.preview([line[0]], DOT_R, this.strokeInk) : this.honey.preview(line, HALF, this.strokeInk);
   }
 
   /** Where the two ends of the rope being drawn would be tied on, for the painter. */
@@ -556,21 +577,26 @@ export class Game {
     if (this.status === 'ready') return;
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
-    this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)));
-    this.belts?.before(STEP, this.ropes ? STEP / SUBSTEPS : STEP);
+    const clump = this.honey ? (body: Body) => this.honey!.clump(body) : undefined;
+    const round = this.ropes ? STEP / SUBSTEPS : STEP;
+    this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)), clump);
+    this.belts?.before(STEP, round);
     this.yard?.before(STEP, this.status === 'running', !this.isMoving());
     this.pond?.before(STEP, !this.isMoving());
     this.magnets?.before(STEP);
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
     this.followers?.before(STEP);
-    this.ropes?.before(STEP);
+    this.honey?.before();
+    this.ropes?.before(STEP, clump);
     if (this.ropes) this.ropes.step(STEP);
+    else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else this.world.step(STEP, 8, 3);
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
-    this.yard?.after();
+    this.honey?.after();
+    this.yard?.after(clump);
     this.followers?.after(STEP);
-    this.gates?.after(STEP, this.ropes ? STEP / SUBSTEPS : STEP);
+    this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
     this.belts?.after(STEP, Boolean(this.gates?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();

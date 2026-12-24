@@ -306,7 +306,7 @@ export class Ropes {
   }
 
   /** Ahead of a physics step. */
-  before(dt: number): void {
+  before(dt: number, clump?: (body: Body) => Body[] | null): void {
     for (const { links } of this.ropes) {
       for (const l of links) {
         const { x, y } = l.body.getPosition();
@@ -320,6 +320,8 @@ export class Ropes {
     for (const rope of this.ropes) {
       if (!rope.links.some((l) => l.body.isAwake())) continue;
       const loads = this.loads(rope);
+      // And whatever honey has stuck to them.
+      if (clump) for (const body of loads) for (const b of clump(body) ?? []) if (!this.links.has(b)) loads.add(b);
       for (const body of loads) {
         if (calmed.has(body) || !body.isAwake() || this.propped(body)) continue;
         calmed.add(body);

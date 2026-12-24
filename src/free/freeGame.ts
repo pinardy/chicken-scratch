@@ -51,7 +51,8 @@ const PULL = 260;
 
 /** Parts of the engine that keep something about the pieces on them can take it along to the next board. */
 interface Adopts {
-  adopt?(from: unknown, twin: (body: Body) => Body | undefined): void;
+  /** `heir` also knows what has become of a piece that was turned or made bigger. */
+  adopt?(from: unknown, twin: (body: Body) => Body | undefined, heir: (body: Body) => Body | undefined): void;
 }
 
 export type News = 'cluck' | 'peck' | 'crack';
@@ -250,15 +251,23 @@ export class FreeGame extends Attempt {
       if (line) game.lineOf.set(copy, line);
       bodiesOf(d).forEach((b, i) => bodies.set(b, bodiesOf(copy)[i]));
     }
+    game.takeOver(this, twin, (body) => {
+      const id = this.pieces.find((p) => p.body === body)?.def.id;
+      return twin(body) ?? game.pieces.find((p) => p.def.id === id)?.body;
+    });
+    // Put down next to honey, it sticks, like a line that is drawn there.
     if (plus) {
       const line = plus.from.lineNow(plus.shape, freshLine(game.setup.lines));
       game.setup.lines.push(line);
       if (plus.shape.rope) game.drawAgain(line);
-      else game.lineOf.set(game.addCopy(plus.shape, twin), line);
+      else game.lineOf.set(game.addCopy(plus.shape, twin, false), line);
     }
-    game.takeOver(this, twin);
-    // A line that is being drawn meanwhile. A rope that has yet to leave the piece it was begun on can't come along.
-    if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting)) {
+    // What rested on something that has gone may have been fast asleep.
+    if (without.length || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
+      for (const b of bodies.values()) if (b.isDynamic()) b.setAwake(true);
+    }
+    // A line that is being drawn meanwhile. Rope or honey that has yet to leave the piece it was begun on can't come along.
+    if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting)) {
       game.stroke = this.stroke;
       game.strokeInk = this.strokeInk;
       game.ink = this.ink;
@@ -281,9 +290,9 @@ export class FreeGame extends Attempt {
     return { level: { ...level, water: next.water, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }
 
-  private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined): DrawnShape {
+  private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true): DrawnShape {
     if (!d.rope) {
-      this.addSolid({ body: copyBody(this.world, d.body), points: d.points }, isDot(d) ? DOT_R : HALF, d.ink);
+      this.addSolid({ body: copyBody(this.world, d.body), points: d.points }, isDot(d) ? DOT_R : HALF, d.ink, copied);
       const shape = this.drawn[this.drawn.length - 1];
       shape.prev = before(d, shape.body);
       return shape;
@@ -298,7 +307,7 @@ export class FreeGame extends Attempt {
   }
 
   /** What the parts of the engine know about things that have carried on: how far a gate is, which way a fox goes. */
-  private takeOver(old: FreeGame, twin: (body: Body) => Body | undefined): void {
+  private takeOver(old: FreeGame, twin: (body: Body) => Body | undefined, heir: (body: Body) => Body | undefined): void {
     for (const fox of this.yard?.foxes ?? []) {
       const was = old.yard?.foxes.find((f) => twin(f.body) === fox.body);
       if (!was) continue;
@@ -333,7 +342,7 @@ export class FreeGame extends Attempt {
     const parts = this as unknown as Record<string, Adopts | null | undefined>;
     const theirs = old as unknown as Record<string, unknown>;
     for (const key of Object.keys(parts)) {
-      if (theirs[key] && typeof parts[key]?.adopt === 'function') parts[key].adopt(theirs[key], twin);
+      if (theirs[key] && typeof parts[key]?.adopt === 'function') parts[key].adopt(theirs[key], twin, heir);
     }
   }
 
@@ -382,10 +391,10 @@ export class FreeGame extends Attempt {
     }
   }
 
-  /** The loose thing with this body follows the pointer from now on. False if it is nailed down. */
+  /** The loose thing with this body follows the pointer from now on. False if it is nailed down, or stuck to what is. */
   grab(body: Body, p: Vec): boolean {
     this.letGo();
-    if (this.still || !body.isDynamic() || !body.isActive()) return false;
+    if (this.still || !body.isDynamic() || !body.isActive() || this.honey?.isFast(body)) return false;
     const joint = new MouseJoint(
       { maxForce: PULL * Math.max(body.getMass(), 0.3), frequencyHz: 6, dampingRatio: 0.8 },
       this.body('floor')!,
@@ -469,10 +478,13 @@ export class FreeGame extends Attempt {
     const now = this.board();
     const pieces = now.pieces.filter((p) => p.id !== meal.corn).map((p) => (p.id === meal.bird ? grown(p) : p));
     const game = this.changed({ now, next: { ...now, pieces }, sameSetup: true });
-    // She is a new piece now, but she was on her way somewhere.
+    // She is a new piece now, but she was on her way somewhere. She is in the right place already, and may be stuck there.
     const was = this.piece(meal.bird);
     const is = game.piece(meal.bird);
-    if (was && is && !is.body.isStatic()) moveLike(is.body, was.body);
+    if (was && is && !is.body.isStatic()) {
+      is.body.setLinearVelocity(was.body.getLinearVelocity());
+      is.body.setAngularVelocity(was.body.getAngularVelocity());
+    }
     return game;
   }
 

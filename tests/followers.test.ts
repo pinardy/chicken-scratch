@@ -28,6 +28,15 @@ const y = (g: Game, id = 'chick') => g.body(id)!.getPosition().y;
 const together = (g: Game, a = 'chick', b = 'hen') => g.check({ type: 'touch', a, b });
 
 describe('a chick that follows', () => {
+  it('does not keep a seesaw from tipping when honey sticks it there', () => {
+    const seesaw: PieceDef = { id: 'saw', shape: { kind: 'plank', w: 5, h: 0.2 }, x: 5, y: 5, pivot: [5, 5], pivotLimit: 30 };
+    const g = board([seesaw, chick(7, 5.5), box('bale', 3, 5.6, 1, 1), hen(9.5)], { ink: 'honey' });
+    expect(g.drawShape([[6.35, 5.35]])).toBe(true);
+    expect(g.honey!.welds.length).toBeGreaterThan(1);
+    run(g, 1);
+    expect(g.body('saw')!.getAngle()).toBeGreaterThan(0.4);
+  });
+
   it('has its own two feet on a conveyor belt', () => {
     const belt = (speed: number) => box('belt', 5, 5, 9, 0.5, { fixed: true, belt: speed });
     const after = (speed: number) => x(play([belt(speed), chick(3, 5.6), hen(9.2, 5.5), shelf('perch', 9.2, 4.9, 1)], 1.5));

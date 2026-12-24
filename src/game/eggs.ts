@@ -15,6 +15,7 @@ import type { PieceDef, Vec } from './types';
  *    the egg: a short line hurts less than a scribble, and nothing hurts more than its speed.
  *  - Springy things (bouncy ink, a trampoline) halve it, which is worth four times the height.
  *  - Being jolted by what it lies on counts as well: a kick from a seesaw, or a crash landing in a cradle.
+ *  - Honey takes all of it, also from what the egg is stuck to with it.
  *  - Weight does not. An egg can carry, or be squeezed by, as much as you like.
  * Knocks don't add up: an egg that has taken a hundred small ones is as good as new.
  */
@@ -75,6 +76,8 @@ export class Eggs {
   /** Seconds of simulation, which runs on after the attempt is over. */
   time = 0;
 
+  /** Tells what is honey, on levels that have it. */
+  soft: ((other: Body) => boolean) | null = null;
   private readonly byBody = new Map<Body, Egg>();
   private readonly springs: Set<Body>;
   /** How fast each touching pair was closing just before the solver dealt with it. */
@@ -179,7 +182,7 @@ export class Eggs {
     const b = contact.getFixtureB().getBody();
     for (const [me, other, side] of [[a, b, -1], [b, a, 1]] as const) {
       const egg = this.byBody.get(me);
-      if (!egg) continue;
+      if (!egg || this.soft?.(other)) continue;
       const k = readKnock(contact, impulse, this.closing.get(contact) ?? 0, isSpringy(contact, other, this.springs));
       if (!k) continue;
       const { push, grip } = k;
