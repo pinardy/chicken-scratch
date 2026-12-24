@@ -31,6 +31,22 @@ export const HintIcon = () => (
   </svg>
 );
 
+/** Two arrowheads, filled in while time flies. */
+export const FastIcon = ({ on }: { on: boolean }) => (
+  <svg {...base} fill={on ? 'currentColor' : 'none'}>
+    <path d="M3 5v10l7-5zM10.5 5v10l7-5z" />
+  </svg>
+);
+
+/** A play button, going round again. */
+export const ReplayIcon = () => (
+  <svg {...base}>
+    <path d="M16.8 10a6.8 6.8 0 1 1-2.2-5" />
+    <path d="M15.3 1.8v3.6h-3.6" />
+    <path d="M8.4 7.4v5.2l4-2.6z" fill="currentColor" strokeWidth={1.4} />
+  </svg>
+);
+
 /** A pushpin. Hollow once it has been used. */
 export const PinIcon = ({ left }: { left: boolean }) => (
   <svg width={18} height={18} viewBox="0 0 20 20" aria-hidden className={left ? 'pin pin-left' : 'pin'}>

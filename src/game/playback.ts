@@ -1,0 +1,163 @@
+import type { PinAim, PinResult } from './engine';
+import { dist, lerp, pathLength } from './geometry';
+import type { Vec } from './types';
+import { Attempt, type Input, type Undoable } from './undo';
+
+/** All of these are in steps of 1/60 s. How long a line takes to appear: a bit longer for a longer one. */
+const PEN_LEAST = 20;
+const PEN_PER_METRE = 4;
+const PEN_MOST = 70;
+/** From one thing the player did to the next, at the very least. In the attempt itself they may have come at once. */
+const BREATH = 18;
+/** A look at the untouched board before anything happens. */
+const LEAD_IN = 30;
+/** While nothing has moved for a second and the next shape is a while off, time goes this much faster. */
+const SKIM = 10;
+
+type ShapeInput = Extract<Input, { type: 'shape' }>;
+
+/** How long drawing a line again takes. */
+export const penTime = (line: Vec[]) => Math.round(Math.min(PEN_LEAST + PEN_PER_METRE * pathLength(line), PEN_MOST));
+
+/**
+ * An attempt that plays itself, going by the inputs of another: the replay of a win. The board does exactly what
+ * it did, so it ends the same way. The time a player took over things while the board stood still is not in
+ * there; each shape is drawn quickly before it lands, and where that takes a moment the board waits for it.
+ *
+ * Nothing the player does gets through to it. It counts for nothing and there is nothing in it to undo.
+ */
+export class Playback extends Attempt {
+  /** Steps since the last thing that was done. */
+  private beat = BREATH - LEAD_IN;
+  /** Steps spent on the line that is being drawn. */
+  private pen = 0;
+  /** The point of that line which the pen has yet to reach. */
+  private nib = 0;
+  /** The board stands still, for the pen or for effect. */
+  private paused = true;
+
+  constructor(
+    /** The attempt to show. It is left as it is. */
+    readonly then: Attempt,
+    /** Told about everything that is done again, as it happens. */
+    private readonly onInput?: (what: Undoable, game: Playback) => void,
+    /** For people who prefer less motion: lines appear all at once. */
+    private readonly calm = false,
+  ) {
+    super(then.level);
+  }
+
+  override get playback(): boolean {
+    return true;
+  }
+
+  override advance(dt: number): void {
+    super.advance(dt);
+    // Shown exactly where it is, as after an undo.
+    if (this.paused) this.alpha = 1;
+  }
+
+  override isMoving(): boolean {
+    return !this.paused && super.isMoving();
+  }
+
+  override step(): void {
+    this.beat++;
+    this.paused = !this.keepUp();
+    if (this.paused) return;
+    // The line on show is only for show. A rope in the making would feel its way around the board.
+    const { stroke } = this;
+    this.stroke = null;
+    super.step();
+    for (let i = 1; i < SKIM && this.dull; i++) super.step();
+    this.stroke = stroke;
+  }
+
+  /** Do whatever is due. False if the board has to wait for it. */
+  private keepUp(): boolean {
+    for (;;) {
+      const next = this.next;
+      if (!next) return true;
+      const left = next.step - this.steps;
+      if (next.type === 'aim') {
+        if (left > 0) return true;
+      } else if (next.type === 'shape') {
+        if (this.beat >= BREATH && left <= penTime(next.points)) this.draw(next);
+        if (left > 0) return true;
+        if (this.pen < penTime(next.points)) return false;
+      } else {
+        if (left > 0) return true;
+        if (this.beat < BREATH) return false;
+      }
+      this.repeat(next);
+      this.pen = 0;
+      if (next.type === 'aim') continue;
+      this.beat = 0;
+      this.onInput?.(next.type, this);
+    }
+  }
+
+  private get next(): Input | undefined {
+    return this.then.inputs[this.inputs.length];
+  }
+
+  /** Move the pen on by a step's worth. */
+  private draw({ points, ink, cost }: ShapeInput): void {
+    if (this.pen === 0) {
+      this.stroke = [points[0]];
+      this.strokeInk = ink;
+      this.nib = 1;
+    }
+    this.pen++;
+    const done = this.calm ? 1 : Math.min(1, this.pen / penTime(points));
+    if (this.pot) this.pot.pending = cost * done;
+    const line = this.stroke!;
+    let go = pathLength(points) * done - pathLength(line);
+    // The painter adds to the line it has, so points are only ever put on the end.
+    while (this.nib < points.length && go > 0) {
+      const from = line[line.length - 1];
+      const d = dist(from, points[this.nib]);
+      line.push(d > go ? lerp(from, points[this.nib], go / d) : points[this.nib]);
+      if (d <= go) this.nib++;
+      go -= d;
+    }
+  }
+
+  /** Nothing to see for a while: the player was thinking, on a board that had come to rest. */
+  private get dull(): boolean {
+    const { next } = this;
+    if (!next || this.status !== 'running' || this.settledFor < 1 || this.held > 0 || this.yard?.patrolled) return false;
+    return next.step - this.steps > PEN_MOST;
+  }
+
+  // ------------------------------------------------- nothing gets through
+
+  override beginStroke(): boolean {
+    return false;
+  }
+
+  override extendStroke(): void {}
+
+  override cancelStroke(): void {}
+
+  override endStroke(): boolean {
+    return false;
+  }
+
+  override start(): boolean {
+    return false;
+  }
+
+  override aimPin(): PinAim | null {
+    return null;
+  }
+
+  override togglePin(): PinResult {
+    return 'missed';
+  }
+
+  /** The knots show when the rope does. */
+  override get knots(): [Vec | null, Vec | null] {
+    return [null, null];
+  }
+}

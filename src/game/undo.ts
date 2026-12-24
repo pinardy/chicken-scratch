@@ -50,6 +50,11 @@ export class Attempt extends Game {
   /** Every aim taken, with the input it would be, and how many came before it. */
   private readonly aims = new Map<PinAim, { input: Input; after: number }>();
 
+  /** True for a replay (playback.ts), which counts for nothing and can't be played on. */
+  get playback(): boolean {
+    return false;
+  }
+
   // ------------------------------------------------------------ recording
 
   override step(): void {
@@ -110,7 +115,7 @@ export class Attempt extends Game {
   // ------------------------------------------------------------ replaying
 
   /** Do what `input` did. This attempt has to be exactly where the recorded one was. */
-  private repeat(input: Input): void {
+  protected repeat(input: Input): void {
     this.inkPick = input.picked;
     switch (input.type) {
       case 'shape':
@@ -161,8 +166,8 @@ export class Attempt extends Game {
 }
 
 /** The place in `inputs` of each thing that can be taken back, latest first. */
-function undoable({ inputs, status }: Attempt): number[] {
-  if (status === 'won') return [];
+function undoable({ inputs, status, playback }: Attempt): number[] {
+  if (status === 'won' || playback) return [];
   return inputs.flatMap((input, i) => (input.type === 'aim' ? [] : i)).reverse();
 }
 
