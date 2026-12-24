@@ -100,6 +100,8 @@ export class Followers {
   /** Seconds of simulation. */
   private time = 0;
   private peeped = -Infinity;
+  /** Those that have come from another board and know best for one more step: nothing touches anything yet on a new one. */
+  private readonly sure = new Set<Follower>();
   /** What contacts were like before the legs got to work on them: others may have a say in them as well. */
   private readonly borrowed = new Map<Contact, { speed: number; friction: number }>();
 
@@ -122,13 +124,33 @@ export class Followers {
     world.on('end-contact', (c) => this.borrowed.delete(c));
   }
 
+  /** Carry on for the chicks of another board that this one is made after. `twin` is what stands in for a body here. */
+  adopt(old: Followers, twin: (body: Body) => Body | undefined): void {
+    this.time = old.time;
+    this.peeped = old.peeped;
+    this.setOffs = old.setOffs;
+    this.arrivals = old.arrivals;
+    for (const f of this.followers) {
+      const was = old.followers.find((g) => twin(g.body) === f.body);
+      if (!was) continue;
+      const { dir, pace, there, happy, stands, walked, rested, out, since } = was;
+      const to = was.hen && twin(was.hen.body);
+      const hen = this.hens.find((h) => h.body === to) ?? null;
+      Object.assign(f, { dir, pace, stands, walked, rested, out, since });
+      // If she has been moved or taken away, it has to look again.
+      if (was.hen && !hen) continue;
+      Object.assign(f, { hen, there, happy });
+      this.sure.add(f);
+    }
+  }
+
   /** Ahead of a physics step: make up their minds. */
   before(dt: number): void {
     this.time += dt;
     for (const f of this.followers) {
       if (!f.body.isActive()) continue;
       const { dir, pace } = f;
-      this.look(f);
+      if (!this.sure.delete(f)) this.look(f);
       f.pace = f.hen && !f.there ? this.paceOf(f) : 0;
       // One that is stuck may sleep, still wanting to go the same way. If what is in its way moves, that wakes it.
       if (f.pace > 0 && (pace === 0 || f.dir !== dir)) f.body.setAwake(true);

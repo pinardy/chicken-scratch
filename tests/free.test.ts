@@ -192,6 +192,63 @@ describe('free play', () => {
     expect(game.setup.level.pieces).toHaveLength(2);
   });
 
+  it('has chicks that follow the hens, whatever becomes of them', () => {
+    const made = putIn(blank(1), 'chick', [2, 0.35])!;
+    const chick = made.level.pieces[0];
+    expect(chick.follows).toBeGreaterThan(0);
+    const x = (g: FreeGame, id: string) => g.piece(id)!.body.getPosition().x;
+    const beside = (g: FreeGame) => Math.abs(x(g, 'hen') - x(g, chick.id)) < 1.1;
+
+    // Changing the board halfway makes no difference, nor does it once they are together.
+    const pieces = [chick, hen('hen', 7, 0.45)];
+    const plain = yard(pieces);
+    let game = yard(pieces);
+    for (let i = 0; i < 5; i++) {
+      run(plain, 1);
+      run(game, 1);
+      game = game.changed(same(game));
+      expect(x(game, chick.id)).toBeCloseTo(x(plain, chick.id), 3);
+      expect(x(game, 'hen')).toBeCloseTo(7, 3);
+      expect(game.followers!.followers[0].there).toBe(plain.followers!.followers[0].there);
+    }
+    expect(beside(game)).toBe(true);
+    expect([game.followers!.setOffs, game.followers!.arrivals]).toEqual([1, 1]);
+
+    // She is dragged off.
+    game.grab(game.piece('hen')!.body, [x(game, 'hen'), 0.45]);
+    game.drag([2, 1]);
+    run(game, 2);
+    expect(x(game, 'hen')).toBeCloseTo(2, 1);
+    expect(beside(game)).toBe(true);
+    // Let go, she rolls off its back and all the way to the wall, and it trots after her.
+    game.letGo();
+    run(game, 12);
+    expect(x(game, 'hen')).toBeGreaterThan(8);
+    expect(beside(game)).toBe(true);
+
+    // She hops, eats, and is somewhere else altogether.
+    game.poke('hen');
+    run(game, 3);
+    expect(beside(game)).toBe(true);
+    const now = game.board();
+    const corn: PieceDef = { id: 'corn', shape: { kind: 'star', r: 0.45 }, x: x(game, 'hen'), y: 0.5 };
+    game = game.changed({ now, next: { ...now, pieces: [...now.pieces, corn] } });
+    run(game, 0.1);
+    game = game.fed()!;
+    run(game, 2);
+    expect(beside(game)).toBe(true);
+    const then = game.board();
+    game = run(game.changed({ now: then, next: setPiece(then, 'hen', (p) => ({ ...p, x: 1.5 })) }), 10);
+    expect(x(game, 'hen')).toBeLessThan(3);
+    expect(beside(game)).toBe(true);
+
+    // And without her it stays where it is.
+    const last = game.board();
+    game = game.changed({ now: last, next: { ...last, pieces: last.pieces.filter((p) => p.id !== 'hen') } });
+    const at = x(game, chick.id);
+    expect(x(run(game, 2), chick.id)).toBeCloseTo(at, 1);
+  });
+
   it('has an end to the toys', () => {
     let level = blank(1);
     let n = 0;

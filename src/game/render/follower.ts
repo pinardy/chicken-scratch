@@ -18,7 +18,7 @@ export function paintFollowers(ctx: CanvasRenderingContext2D, game: Game, still:
   if (!all) return;
   for (const pass of ['shadow', 'body', 'heart'] as const) {
     for (const f of all.followers) {
-      if (!f.body.isActive() || eggs?.spill?.egg.body === f.body) continue;
+      if (!f.body.isActive() || eggs?.isBroken(f.body)) continue;
       const p = game.pose(game.pieces.find((q) => q.body === f.body)!, pose);
       ctx.save();
       ctx.translate(p.x, p.y);
