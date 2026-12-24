@@ -15,7 +15,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
   const s = def.shape;
   const isStar = s.kind === 'star';
   const body = world.createBody({
-    type: s.kind === 'fox' && def.patrol ? 'kinematic' : def.fixed || isStar || s.kind === 'fox' ? 'static' : 'dynamic',
+    type: (s.kind === 'fox' && def.patrol) || def.gate ? 'kinematic' : def.fixed || isStar || s.kind === 'fox' ? 'static' : 'dynamic',
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
     bullet: s.kind === 'ball',

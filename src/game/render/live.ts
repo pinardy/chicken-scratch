@@ -1,9 +1,11 @@
 import { DOT_R, STROKE_W, type DrawnShape, type Game, type Pose } from '../engine';
+import { isGatePiece } from '../gates';
 import { pathLength } from '../geometry';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { isYardPiece } from '../yard';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
+import { paintGates } from './gates';
 import { drawPiece } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
@@ -67,6 +69,7 @@ export class LivePainter {
     toWorldSpace(ctx, view);
 
     paintPondAir(ctx, game, this.pose);
+    paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
     this.paintPieces(game);
@@ -91,7 +94,7 @@ export class LivePainter {
       for (const piece of game.pieces) {
         // Whatever can break has to be able to leave, so it is painted here even when it is fixed.
         const breakable = piece.def.fragile !== undefined;
-        if ((piece.def.fixed && !breakable) || piece.def.shape.kind === 'star' || isYardPiece(piece.def)) continue;
+        if ((piece.def.fixed && !breakable) || piece.def.shape.kind === 'star' || isYardPiece(piece.def) || isGatePiece(piece.def)) continue;
         if (piece.def.breaks !== undefined) continue;
         if (breakable && game.eggs?.spill?.egg.body === piece.body) continue;
         drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);

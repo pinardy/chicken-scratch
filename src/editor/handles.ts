@@ -5,7 +5,7 @@ import { itemAt, keepOnBoard, patch, resize, setPiece, setRect, shift, type Sel 
 import { boundsOf, distanceTo, localBox, toBoard, toLocal } from './shapes';
 
 /** The knobs around whatever is selected, and what dragging each of them does. */
-export type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high';
+export type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high' | 'to';
 
 export interface Handle {
   knob: Knob;
@@ -38,6 +38,8 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   weight: ['w', 'h', 'turn'],
   cannonball: ['size'],
   crate: ['w', 'h', 'turn'],
+  button: ['w', 'turn'],
+  gate: ['to', 'w', 'h', 'turn'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -100,6 +102,9 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         break;
       case 'walk':
         if (def.patrol) out.push({ knob, at: pull([def.patrol.to, def.y]), side: 1 });
+        break;
+      case 'to':
+        out.push({ knob, at: pull(def.gate!.to), side: 1 });
     }
   }
   return out;
@@ -169,9 +174,18 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
         const half = (b.x1 - b.x0) / 2;
         return { ...q, patrol: { ...q.patrol!, to: Math.min(BOARD_W - half, Math.max(half, nearest(p[0], 0.05))) } };
       });
+    case 'to':
+      return set((q) => ({ ...q, gate: { to: slideTo(q, p) } }));
     default:
       return from;
   }
+}
+
+/** Where a gate dragged to p goes. Most slide straight up or along, so it is drawn to those. */
+function slideTo({ x, y }: PieceDef, p: Vec): Vec {
+  const line = (v: number, own: number, most: number) =>
+    Math.abs(v - own) < 0.16 ? own : Math.min(most, Math.max(0, nearest(v, 0.05)));
+  return [line(p[0], x, BOARD_W), line(p[1], y, BOARD_H)];
 }
 
 export function turn(p: PieceDef, deg: number): PieceDef {

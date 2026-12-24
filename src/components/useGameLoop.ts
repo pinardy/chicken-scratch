@@ -102,6 +102,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let clanks = 0;
     let splits = 0;
     let smashed = 0;
+    const heard = { ...game.gates?.count };
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -114,6 +115,16 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       if (game.magnets && game.magnets.clankCount !== clanks) {
         clanks = game.magnets.clankCount;
         sfx.clank(game.magnets.clankSize);
+      }
+
+      if (game.gates) {
+        const { count } = game.gates;
+        if (count.press !== heard.press) sfx.press();
+        else if (count.release !== heard.release) sfx.release();
+        if (count.open !== heard.open) sfx.gate(true);
+        else if (count.close !== heard.close) sfx.gate(false);
+        if (count.shut !== heard.shut) sfx.shut();
+        Object.assign(heard, count);
       }
 
       const overlay = overlayRef.current;

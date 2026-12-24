@@ -19,7 +19,9 @@ export type Kind =
   | 'bucket'
   | 'weight'
   | 'cannonball'
-  | 'crate';
+  | 'crate'
+  | 'button'
+  | 'gate';
 
 /** A piece before it has a place on the board. */
 export type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -52,6 +54,8 @@ export const CATALOG: Record<Kind, Entry> = {
   bucket: { label: 'Bucket', noun: 'bucket', plural: 'buckets', make: () => ({ shape: { kind: 'cup', w: 1.6, h: 1.3, t: 0.15 }, metal: true }) },
   weight: { label: 'Iron weight', noun: 'iron weight', plural: 'iron weights', make: () => ({ shape: { kind: 'box', w: 0.8, h: 0.8 }, metal: true }) },
   cannonball: { label: 'Cannonball', noun: 'cannonball', plural: 'cannonballs', make: () => ({ shape: { kind: 'ball', r: 0.35 }, metal: true }) },
+  button: { label: 'Button', noun: 'button', plural: 'buttons', make: () => ({ shape: { kind: 'box', w: 1.4, h: 0.5 }, fixed: true, button: { load: 1.5 } }) },
+  gate: { label: 'Gate', noun: 'gate', plural: 'gates', make: () => ({ shape: { kind: 'box', w: 0.4, h: 2 }, fixed: true, gate: { to: [0, 2.1] } }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -81,6 +85,8 @@ export function kindOf(def: PieceDef): Kind {
   if (def.magnet) return 'magnet';
   if (def.metal) return def.shape.kind === 'cup' ? 'bucket' : def.shape.kind === 'ball' ? 'cannonball' : 'weight';
   if (def.breaks) return 'crate';
+  if (def.button) return 'button';
+  if (def.gate) return 'gate';
   switch (def.shape.kind) {
     case 'fox':
       return 'fox';

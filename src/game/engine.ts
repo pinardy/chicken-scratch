@@ -3,6 +3,7 @@ import type { Body, Fixture, Joint } from 'planck';
 import { buildPiece } from './buildPiece';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
+import { Gates, cutAtGates, isGatePiece } from './gates';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
@@ -151,6 +152,8 @@ export class Game {
   readonly magnets: Magnets | null;
   /** Things that can be smashed out of the way, on levels that have them. */
   readonly crates: Crates | null;
+  /** Buttons and gates, on levels that have them. */
+  readonly gates: Gates | null;
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
@@ -174,6 +177,7 @@ export class Game {
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
+    this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -296,7 +300,9 @@ export class Game {
 
   /** Finish the line and turn it into a solid shape. The first shape starts the clock. */
   endStroke(): boolean {
-    const raw = this.stroke;
+    const drawn = this.stroke;
+    // A gate may have slid across the line while it was being drawn.
+    const raw = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, HALF) : drawn;
     this.stroke = null;
     this.strokeBlocked = false;
     this.blockedAt = null;
@@ -304,6 +310,7 @@ export class Game {
       this.pot?.refund();
       return false;
     }
+    if (raw !== drawn) this.pot?.recharge(raw);
     this.pot?.commit();
 
     const ink = this.strokeInk;
@@ -527,6 +534,7 @@ export class Game {
     if (this.status === 'ready') return;
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
+    this.gates?.before(STEP);
     this.yard?.before(STEP, this.status === 'running', !this.isMoving());
     this.pond?.before(STEP, !this.isMoving());
     this.magnets?.before(STEP);
@@ -534,6 +542,7 @@ export class Game {
     this.crates?.before(STEP);
     this.world.step(STEP, 8, 3);
     this.yard?.after();
+    this.gates?.after(STEP);
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
     this.eggs?.after(STEP, this.status === 'running');
@@ -576,7 +585,7 @@ export class Game {
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
     for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
     for (const d of this.drawn) if (d.body.isAwake()) return true;
-    return false;
+    return this.gates?.busy ?? false;
   }
 
   /** Where to draw a body this frame: blended between its last two physics poses. */

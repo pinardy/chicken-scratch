@@ -7,6 +7,7 @@ import { henDrop } from '../../game/crates';
 import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { Check, Choice, Slider } from './fields';
+import { ButtonFields, GateFields } from './GateFields';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 
 interface Props {
@@ -62,7 +63,11 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
         </button>
       </header>
       <div className="fields">
-        {item.type === 'piece' ? (
+        {item.type === 'piece' && item.def.button ? (
+          <ButtonFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' && item.def.gate ? (
+          <GateFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' ? (
           <PieceFields p={item.def} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
         ) : item.type === 'line' ? (
           <Slider label="Height" value={item.y} min={0.5} max={13.5} step={0.1} show={m} onChange={(y) => onChange(setLine(level, item.list, item.i, y), `${sel} y`)} />
