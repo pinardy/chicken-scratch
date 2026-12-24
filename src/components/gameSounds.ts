@@ -10,6 +10,8 @@ const tally = (game: Game) => ({
   turns: game.belts?.turns,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
+  setOffs: game.followers?.setOffs,
+  arrivals: game.followers?.arrivals,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   lost: game.status === 'lost',
 });
@@ -36,6 +38,9 @@ export function gameSounds(game: Game): () => void {
 
     if (isNew('smashed')) sfx.smash();
     else if (isNew('splits')) sfx.split();
+
+    if (isNew('arrivals')) sfx.peepHome();
+    else if (isNew('setOffs')) sfx.peep();
 
     // The knock that breaks an egg has a sound of its own.
     if (isNew('chipped') && game.status === 'running') sfx.chip();

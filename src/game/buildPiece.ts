@@ -1,6 +1,7 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { BELT_GRIP } from './belts';
+import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import type { PieceDef, ZoneDef } from './types';
@@ -19,6 +20,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
     bullet: s.kind === 'ball',
+    fixedRotation: isFollower(def),
     // Iron rolls to a stop sooner than a hen does, as it may well have been flung there by a magnet.
     angularDamping: s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : 0.25,
   });

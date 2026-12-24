@@ -157,6 +157,13 @@ export const BONUSES: Record<string, Bonus> = {
   'belt-change': area('Draw only above the upper belt.', 0, 7.3, 10, 6.7),
   'belt-bus': offTheFloor,
   'belt-tow': ink(7.5),
+  // ---- little followers
+  'chick-mind-the-gap': ink(4),
+  'chick-stay': also('Get it to the hen all the same.', touch('chick', 'hen')),
+  'chick-personal-space': time(6),
+  'chick-plank': circles,
+  'chick-sitting': ink(2.2),
+  'chick-change-of-heart': time(8.6),
 
   // ---- barnyard
   'barnyard-soft-boiled': circles,

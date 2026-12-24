@@ -173,7 +173,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (r.fire === true && solid && !out.fragile && !breaks && (isBox || shape.kind === 'ball')) out.fire = true;
   const burns = solid && !out.fire ? maybe(r.burns, NUM.burns) : undefined;
   if (burns) out.burns = burns;
-  const follows = solid && !fixed && !swings && !out.fire && shape.kind === 'ball' ? maybe(r.follows, NUM.follows) : undefined;
+  const follows = solid && !fixed && !swings && !out.fire && !out.metal && shape.kind === 'ball' && skin === 'chick' ? maybe(r.follows, NUM.follows) : undefined;
   if (follows) out.follows = follows;
   if (patrol) {
     const speed = maybe(patrol.speed, NUM.speed);

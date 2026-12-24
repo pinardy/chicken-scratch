@@ -4,7 +4,7 @@ import type { LevelDef } from '../types';
 export const BELT_LEVELS: LevelDef[] = [
   {
     id: 'belt-gap',
-    title: 'Mind the gap',
+    title: 'Hen in transit',
     difficulty: 'easy',
     chapter: 'belts',
     goal: 'Put the hen in the basket.',

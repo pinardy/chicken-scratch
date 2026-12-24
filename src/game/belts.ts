@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { isCircle } from './bonus';
+import { isFollower } from './followers';
 import { isHeld, type Button, type Gates } from './gates';
 import type { PieceDef, Vec } from './types';
 
@@ -76,7 +77,8 @@ export class Belts {
     gates: Gates | null,
   ) {
     for (const { def, body } of pieces) {
-      if (def.shape.kind === 'ball') this.round.add(body);
+      // Chicks that walk have their own two feet on it.
+      if (def.shape.kind === 'ball' && !isFollower(def)) this.round.add(body);
       if (!isBeltPiece(def)) continue;
       const buttons = gates?.buttons.filter((b) => b.def.button!.opens === def.id) ?? [];
       // Gates have the first signs.

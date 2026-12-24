@@ -12,6 +12,11 @@ describe('level data', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(SOLUTIONS[id], `solution for ${id}`).toBeDefined();
   });
+
+  it('has no two levels with the same title', () => {
+    const titles = LEVELS.map((l) => l.title);
+    expect(titles.filter((t, i) => titles.indexOf(t) !== i)).toEqual([]);
+  });
 });
 
 describe('difficulty tiers', () => {
@@ -19,7 +24,7 @@ describe('difficulty tiers', () => {
 
   it('has at least one level in every section', () => {
     // TODO: the chapters that are being built. This line goes when they are.
-    const coming = ['burrows', 'honey', 'belts', 'mills', 'fire', 'chicks', 'eraser'];
+    const coming = ['burrows', 'honey', 'mills', 'fire', 'eraser'];
     for (const { id } of SECTIONS.filter((s) => !coming.includes(s.id))) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
   });
 

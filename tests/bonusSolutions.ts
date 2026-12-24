@@ -175,6 +175,13 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, ink: 'rope', points: [[2.7, 5.8], [2.95, 8.5], [4.25, 8.6]] },
     { at: 1, ink: 'normal', points: [[4.6, 9.3], [5.8, 9.45], [4.6, 9.6], [5.4, 9.7]] },
   ],
+  // ---- little followers
+  'chick-mind-the-gap': [{ at: 0, points: [[3.1, 6.4], [6.9, 6.4]] }],
+  'chick-stay': [{ at: 0, points: [[4, 0.15], [5.7, 1.4], [7.7, 1.4], [7.7, 0.15]] }],
+  'chick-personal-space': [{ at: 0, points: [[0.25, 6.35], [2.2, 5.55]] }],
+  'chick-plank': [{ at: 0, points: loop(3.05, 5.7, 0.75) }],
+  'chick-sitting': [{ at: 0, points: loop(4.62, 1.35, 0.3) }],
+  'chick-change-of-heart': [{ at: 0, points: zigzag(8.75, 9.65, 11.6, 12.9, 11) }],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],

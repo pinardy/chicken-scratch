@@ -104,7 +104,7 @@ export interface PieceDef {
   fire?: boolean;
   /** Can catch fire. Once alight it lasts this many seconds, and then it is gone. Water puts it out. */
   burns?: number;
-  /** A ball that walks after the nearest hen at this many m/s, for as long as it stands on something. Meant for chicks. */
+  /** Chicks only (skin `chick`): it walks after the nearest hen at this many m/s, for as long as it stands on something (see followers.ts). */
   follows?: number;
   /** Fox only: pace between his starting x and this one. Speed is in m/s. */
   patrol?: { to: number; speed?: number };

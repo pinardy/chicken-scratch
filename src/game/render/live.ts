@@ -5,6 +5,7 @@ import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBelts } from './belts';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
+import { paintFollowers } from './follower';
 import { paintGates } from './gates';
 import { GhostPainter, paintHint } from './marks';
 import { drawPiece, layerOf } from './pieces';
@@ -78,6 +79,7 @@ export class LivePainter {
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
     this.paintPieces(game);
+    paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);
     this.paintPivots(game);
     this.paintStars(game);

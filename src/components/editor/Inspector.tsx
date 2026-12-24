@@ -125,8 +125,21 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
   );
 
   switch (kind) {
-    case 'hen':
     case 'chick':
+      return (
+        <>
+          <Check label="Follows the hen" on={Boolean(p.follows)} onChange={(on) => set({ follows: on ? 1.2 : undefined }, 'follows')} />
+          {p.follows && (
+            <>
+              <Slider label="Walks at" value={p.follows} min={0.4} max={3} step={0.1} show={(v) => `${Number(v.toFixed(1))} m/s`} onChange={(follows) => set({ follows }, 'pace')} />
+              <p className="field-note">It walks to the nearest hen, off edges and past the fox if need be.</p>
+            </>
+          )}
+          {round}
+          {weight}
+        </>
+      );
+    case 'hen':
     case 'cannonball':
       return (
         <>
