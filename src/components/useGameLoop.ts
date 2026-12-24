@@ -85,11 +85,16 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
     let lastHoldTenths = -2;
     let lastSig = '';
     let coast = 0;
+    let splashes = 0;
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       game.advance(dt);
+      if (game.pond && game.pond.splashCount !== splashes) {
+        splashes = game.pond.splashCount;
+        sfx.splash(game.pond.splashes[game.pond.splashes.length - 1].size);
+      }
 
       const overlay = overlayRef.current;
       if (!reduceMotion) overlay.clock += dt;
@@ -102,9 +107,9 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       const moving = pacing || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
-      // Fans blow until the board has settled, then rest along with everything else.
+      // Fans blow and ponds ripple until the board has settled, then rest along with everything else.
       const blowing =
-        Boolean(game.yard?.winds.length) &&
+        Boolean(game.yard?.winds.length || game.pond) &&
         !reduceMotion &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;

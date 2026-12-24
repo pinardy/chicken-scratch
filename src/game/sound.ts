@@ -69,6 +69,11 @@ export const sfx = {
   letGo(): void {
     note(660, 0, 0.2, 'triangle', 0.12, 220);
   },
+  /** Something falls in the pond: a plop, deeper and louder for something bigger. `size` is 0..1. */
+  splash(size: number): void {
+    note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
+    note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];

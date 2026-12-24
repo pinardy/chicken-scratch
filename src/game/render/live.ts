@@ -3,6 +3,7 @@ import { pathLength } from '../geometry';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { isYardPiece } from '../yard';
 import { drawPiece } from './pieces';
+import { paintPondAir, paintPondFront } from './pond';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintYard } from './yard';
 
@@ -71,12 +72,14 @@ export class LivePainter {
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
+    paintPondAir(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     this.paintPieces(game);
     this.paintPivots(game);
     this.paintStars(game);
     this.paintGuide(game, overlay);
     this.paintShapes(game);
+    paintPondFront(ctx, game, overlay.clock, this.pose);
     this.paintPins(game);
     this.paintPinGuide(game, overlay);
     this.paintStroke(game);
