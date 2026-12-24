@@ -121,6 +121,12 @@ export const sfx = {
   shut(): void {
     note(150, 0, 0.14, 'triangle', 0.14, 70);
   },
+  /** A conveyor belt changes its mind: the motor winds down, and up again. */
+  turnRound(): void {
+    note(196, 0.06, 0.16, 'sawtooth', 0.035, 82);
+    note(92, 0.22, 0.24, 'sawtooth', 0.035, 220);
+    [0.08, 0.17, 0.3, 0.38, 0.45].forEach((t) => note(700, t, 0.02, 'triangle', 0.035, 520));
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];

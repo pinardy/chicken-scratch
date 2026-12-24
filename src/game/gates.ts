@@ -47,6 +47,8 @@ export interface Button {
   body: Body;
   load: number;
   gate: Gate | null;
+  /** The sign it shares with what it opens. A belt gives its buttons theirs (belts.ts). */
+  sign: number | null;
   /** Metres of line resting on it, knocks left out. */
   weight: number;
   down: boolean;
@@ -107,7 +109,7 @@ export class Gates {
       const gate = this.gates.find((g) => g.def.id === def.button!.opens) ?? null;
       const v = body.getWorldVector(new Vec2(0, 1));
       const b: Button = {
-        def, body, load: def.button.load ?? DEFAULT_LOAD, gate, weight: 0, down: false, sunk: 0, gauge: 0, up: [v.x, v.y], recent: [],
+        def, body, load: def.button.load ?? DEFAULT_LOAD, gate, sign: gate?.sign ?? null, weight: 0, down: false, sunk: 0, gauge: 0, up: [v.x, v.y], recent: [],
       };
       this.buttons.push(b);
       gate?.buttons.push(b);
@@ -290,7 +292,7 @@ const fullness = (b: Button): number => (b.down ? 1 : Math.min(1, b.weight / b.l
 const towards = (v: number, to: number, by: number): number => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 
 /** Pinned to the board, by its own pivot or by the player: there is no lifting it. */
-function isHeld(body: Body): boolean {
+export function isHeld(body: Body): boolean {
   for (let j = body.getJointList(); j; j = j.next ?? null) if (j.other && !j.other.isDynamic()) return true;
   return false;
 }
