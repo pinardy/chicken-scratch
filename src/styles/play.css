@@ -1,30 +1,16 @@
 /* ---------------------------------------------------------------- play */
 
+/*
+  The board gets as much of the screen as its shape allows. There are two layouts, defined at the
+  end of this file: controls above and below the board (portrait), or beside it (landscape).
+*/
 .play {
-  display: flex;
-  flex-direction: column;
   height: 100dvh;
-  padding: calc(0.4rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right))
-    calc(0.6rem + env(safe-area-inset-bottom)) calc(0.75rem + env(safe-area-inset-left));
-  gap: 0.6rem;
   overflow: hidden;
   /* A long press on the game should draw, not select text or open a callout. */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-/* Every row of the panel has a fixed job and a fixed height, so nothing here can push the board around. */
-.panel {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'bar actions'
-    'goal goal'
-    'stats stats';
-  gap: 0.5rem 0.75rem;
-  align-items: center;
 }
 
 .bar {
@@ -155,7 +141,7 @@
 }
 
 .stage {
-  flex: 1;
+  grid-area: stage;
   min-height: 0;
   display: grid;
   place-items: center;
@@ -243,7 +229,8 @@
 .sheet {
   position: absolute;
   left: 50%;
-  top: 30%;
+  /* High on the board, but never so high that a small board cuts off its top. */
+  top: max(30%, 8.75rem);
   transform: translate(-50%, -50%);
   width: min(86%, 21rem);
   padding: 1.25rem 1.25rem 1.1rem;
@@ -367,19 +354,23 @@
   }
 }
 
-/* Wide screens: instruction panel beside the board instead of above it. */
-@media (min-width: 52rem) and (min-aspect-ratio: 1/1) {
+/* Landscape: instruction panel beside the board. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
   .play {
-    flex-direction: row;
+    display: flex;
     justify-content: center;
     gap: 2.5rem;
-    padding: 1.5rem 2rem;
+    padding: calc(1.5rem + env(safe-area-inset-top)) calc(2rem + env(safe-area-inset-right))
+      calc(1.5rem + env(safe-area-inset-bottom)) calc(2rem + env(safe-area-inset-left));
   }
 
   /* Pinned to the top, not centred: content can never re-centre the column. */
   .panel {
+    display: grid;
     flex: 0 1 22rem;
     align-self: start;
+    align-items: center;
+    min-width: 0;
     margin-top: clamp(1rem, 14vh, 8rem);
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'bar' 'goal' 'stats' 'actions';
@@ -421,8 +412,105 @@
   }
 }
 
-/* Phones: actions are icon buttons in the top row, leaving the stats their own full row. */
-@media not ((min-width: 52rem) and (min-aspect-ratio: 1/1)) {
+/* A phone on its side: everything in the panel has to fit in very little height. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .play {
+    gap: 1.5rem;
+    padding-top: calc(0.6rem + env(safe-area-inset-top));
+    padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  }
+
+  .panel {
+    margin-top: 0;
+    gap: 0.8rem;
+  }
+
+  .goal {
+    max-width: 24ch;
+    padding: 0.6rem 1.9rem 0.65rem;
+    font-size: 1.25rem;
+  }
+
+  .stats dd {
+    min-height: 1.6rem;
+    font-size: 1.375rem;
+  }
+
+  .sheet {
+    top: 50%;
+    padding-block: 0.8rem;
+  }
+
+  .sheet .checks {
+    margin-block: 0.5rem 0.7rem;
+  }
+}
+
+/*
+  Portrait: buttons and goal above the board, stats below it. The panel's own box is dropped so
+  that its parts can sit on either side of the board.
+*/
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    /* The board's row is never taller than a full-width board, so the stats stay tucked under it. */
+    grid-template-rows: auto auto minmax(0, calc((100vw - 1rem) * 1.445)) auto;
+    grid-template-areas:
+      'bar actions'
+      'goal goal'
+      'stage stage'
+      'stats stats';
+    align-content: start;
+    gap: 0.45rem 0.75rem;
+    padding: calc(0.4rem + env(safe-area-inset-top)) calc(0.5rem + env(safe-area-inset-right))
+      calc(0.5rem + env(safe-area-inset-bottom)) calc(0.5rem + env(safe-area-inset-left));
+  }
+
+  .panel {
+    display: contents;
+  }
+
+  .goal {
+    justify-self: stretch;
+    max-width: none;
+    margin-bottom: 0.15rem;
+    padding: 0.4rem 1.6rem 0.45rem;
+    font-size: clamp(1.05rem, 4.5vw, 1.5rem);
+    text-align: center;
+    transform: rotate(-0.4deg);
+  }
+
+  /* Label and value share a line, with the star target underneath. */
+  .stats {
+    justify-content: space-between;
+    margin-top: 0.3rem;
+    padding: 0 0.25rem;
+  }
+
+  .stats > div {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    justify-content: start;
+    align-items: center;
+    column-gap: 0.4rem;
+  }
+
+  .stats dd {
+    min-height: 1.4rem;
+    font-size: 1.1875rem;
+  }
+
+  .stats dd.par {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .stats .stat-best {
+    justify-content: end;
+    margin-left: 0;
+  }
+
   .actions .btn {
     width: 2.75rem;
     padding: 0;
@@ -441,7 +529,6 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-
 }
 
 /* The smallest phones: tighten the action buttons so the level number still fits beside them. */
@@ -452,6 +539,61 @@
 
   .actions .btn {
     width: 2.5rem;
+  }
+}
+
+/*
+  Tall phones: a full-width board leaves height to spare, so the buttons move to a bar within
+  thumb's reach and the goal and stats get larger. Shorter screens need that height for the board.
+*/
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .play {
+    grid-template-rows: auto auto minmax(0, calc((100vw - 1rem) * 1.445)) auto auto;
+    grid-template-areas:
+      'bar bar'
+      'goal goal'
+      'stage stage'
+      'stats stats'
+      'actions actions';
+    /* Whatever height is left is shared out between the rows. */
+    align-content: space-between;
+  }
+
+  .bar-tier {
+    display: inline-block;
+    margin: 0 0.25rem 0 auto;
+  }
+
+  .goal {
+    padding-block: 0.55rem 0.6rem;
+    font-size: clamp(1.15rem, 5.2vw, 1.5rem);
+  }
+
+  .stats dd {
+    font-size: 1.375rem;
+  }
+
+  .actions {
+    gap: 0.5rem;
+  }
+
+  .actions .btn {
+    flex: none;
+    width: 3.25rem;
+    min-height: 3.25rem;
+  }
+
+  /* Restart and Hint are the ones used mid-game: they get the room, and their names. */
+  .actions .btn:has(.btn-label) {
+    flex: 1;
+    width: auto;
+  }
+
+  .actions .btn-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
   }
 }
 

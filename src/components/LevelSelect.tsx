@@ -36,6 +36,27 @@ export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
 
   return (
     <main className="select">
+      <div className="select-audio">
+        <button
+          className="btn"
+          aria-pressed={musicOn}
+          aria-label="Music"
+          title={musicOn ? 'Music on' : 'Music off'}
+          onClick={toggleMusic}
+        >
+          <MusicIcon on={musicOn} />
+        </button>
+        <button
+          className="btn"
+          aria-pressed={soundOn}
+          aria-label="Sound and vibration"
+          title={soundOn ? 'Sound on' : 'Sound off'}
+          onClick={toggleSound}
+        >
+          <SoundIcon on={soundOn} />
+        </button>
+      </div>
+
       <div className="barn">
         <header className="barn-roof">
           <div className="barn-gable">
@@ -53,10 +74,7 @@ export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
         </header>
 
         <div className="barn-wall">
-          <p className="lede">
-            Scratch out a line and it turns solid, then gravity takes over. Shoo, tip and catch your way through the
-            barn.
-          </p>
+          <p className="lede">Draw a line. Let gravity do the rest.</p>
 
           {DIFFICULTIES.map((tier, rank) => {
             // Levels keep their place in the full list: that index is their number and their key for play.
@@ -126,16 +144,6 @@ export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
           Every difficulty is open from the start. Solving a level opens the next two in its row, so you can always
           skip one that has you stuck.
         </p>
-        <div className="select-audio">
-          <button className="btn" aria-pressed={musicOn} onClick={toggleMusic}>
-            <MusicIcon on={musicOn} />
-            {musicOn ? 'Music on' : 'Music off'}
-          </button>
-          <button className="btn" aria-pressed={soundOn} onClick={toggleSound}>
-            <SoundIcon on={soundOn} />
-            {soundOn ? 'Sound on' : 'Sound off'}
-          </button>
-        </div>
       </footer>
     </main>
   );
