@@ -9,6 +9,7 @@ const tally = (game: Game) => ({
   ...game.gates?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
+  ...game.fires?.count,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   lost: game.status === 'lost',
 });
@@ -35,10 +36,16 @@ export function gameSounds(game: Game): () => void {
     if (isNew('smashed')) sfx.smash();
     else if (isNew('splits')) sfx.split();
 
+    if (isNew('popped')) sfx.pop();
+    if (isNew('quenched')) sfx.hiss();
+    if (isNew('lit')) sfx.ignite();
+    else if (isNew('crackle')) sfx.crackle();
+
     // The knock that breaks an egg has a sound of its own.
     if (isNew('chipped') && game.status === 'running') sfx.chip();
     if (isNew('lost')) {
       if (game.eggs?.spill) sfx.crack();
+      else if (game.fires?.scorched) sfx.singe();
       else sfx.lose();
     }
     before = now;

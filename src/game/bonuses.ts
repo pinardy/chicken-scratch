@@ -162,6 +162,14 @@ export const BONUSES: Record<string, Bonus> = {
   'barnyard-weathercock': avoid('Don\u2019t touch the perch with anything you draw.', touch(DRAWN, 'perch')),
   'barnyard-loose-cannon': dots,
   'barnyard-last-straw': straight,
+
+  // ---- fire
+  'fire-beacon': area('Draw only above the beacon.', 0, 1.5, 10, 12.5),
+  'fire-tin-roof': dots,
+  'fire-crossing': avoid('Don\u2019t touch the far side with anything you draw.', touch(DRAWN, 'right')),
+  'fire-both-ends': ink(6.7),
+  'fire-hot-potato': ink(4.6),
+  'fire-lift-off': ink(4.1),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

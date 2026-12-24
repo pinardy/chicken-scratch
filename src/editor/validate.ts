@@ -171,7 +171,8 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (isMill) out.turn = maybe(r.turn, NUM.turn) || 60;
   const solid = !nailed && !isFox && shape.kind !== 'star';
   if (r.fire === true && solid && !out.fragile && !breaks && (isBox || shape.kind === 'ball')) out.fire = true;
-  const burns = solid && !out.fire ? maybe(r.burns, NUM.burns) : undefined;
+  // Birds get singed instead, and iron doesn't mind.
+  const burns = solid && !out.fire && !out.metal && shape.kind !== 'ball' ? maybe(r.burns, NUM.burns) : undefined;
   if (burns) out.burns = burns;
   const follows = solid && !fixed && !swings && !out.fire && shape.kind === 'ball' ? maybe(r.follows, NUM.follows) : undefined;
   if (follows) out.follows = follows;
@@ -222,7 +223,7 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
       return { type: 'broken', a: pieces.find((p) => p.id === r.a && p.breaks)?.id ?? bad('no such crate') };
     case 'burning':
     case 'burnt':
-      return { type: r.type, a: pieces.find((p) => p.id === r.a && p.burns)?.id ?? bad('nothing that burns') };
+      return { type: r.type, a: pieces.find((p) => p.id === r.a && (p.burns || (p.fire && r.type === 'burning')))?.id ?? bad('nothing that burns') };
     case 'not':
       if (inside) bad('nested too deep');
       return { type: 'not', cond: cleanCond(r.cond, pieces, zones, true) };

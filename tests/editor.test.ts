@@ -5,7 +5,7 @@ import { GOALS, LOSES, defaultGoal, follow, kindOfGoal, makeGoal, objects, subje
 import { dragHandle, handlesFor, pick, snapAngle } from '../src/editor/handles';
 import { amend, begin, commit, redo, undo, type History } from '../src/editor/history';
 import { MOST, TEXT } from '../src/editor/limits';
-import { addGoal, addPiece, addRegion, allItems, changeGoal, duplicate, finish, itemAt, moveTo, remove, removeGoal, resize, setPiece, snap, starter, suggestPar, wire } from '../src/editor/ops';
+import { addGoal, addPiece, addRegion, allItems, changeGoal, duplicate, finish, itemAt, moveTo, patch, remove, removeGoal, resize, setPiece, snap, starter, suggestPar, wire } from '../src/editor/ops';
 import { boundsOf, restingY } from '../src/editor/shapes';
 import { betterThan, deleteLevel, isSolved, myLevel, myLevels, saveLevel, saveSolve } from '../src/editor/store';
 import { cleanLevel, cleanText } from '../src/editor/validate';
@@ -302,7 +302,8 @@ describe('goals', () => {
   };
 
   it('makes every kind of goal, tells them apart, and puts them into words', () => {
-    const level = { ...board(), win: [], goal: '' };
+    const full = board();
+    const level = { ...full, pieces: full.pieces.map((p) => (p.skin === 'hay' ? { ...p, burns: 3 } : p)), win: [], goal: '' };
     const seen = new Set<string>();
     for (const { kind } of [...GOALS, ...LOSES]) {
       const c = makeGoal(level, kind)!;
@@ -349,6 +350,47 @@ describe('goals', () => {
     // Clearing the text brings the generated one back.
     expect(finish(c, { ...c, goal: '' }).goal).toBe(defaultGoal(c));
     expect(follow(a, { ...a, win: [{ type: 'not', cond: { type: 'touch', a: 'p1', b: 'floor' } }], hold: 0 }).hold).toBe(1);
+  });
+});
+
+describe('fire', () => {
+  const level = () => {
+    const fire = addPiece(starter(1), 'fire')!;
+    const hay = addPiece(fire.level, 'hay')!;
+    return { level: hay.level, fire: fire.sel, hay: hay.sel };
+  };
+  const burning = (l: LevelDef, id: string, burns?: number) => finish(l, setPiece(l, id, (p) => patch(p, { burns })));
+
+  it('lights and burns down only what can burn, and puts out only fires', () => {
+    const { level: l, fire, hay } = level();
+    expect(makeGoal(l, 'light')).toBeNull();
+    expect(makeGoal(l, 'quench')).toEqual({ type: 'not', cond: { type: 'burning', a: fire } });
+    const dry = burning(l, hay, 3);
+    expect(subjects(dry, 'burn').map((o) => o.id)).toEqual([hay]);
+    const words = (kind: 'light' | 'burn' | 'quench') => finish(dry, { ...dry, win: [makeGoal(dry, kind)!] }).goal;
+    expect([words('light'), words('burn'), words('quench')]).toEqual(['Light the hay bale.', 'Burn down the hay bale.', 'Put out the fire.']);
+  });
+
+  it('drops goals about burning what no longer can', () => {
+    const { level: l, hay } = level();
+    const dry = burning(l, hay, 3);
+    const lit = finish(dry, { ...dry, win: [makeGoal(dry, 'burn')!], lose: [makeGoal(dry, 'light')!] });
+    expect(lit.lose).toHaveLength(1);
+    const wet = burning(lit, hay);
+    expect([wet.win, wet.lose ?? []]).toEqual([[], []]);
+  });
+
+  it('keeps a coal, its size and what burns in a link', () => {
+    const { level: l, fire, hay } = level();
+    const coal = burning(finish(l, setPiece(l, fire, (p) => patch(p, { shape: { kind: 'ball', r: 0.35 }, fixed: undefined }))), hay, 4.5);
+    const open = finish(coal, { ...coal, win: [{ type: 'burnt', a: hay }], lose: [{ type: 'not', cond: { type: 'burning', a: fire } }] });
+    const read = decodeLevel(encodeLevel(open));
+    if (!read.ok) throw new Error('unreadable');
+    const back = read.level;
+    expect(back.pieces.find((p) => p.fire)).toMatchObject({ shape: { kind: 'ball', r: 0.35 }, fire: true });
+    expect(back.pieces.find((p) => p.burns)!.burns).toBe(4.5);
+    expect([back.win, back.lose]).toEqual([open.win, open.lose]);
+    expect(handlesFor(open, fire, 37).map((h) => h.knob)).toEqual(['size']);
   });
 });
 

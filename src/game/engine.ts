@@ -5,6 +5,7 @@ import { buildPiece } from './buildPiece';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
+import { Fires } from './fire';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { InkPot } from './inkPot';
@@ -148,6 +149,8 @@ export class Game {
   readonly magnets: Magnets | null;
   /** Things that can be smashed out of the way, on levels that have them. */
   readonly crates: Crates | null;
+  /** What burns, on levels where something is on fire. */
+  readonly fires: Fires | null;
   /** Buttons and gates, on levels that have them. */
   readonly gates: Gates | null;
   /** Rope ink, on levels that offer it. */
@@ -182,6 +185,7 @@ export class Game {
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
+    this.fires = level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
@@ -552,6 +556,7 @@ export class Game {
     this.magnets?.before(STEP);
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
+    this.fires?.before(STEP);
     this.ropes?.before(STEP);
     if (this.ropes) this.ropes.step(STEP);
     else this.world.step(STEP, 8, 3);
@@ -560,6 +565,7 @@ export class Game {
     this.gates?.after(STEP, this.ropes ? STEP / SUBSTEPS : STEP);
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
+    if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
@@ -568,7 +574,7 @@ export class Game {
     this.bonus?.step(this);
     if (this.level.free) return;
 
-    if (this.yard?.caught || this.eggs?.spill || this.level.lose?.some((c) => this.check(c))) {
+    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
@@ -602,6 +608,7 @@ export class Game {
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
     for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
     for (const d of this.drawn) if (bodiesOf(d).some((b) => b.isAwake())) return true;
+    if (this.fires?.busy) return true;
     return this.gates?.busy ?? false;
   }
 
@@ -616,13 +623,15 @@ export class Game {
     return out;
   }
 
-  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox and the egg speak for themselves. */
+  /** Why the attempt ended. A level's own `lost` line is about its own `lose` rules, so with both, the fox, the egg and the fire speak for themselves. */
   get lostMessage(): string {
     const { lost, lose } = this.level;
     const bird = this.yard?.caught;
     if (bird && (!lost || lose?.length)) return `The fox got the ${bird.skin === 'chick' ? 'chick' : 'hen'}.`;
     const broken = this.eggs?.spill?.egg.def;
     if (broken && (!lost || lose?.length)) return broken.skin === 'egg' ? 'The egg cracked.' : 'That was fragile, and it broke.';
+    const singed = this.fires?.scorched;
+    if (singed && (!lost || lose?.length)) return `That was too hot for the ${singed.bird}.`;
     return lost ?? 'That attempt is over.';
   }
 

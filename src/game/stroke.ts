@@ -14,7 +14,7 @@ export const HALF = STROKE_W / 2;
 export const DOT_INK = (Math.PI * DOT_R ** 2) / STROKE_W;
 export const inkCost = (line: Vec[]) => Math.max(DOT_INK, pathLength(line));
 /** Joints that bend less than this don't need a rounding circle; the two boxes already overlap. */
-const SHARP_TURN = 22 * DEG;
+export const SHARP_TURN = 22 * DEG;
 export const DRAWN_DAMPING = 0.05;
 
 /** Everything a drawn shape is made of: one body, or the links of a rope. */

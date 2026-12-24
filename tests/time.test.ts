@@ -77,6 +77,7 @@ const SAMPLE = [
     ...has((l) => l.pieces.some((p) => p.fragile)),
     ...has((l) => l.pieces.some((p) => p.breaks)),
     ...has((l) => l.pieces.some((p) => p.magnet)),
+    ...has((l) => l.pieces.some((p) => p.fire)),
     ...has((l) => l.pieces.some((p) => p.shape.kind === 'fox')),
     ...has((l) => Boolean(l.water)),
     ...has((_, s) => new Set(s.map((x) => x.ink)).size > 1),

@@ -1,5 +1,5 @@
 import { AABB, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
-import type { Body, CircleShape, Fixture, World } from 'planck';
+import type { Body, CircleShape, Fixture, Joint, World } from 'planck';
 import type { Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
 import type { Vec } from './types';
@@ -356,6 +356,28 @@ export class Ropes {
     const drag = still + SWING_DRAG + IDLE_DRAG * Math.max(0, 1 - v.length() / IDLE_SPEED);
     body.applyForceToCenter(new Vec2(-v.x * drag * body.getMass(), -v.y * drag * body.getMass()), false);
     body.applyTorque(-spin * (still + SPIN_DRAG) * body.getInertia(), false);
+  }
+
+  /** One link has burnt away (fire.ts). What is left of the rope on either side is a rope of its own from now on. */
+  cut(rope: Rope, link: Body): Rope[] {
+    const i = rope.links.findIndex((l) => l.body === link);
+    const left = [
+      { links: rope.links.slice(0, i), ties: [rope.ties[0], null] },
+      { links: rope.links.slice(i + 1), ties: [null, rope.ties[1]] },
+    ].filter((r) => r.links.length > 0).map((r) => ({ ...r, idle: { time: 0, from: new Map() } }) as Rope);
+    this.ropes.splice(this.ropes.indexOf(rope), 1, ...left);
+    this.links.delete(link);
+    return left;
+  }
+
+  /** What a rope is tied to by this joint has come apart: the knot goes along to another body, or comes undone. */
+  retie(joint: Joint, from: Body, to: Body | null): void {
+    const l = from.getLocalPoint(joint.getBodyA() === from ? joint.getAnchorA() : joint.getAnchorB());
+    for (const { ties } of this.ropes) {
+      ties.forEach((t, i) => {
+        if (t?.body === from && dist(t.local, [l.x, l.y]) < 1e-4) ties[i] = to && { body: to, local: t.local };
+      });
+    }
   }
 
   /** Is this body part of a rope that is tied to `to`? Then it goes where that goes. */

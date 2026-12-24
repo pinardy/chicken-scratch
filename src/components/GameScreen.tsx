@@ -3,6 +3,7 @@ import { cheerFor } from '../game/cheer';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
+import { describeFires } from '../game/fire';
 import { describeGates } from '../game/gates';
 import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
@@ -310,6 +311,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
               'Draw with a finger or the mouse.',
               game.gates?.gates.length && describeGates(game.gates),
+              game.fires && describeFires(game.fires),
               level.pins && 'Tap a drawn shape to pin it.',
               game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
             ]

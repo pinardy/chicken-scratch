@@ -8,6 +8,7 @@ import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
+import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 
 interface Props {
@@ -121,7 +122,37 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
     <Check label="Raised ends" on={Boolean(s.lip)} onChange={(on) => set({ shape: { kind: 'plank', w: s.w, h: s.h, ...(on ? { lip: 0.3 } : {}) } }, 'lip')} />
   );
 
+  const burns = !p.metal && (
+    <>
+      <Check label="Can burn" on={Boolean(p.burns)} onChange={(on) => set({ burns: on ? 3 : undefined }, 'can burn')} />
+      {p.burns && <Slider label="Burns for" value={p.burns} min={0.5} max={15} step={0.5} show={seconds} onChange={(v) => set({ burns: v }, 'burns')} />}
+    </>
+  );
+
   switch (kind) {
+    case 'fire': {
+      const coal = s.kind === 'ball';
+      return (
+        <>
+          <Choice
+            label="It is"
+            options={[
+              { value: false, label: 'A campfire' },
+              { value: true, label: 'A glowing coal' },
+            ]}
+            value={coal}
+            onChange={(on) => {
+              if (on !== coal) set(on ? { shape: { kind: 'ball', r: 0.35 }, fixed: undefined, angle: undefined } : { shape: { kind: 'box', w: 1.2, h: 0.4 }, fixed: true }, 'fire');
+            }}
+          />
+          <p className="field-note">Lights whatever can burn, drawn lines too. Water puts it out.</p>
+          {loose}
+          {coal ? round : size('Width', 'w', 0.4, 5)}
+          {!coal && angle}
+          {weight}
+        </>
+      );
+    }
     case 'hen':
     case 'chick':
     case 'cannonball':
@@ -158,6 +189,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {size('Height', 'h', 0.3, 5)}
           {angle}
           {weight}
+          {burns}
         </>
       );
     case 'corn':
@@ -171,6 +203,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {size('Height', 'h', kind === 'basket' ? 0.5 : 0.3, 5)}
           {angle}
           {weight}
+          {burns}
         </>
       );
     case 'bucket':
@@ -225,6 +258,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {size('Thickness', 'h', 0.1, s.kind === 'box' ? 10 : 1)}
           {angle}
           {weight}
+          {burns}
         </>
       );
     case 'slope':
@@ -239,6 +273,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {size('Width', 'w', 0.4, 9)}
           {size('Height', 'h', 0.3, 9)}
           {angle}
+          {burns}
         </>
       );
     case 'seesaw': {
@@ -250,6 +285,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           <Slider label="Tips up to" value={limit} min={3} max={90} step={1} show={deg} onChange={(v) => onChange((q) => patch(q, { pivotLimit: v, angle: Math.min(v, Math.max(-v, q.angle ?? 0)) || undefined }), 'limit')} />
           <Slider label="Starts at" value={p.angle ?? 0} min={-limit} max={limit} step={1} show={deg} onChange={(a) => set({ angle: a || undefined }, 'angle')} />
           {weight}
+          {burns}
         </>
       );
     }

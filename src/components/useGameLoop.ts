@@ -150,12 +150,12 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && Boolean(game.yard?.patrolled);
-      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting || game.fires?.smoking) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
-      // Fans blow and ponds ripple until the board has settled, then rest along with everything else.
+      // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
       const blowing =
-        Boolean(game.yard?.winds.length || game.pond) &&
+        Boolean(game.yard?.winds.length || game.pond || game.fires) &&
         !reduceMotion &&
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
