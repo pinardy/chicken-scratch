@@ -169,7 +169,7 @@ const CLASSIC_LEVELS: LevelDef[] = [
     title: 'Off the perch',
     difficulty: 'medium',
     goal: 'Get the hen down to the floor.',
-    hint: 'Lean a line over the hen so it tips onto her from the wall side.',
+    hint: 'Draw a long line over the hen, high on the wall side and low past the end of the perch. It slides off and takes her along.',
     pieces: [
       { id: 'shelf', shape: { kind: 'box', w: 4.5, h: 0.3 }, x: 2.25, y: 5, fixed: true },
       { id: 'ball', shape: { kind: 'ball', r: 0.45 }, x: 3.2, y: 5.6, skin: 'hen' },
