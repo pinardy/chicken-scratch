@@ -348,7 +348,7 @@ export class Game {
     return true;
   }
 
-  private addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice): void {
+  protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice): void {
     this.pond?.addDrawn(body, points, half, ink);
     this.drawn.push({ body, points, ink, prev: poseOf(body) });
     this.honey?.add(body, points, half, ink);
