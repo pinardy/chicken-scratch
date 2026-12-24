@@ -3,6 +3,7 @@ import { POND_LEVELS } from '../src/game/chapters/pond';
 import { Game } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
+import { board, run } from './board';
 import { replay } from './replay';
 import { loop, zigzag } from './shapes';
 import { SOLUTIONS } from './solutions';
@@ -16,15 +17,8 @@ const hen = (x: number, y: number, extra: Partial<PieceDef> = {}): PieceDef => (
 const boat = (a: number, b: number, y: number, side: number): Vec[] => [[a, y + side], [a, y], [b, y], [b, y + side]];
 
 /** A lake from wall to wall that nothing can win, so a test can watch it for as long as it likes. */
-function lake(pieces: PieceDef[], extra: Partial<LevelDef> = {}): Game {
-  return new Game({
-    id: 'test', title: '', difficulty: 'easy', goal: '', hint: '', pieces, water: [{ x: 0, y: 0, w: 10, h: SURFACE }],
-    win: [{ type: 'above', a: 'drawn', y: 99 }], hold: 1, par: { time: 1, shapes: 1 }, ...extra,
-  });
-}
-const run = (g: Game, seconds: number) => {
-  for (let i = 0; i < seconds * 60; i++) g.step();
-};
+const lake = (pieces: PieceDef[], extra: Partial<LevelDef> = {}): Game =>
+  board(pieces, { water: [{ x: 0, y: 0, w: 10, h: SURFACE }], ...extra });
 const at = (g: Game, id = 'hen') => g.body(id)!.getPosition();
 const height = (g: Game, i = 0) => g.drawn[i].body.getWorldCenter().y;
 

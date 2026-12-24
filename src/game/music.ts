@@ -85,7 +85,7 @@ export function duckMusic(): void {
 }
 
 /** Queue everything that starts on one step. */
-export function playStep(ctx: BaseAudioContext, out: AudioNode, step: number, at: number): void {
+function playStep(ctx: BaseAudioContext, out: AudioNode, step: number, at: number): void {
   const t = at + (step % 2 === 1 ? STEP * SWING : 0);
   notesAt(step).forEach((n, i) => {
     switch (n.voice) {

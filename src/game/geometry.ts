@@ -1,5 +1,8 @@
 import { BOARD_H, BOARD_W, type Rect, type Vec } from './types';
 
+/** One degree, in radians. */
+export const DEG = Math.PI / 180;
+
 /** How sharply the line bends at b, in radians (0 = straight on). */
 export function turnAngle(a: Vec, b: Vec, c: Vec): number {
   const d = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);

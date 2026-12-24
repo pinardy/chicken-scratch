@@ -1,6 +1,8 @@
+import { cap } from '../../editor/goals';
 import { TEXT } from '../../editor/limits';
 import { suggestPar } from '../../editor/ops';
 import type { Solve } from '../../editor/store';
+import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef } from '../../game/types';
 import { Check, Choice, Slider, TextField } from './fields';
 import { seconds } from './GoalPanel';
@@ -12,13 +14,7 @@ interface Props {
   onChange: (level: LevelDef, tag?: string) => void;
 }
 
-const INKS: Array<{ value: InkChoice; label: string }> = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'bouncy', label: 'Bouncy' },
-  { value: 'ice', label: 'Ice' },
-  { value: 'balloon', label: 'Balloon' },
-  { value: 'rope', label: 'Rope' },
-];
+const INKS = INK_IDS.map((ink) => ({ value: ink, label: cap(ink) }));
 const PINS = [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n === 0 ? 'None' : String(n) }));
 
 export const shapes = (n: number) => `${n} ${n === 1 ? 'shape' : 'shapes'}`;
@@ -26,7 +22,7 @@ export const shapes = (n: number) => `${n} ${n === 1 ? 'shape' : 'shapes'}`;
 function setInks(level: LevelDef, inks: InkChoice[]): LevelDef {
   const { ink: _ink, inks: _inks, ...rest } = level;
   // The order is the order of the buttons: the first is what the player starts with.
-  const picked = INKS.map((i) => i.value).filter((i) => inks.includes(i));
+  const picked = INK_IDS.filter((i) => inks.includes(i));
   if (picked.length > 1) return { ...rest, inks: picked };
   return picked[0] === undefined || picked[0] === 'normal' ? rest : { ...rest, ink: picked[0] as InkId };
 }

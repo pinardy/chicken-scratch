@@ -1,11 +1,9 @@
 import type { Game, Pose } from '../engine';
-import { isGatePiece } from '../gates';
 import { BOARD_H, BOARD_W } from '../types';
-import { isYardPiece } from '../yard';
 import { paintField } from './magnet';
-import { drawPiece } from './pieces';
+import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
-import { FLOOR_BAND, strokeMark, toWorldSpace, type View } from './theme';
+import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
 const FARM = {
@@ -78,9 +76,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const pose: Pose = { x: 0, y: 0, a: 0 };
   for (const pass of ['shadow', 'body'] as const) {
     for (const piece of game.pieces) {
-      if (!piece.def.fixed || piece.def.shape.kind === 'star' || isYardPiece(piece.def) || isGatePiece(piece.def)) continue;
-      if (piece.def.fragile !== undefined || piece.def.breaks !== undefined) continue;
-      drawPiece(ctx, piece.def, game.pose(piece, pose), pass);
+      if (layerOf(piece.def) === 'static') drawPiece(ctx, piece.def, game.pose(piece, pose), pass);
     }
   }
 }
@@ -105,7 +101,6 @@ function seeded(seed: number): () => number {
 /** The farmyard: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
 function paintFarm(ctx: CanvasRenderingContext2D, seed: number): void {
   const rnd = seeded(seed);
-  const TAU = Math.PI * 2;
 
   const sky = ctx.createLinearGradient(0, BOARD_H, 0, 0);
   sky.addColorStop(0, FARM.skyTop);

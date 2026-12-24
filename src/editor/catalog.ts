@@ -24,7 +24,7 @@ export type Kind =
   | 'gate';
 
 /** A piece before it has a place on the board. */
-export type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
+type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
 
 interface Entry {
   /** On its button. */

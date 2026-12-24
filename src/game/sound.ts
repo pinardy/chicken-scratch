@@ -14,20 +14,8 @@ export function setSoundOn(value: boolean): void {
   if (value) sfx.draw();
 }
 
-let hushed = false;
-
-/** Do something without a sound. After an undo, the first frame hears of everything that ever happened on the board at once. */
-export function quietly(fn: () => void): void {
-  hushed = true;
-  try {
-    fn();
-  } finally {
-    hushed = false;
-  }
-}
-
 function note(freq: number, at: number, length: number, type: OscillatorType, peak: number, slideTo?: number): void {
-  if (hushed || !isSoundOn()) return;
+  if (!isSoundOn()) return;
   try {
     const audio = getAudio();
     if (!audio) return;
@@ -49,7 +37,7 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
 }
 
 function buzz(pattern: number | number[]): void {
-  if (hushed || !isSoundOn()) return;
+  if (!isSoundOn()) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {

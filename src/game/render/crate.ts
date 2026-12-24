@@ -1,7 +1,7 @@
 import { BURST_TIME, SPLIT_AT, type Crate, type Crates } from '../crates';
 import type { Game, Pose } from '../engine';
 import type { PieceDef } from '../types';
-import { COLORS, P, SH } from './theme';
+import { COLORS, P, SH, TAU } from './theme';
 
 /** Crates: whole, split and in splinters. Weathered grey boards, so that they are neither hay, shelf nor plank. */
 const C = {
@@ -17,14 +17,13 @@ const C = {
   dust: 'rgba(235, 222, 194, 0.75)',
 };
 
-const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
 
 /**
  * How tough a crate looks: 0 is open slats, 1 is boarded up with a brace, 2 has iron corners as well, and 3 is
  * bound with iron. The steps are knocks in m/s, like `breaks`.
  */
-export function gradeOf(breaks: number): 0 | 1 | 2 | 3 {
+function gradeOf(breaks: number): 0 | 1 | 2 | 3 {
   return breaks < 6 ? 0 : breaks < 10 ? 1 : breaks < 14 ? 2 : 3;
 }
 

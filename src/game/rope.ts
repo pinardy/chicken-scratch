@@ -55,7 +55,7 @@ export interface Tie {
   local: Vec;
 }
 
-export interface RopeLink {
+interface RopeLink {
   body: Body;
   /** Its two ends in its own frame. */
   a: Vec;

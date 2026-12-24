@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CRACK_AT } from '../game/eggs';
 import { subscribeOutfit } from '../game/flock';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
 import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
-import { quietly, sfx } from '../game/sound';
+import { sfx } from '../game/sound';
 import type { Result, Status } from '../game/types';
 import type { Attempt } from '../game/undo';
 import { spentWriter } from './Bonus';
+import { gameSounds } from './gameSounds';
 import { gaugeWriter } from './InkGauge';
 
 /** How long the board must be still before we suggest another shape or a restart. */
@@ -34,6 +34,8 @@ const hudOf = (game: Attempt): Hud => ({
   waiting: game.waiting,
   bonus: game.bonus?.missed ? 'missed' : game.bonus?.done ? 'done' : null,
 });
+
+const sameHud = (a: Hud, b: Hud) => (Object.keys(a) as Array<keyof Hud>).every((k) => a[k] === b[k]);
 
 /**
  * Sizes the board, runs the frame loop and paints both canvases for one attempt.
@@ -103,35 +105,13 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let coast = 0;
     const writeGauge = gaugeWriter(gaugeRef.current, game);
     const writeSpent = spentWriter(spentRef.current, game);
-    let splashes = 0;
-    let chipped = false;
-    let clanks = 0;
-    let splits = 0;
-    let smashed = 0;
-    const heard = { ...game.gates?.count };
+    const playSounds = gameSounds(game);
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       game.advance(dt);
-      if (game.pond && game.pond.splashCount !== splashes) {
-        splashes = game.pond.splashCount;
-        sfx.splash(game.pond.splashes[game.pond.splashes.length - 1].size);
-      }
-      if (game.magnets && game.magnets.clankCount !== clanks) {
-        clanks = game.magnets.clankCount;
-        sfx.clank(game.magnets.clankSize);
-      }
-
-      if (game.gates) {
-        const { count } = game.gates;
-        if (count.press !== heard.press) sfx.press();
-        else if (count.release !== heard.release) sfx.release();
-        if (count.open !== heard.open) sfx.gate(true);
-        else if (count.close !== heard.close) sfx.gate(false);
-        if (count.shut !== heard.shut) sfx.shut();
-        Object.assign(heard, count);
-      }
+      playSounds();
 
       const overlay = overlayRef.current;
       if (!reduceMotion) overlay.clock += dt;
@@ -158,20 +138,6 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
         if (!moving && coast > 0) coast--;
       }
 
-      if (!chipped && game.status === 'running' && game.eggs?.eggs.some((e) => e.worst >= CRACK_AT)) {
-        chipped = true;
-        sfx.chip();
-      }
-
-      if (game.crates && game.crates.smashed !== smashed) {
-        smashed = game.crates.smashed;
-        splits = game.crates.splits;
-        sfx.smash();
-      } else if (game.crates && game.crates.splits !== splits) {
-        splits = game.crates.splits;
-        sfx.split();
-      }
-
       // Clock and hold countdown: plain text writes, no React render.
       const tenths = Math.floor(game.time * 10);
       if (tenths !== lastTenths && timeRef.current) {
@@ -190,18 +156,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       writeSpent();
 
       const next = hudOf(game);
-      if (
-        next.status !== sent.status ||
-        next.shapes !== sent.shapes ||
-        next.settled !== sent.settled ||
-        next.pins !== sent.pins ||
-        next.waiting !== sent.waiting ||
-        next.bonus !== sent.bonus
-      ) {
-        if (next.status === 'lost' && sent.status !== 'lost') {
-          if (game.eggs?.spill) sfx.crack();
-          else sfx.lose();
-        }
+      if (!sameHud(next, sent)) {
         sent = next;
         setHud(next);
       }
@@ -215,8 +170,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       }
       raf = requestAnimationFrame(frame);
     };
-    // After an undo, whatever has already happened on this board has been heard.
-    raf = requestAnimationFrame((now) => quietly(() => frame(now)));
+    raf = requestAnimationFrame(frame);
 
     return () => {
       cancelAnimationFrame(raf);

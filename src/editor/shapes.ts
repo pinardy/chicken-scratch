@@ -1,9 +1,8 @@
+import { DEG } from '../game/geometry';
 import type { PieceDef, ShapeDef, Vec } from '../game/types';
 import { foxFacing, foxParts } from '../game/yard';
 
 /** Where pieces are and how they fit together, for picking, snapping and resizing. No physics engine needed. */
-
-const DEG = Math.PI / 180;
 
 export interface Box {
   x0: number;
@@ -76,7 +75,7 @@ export function toLocal(def: PieceDef, [x, y]: Vec): Vec {
   return [dx * Math.cos(a) + dy * Math.sin(a), -dx * Math.sin(a) + dy * Math.cos(a)];
 }
 
-export function partsOf(def: PieceDef): Part[] {
+function partsOf(def: PieceDef): Part[] {
   if (def.shape.kind === 'ball' || def.shape.kind === 'star') return [{ c: [def.x, def.y], r: def.shape.r }];
   return localParts(def).map((pts) => ({ pts: pts.map((p) => toBoard(def, p)) }));
 }

@@ -1,6 +1,6 @@
 import { CRACK_AT, SPILL_TIME, safeDrop, type Egg, type Eggs } from '../eggs';
 import type { PieceDef } from '../types';
-import { COLORS, P, SH, strokeMark } from './theme';
+import { COLORS, P, SH, TAU, strokeMark } from './theme';
 
 /** Eggs: whole, cracked and spilt. Drawn in units of the egg's radius, y up. */
 const E = {
@@ -16,7 +16,6 @@ const E = {
   yolkEdge: '#a85f08',
 };
 
-const TAU = Math.PI * 2;
 /** Outline weight, in radii. */
 const LINE = 0.1;
 type Ctx = CanvasRenderingContext2D;

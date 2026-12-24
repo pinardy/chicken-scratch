@@ -14,7 +14,7 @@ import { cleanLevel, levelId, sceneOf } from './validate';
  * list, and each piece and the level itself start with a set of flags for the optional fields that follow.
  *
  * KEEPING OLD LINKS WORKING: only ever append. A new optional field takes the next free flag, and is
- * written after the ones before it. A new shape, skin, ink or condition goes on the end of its list. Then
+ * written after the ones before it. A new shape, skin, ink or condition takes the next number in its list. Then
  * every old link still reads the same, and an older copy of the game that meets a flag it doesn't know
  * says so. Raise VERSION only for a change that can't be made that way, and keep a reader for the old one.
  */
@@ -24,10 +24,15 @@ const END = 'e';
 /** Longer than any level the validator would accept, and checked before anything is decoded. */
 export const MAX_CODE = 8000;
 
-const SHAPES: Array<ShapeDef['kind']> = ['ball', 'box', 'poly', 'cup', 'plank', 'star', 'fox'];
-const SKIN_LIST: Skin[] = ['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'timber'];
-const INK_LIST: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope'];
-const CONDS: Array<Cond['type']> = ['touch', 'inZone', 'above', 'below', 'tilted', 'broken'];
+/** Names in the order of the numbers that stand for them in a link. It won't compile with one left out. */
+const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
+  (Object.keys(numbers) as T[]).sort((a, b) => numbers[a] - numbers[b]);
+
+const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6 });
+const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4 });
+/** "Not" has no number: it is a flag on the others. */
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5 });
 /** Things a condition can mention besides pieces. Pieces are numbered after these. */
 const NAMED = ['drawn', 'floor', 'leftWall', 'rightWall'];
 

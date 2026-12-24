@@ -3,40 +3,20 @@ import { MIX_LEVELS } from '../src/game/chapters/mix';
 import { Game } from '../src/game/engine';
 import { INK_CHOICES } from '../src/game/inks';
 import type { InkChoice, LevelDef, PieceDef, Vec } from '../src/game/types';
+import { board, run } from './board';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
 
 const ALL: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon'];
 
 /** An open yard that never wins, with every pot of ink on offer unless told otherwise. */
-function yard(options: Partial<LevelDef> = {}): Game {
-  return new Game({
-    id: 'mix-test',
-    title: '',
-    difficulty: 'easy',
-    inks: ALL,
-    goal: '',
-    hint: '',
-    pieces: [],
-    win: [{ type: 'above', a: 'drawn', y: 1000 }],
-    hold: 0,
-    par: { time: 1, shapes: 1 },
-    ...options,
-  });
-}
+const yard = (options: Partial<LevelDef> = {}): Game => board([], { inks: ALL, ...options });
 
 const draw = (g: Game, ink: InkChoice, points: Vec[]) => {
   g.inkPick = ink;
   expect(g.drawShape(points)).toBe(true);
   return g.drawn[g.drawn.length - 1].body;
 };
-const run = (g: Game, seconds: number, each?: () => void) => {
-  for (let i = 0; i < seconds * 60; i++) {
-    g.step();
-    each?.();
-  }
-};
-
 describe('picking an ink', () => {
   it('starts with the first one on offer and ignores any that are not', () => {
     const g = yard({ inks: ['ice', 'balloon'] });

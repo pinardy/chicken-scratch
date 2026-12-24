@@ -54,7 +54,7 @@ function settledNote({ inkOut }: Game): string {
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
 }
 
-export function GameScreen({ level, number, custom, best, feather = false, onBack, onSolved, onNext, reward }: Props) {
+export default function GameScreen({ level, number, custom, best, feather = false, onBack, onSolved, onNext, reward }: Props) {
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
@@ -332,5 +332,3 @@ export function GameScreen({ level, number, custom, best, feather = false, onBac
     </main>
   );
 }
-
-export default GameScreen;

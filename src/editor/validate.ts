@@ -1,4 +1,5 @@
-import type { Boundary, Cond, InkChoice, LevelDef, PieceDef, Rect, ShapeDef, Vec, ZoneDef } from '../game/types';
+import { INK_IDS } from '../game/inks';
+import type { Boundary, Cond, LevelDef, PieceDef, Rect, ShapeDef, Vec, ZoneDef } from '../game/types';
 import { SKINS } from './catalog';
 import { MOST, NUM, TEXT, fit, type Num } from './limits';
 
@@ -211,8 +212,6 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
       return bad('unknown condition');
   }
 }
-
-const INK_IDS: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope'];
 
 /** Custom levels all have ids like this. Built-in ones never contain a colon, so the two can't meet. */
 const ID = /^my:(\d{1,5})$/;

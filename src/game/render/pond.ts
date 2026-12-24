@@ -1,6 +1,7 @@
 import type { Game, Pose } from '../engine';
 import { clipToRect, type Splash } from '../pond';
 import { BOARD_H, BOARD_W, type Rect, type Vec } from '../types';
+import { trace } from './theme';
 
 /**
  * Ponds, in two sheets like the rest of the paper farm: the deep water and its bed go behind everything
@@ -96,11 +97,6 @@ function dryRooms(game: Game, pose: Pose): Vec[][] {
     out.push(hull.map(([px, py]) => [x + px * c - py * s, y + px * s + py * c]));
   }
   return out;
-}
-
-function trace(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
-  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  if (pts.length) ctx.closePath();
 }
 
 /** The near sheet and the surface. `clock` moves the ripples, and stands still for reduced motion. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/engine';
 import { YARD_LEVELS } from '../src/game/chapters/yard';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
+import { board, run } from './board';
 import { zigzag } from './shapes';
 
 /** Somewhere harmless to drop a dot, just to start the clock. */
@@ -20,19 +21,6 @@ const fox = (x: number, extra: Partial<PieceDef> = {}): PieceDef => ({
   id: 'fox', shape: { kind: 'fox', w: 1.6 }, x, y: 0.528, ...extra,
 });
 
-/** A bare board that nothing can win, so a test can watch it for as long as it likes. */
-function board(pieces: PieceDef[], extra: Partial<LevelDef> = {}): Game {
-  return new Game({
-    id: 'test', title: '', difficulty: 'easy', goal: '', hint: '', pieces,
-    win: [{ type: 'above', a: pieces[0].id, y: 99 }], hold: 1, par: { time: 1, shapes: 1 }, ...extra,
-  });
-}
-const run = (g: Game, seconds: number, each?: () => void) => {
-  for (let i = 0; i < seconds * 60; i++) {
-    g.step();
-    each?.();
-  }
-};
 const at = (g: Game, id = 'hen') => g.body(id)!.getPosition();
 
 describe('fan', () => {

@@ -1,0 +1,58 @@
+import type { Body } from 'planck';
+import type { Game } from './engine';
+import { DEG } from './geometry';
+import { bodiesOf } from './stroke';
+import { DRAWN, type Cond } from './types';
+
+/** Whether a win or lose condition is true on the board as it stands. */
+export function holds(c: Cond, game: Game): boolean {
+  switch (c.type) {
+    case 'not':
+      return !holds(c.cond, game);
+    case 'touch': {
+      const { ropes } = game;
+      const others = new Set(targets(c.b, game));
+      return targets(c.a, game).some((body) => {
+        for (let e = body.getContactList(); e; e = e.next ?? null) {
+          if (e.other && others.has(e.other) && e.contact.isTouching()) return true;
+        }
+        // A knot counts as touching, whichever way round the two were named.
+        return ropes !== null && [...others].some((o) => ropes.tied(body, o) || ropes.tied(o, body));
+      });
+    }
+    case 'inZone': {
+      const z = game.zones.get(c.zone);
+      if (!z) throw new Error(`Level ${game.level.id}: unknown zone "${c.zone}"`);
+      const frame = z.on ? game.body(z.on) : undefined;
+      return targets(c.a, game).some((body) => {
+        const w = body.getWorldCenter();
+        const p = frame ? frame.getLocalPoint(w) : w;
+        return Math.abs(p.x - z.x) <= z.w / 2 && Math.abs(p.y - z.y) <= z.h / 2;
+      });
+    }
+    case 'above':
+      return targets(c.a, game).some((b) => b.getWorldCenter().y > c.y);
+    case 'below':
+      return targets(c.a, game).some((b) => b.getWorldCenter().y < c.y);
+    case 'tilted': {
+      const [body] = targets(c.a, game);
+      if (!body) return false;
+      const a = body.getAngle() / DEG;
+      const norm = ((((a + 180) % 360) + 360) % 360) - 180;
+      return Math.abs(norm) >= c.min;
+    }
+    case 'broken': {
+      const body = game.body(c.a);
+      return Boolean(body && game.crates?.isBroken(body));
+    }
+  }
+}
+
+/** The bodies a condition means by a name. */
+function targets(name: string, game: Game): Body[] {
+  if (name === DRAWN) return game.drawn.filter((d) => !d.gone).flatMap(bodiesOf);
+  const body = game.body(name);
+  if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
+  // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it.
+  return game.crates?.isBroken(body) ? [] : [body];
+}

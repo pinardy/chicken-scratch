@@ -593,7 +593,7 @@ export const DIFFICULTIES: Array<{ id: Difficulty; label: string; blurb: string 
 ];
 
 /** The mechanic chapters, listed after the tiers. */
-export const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
+const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'inks', label: 'Special inks', blurb: 'The same drawing hand, with ink that bounces, slides or floats.' },
   { id: 'yard', label: 'Farm hazards', blurb: 'Fans, trampolines and a fox. Some help, some do not.' },
   { id: 'pins', label: 'Pins', blurb: 'Tap a shape to pin it to the board, and build your own machines.' },

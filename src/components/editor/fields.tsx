@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { snapAngle } from '../../editor/handles';
 
 /** The few kinds of control the editor's trays are made of. */
 
@@ -32,6 +33,14 @@ export function Slider({ label, value, min, max, step, show, onChange }: SliderP
       <output htmlFor={id}>{show(value)}</output>
     </div>
   );
+}
+
+export const m = (v: number) => `${Number(v.toFixed(2))} m`;
+export const deg = (v: number) => `${Math.round(v)}°`;
+
+/** Which way a piece is turned. Upright is no angle at all. */
+export function Turned({ angle = 0, onChange }: { angle?: number; onChange: (angle: number | undefined) => void }) {
+  return <Slider label="Turned" value={angle} min={-180} max={180} step={1} show={deg} onChange={(a) => onChange(snapAngle(a) || undefined)} />;
 }
 
 interface ChoiceProps<T> {

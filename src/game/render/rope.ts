@@ -1,5 +1,6 @@
-import { STROKE_W, type Game, type Pose } from '../engine';
+import type { Game, Pose } from '../engine';
 import type { Rope } from '../rope';
+import { STROKE_W } from '../stroke';
 import type { Vec } from '../types';
 import { COLORS, INK_INSET, INK_LOOKS } from './theme';
 
@@ -88,7 +89,7 @@ function strands(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
 }
 
 /** A knot: a lump of rope with a turn round it. */
-export function paintKnot(ctx: CanvasRenderingContext2D, [x, y]: Vec): void {
+function paintKnot(ctx: CanvasRenderingContext2D, [x, y]: Vec): void {
   ctx.beginPath();
   ctx.arc(x, y, KNOT_R, 0, Math.PI * 2);
   ctx.fillStyle = edge;

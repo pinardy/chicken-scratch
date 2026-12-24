@@ -6,6 +6,7 @@ import { CRATE_LEVELS } from '../src/game/chapters/crates';
 import { BURST_TIME, HEN, henDrop, type Crate } from '../src/game/crates';
 import { Game } from '../src/game/engine';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
+import { bare, run } from './board';
 import { replay } from './replay';
 import { zigzag } from './shapes';
 import { SOLUTIONS } from './solutions';
@@ -22,17 +23,10 @@ const hen = (y: number, extra: Partial<PieceDef> = {}): PieceDef => ({ id: 'hen'
 
 /** A bare board that nothing can win. */
 function board(pieces: PieceDef[], shape: Vec[] = DOT, extra: Partial<LevelDef> = {}): Game {
-  const g = new Game({
-    id: 'test', title: '', difficulty: 'easy', goal: '', hint: '', pieces,
-    win: [{ type: 'above', a: 'drawn', y: 99 }], hold: 1, par: { time: 1, shapes: 1 }, ...extra,
-  });
+  const g = new Game(bare(pieces, extra));
   expect(g.drawShape(shape)).toBe(true);
   return g;
 }
-const run = (g: Game, seconds: number) => {
-  for (let i = 0; i < seconds * 60; i++) g.step();
-  return g;
-};
 const first = (g: Game): Crate => g.crates!.crates[0];
 /** The hardest knock so far, in m/s. */
 const knock = (g: Game, seconds = 3) => first(run(g, seconds)).worst * first(g).limit;

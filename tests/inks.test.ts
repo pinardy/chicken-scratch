@@ -2,33 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/engine';
 import { INK_LEVELS } from '../src/game/chapters/inks';
 import { NORMAL_INK } from '../src/game/inks';
-import type { InkId, LevelDef, PieceDef, Vec } from '../src/game/types';
+import type { InkId, PieceDef, Vec } from '../src/game/types';
+import { board, run } from './board';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
 
 /** An open yard that never wins, to watch one ink at work. */
-function yard(ink: InkId | undefined, pieces: PieceDef[] = []): Game {
-  const level: LevelDef = {
-    id: 'ink-test',
-    title: '',
-    difficulty: 'easy',
-    ink,
-    goal: '',
-    hint: '',
-    pieces,
-    win: [{ type: 'above', a: 'drawn', y: 1000 }],
-    hold: 0,
-    par: { time: 1, shapes: 1 },
-  };
-  return new Game(level);
-}
-
-const run = (g: Game, seconds: number, each?: () => void) => {
-  for (let i = 0; i < seconds * 60; i++) {
-    g.step();
-    each?.();
-  }
-};
+const yard = (ink: InkId | undefined, pieces: PieceDef[] = []): Game => board(pieces, { ink });
 
 const hen = (x: number, y: number): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y });
 

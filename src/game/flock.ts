@@ -154,7 +154,7 @@ const FIRST_CHAPTERS: unknown[] = [undefined, 'inks', 'yard', 'pins'];
  * should lose her to an update. With nothing saved yet, the player may have earned her when the game had 48
  * levels, so that is worked out from their stars.
  */
-export function keptFrom(saved: unknown, p: Progress): Set<unknown> {
+function keptFrom(saved: unknown, p: Progress): Set<unknown> {
   if (Array.isArray(saved)) return new Set(saved);
   const then = LEVELS.filter((l) => FIRST_CHAPTERS.includes(l.chapter));
   const had = totalStars(p, then);

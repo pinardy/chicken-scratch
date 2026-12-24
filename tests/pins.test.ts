@@ -2,28 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Game, PIN_REACH } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import type { LevelDef, Vec } from '../src/game/types';
+import { bare, run } from './board';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
 
 /** An empty yard with nothing to win, so only the pin rules are at work. */
-const yard = (extra: Partial<LevelDef> = {}): LevelDef => ({
-  id: 'yard',
-  title: 'Yard',
-  difficulty: 'easy',
-  goal: '',
-  hint: '',
-  pieces: [],
-  win: [{ type: 'above', a: 'floor', y: 99 }],
-  hold: 1,
-  pins: 2,
-  par: { time: 1, shapes: 1 },
-  ...extra,
-});
+const yard = (extra: Partial<LevelDef> = {}): LevelDef => bare([], { pins: 2, ...extra });
 const LINE: Vec[] = [[3, 8], [7, 8]];
-const run = (g: Game, seconds: number) => {
-  for (let i = 0; i < seconds * 60; i++) g.step();
-};
-
 describe('letting go', () => {
   it('keeps the board frozen after drawing, until start()', () => {
     const g = new Game(yard());

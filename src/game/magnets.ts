@@ -55,7 +55,7 @@ export function fieldAt(d: number, reach: number): number {
 }
 
 /** Buckets, weights and cannonballs. They ignore `skin`. */
-export function isMetal(def: PieceDef): boolean {
+function isMetal(def: PieceDef): boolean {
   return Boolean(def.metal);
 }
 

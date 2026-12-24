@@ -16,7 +16,7 @@ export interface InkPhysics {
 
 export const NORMAL_INK: InkPhysics = { friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 };
 
-export const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
+const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
   bouncy: {
     label: 'Bouncy ink',
     blurb: 'hens and eggs bounce off',
@@ -54,6 +54,9 @@ export const INK_CHOICES: Record<InkChoice, InkPhysics & { label: string; blurb:
   normal: { label: 'Plain ink', blurb: 'heavy, with a good grip', ...NORMAL_INK },
   ...INKS,
 };
+
+/** All of them, in the order they are offered in. */
+export const INK_IDS = Object.keys(INK_CHOICES) as InkChoice[];
 
 /**
  * How springy a new contact is, where bouncy ink makes that differ from the bouncier of the two surfaces.

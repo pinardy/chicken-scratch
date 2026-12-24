@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { attempt } from './scene';
 import type { Best } from '../../game/storage';
 import type { LevelDef, Result } from '../../game/types';
-import { GameScreen } from '../GameScreen';
+import GameScreen from '../GameScreen';
 
 interface Props {
   level: LevelDef;

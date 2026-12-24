@@ -1,28 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { THRIFT_LEVELS } from '../src/game/chapters/thrift';
-import { DOT_INK, Game, STROKE_W } from '../src/game/engine';
+import { Game } from '../src/game/engine';
+import { DOT_INK, STROKE_W } from '../src/game/stroke';
 import { dist, pathLength } from '../src/game/geometry';
 import type { LevelDef, Vec } from '../src/game/types';
+import { board } from './board';
 import { replay } from './replay';
 import { zigzag } from './shapes';
 import { SOLUTIONS } from './solutions';
 
 /** An open yard that never wins, with this much ink. */
-function yard(inkLimit: number | undefined, extra: Partial<LevelDef> = {}): Game {
-  return new Game({
-    id: 'thrift-test',
-    title: '',
-    difficulty: 'easy',
-    inkLimit,
-    goal: '',
-    hint: '',
-    pieces: [],
-    win: [{ type: 'above', a: 'drawn', y: 1000 }],
-    hold: 0,
-    par: { time: 1, shapes: 1 },
-    ...extra,
-  });
-}
+const yard = (inkLimit: number | undefined, extra: Partial<LevelDef> = {}): Game => board([], { inkLimit, ...extra });
 
 /** Metres of line a finished shape amounts to, going by its weight. */
 const weighed = (g: Game, i = 0) => g.drawn[i].body.getMass() / STROKE_W;
