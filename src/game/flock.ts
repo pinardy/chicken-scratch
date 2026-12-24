@@ -72,8 +72,8 @@ export function starsNeeded(item: Prize, levels: Levels = LEVELS): number {
   return item.stars === 'all' ? levels.length * 3 : item.stars;
 }
 
-export function isEarned(item: Prize, stars: number, levels: Levels = LEVELS): boolean {
-  return stars >= starsNeeded(item, levels);
+export function isEarned(item: Item, stars: number, levels: Levels = LEVELS): boolean {
+  return kept.has(item.id) || stars >= starsNeeded(item, levels);
 }
 
 /** The cheapest thing still locked, and how many more stars it takes. Null once everything is unlocked. */
@@ -124,6 +124,7 @@ export function validOutfit(saved: unknown, stars: number, levels: Levels = LEVE
 
 const OUTFIT_KEY = 'chicken-scratch.outfit.v1';
 const SEEN_KEY = 'chicken-scratch.flock-seen.v1';
+const KEPT_KEY = 'chicken-scratch.flock-kept.v1';
 
 function read(key: string): unknown {
   try {
@@ -140,6 +141,31 @@ function write(key: string, value: unknown): void {
     /* lasts for this visit only */
   }
 }
+
+/** Chapters added before the game began to remember what had been earned. */
+const LATER: unknown[] = ['thrift', 'mix', 'eggs', 'pond'];
+
+/**
+ * What stays unlocked whatever it costs by now: new levels put up the price of the Golden Hen, and nobody
+ * should lose her to an update. With nothing saved yet, the player may have earned her when the game had 48
+ * levels, so that is worked out from their stars.
+ */
+export function keptFrom(saved: unknown, p: Progress): Set<unknown> {
+  if (Array.isArray(saved)) return new Set(saved);
+  const then = LEVELS.filter((l) => !LATER.includes(l.chapter));
+  const had = totalStars(p, then);
+  return new Set(ITEMS.filter((i) => i.stars !== 0 && had >= starsNeeded(i, then)).map((i) => i.id));
+}
+
+/** Remember everything these stars unlock. Call when the total goes up, once the reward is worked out. */
+export function keepEarned(stars: number, levels: Levels = LEVELS): void {
+  kept = new Set([...kept, ...ITEMS.filter((i) => i.stars !== 0 && isEarned(i, stars, levels)).map((i) => i.id)]);
+  write(KEPT_KEY, [...kept]);
+}
+
+// The first visit saves a list even if it is empty, so that only older players get the benefit of the doubt.
+let kept = keptFrom(read(KEPT_KEY), loadProgress());
+keepEarned(totalStars(loadProgress()));
 
 const listeners = new Set<() => void>();
 let outfit = validOutfit(read(OUTFIT_KEY), totalStars(loadProgress()));

@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Henhouse } from './components/Henhouse';
 import { LevelSelect } from './components/LevelSelect';
 import { LINK_PREFIX, type Place } from './components/editor/place';
-import { rewardFor, totalStars, type Reward } from './game/flock';
+import { keepEarned, rewardFor, totalStars, type Reward } from './game/flock';
 import { LEVELS } from './game/levels';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
 import type { Result } from './game/types';
@@ -105,6 +105,7 @@ export function App() {
     saveProgress(next);
     setProgress(next);
     setReward(rewardFor(before, next));
+    keepEarned(totalStars(next));
   }, []);
 
   if (workshop) {

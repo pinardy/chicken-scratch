@@ -128,7 +128,8 @@ and played by the real game. Player-made levels never earn stars.
 ### Hen collection
 
 `src/game/flock.ts` lists the breeds and hats and the total stars each one costs. The Golden Hen costs every
-star in the game, worked out from the number of levels. `src/game/render/hen.ts` is the only place a hen is
+star in the game, worked out from the number of levels. Whatever a player has earned is remembered, so adding
+levels never takes a prize away. `src/game/render/hen.ts` is the only place a hen is
 drawn: the board, the barn, the henhouse and the result card all use it. Breeds stay inside the collision
 circle; hats may stick out slightly and are only paint.
 
@@ -137,6 +138,7 @@ circle; hats may stick out slightly and are only paint.
 Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sound setting under
 `chicken-scratch.sound.v1` and the music setting under `chicken-scratch.music.v1`. The outfit is under
 `chicken-scratch.outfit.v1`, and which unlocks have been seen under `chicken-scratch.flock-seen.v1`.
+Prizes earned so far are under `chicken-scratch.flock-kept.v1`.
 Player-made levels are under `chicken-scratch.my-levels.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 ## Project layout
