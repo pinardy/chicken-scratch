@@ -3,11 +3,11 @@ import { Game } from '../game/engine';
 import { DIFFICULTIES } from '../game/levels';
 import type { Best } from '../game/storage';
 import type { LevelDef, Result } from '../game/types';
-import { BackIcon, HintIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
+import { BackIcon, HintIcon, MusicIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
-import { useSound } from './useSound';
+import { useMusic, useSound } from './useSound';
 
 interface Props {
   level: LevelDef;
@@ -29,6 +29,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Pr
   const bestAtStart = useRef(best);
 
   const [showHint, setShowHint] = useState(false);
+  const [musicOn, toggleMusic] = useMusic();
   const [soundOn, toggleSound] = useSound();
 
   const restart = useCallback(() => {
@@ -120,6 +121,15 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext }: Pr
           >
             <HintIcon />
             <span className="btn-label">Hint</span>
+          </button>
+          <button
+            className="btn"
+            aria-pressed={musicOn}
+            aria-label="Music"
+            title={musicOn ? 'Music on' : 'Music off'}
+            onClick={toggleMusic}
+          >
+            <MusicIcon on={musicOn} />
           </button>
           <button
             className="btn"

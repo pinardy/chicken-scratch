@@ -7,10 +7,13 @@ import './styles/base.css';
 import './styles/level-select.css';
 import './styles/play.css';
 import { App } from './App';
+import { initMusic } from './game/music';
 
 // Precache the app shell so the game keeps working with no network at all.
 // Skipped inside an iframe (embedded previews), where service workers are not allowed.
 if (window.self === window.top) registerSW({ immediate: true });
+
+initMusic();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

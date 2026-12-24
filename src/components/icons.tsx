@@ -54,6 +54,15 @@ export const SoundIcon = ({ on }: { on: boolean }) => (
   </svg>
 );
 
+export const MusicIcon = ({ on }: { on: boolean }) => (
+  <svg {...base}>
+    <path d="M7.5 14.5V5l8-1.5V13" />
+    <circle cx="5.5" cy="14.5" r="2" />
+    <circle cx="13.5" cy="13" r="2" />
+    {!on && <path d="m3 3 14 14" />}
+  </svg>
+);
+
 /** The round hen from the game board. Used beside the title and in every solved stall. */
 export function Mascot() {
   // Several hens can be on screen at once, so each needs its own clip-path id.

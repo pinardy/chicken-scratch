@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { DIFFICULTIES } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
-import { LockIcon, Mascot, SoundIcon, Star, Stars } from './icons';
-import { useSound } from './useSound';
+import { LockIcon, Mascot, MusicIcon, SoundIcon, Star, Stars } from './icons';
+import { useMusic, useSound } from './useSound';
 
 interface Props {
   levels: LevelDef[];
@@ -24,6 +24,7 @@ export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
   const earned = levels.reduce((n, l) => n + (progress[l.id]?.stars ?? 0), 0);
   const firstOpen = levels.findIndex((l) => !progress[l.id]);
   const stalls = useRef<Array<HTMLButtonElement | null>>([]);
+  const [musicOn, toggleMusic] = useMusic();
   const [soundOn, toggleSound] = useSound();
 
   useEffect(() => {
@@ -125,10 +126,16 @@ export function LevelSelect({ levels, progress, onPlay, returnTo }: Props) {
           Every difficulty is open from the start. Solving a level opens the next two in its row, so you can always
           skip one that has you stuck.
         </p>
-        <button className="btn" aria-pressed={soundOn} onClick={toggleSound}>
-          <SoundIcon on={soundOn} />
-          {soundOn ? 'Sound on' : 'Sound off'}
-        </button>
+        <div className="select-audio">
+          <button className="btn" aria-pressed={musicOn} onClick={toggleMusic}>
+            <MusicIcon on={musicOn} />
+            {musicOn ? 'Music on' : 'Music off'}
+          </button>
+          <button className="btn" aria-pressed={soundOn} onClick={toggleSound}>
+            <SoundIcon on={soundOn} />
+            {soundOn ? 'Sound on' : 'Sound off'}
+          </button>
+        </div>
       </footer>
     </main>
   );

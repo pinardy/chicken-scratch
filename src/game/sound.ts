@@ -1,48 +1,24 @@
+import { getAudio, savedSwitch } from './audio';
+import { duckMusic } from './music';
+
 /**
  * Tiny synthesised sound effects and haptics. No audio files: every sound is one or two
- * oscillator notes, so there is nothing to download or cache.
- *
- * Browsers only allow audio after a user gesture, and some embedded contexts refuse it
- * entirely, so every call is best-effort and failures are swallowed.
+ * oscillator notes, so there is nothing to download or cache. Every call is best-effort.
  */
-const KEY = 'chicken-scratch.sound.v1';
-const LEGACY_KEY = 'sketchfall.sound.v1';
-const listeners = new Set<() => void>();
-
-let on = true;
-try {
-  on = (localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY)) !== 'off';
-} catch {
-  /* default on */
-}
-
-let audio: AudioContext | null = null;
-
-export function isSoundOn(): boolean {
-  return on;
-}
+const setting = savedSwitch('chicken-scratch.sound.v1', 'sketchfall.sound.v1');
+export const isSoundOn = setting.isOn;
+export const subscribeSound = setting.subscribe;
 
 export function setSoundOn(value: boolean): void {
-  on = value;
-  try {
-    localStorage.setItem(KEY, value ? 'on' : 'off');
-  } catch {
-    /* setting just won't persist */
-  }
-  listeners.forEach((fn) => fn());
+  setting.set(value);
   if (value) sfx.draw();
 }
 
-export function subscribeSound(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
-
 function note(freq: number, at: number, length: number, type: OscillatorType, peak: number, slideTo?: number): void {
-  if (!on) return;
+  if (!isSoundOn()) return;
   try {
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') void audio.resume();
+    const audio = getAudio();
+    if (!audio) return;
     const t = audio.currentTime + at;
     const osc = audio.createOscillator();
     const gain = audio.createGain();
@@ -61,7 +37,7 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
 }
 
 function buzz(pattern: number | number[]): void {
-  if (!on) return;
+  if (!isSoundOn()) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
@@ -80,11 +56,13 @@ export const sfx = {
     buzz(12);
   },
   win(stars: number): void {
+    if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];
     for (let i = 0; i <= stars; i++) note(scale[i], i * 0.11, 0.28, 'triangle', 0.14);
     buzz([18, 50, 18]);
   },
   lose(): void {
+    if (isSoundOn()) duckMusic();
     note(220, 0, 0.3, 'sawtooth', 0.06, 110);
     buzz(40);
   },
