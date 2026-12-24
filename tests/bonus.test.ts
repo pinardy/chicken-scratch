@@ -10,16 +10,11 @@ import { replay } from './replay';
 import { loop, zigzag } from './shapes';
 import { SOLUTIONS } from './solutions';
 
-/** Chapters still being built: their levels may go without a challenge until it has been chosen. */
-const NOT_YET: Array<string | undefined> = ['rope', 'magnets', 'gates', 'crates', 'barnyard'];
 const withBonus = LEVELS.filter((l) => l.bonus);
 
 describe('the challenge of each level', () => {
   it('is there for every level', () => {
-    const lacking = LEVELS.filter((l) => !l.bonus);
-    const later = lacking.filter((l) => NOT_YET.includes(l.chapter)).map((l) => l.id);
-    if (later.length) console.warn(`No challenge yet (src/game/bonuses.ts): ${later.join(', ')}`);
-    expect(lacking.map((l) => l.id).filter((id) => !later.includes(id)), 'levels without a challenge').toEqual([]);
+    expect(LEVELS.filter((l) => !l.bonus).map((l) => l.id), 'levels without a challenge').toEqual([]);
   });
 
   it('belongs to a level that exists, and so does every solution', () => {

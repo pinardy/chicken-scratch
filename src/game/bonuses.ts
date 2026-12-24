@@ -117,6 +117,51 @@ export const BONUSES: Record<string, Bonus> = {
   'pond-sail': time(5),
   'pond-pontoon': time(5),
   'pond-pecking-order': ink(9),
+
+  // ---- rope
+  'rope-trapeze': also('Dip her feet behind the chicken wire on the way.', { type: 'below', a: 'hen', y: 6.4 }),
+  'rope-tether': avoid('Don\u2019t tie anything to the beam.', touch(DRAWN, 'beam')),
+  'rope-rug': avoid('Don\u2019t tie anything to the bale.', touch(DRAWN, 'bale')),
+  'rope-mooring': avoid('Don\u2019t tie anything to the post.', touch(DRAWN, 'post')),
+  'rope-well': avoid('Don\u2019t tie anything to the log.', touch(DRAWN, 'log')),
+  'rope-kite': { type: 'shapes', max: 2 },
+
+  // ---- magnets
+  'magnet-lift': avoid('Don\u2019t let the bucket touch the magnet.', touch('bucket', 'magnet')),
+  'magnet-kick': avoid('Don\u2019t put anything in the bucket.', { type: 'inZone', a: DRAWN, zone: 'bucket.inside' }),
+  'magnet-uphill': avoid('Don\u2019t let the ball touch the ledge.', touch('ball', 'ledge')),
+  'magnet-shove': avoid('Don\u2019t touch the right wall with anything you draw.', touch(DRAWN, 'rightWall')),
+  'magnet-hover': avoid('Don\u2019t touch the chick with anything you draw.', touch(DRAWN, 'chick')),
+  'magnet-relay': circles,
+
+  // ---- gates
+  'gates-open-sesame': dots,
+  'gates-lift': straight,
+  'gates-barn-door': area('Draw only to the left of the button.', 0, 0, 6, 14),
+  'gates-dont-push': time(5),
+  'gates-warm-seat': circles,
+  'gates-passing': straight,
+
+  // ---- crates
+  'crate-cellar': ink(1.1),
+  'crate-expectations': avoid('Don\u2019t touch the basket with anything you draw.', touch(DRAWN, 'cup')),
+  'crate-easy-does-it': avoid('Don\u2019t touch the chick with anything you draw.', touch(DRAWN, 'chick')),
+  'crate-knees': also('Roll her all the way to the right wall.', touch('hen', 'rightWall')),
+  'crate-wrecking-bawk': avoid('Don\u2019t touch the roof with anything you draw.', touch(DRAWN, 'roof')),
+  'crate-knock-knock': also('Give her a bounce on the trampoline first.', touch('hen', 'tramp')),
+
+  // ---- barnyard
+  'barnyard-soft-boiled': circles,
+  'barnyard-bubble-wrap': area('Draw only below the hen.', 0, 0, 10, 3.9),
+  'barnyard-sledge-ahoy': straight,
+  'barnyard-ferry-tale': avoid('Keep her off the trampoline.', touch('hen', 'tramp')),
+  'barnyard-frying-pan': avoid('Don\u2019t let the chick touch the post.', touch('chick', 'post')),
+  'barnyard-hat-trick': circles,
+  'barnyard-pressing-matter': ink(2.5),
+  'barnyard-lid': circles,
+  'barnyard-weathercock': avoid('Don\u2019t touch the perch with anything you draw.', touch(DRAWN, 'perch')),
+  'barnyard-loose-cannon': dots,
+  'barnyard-last-straw': straight,
 };
 
 export function withBonus(level: LevelDef): LevelDef {

@@ -125,4 +125,62 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'pond-sail': [{ at: 0, points: [[1.8, 4], [1.8, 3.3], [5.35, 3.3], [5.35, 6.6]] }],
   'pond-pontoon': [{ at: 0, points: [[2.8, 3.4], [7.1, 3.4], [6.9, 4.3], [2.75, 5.6], [2.8, 3.4]] }],
   'pond-pecking-order': [{ at: 0, points: [[1.45, 3.5], [1.45, 2.95], [2.6, 3.05], [3.1, 5.4], [3.2, 2.95], [4.5, 3.35], [4.8, 3.5]] }],
+  // ---- rope
+  'rope-trapeze': [{ at: 0, points: [[5.05, 11.6], [0.9, 9.3]] }],
+  'rope-tether': [{ at: 0, points: [[0.15, 8.5], [4.5, 6.6], [5.5, 6.6], [9.85, 8.5]] }],
+  'rope-rug': [{ at: 0, points: [[2.4, 5.72], [0.15, 7.35]] }],
+  'rope-mooring': [{ at: 0, points: [[2.15, 5], [1.2, 6.45], [1.3, 10.55]] }],
+  'rope-well': [
+    { at: 0, ink: 'normal', points: [[1.35, 6.6], [7.25, 7.4], ...zigzag(7.3, 8.9, 6.8, 9.15, 16)], pins: [[5.75, 7.2]] },
+    { at: 0, ink: 'rope', points: [[2.65, 0.8], [1.75, 6.35]] },
+  ],
+  'rope-kite': [
+    { at: 0, ink: 'balloon', points: [[8.35, 3.1], [5.6, 2.55], ...zigzag(4.5, 2.6, 3.05, 1.9, 8)], pins: [[7.15, 2.86]] },
+    { at: 0, ink: 'rope', points: [[3.15, 0.9], [3.15, 1.6]] },
+  ],
+  // ---- magnets
+  'magnet-lift': [
+    { at: 0, points: loop(2.65, 6.35, 1) },
+    { at: 1.3, points: zigzag(5.6, 7, 3.4, 4.8, 6) },
+  ],
+  'magnet-kick': [{ at: 0, points: [[3.3, 11.85], [4.6, 9.9], [5.8, 11.4]] }],
+  'magnet-uphill': [{ at: 0, points: [[1.9, 0.15], [6.7, 2.25]] }],
+  'magnet-shove': [{ at: 0, points: [[0.7, 5.65], [0.7, 7], [4.7, 7], [4.7, 5.65]] }],
+  'magnet-hover': [{ at: 0, points: zigzag(4.3, 5.7, 7.3, 8, 5) }],
+  'magnet-relay': [{ at: 0, points: loop(1.6, 7.75, 0.8) }],
+  // ---- gates
+  'gates-open-sesame': [2, 2.3, 2.6, 2.9, 3.2, 2.45].map((x, i) => ({ at: i * 0.4, points: [[x, 0.75]] })),
+  'gates-lift': [
+    { at: 0, points: [[1.6, 0.7], [3.4, 0.7]] },
+    { at: 0.8, points: [[1.6, 1], [3.4, 1]] },
+  ],
+  'gates-barn-door': [{ at: 0, points: [[4.3, 3.35], [5.85, 5.45]] }],
+  'gates-dont-push': [{ at: 0, points: zigzag(0.5, 1.65, 11.35, 12.25, 14) }],
+  'gates-warm-seat': [{ at: 0, points: loop(1.6, 11.1, 0.45) }],
+  'gates-passing': [{ at: 0, points: [[3.2, 4.6], [2.05, 6.4]] }],
+  // ---- crates
+  'crate-cellar': [{ at: 0, points: [[4.15, 13.75], [5.1, 13.8]] }],
+  'crate-expectations': [{ at: 0, points: [[5.6, 11.6], [6.6, 10.4]] }],
+  'crate-easy-does-it': [{ at: 0, points: [[3.6, 12.6], [5, 11.6], [6.4, 12.6]] }],
+  'crate-knees': [{ at: 0, points: [[6.4, 9.85], [6, 9.15], ...zigzag(6.4, 7, 10.35, 11, 4)] }],
+  'crate-wrecking-bawk': [{ at: 0, points: [[4.85, 5.25], ...zigzag(1.8, 2.8, 4.7, 6.55, 10)], pins: [[4.6, 5.2]] }],
+  'crate-knock-knock': [{ at: 0, points: [[2.25, 2.9], ...zigzag(2.75, 3.65, 3.95, 5.4, 4)] }],
+  // ---- barnyard
+  'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
+  'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],
+  'barnyard-sledge-ahoy': [{ at: 0, ink: 'ice', points: [[1.05, 6.05], [5.1, 6.85]] }],
+  'barnyard-ferry-tale': [
+    { at: 0, points: [[4.6, 3.2], [4.6, 2.4], [6.8, 2.4], [6.8, 4]] },
+    { at: 2.5, points: [[2.1, 3.8], [1.3, 4.3], [6.9, 3.7]] },
+  ],
+  'barnyard-frying-pan': [{ at: 0, points: [[1.2, 3.9], [1.85, 2.25], [4.8, 5.45]], pins: [[4.7, 5.34]] }],
+  'barnyard-hat-trick': [{ at: 0, points: loop(4.75, 11, 0.9) }],
+  'barnyard-pressing-matter': [{ at: 0, points: [[3.85, 3.87], [6.3, 3.87]], pins: [[3.85, 3.87]] }],
+  'barnyard-lid': [{ at: 0, points: loop(4.85, 10.65, 0.45) }],
+  'barnyard-weathercock': [{ at: 0, points: [[3.3, 1.9], [4.1, 8.9]], pins: [[3.86, 6.8]] }],
+  'barnyard-loose-cannon': [0, 2, 4, 6, 1, 3, 5].map((spot, i) => ({ at: i * 0.4, points: [[3.85 + spot * 0.24, 7.6]] })),
+  'barnyard-last-straw': [
+    { at: 0, ink: 'rope', points: [[3.3, 10.25], [3.5, 5.8]] },
+    { at: 1.5, ink: 'normal', points: [[1.1, 7], [1.1, 13.8]] },
+  ],
 };
