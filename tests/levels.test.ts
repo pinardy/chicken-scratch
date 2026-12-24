@@ -56,9 +56,10 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, level) =>
 
   it('does not solve itself', () => {
     // A single dot dropped out of the way starts the clock but should never win. Where chicken wire
-    // covers the corner, the nearest open spot along the top will do.
-    const at = Array.from({ length: 48 }, (_, i): Vec => [0.3 + i * 0.2, 13]).find((p) => new Game(level).beginStroke(p));
-    const corner: Vec = at ?? [0.3, 0.3];
+    // covers the corner, the nearest open spot along the top will do, or failing that the first one anywhere.
+    const row = (y: number) => Array.from({ length: 48 }, (_, i): Vec => [0.3 + i * 0.2, y]);
+    const spots = [...row(13), [0.3, 0.3] as Vec, ...Array.from({ length: 12 }, (_, i) => row(12 - i)).flat()];
+    const corner = spots.find((p) => new Game(level).beginStroke(p))!;
     const { game } = replay(level, [{ at: 0, points: [corner] }], 12);
     expect(game.time, 'the clock started').toBeGreaterThan(0);
     expect(game.status).not.toBe('won');

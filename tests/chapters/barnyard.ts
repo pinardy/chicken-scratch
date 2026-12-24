@@ -1,3 +1,12 @@
-import type { ScriptedShape } from '../shapes';
+import { loop, type ScriptedShape } from '../shapes';
 
-export const BARNYARD_SOLUTIONS: Record<string, ScriptedShape[]> = {};
+export const BARNYARD_SOLUTIONS: Record<string, ScriptedShape[]> = {
+  // Down at the bottom, so that the egg is already in the water when they meet.
+  'barnyard-soft-boiled': [{ at: 0, points: [[3.4, 1.3], [3.4, 0.4], [6.6, 0.4], [6.6, 1.3]] }],
+  'barnyard-hat-trick': [{ at: 0, points: [[4.3, 7.4], [4.3, 8.4], [5.7, 8.4], [5.7, 7.4]] }],
+  'barnyard-bubble-wrap': [{ at: 0, points: loop(2.4, 4.6, 0.95, 18) }],
+  'barnyard-sledge-ahoy': [{ at: 0, ink: 'ice', points: [[0.5, 6.8], [0.4, 5.95], [2.8, 5.6], [2.9, 6.45]] }],
+  'barnyard-ferry-tale': [{ at: 0, points: [[4.6, 3.2], [4.6, 2.4], [6.8, 2.4], [6.8, 4]] }],
+  'barnyard-frying-pan': [{ at: 0, points: [[0.95, 3.1], [1, 2.2], [4.7, 4.2]], pins: [[4.7, 4.2]] }],
+  'barnyard-weathercock': [{ at: 0, points: [[4, 1.9], [4, 9.4]], pins: [[4, 5.3]] }],
+};
