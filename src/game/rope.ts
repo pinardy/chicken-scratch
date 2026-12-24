@@ -1,0 +1,458 @@
+import { AABB, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
+import type { Body, CircleShape, Fixture, World } from 'planck';
+import type { Pose } from './engine';
+import { dist, lerp, nearestOnPath, pathLength } from './geometry';
+import type { Vec } from './types';
+
+/**
+ * Rope ink. The engine makes a Ropes only on levels that offer it.
+ *
+ * A stroke becomes a chain of short, stiff links. An end drawn up against something is tied on there (a
+ * Tie) and turns freely around the knot; an end in the open stays loose. A rope never stretches, bends
+ * without any effort, weighs what a line of its length weighs, and bumps into everything but other rope.
+ */
+
+/** How far apart the bends are (metres). Short enough to drape over a post, long enough to be cheap. */
+const LINK = 0.3;
+/** The longest rope, which also bounds what one can cost: 40 links. It is more than the board is wide. */
+export const MAX_ROPE = 12;
+/** An end within this distance of something is tied on to it. Generous, because fingers are. */
+export const TIE_REACH = 0.35;
+/** If what a line was started from has moved on meanwhile, the rope still reaches after it this far. */
+const FOLLOW = 1.2;
+/** A rope that comes back to what it was started from is only tied there again if it is longer than this. */
+const LOOP_MIN = 1.5;
+/** Rope comes out this much longer than its line, so that one drawn dead straight still sags a little. */
+const GIVE = 1.02;
+
+/** Rope bends easily but not for ever: each bend resists a little (N·m), so that a loose end stops swaying. */
+const BEND_FRICTION = 0.004;
+const LINK_DAMPING = 0.3;
+const LINK_SPIN_DAMPING = 1.5;
+/**
+ * What hangs on a rope loses its swing to the air: the share of its speed lost per second, at full tilt and
+ * when it has nearly stopped. Without the second, a pendulum takes minutes to settle.
+ */
+const SWING_DRAG = 0.3;
+const IDLE_DRAG = 3;
+const IDLE_SPEED = 1.6;
+const SPIN_DRAG = 1.5;
+/** Barely stirring (m/s and 1/s), it is all but held, or a hen in a hammock would rock for ever, too little to see. */
+const STILL_SPEED = 0.05;
+const STILL_SPIN = 0.1;
+const STILL_DRAG = 4;
+/** Moving no further than this (m) for this long (s) is standing still. */
+const REST_DRIFT = 0.015;
+const REST_TIME = 1.5;
+
+export const SUBSTEPS = 3;
+/** Fixtures with the same negative group never collide. */
+const ROPE_GROUP = -1;
+
+/** A spot on a body, in the body's own frame. */
+export interface Tie {
+  body: Body;
+  local: Vec;
+}
+
+export interface RopeLink {
+  body: Body;
+  /** Its two ends in its own frame. */
+  a: Vec;
+  b: Vec;
+  /** Pose before the latest physics step, for smooth rendering between steps. */
+  prev: Pose;
+}
+
+export interface Rope {
+  links: RopeLink[];
+  /** What the first and the last end are tied to, if anything. */
+  ties: [Tie | null, Tie | null];
+  /** How long it has stayed put, and where. */
+  idle: { time: number; from: Map<Body, Vec> };
+}
+
+export class Ropes {
+  readonly ropes: Rope[] = [];
+
+  /** What the line being drawn starts from: where its first point is in that body's frame. */
+  private root: Tie | null = null;
+  /** Set while a line was begun on a piece and hasn't left it yet: which piece, and where the pointer is. */
+  private inside: { body: Body; at: Vec } | null = null;
+  private readonly links = new Set<Body>();
+
+  constructor(
+    private readonly world: World,
+    /** Not everything holds a knot: chicken wire keeps them out, and the fox won't stand for one. */
+    private readonly holds: (body: Body, at: Vec) => boolean,
+    private readonly clear: (at: Vec) => boolean,
+  ) {}
+
+  // -------------------------------------------------------------- drawing
+
+  // What a rope ends up tied to follows from its line and the board as they are when it is finished, and
+  // from nothing else, so that an undo can play the line back. All the state here does is shape that line.
+
+  /** Begin a line at p, which may be on top of a piece. False if there is nothing there to tie on to either. */
+  begin(p: Vec): boolean {
+    this.cancel();
+    const near = this.near(p)?.body;
+    if (this.clear(p)) {
+      if (near) this.root = tieAt(near, p);
+      return true;
+    }
+    const body = this.under(p) ?? near;
+    if (!body) return false;
+    this.inside = { body, at: p };
+    return true;
+  }
+
+  /** True while the line still has to come out of the piece it was begun on. */
+  get waiting(): boolean {
+    return this.inside !== null;
+  }
+
+  /**
+   * The pointer has moved to p. Once that takes it out of the piece the line was begun on, this is the start
+   * of the line: right on the edge of the piece, which leaves no doubt about what it is tied to, and just clear of it.
+   */
+  leave(p: Vec): [Vec, Vec] | null {
+    const from = this.inside;
+    if (!from) return null;
+    const n = Math.ceil(dist(from.at, p) / 0.03);
+    for (let i = 1; i <= n; i++) {
+      const at = lerp(from.at, p, i / n);
+      if (!this.clear(at)) continue;
+      const spot = surfaceNear(from.body, at);
+      // Out in the open, but on the far side of something else.
+      if (!spot || dist(spot, at) > TIE_REACH || !this.holds(from.body, spot)) break;
+      this.root = tieAt(from.body, spot);
+      this.inside = null;
+      return [spot, at];
+    }
+    from.at = p;
+    return null;
+  }
+
+  /** If what the line was started from has moved on, its first point goes along, as long as it can. */
+  follow(line: Vec[]): void {
+    const { root } = this;
+    if (!root) return;
+    const at = worldOf(root);
+    const next = line[1] ?? at;
+    if (root.body.isActive() && dist(at, next) <= Math.max(FOLLOW, dist(line[0], next)) && this.holds(root.body, at) && this.open(next, at, root.body)) {
+      line[0] = at;
+    } else this.root = null;
+  }
+
+  cancel(): void {
+    this.root = null;
+    this.inside = null;
+  }
+
+  /** Where the ends of a line would be tied on right now. */
+  preview(line: Vec[]): [Vec | null, Vec | null] {
+    if (this.inside) return [this.inside.at, null];
+    const [start, end] = this.ties(line);
+    return [start && worldOf(start), end && worldOf(end)];
+  }
+
+  private ties(line: Vec[]): Rope['ties'] {
+    const start = this.near(line[0]);
+    if (line.length < 2) return [start, null];
+    const bars = pathLength(line) < LOOP_MIN ? start?.body : undefined;
+    return [start, this.near(line[line.length - 1], bars)];
+  }
+
+  private under(p: Vec): Body | null {
+    let found: Body | null = null;
+    this.around(p, 0.01, (f) => {
+      if (!found && f.testPoint(new Vec2(p[0], p[1])) && this.holds(f.getBody(), p)) found = f.getBody();
+    });
+    return found;
+  }
+
+  private near(p: Vec, except?: Body): Tie | null {
+    let tie: Tie | null = null;
+    let best = TIE_REACH;
+    this.around(p, TIE_REACH, (f) => {
+      const body = f.getBody();
+      if (body === except) return;
+      const spot = surfaceOf(f, p);
+      const d = dist(spot, p);
+      if (d > best || (tie && d === best) || !this.holds(body, spot)) return;
+      best = d;
+      tie = tieAt(body, spot);
+    });
+    return tie;
+  }
+
+  private around(p: Vec, r: number, each: (f: Fixture) => void): void {
+    this.world.queryAABB(new AABB(new Vec2(p[0] - r, p[1] - r), new Vec2(p[0] + r, p[1] + r)), (f) => {
+      if (!f.isSensor()) each(f);
+      return true;
+    });
+  }
+
+  /** Nothing solid between two points, apart from `except`. */
+  private open(a: Vec, b: Vec, except: Body): boolean {
+    if (dist(a, b) < 1e-6) return true;
+    let open = true;
+    this.world.rayCast(new Vec2(a[0], a[1]), new Vec2(b[0], b[1]), (f) => {
+      if (f.isSensor() || f.getBody() === except) return -1;
+      open = false;
+      return 0;
+    });
+    return open;
+  }
+
+  // --------------------------------------------------------------- making
+
+  /** Turn the finished line into a rope. Weight is that of the line, however it is cut up into links. */
+  make(line: Vec[], half: number, mat: { friction: number; restitution: number }): Rope {
+    const ties = this.ties(line);
+    this.cancel();
+    const path = [...line];
+    if (ties[0]) path.unshift(worldOf(ties[0]));
+    if (ties[1]) path.push(worldOf(ties[1]));
+    const length = pathLength(path);
+    const nodes = evenly(path, Math.max(LINK, length / (MAX_ROPE / LINK)));
+    const reach = pathLength(nodes);
+    const density = pathLength(line) / reach;
+    const links = nodes.slice(1).map((q, i): RopeLink => {
+      const p = nodes[i];
+      const c = lerp(p, q, 0.5);
+      const body = this.world.createBody({
+        type: 'dynamic',
+        position: new Vec2(c[0], c[1]),
+        linearDamping: LINK_DAMPING,
+        angularDamping: LINK_SPIN_DAMPING,
+      });
+      const a: Vec = [(p[0] - c[0]) * GIVE, (p[1] - c[1]) * GIVE];
+      const b: Vec = [(q[0] - c[0]) * GIVE, (q[1] - c[1]) * GIVE];
+      const f = body.createFixture({
+        shape: capsule(a, b, half),
+        density: 1,
+        ...mat,
+        // One fixture each, and rope never bumps into rope: that would only make tangles, and slow ones.
+        filterGroupIndex: ROPE_GROUP,
+      });
+      // The rounded ends overlap, so weigh each link by its length instead.
+      f.setDensity((density * dist(p, q) * 2 * half) / body.getMass());
+      body.resetMassData();
+      this.links.add(body);
+      return { body, a, b, prev: { x: c[0], y: c[1], a: 0 } };
+    });
+    const rope: Rope = { links, ties, idle: { time: 0, from: new Map() } };
+    this.join(rope);
+    for (const t of ties) t?.body.setAwake(true);
+    this.ropes.push(rope);
+    return rope;
+  }
+
+  private join({ links, ties }: Rope): void {
+    const n = links.length;
+    const hinge = (a: Tie, b: Tie) =>
+      this.world.createJoint(
+        new RevoluteJoint({
+          bodyA: a.body,
+          bodyB: b.body,
+          localAnchorA: new Vec2(...a.local),
+          localAnchorB: new Vec2(...b.local),
+          enableMotor: true,
+          motorSpeed: 0,
+          maxMotorTorque: BEND_FRICTION,
+        }),
+      );
+    const head = (l: RopeLink): Tie => ({ body: l.body, local: l.a });
+    const tail = (l: RopeLink): Tie => ({ body: l.body, local: l.b });
+    for (let i = 1; i < n; i++) hinge(tail(links[i - 1]), head(links[i]));
+    if (ties[0]) hinge(ties[0], head(links[0]));
+    if (ties[1]) hinge(ties[1], tail(links[n - 1]));
+  }
+
+  // ----------------------------------------------------------- simulation
+
+  /**
+   * One physics step, in thirds. A chain of light links under a heavy bale stretches like elastic if it is
+   * solved in one go; shorter steps cure that far better than more rounds of solving, at the same cost.
+   */
+  step(dt: number): void {
+    // Wind and water push for the whole of it.
+    this.world.setAutoClearForces(false);
+    for (let i = 0; i < SUBSTEPS; i++) this.world.step(dt / SUBSTEPS, 10, 4);
+    this.world.clearForces();
+  }
+
+  /** Ahead of a physics step. */
+  before(dt: number): void {
+    for (const { links } of this.ropes) {
+      for (const l of links) {
+        const { x, y } = l.body.getPosition();
+        l.prev.x = x;
+        l.prev.y = y;
+        l.prev.a = l.body.getAngle();
+        if (l.body.isAwake()) this.calm(l.body);
+      }
+    }
+    const calmed = new Set<Body>();
+    for (const rope of this.ropes) {
+      if (!rope.links.some((l) => l.body.isAwake())) continue;
+      const loads = this.loads(rope);
+      for (const body of loads) {
+        if (calmed.has(body) || !body.isAwake() || this.propped(body)) continue;
+        calmed.add(body);
+        this.calm(body);
+      }
+      this.rest(rope, loads, dt);
+    }
+  }
+
+  /** Everything loose that is tied to a rope or lies on it. */
+  private loads({ links, ties }: Rope): Set<Body> {
+    const loads = new Set<Body>();
+    for (const t of ties) if (t?.body.isDynamic() && t.body.isActive()) loads.add(t.body);
+    for (const l of links) {
+      for (let e = l.body.getContactList(); e; e = e.next ?? null) {
+        if (e.other?.isDynamic() && e.contact.isTouching()) loads.add(e.other);
+      }
+    }
+    for (const l of links) loads.delete(l.body);
+    return loads;
+  }
+
+  /**
+   * Under a great weight the odd link never stops trembling, too little to see but enough to keep the whole
+   * board awake. So a rope is also at rest once neither it nor its loads have got anywhere for a while.
+   */
+  private rest(rope: Rope, loads: Set<Body>, dt: number): void {
+    const { idle } = rope;
+    const bodies = [...rope.links.map((l) => l.body), ...loads];
+    const strayed = bodies.some((b) => {
+      const from = idle.from.get(b);
+      const { x, y } = b.getPosition();
+      return !from || Math.hypot(x - from[0], y - from[1]) > REST_DRIFT;
+    });
+    if (strayed) {
+      idle.time = 0;
+      idle.from = new Map(bodies.map((b) => [b, [b.getPosition().x, b.getPosition().y]]));
+    } else if ((idle.time += dt) >= REST_TIME) {
+      idle.time = 0;
+      for (const b of bodies) b.setAwake(false);
+    }
+  }
+
+  private propped(body: Body): boolean {
+    for (let e = body.getContactList(); e; e = e.next ?? null) {
+      if (e.other && !this.links.has(e.other) && e.contact.isTouching()) return true;
+    }
+    return false;
+  }
+
+  private calm(body: Body): void {
+    const v = body.getLinearVelocity();
+    const spin = body.getAngularVelocity();
+    const still = v.length() < STILL_SPEED && Math.abs(spin) < STILL_SPIN ? STILL_DRAG : 0;
+    const drag = still + SWING_DRAG + IDLE_DRAG * Math.max(0, 1 - v.length() / IDLE_SPEED);
+    body.applyForceToCenter(new Vec2(-v.x * drag * body.getMass(), -v.y * drag * body.getMass()), false);
+    body.applyTorque(-spin * (still + SPIN_DRAG) * body.getInertia(), false);
+  }
+
+  /** Is this body part of a rope that is tied to `to`? Then it goes where that goes. */
+  hangsFrom(link: Body, to: Body): boolean {
+    if (!this.links.has(link)) return false;
+    return this.ropes.some(({ links, ties }) => ties.some((t) => t?.body === to) && links.some((l) => l.body === link));
+  }
+
+  /** Is a rope tied to this body? Counts as touching it: the knot does, though the engine sees no contact. */
+  tied(link: Body, to: Body): boolean {
+    return this.ropes.some(
+      ({ links, ties: [a, b] }) =>
+        (a?.body === to && links[0].body === link) || (b?.body === to && links[links.length - 1].body === link),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- geometry
+
+function tieAt(body: Body, [x, y]: Vec): Tie {
+  const l = body.getLocalPoint(new Vec2(x, y));
+  return { body, local: [l.x, l.y] };
+}
+
+/** Where a tie is on the board now. */
+export function worldOf({ body, local }: Tie): Vec {
+  const w = body.getWorldPoint(new Vec2(local[0], local[1]));
+  return [w.x, w.y];
+}
+
+/** The spot on a fixture's outline closest to p. */
+function surfaceOf(f: Fixture, p: Vec): Vec {
+  const body = f.getBody();
+  const at = (v: { x: number; y: number }): Vec => worldOf({ body, local: [v.x, v.y] });
+  if (f.getType() === 'circle') {
+    const shape = f.getShape() as CircleShape;
+    const c = at(shape.getCenter());
+    const d = dist(c, p);
+    return d < 1e-6 ? [c[0], c[1] + shape.getRadius()] : lerp(c, p, shape.getRadius() / d);
+  }
+  const outline = (f.getShape() as PolygonShape).m_vertices.map(at);
+  return nearestOnPath(p, [...outline, outline[0]]);
+}
+
+function surfaceNear(body: Body, p: Vec): Vec | null {
+  let best: Vec | null = null;
+  for (let f = body.getFixtureList(); f; f = f.getNext()) {
+    if (f.isSensor()) continue;
+    const spot = surfaceOf(f, p);
+    if (!best || dist(spot, p) < dist(best, p)) best = spot;
+  }
+  return best;
+}
+
+/** Points along a line, each `step` from the last as the crow flies, from its first point to its last. */
+export function evenly(line: Vec[], step: number): Vec[] {
+  const out: Vec[] = [line[0]];
+  let from = line[0];
+  for (let i = 1; i < line.length; i++) {
+    const b = line[i];
+    let a = line[i - 1];
+    while (dist(from, b) >= step) {
+      // Walk along this stretch to where it gets `step` away.
+      let lo = 0;
+      let hi = 1;
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        if (dist(from, lerp(a, b, mid)) < step) lo = mid;
+        else hi = mid;
+      }
+      a = from = lerp(a, b, hi);
+      out.push(from);
+    }
+  }
+  const end = line[line.length - 1];
+  // What is left over is a link of its own if it is long enough, or else makes the last one a bit longer.
+  if (out.length > 1 && dist(from, end) < step / 2) out.pop();
+  out.push(end);
+  return out;
+}
+
+/** A link: a bar with round-ish ends, as one convex shape. */
+function capsule(a: Vec, b: Vec, r: number): PolygonShape {
+  const d = dist(a, b) || 1;
+  const u: Vec = [((b[0] - a[0]) / d) * r, ((b[1] - a[1]) / d) * r];
+  const v: Vec = [-u[1], u[0]];
+  const at = (p: Vec, x: number, y: number) => new Vec2(p[0] + u[0] * x + v[0] * y, p[1] + u[1] * x + v[1] * y);
+  return new PolygonShape([
+    at(a, 0, 1), at(a, -0.87, 0.5), at(a, -0.87, -0.5), at(a, 0, -1),
+    at(b, 0, -1), at(b, 0.87, -0.5), at(b, 0.87, 0.5), at(b, 0, 1),
+  ]);
+}
+
+/** Where to hang the shape's own frame: on the middle link. */
+export function middleOf(rope: Rope): { body: Body; at: Vec } {
+  const { body } = rope.links[rope.links.length >> 1];
+  const { x, y } = body.getPosition();
+  return { body, at: [x, y] };
+}
+

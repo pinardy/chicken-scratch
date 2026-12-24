@@ -198,6 +198,8 @@ export class Crates {
       }
     }
     for (let e = body.getContactList(); e; e = e.next ?? null) e.other?.setAwake(true);
+    // And whatever is tied to it.
+    for (let j = body.getJointList(); j; j = j.next ?? null) j.other?.setAwake(true);
     crate.brokenAt = this.time;
     this.smashed++;
     body.setActive(false);

@@ -100,13 +100,14 @@ export class Pond {
   addDrawn(body: Body, points: Vec[], halfWidth: number, ink?: InkChoice): void {
     const round = points.length === 1;
     const edge = points.flatMap((p) => circle(p, halfWidth, 8));
-    this.add(body, edge, ink === 'ice' ? ICE_LIFT : INK_LIFT, round);
+    // Rope joins link by link. Each sinks like the short line it is, and none of them holds water out.
+    this.add(body, edge, ink === 'ice' ? ICE_LIFT : INK_LIFT, round, !round && ink !== 'rope');
   }
 
-  private add(body: Body, points: Vec[], lift: number, round: boolean): void {
+  private add(body: Body, points: Vec[], lift: number, round: boolean, vessel = !round): void {
     const hull = convexHull(points);
     const f: Floater = {
-      body, hull, area: areaOf(hull).area, lift, round, vessel: !round, felt: 0, wet: false, splashed: -Infinity, world: [],
+      body, hull, area: areaOf(hull).area, lift, round, vessel, felt: 0, wet: false, splashed: -Infinity, world: [],
     };
     // What starts out in the water doesn't splash.
     this.place(f);

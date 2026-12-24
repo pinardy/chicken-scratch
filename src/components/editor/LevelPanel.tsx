@@ -17,6 +17,7 @@ const INKS: Array<{ value: InkChoice; label: string }> = [
   { value: 'bouncy', label: 'Bouncy' },
   { value: 'ice', label: 'Ice' },
   { value: 'balloon', label: 'Balloon' },
+  { value: 'rope', label: 'Rope' },
 ];
 const PINS = [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n === 0 ? 'None' : String(n) }));
 

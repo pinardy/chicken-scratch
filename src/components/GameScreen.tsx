@@ -38,6 +38,8 @@ interface Props {
 /** What to do next while a pin level is held still. */
 function pinNote(level: LevelDef, shapes: number, pinsLeft: number): string {
   if (shapes === 0) return level.intro ?? 'Everything stays put until you let go. Draw a shape first.';
+  // Rope holds things together by itself, so a pin may well not be needed.
+  if (pinsLeft === level.pins && level.inks?.includes('rope')) return 'Tap a shape to pin it, or press Let\u00a0go.';
   if (pinsLeft === level.pins) return 'Now tap your shape where you want to pin it.';
   if (pinsLeft > 0) return 'Add another pin, or press Let\u00a0go. Tapping a pin takes it out.';
   return 'Ready? Press Let\u00a0go. Tapping a pin takes it out.';

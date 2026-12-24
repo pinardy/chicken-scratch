@@ -205,8 +205,9 @@
     font-size: 0.71875rem;
   }
 
-  /* With pins as well, that row is full: "Let go" is there. */
-  .play:has(.ink-pots):has(.stat-pins) {
+  /* With pins as well, that row is full: "Let go" is there. Five pots fill one by themselves. */
+  .play:has(.ink-pots):has(.stat-pins),
+  .play:has(.ink-pot:nth-child(5)) {
     grid-template-rows: auto auto minmax(0, calc((100vw - 1rem) * 1.445)) auto auto;
     grid-template-areas:
       'bar actions'
@@ -216,7 +217,8 @@
       'stats stats';
   }
 
-  .play:has(.stat-pins) .ink-pots {
+  .play:has(.stat-pins) .ink-pots,
+  .play .ink-pots:has(.ink-pot:nth-child(5)) {
     grid-area: pots;
     justify-self: center;
   }
@@ -289,7 +291,8 @@
   }
 
   /* With pins, the pots have a row of their own and the stats are no longer next to the board. */
-  .play:has(.ink-gauge):has(.ink-pots):has(.stat-pins) .stats {
+  .play:has(.ink-gauge):has(.ink-pots):has(.stat-pins) .stats,
+  .play:has(.ink-gauge):has(.ink-pot:nth-child(5)) .stats {
     margin-top: 0.3rem;
   }
 

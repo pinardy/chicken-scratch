@@ -136,16 +136,19 @@ export class Gates {
     );
   }
 
-  /** Ahead of a physics step: set the gates moving. */
-  before(dt: number): void {
-    for (const g of this.gates) this.slide(g, dt);
+  /** Ahead of a physics step: set the gates moving. `tied` says what is tied to a gate, and so goes along. */
+  before(dt: number, tied: (gate: Body, body: Body) => boolean = () => false): void {
+    for (const g of this.gates) this.slide(g, dt, tied);
   }
 
-  /** After a physics step: read the buttons and tell the gates. */
-  after(dt: number): void {
+  /**
+   * After a physics step: read the buttons and tell the gates. Pushes are per round of solving, so if the step
+   * was made in several, `round` is how long each of them was.
+   */
+  after(dt: number, round = dt): void {
     for (const b of this.buttons) {
       const was = b.down;
-      this.feel(b, this.press(b, dt));
+      this.feel(b, this.press(b, round));
       if (b.down !== was) this.count[b.down ? 'press' : 'release']++;
       b.sunk = towards(b.sunk, b.down ? 1 : 0, dt / CAP_TIME);
       const full = fullness(b);
@@ -201,7 +204,7 @@ export class Gates {
 
   // ---------------------------------------------------------------- gates
 
-  private slide(g: Gate, dt: number): void {
+  private slide(g: Gate, dt: number, tied: (gate: Body, body: Body) => boolean): void {
     const left = (g.open ? g.length : 0) - g.out;
     // Fast enough to be steady, slow enough to stop in time.
     const wish = Math.sign(left) * Math.min(GATE_SPEED, Math.sqrt(2 * GATE_PULL * Math.abs(left)));
@@ -210,7 +213,7 @@ export class Gates {
     if (step * left > 0 && Math.abs(step) > Math.abs(left)) step = left;
     const way = Math.sign(step);
     const room = Math.abs(step) + (g.waiting ? CLEAR_AGAIN : CLEAR);
-    g.waiting = step !== 0 && this.blocked(g.body, [g.dir[0] * way, g.dir[1] * way], room);
+    g.waiting = step !== 0 && this.blocked(g.body, [g.dir[0] * way, g.dir[1] * way], room, (b) => tied(g.body, b));
     if (g.waiting) step = 0;
     const arrived = step === left && step !== 0;
     g.out = arrived ? (g.open ? g.length : 0) : g.out + step;
@@ -230,7 +233,7 @@ export class Gates {
   }
 
   /** Whether a gate has to wait. It may lift things, but only if there is room for them above. */
-  private blocked(body: Body, dir: Vec, room: number, seen = new Set<Body>([body])): boolean {
+  private blocked(body: Body, dir: Vec, room: number, tied: (b: Body) => boolean, seen = new Set<Body>([body])): boolean {
     for (const other of this.inTheWay(body, dir, room)) {
       if (seen.has(other)) continue;
       seen.add(other);
@@ -239,7 +242,8 @@ export class Gates {
         if (body.isDynamic() || this.foxes.has(other)) return true;
         continue;
       }
-      if (dir[1] < LIFTS || isHeld(other) || this.blocked(other, dir, room, seen)) return true;
+      // What is tied to the gate goes along whichever way it goes, unless it would be squeezed against something.
+      if ((!tied(other) && (dir[1] < LIFTS || isHeld(other))) || this.blocked(other, dir, room, tied, seen)) return true;
     }
     return false;
   }
