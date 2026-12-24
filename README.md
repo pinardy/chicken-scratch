@@ -31,7 +31,11 @@ A draw-to-solve physics puzzle game with chickens.
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear
 - 🔨 **Level editor:** build your own levels and send them to friends as a link
 - ↩️ **Undo:** take back your last shape and try it another way
-- 💡 **Hints:** a nudge when you're stuck
+- 👻 **Ghost lines:** after a restart, see where you drew last time and adjust
+- 💡 **Hints in steps:** a nudge in words first, then an outline of where to draw
+- ⏩ **Fast-forward and replay:** hurry the slow bits along, and watch your win again
+- 🎉 **Celebrate and share:** confetti for three stars, and a picture of your solution to send to friends
+- 🧭 **Find your way:** continue where you left off, jump to a chapter, or show only the levels with something left to earn
 - 🎵 **Farmyard music:** a cheerful tune, with its own on/off button
 - 📱 **Installable:** add it to your phone or desktop, and play offline
 
