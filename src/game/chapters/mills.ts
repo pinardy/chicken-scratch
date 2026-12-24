@@ -12,7 +12,7 @@ export const MILL_LEVELS: LevelDef[] = [
     intro: 'The sails start turning with your first shape. The arrows show which way.',
     pieces: [
       { id: 'mill', shape: { kind: 'mill', r: 2.2, sails: 4 }, x: 3, y: 7, angle: 20, turn: -60, fixed: true },
-      { id: 'chute', shape: { kind: 'box', w: 4, h: 0.3 }, x: 6.6, y: 3.6, angle: -15, fixed: true },
+      { id: 'chute', shape: { kind: 'box', w: 4.8, h: 0.3 }, x: 6.2, y: 3.71, angle: -15, fixed: true },
       { id: 'corn', shape: { kind: 'star', r: 0.45 }, x: 8.9, y: 3.5 },
     ],
     noDraw: [{ x: 3.6, y: 0, w: 6.4, h: 14 }],
@@ -64,7 +64,7 @@ export const MILL_LEVELS: LevelDef[] = [
     goal: 'Get something you draw past the mill and down to the corn.',
     hint: 'The sails turn the same way every time, so all you need is the right moment. Something that starts higher up arrives later.',
     pieces: [
-      { id: 'mill', shape: { kind: 'mill', r: 2.8, sails: 2 }, x: 5, y: 6.2, angle: 0, turn: -90, fixed: true },
+      { id: 'mill', shape: { kind: 'mill', r: 2.8, sails: 2 }, x: 5, y: 6.2, turn: -90, fixed: true },
       { id: 'roof', shape: { kind: 'box', w: 5, h: 0.3 }, x: 7.5, y: 9.4, fixed: true },
       { id: 'side', shape: { kind: 'box', w: 0.3, h: 5.6 }, x: 1.8, y: 6.2, fixed: true },
       { id: 'left', shape: { kind: 'box', w: 0.3, h: 2 }, x: 2.5, y: 1, fixed: true },

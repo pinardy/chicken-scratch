@@ -385,7 +385,8 @@ export class FreeGame extends Attempt {
   /** The loose thing with this body follows the pointer from now on. False if it is nailed down. */
   grab(body: Body, p: Vec): boolean {
     this.letGo();
-    if (this.still || !body.isDynamic() || !body.isActive()) return false;
+    // A mill turns, but its hub is nailed down.
+    if (this.still || !body.isDynamic() || !body.isActive() || this.mills?.has(body)) return false;
     const joint = new MouseJoint(
       { maxForce: PULL * Math.max(body.getMass(), 0.3), frequencyHz: 6, dampingRatio: 0.8 },
       this.body('floor')!,
@@ -506,6 +507,8 @@ function whereItIs({ def, body }: PieceInstance): PieceDef {
   const { x, y } = body.getPosition();
   const turns = (body.getAngle() / DEG) % 360;
   const angle = turns > 180 ? turns - 360 : turns <= -180 ? turns + 360 : turns;
+  // A mill turns, but its hub stays put.
+  if (def.shape.kind === 'mill') return { ...def, angle };
   if (def.x === x && def.y === y && (def.angle ?? 0) === angle) return def;
   return { ...def, x, y, angle };
 }

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gameSounds } from '../src/components/gameSounds';
 import { decodeLevel, encodeLevel } from '../src/editor/codec';
+import { setPiece } from '../src/editor/ops';
+import { FreeGame } from '../src/free/freeGame';
+import { blank, dropIn, resized } from '../src/free/toys';
 import type { Game } from '../src/game/engine';
 import { DEG } from '../src/game/geometry';
 import { MILL_LEVELS } from '../src/game/chapters/mills';
@@ -263,6 +266,64 @@ describe('undo and replay with a windmill', () => {
     const undone = play(true);
     run(plain, 0.4);
     expect(state(undone)).toEqual(state(plain));
+  });
+});
+
+describe('a windmill in free play', () => {
+  const yard = (pieces: PieceDef[]) => {
+    const g = FreeGame.from({ level: { ...blank(1), pieces }, lines: [] });
+    g.go();
+    return g;
+  };
+  /** The next board, with something done to the mill or nothing at all. */
+  const changed = (g: FreeGame, change?: (p: PieceDef) => PieceDef) => {
+    const now = g.board();
+    return g.changed({ now, next: change ? setPiece(now, 'mill', change) : now });
+  };
+
+  it('keeps turning from where it was when the board changes', () => {
+    const g = yard([mill(), hen(8.5, 0.45)]);
+    run(g, 1.3);
+    const other = changed(g);
+    expect(other.mills!.idle).toBe(g.mills!.idle);
+    expect(other.mills!.mills[0].body.getPosition()).toMatchObject({ x: 5, y: 7 });
+    for (const b of [g, other]) run(b, 2);
+    expect(Math.cos(turned(other) * DEG)).toBeCloseTo(Math.cos(turned(g) * DEG), 6);
+    expect(other.mills!.count.jams).toBe(0);
+    // "Again" puts it back as it was put there.
+    expect(other.setup.level.pieces[0].angle).toBeUndefined();
+  });
+
+  it('is still stuck after a change, and does not groan again', () => {
+    const g = yard([mill({}, 2, 2), shelf(7.4, 8)]);
+    run(g, 3);
+    const other = changed(g);
+    expect(other.mills!.isStuck(other.mills!.mills[0])).toBe(true);
+    run(other, 2);
+    expect(other.mills!.count.jams).toBe(0);
+  });
+
+  it('can be moved and resized while it turns', () => {
+    const g = yard([mill()]);
+    run(g, 1);
+    // It is picked up as a whole, not tugged at.
+    expect(g.grab(g.body('mill')!, [5, 7])).toBe(false);
+    let next = changed(g, (p) => ({ ...p, x: 3 }));
+    expect(turned(next)).toBeCloseTo(turned(g), 6);
+    next = changed(next, (p) => resized(p, -1));
+    run(next, 1);
+    expect(speed(next)).toBeCloseTo(60, 1);
+    expect(next.pieces[0].def).toMatchObject({ x: 3, y: 7, shape: { kind: 'mill', r: 1.6 } });
+  });
+
+  it('comes out of the box with a place of its own, not from the sky', () => {
+    const g = yard([hen(5, 0.45)]);
+    const made = dropIn(g, g.board(), 'mill', () => 0.5)!;
+    const p = made.level.pieces.find((q) => q.id === made.id)!;
+    expect(p).toMatchObject({ fixed: true, shape: { kind: 'mill' } });
+    const next = g.changed({ now: g.board(), next: made.level });
+    run(next, 1);
+    expect(Math.abs(next.body(made.id)!.getAngularVelocity())).toBeGreaterThan(0.9);
   });
 });
 
