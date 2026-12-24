@@ -28,13 +28,18 @@ export interface Switch {
   subscribe: (fn: () => void) => () => void;
 }
 
-/** An on/off setting saved between visits. The first key that holds a value wins; new values go to the first key. */
+/**
+ * An on/off setting saved between visits. The first key that holds a value wins; new values go to the first key.
+ * With several keys the outcome is noted at once, so that whatever the later keys stand for (another setting, say)
+ * decides how this one begins and nothing more.
+ */
 export function savedSwitch(...keys: string[]): Switch {
   const listeners = new Set<() => void>();
   let on = true;
   try {
     const saved = keys.map((k) => localStorage.getItem(k)).find((v) => v !== null);
     on = saved !== 'off';
+    if (keys.length > 1) localStorage.setItem(keys[0], on ? 'on' : 'off');
   } catch {
     /* default on */
   }

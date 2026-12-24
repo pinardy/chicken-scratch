@@ -5,8 +5,8 @@ import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
-import { FeatherIcon, LockIcon, MusicIcon, SoundIcon, Star, Stars, WorkshopIcon } from './icons';
-import { useMusic, useSound } from './useSound';
+import { FeatherIcon, LockIcon, Star, Stars, WorkshopIcon } from './icons';
+import { SettingsButton } from './Settings';
 
 interface Props {
   levels: LevelDef[];
@@ -39,8 +39,6 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
   const stalls = useRef<Array<HTMLButtonElement | null>>([]);
   const henhouse = useRef<HTMLButtonElement>(null);
   const workshop = useRef<HTMLButtonElement>(null);
-  const [musicOn, toggleMusic] = useMusic();
-  const [soundOn, toggleSound] = useSound();
 
   useEffect(() => {
     if (returnTo === null) return;
@@ -53,24 +51,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
   return (
     <main className="select">
       <div className="select-audio">
-        <button
-          className="btn"
-          aria-pressed={musicOn}
-          aria-label="Music"
-          title={musicOn ? 'Music on' : 'Music off'}
-          onClick={toggleMusic}
-        >
-          <MusicIcon on={musicOn} />
-        </button>
-        <button
-          className="btn"
-          aria-pressed={soundOn}
-          aria-label="Sound and vibration"
-          title={soundOn ? 'Sound on' : 'Sound off'}
-          onClick={toggleSound}
-        >
-          <SoundIcon on={soundOn} />
-        </button>
+        <SettingsButton />
       </div>
 
       <div className="barn">

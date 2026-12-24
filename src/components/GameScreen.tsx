@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
@@ -15,11 +15,11 @@ import { BonusLine } from './Bonus';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
 import { InkPicker } from './InkPicker';
-import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
+import { BackIcon, HintIcon, LetGoIcon, PinIcon, RestartIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
+import { SettingsButton } from './Settings';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
-import { useMusic, useSound } from './useSound';
 import { UNDO_LABEL, useUndo } from './useUndo';
 
 interface Props {
@@ -34,6 +34,8 @@ interface Props {
   onBack: () => void;
   onSolved: (levelId: string, result: Result) => void;
   onNext?: () => void;
+  /** The way to the levels before and after it, for the top bar. */
+  nav?: ReactNode;
   /** What the latest solve added to the hen collection, if it earned any new stars. */
   reward: Reward | null;
 }
@@ -54,7 +56,7 @@ function settledNote({ inkOut }: Game): string {
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
 }
 
-export default function GameScreen({ level, number, custom, best, feather = false, onBack, onSolved, onNext, reward }: Props) {
+export default function GameScreen({ level, number, custom, best, feather = false, onBack, onSolved, onNext, nav, reward }: Props) {
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
@@ -65,8 +67,6 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   const featherAtStart = useRef(feather);
 
   const [showHint, setShowHint] = useState(false);
-  const [musicOn, toggleMusic] = useMusic();
-  const [soundOn, toggleSound] = useSound();
 
   // ---- levels with a choice of inks
   const { inks } = game;
@@ -168,6 +168,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           </span>
           {!custom && <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>}
         </div>
+        {nav}
 
         <div className="sign">
           <h1 className="goal">{level.goal}</h1>
@@ -250,24 +251,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             <HintIcon />
             <span className="btn-label">Hint</span>
           </button>
-          <button
-            className="btn"
-            aria-pressed={musicOn}
-            aria-label="Music"
-            title={musicOn ? 'Music on' : 'Music off'}
-            onClick={toggleMusic}
-          >
-            <MusicIcon on={musicOn} />
-          </button>
-          <button
-            className="btn"
-            aria-pressed={soundOn}
-            aria-label="Sound and vibration"
-            title={soundOn ? 'Sound on' : 'Sound off'}
-            onClick={toggleSound}
-          >
-            <SoundIcon on={soundOn} />
-          </button>
+          <SettingsButton />
         </div>
       </section>
 

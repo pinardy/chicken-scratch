@@ -198,8 +198,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ink-gauge-refused .ink-gauge-meter {
-    animation: none;
-  }
+html[data-motion='less'] .ink-gauge-refused .ink-gauge-meter {
+  animation: none;
 }
