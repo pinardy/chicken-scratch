@@ -31,12 +31,19 @@ import { useHint } from './useHint';
 import { ownAttempt, useReplay } from './useReplay';
 import { UNDO_LABEL, useUndo } from './useUndo';
 
+/** What sets the daily puzzle apart: its date and twist, and what the win card says about the days. */
+interface Daily {
+  date: string;
+  twist: string;
+  note: ReactNode;
+}
+
 interface Props {
   level: LevelDef;
   /** Its place among the built-in levels. */
   number?: number;
   /** For a level that isn't one of those: what to call it, where its back button leads, and the link to it. */
-  custom?: { label: string; back: string; link?: () => string };
+  custom?: { label: string; back: string; link?: () => string; daily?: Daily };
   best?: Best;
   /** Whether the player has the feather for this level's extra challenge. */
   feather?: boolean;
@@ -93,7 +100,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     setGame(fresh);
   }, [game, level, best, feather, reset, overlayRef]);
 
-  const hint = useHint(game, { shapes: hud.shapes, pins: hud.pins, overlayRef, known: !custom, restart });
+  const hint = useHint(game, { shapes: hud.shapes, pins: hud.pins, overlayRef, known: !custom || custom.daily !== undefined, restart });
 
   const { undo, last, told, rewinding } = useUndo(
     game,
@@ -209,6 +216,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
 
         <div className="sign">
           <h1 className="goal">{level.goal}</h1>
+          {custom?.daily && <p className="bonus-line daily-line">Twist: {custom.daily.twist}</p>}
           {bonus && before && <BonusLine bonus={bonus} feather={feather} state={replay.playing ? null : hud.bonus} spentRef={spentRef} />}
         </div>
         {inks.length > 1 ? (
@@ -351,6 +359,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               reward={reward}
               bonus={bonus}
               hadFeather={featherAtStart.current}
+              note={custom?.daily?.note}
               cheering={cheering}
               extras={
                 <>
@@ -358,7 +367,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
                     <ReplayIcon />
                     Replay
                   </button>
-                  <ShareWin game={game} result={result} number={number} link={custom?.link} />
+                  <ShareWin game={game} result={result} number={number} link={custom?.link} daily={custom?.daily?.date} />
                 </>
               }
               onRestart={restart}

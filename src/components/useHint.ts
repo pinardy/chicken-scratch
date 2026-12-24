@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
+import { isDaily } from '../game/daily/rows';
 import type { Mark } from '../game/marks';
 import type { Overlay } from '../game/render/theme';
 import { BOARD_H, type LevelDef } from '../game/types';
@@ -7,7 +8,7 @@ import type { Attempt } from '../game/undo';
 
 /** The solutions are of no use to a player who never asks, so they are fetched when a hint is first opened. */
 const loadPlan = (level: LevelDef) =>
-  import('../game/solutions').then(({ SOLUTIONS }) => (SOLUTIONS[level.id] ? planOf(level, SOLUTIONS[level.id]) : null));
+  (isDaily(level.id) ? import('../game/solutions/daily') : import('../game/solutions')).then(({ SOLUTIONS }) => (SOLUTIONS[level.id] ? planOf(level, SOLUTIONS[level.id]) : null));
 
 export interface HintNote {
   text: string;

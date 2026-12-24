@@ -258,7 +258,7 @@ export class Game {
 
   /** Extend the current line towards p. Lines can't pass through objects or no-draw areas. */
   extendStroke(p: Vec): void {
-    if (!this.stroke) return;
+    if (!this.stroke || this.level.dots) return;
     const wanted = clampToBoard(p, HALF);
     if (this.roping?.waiting) {
       const start = this.roping.leave(wanted);

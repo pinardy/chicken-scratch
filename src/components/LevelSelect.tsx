@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { loadLog } from '../game/daily/calendar';
 import { countFeathers, type Feathers } from '../game/feathers';
 import { ITEMS, isEarned, nameInText, nextPrize, totalStars, unseenItems } from '../game/flock';
 import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
@@ -7,10 +8,12 @@ import type { LevelDef } from '../game/types';
 import { loadLastLevel, matches, nearestTo, nextUp } from '../game/whatsLeft';
 import { ChapterBar } from './ChapterBar';
 import { ContinueSign } from './ContinueSign';
+import { DailySign, type DailyPick } from './Daily';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
 import { FeatherIcon, LockIcon, Star, Stars, WorkshopIcon } from './icons';
 import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
 import { SettingsButton } from './Settings';
+import { useToday } from './useToday';
 
 interface Props {
   levels: LevelDef[];
@@ -18,10 +21,11 @@ interface Props {
   /** The levels whose extra challenge has been met. */
   feathers: Feathers;
   onPlay: (index: number) => void;
+  onDaily: (pick: DailyPick) => void;
   onHenhouse: () => void;
   onWorkshop: () => void;
   /** Where the player just came back from (a level or one of the signs); it is scrolled into view and focused. */
-  returnTo: number | 'henhouse' | 'workshop' | null;
+  returnTo: number | 'henhouse' | 'daily' | 'workshop' | null;
 }
 
 /**
@@ -31,7 +35,7 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, onWorkshop, returnTo }: Props) {
+export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -42,6 +46,8 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
   const [lastLevel] = useState(loadLastLevel);
   const upNext = nextUp(levels, progress, feathers, lastLevel);
   const started = levels.some((l) => progress[l.id]);
+  const [dailyLog] = useState(loadLog);
+  const today = useToday();
   const [filter, setFilter] = useLevelFilter();
   // Levels keep their place in the full list: that index is their number and their key for play.
   const sections = SECTIONS.map((tier, rank) => {
@@ -57,6 +63,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
   const shown = sections.flatMap((s) => s.entries.map((e) => e.i));
   const stalls = useRef<Array<HTMLButtonElement | null>>([]);
   const henhouse = useRef<HTMLButtonElement>(null);
+  const daily = useRef<HTMLButtonElement>(null);
   const workshop = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const showAll = useRef<HTMLButtonElement>(null);
@@ -72,7 +79,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
 
   useEffect(() => {
     if (returnTo === null) return;
-    const signs = { henhouse, workshop };
+    const signs = { henhouse, daily, workshop };
     // The level just played may have dropped out of the filter. Locked stalls can't take the focus.
     const stall = (index: number) => stalls.current[nearestTo(index, shown.filter((i) => !stalls.current[i]?.disabled)) ?? -1];
     const el = typeof returnTo === 'string' ? signs[returnTo].current : (stall(returnTo) ?? showAll.current);
@@ -117,6 +124,8 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onHenhouse, on
           {!started && <p className="lede">Draw a line. Let gravity do the rest.</p>}
 
           {upNext && <ContinueSign next={upNext} title={levels[upNext.index].title} onPlay={onPlay} />}
+
+          {started && <DailySign log={dailyLog} today={today} button={daily} onPlay={onDaily} />}
 
           <button className="henhouse-sign" ref={henhouse} onClick={onHenhouse}>
             <HenPicture
