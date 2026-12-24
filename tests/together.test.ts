@@ -67,6 +67,16 @@ it('keeps chicks from walking after a glowing coal', () => {
   expect(g.body('chick')!.getPosition().x).toBeCloseTo(2, 1);
 });
 
+it('settles with a belt, a mill and a hen who is up against a wall', () => {
+  const hen: PieceDef = { id: 'hen', shape: { kind: 'ball', r: 0.45 }, x: 7, y: 1 };
+  const mill: PieceDef = { id: 'mill', shape: { kind: 'mill', r: 1.2, sails: 4 }, x: 3, y: 9, fixed: true, turn: 60 };
+  const g = board([hen, mill, box('belt', 7, 0.3, 5, 0.5, { fixed: true, belt: 2 })]);
+  g.drawShape([[1, 0.2], [2, 0.2]]);
+  run(g, 12);
+  expect(g.settledFor).toBeGreaterThan(2);
+  expect(g.body('mill')!.getAngularVelocity()).toBeGreaterThan(0.5);
+});
+
 it.each([1, 2, 3, 4, 5, 6])('survives everything at once, and the same way every time: %i', (seed) => {
   expect(tumble(seed, 6)).toBe(tumble(seed, 6));
 });

@@ -12,6 +12,7 @@ import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
+import { paintMills } from './mill';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
@@ -83,6 +84,7 @@ export class LivePainter {
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
+    paintMills(ctx, game, this.pose);
     this.paintPieces(game);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);

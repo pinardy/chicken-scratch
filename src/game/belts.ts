@@ -184,7 +184,10 @@ export class Belts {
   after(dt: number, busy: boolean): void {
     this.since += dt;
     const awake: Body[] = [];
-    for (let b = this.world.getBodyList(); b; b = b.getNext()) if (b.isDynamic() && b.isAwake() && b.isActive()) awake.push(b);
+    for (let b = this.world.getBodyList(); b; b = b.getNext()) {
+      // A mill may not sleep. It is never done, so there is no waiting for it.
+      if (b.isDynamic() && b.isAwake() && b.isActive() && b.isSleepingAllowed()) awake.push(b);
+    }
     const now = (b: Body) => ({ x: b.getPosition().x, y: b.getPosition().y, a: b.getAngle() });
     const start = () => {
       this.since = 0;

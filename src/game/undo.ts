@@ -220,7 +220,7 @@ export class Rewinder {
     if (at === undefined || !this.reach(now, at, [at, ...rest], until)) return null;
     const { attempt } = this.trail.splice(this.trail.findIndex((t) => t.at === at), 1)[0];
     // Only a board in motion needs holding. On a still one there is nothing to miss.
-    attempt.waiting = attempt.status === 'running' && (attempt.settledFor === 0 || Boolean(attempt.yard?.patrolled));
+    attempt.waiting = attempt.status === 'running' && (attempt.settledFor === 0 || attempt.restless);
     return attempt;
   }
 

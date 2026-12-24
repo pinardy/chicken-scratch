@@ -178,6 +178,13 @@ export const BONUSES: Record<string, Bonus> = {
   'eraser-balloon': ink(4.2),
   'eraser-lift': straight,
   'eraser-swing': also('Bounce her in off the wall.', touch('hen', 'rightWall')),
+  // ---- windmills
+  'mill-run': dots,
+  'mill-spoke': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
+  'mill-winch': ink(6),
+  'mill-gap': straight,
+  'mill-through': circles,
+  'mill-tilt': offTheFloor,
 
   // ---- barnyard
   'barnyard-soft-boiled': circles,

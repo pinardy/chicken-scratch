@@ -2,6 +2,9 @@ import { CRACK_AT } from '../game/eggs';
 import type { Game } from '../game/engine';
 import { sfx } from '../game/sound';
 
+/** A sail is heard at most this often (s of the game's own time), however fast the mills turn. */
+const SWEEP_GAP = 1.2;
+
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
   splashes: game.pond?.splashCount,
@@ -9,6 +12,7 @@ const tally = (game: Game) => ({
   ...game.gates?.count,
   turns: game.belts?.turns,
   stuck: game.honey?.count,
+  ...game.mills?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
   setOffs: game.followers?.setOffs,
@@ -25,6 +29,7 @@ const tally = (game: Game) => ({
  */
 export function gameSounds(game: Game): () => void {
   let before = tally(game);
+  let swept = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -42,6 +47,12 @@ export function gameSounds(game: Game): () => void {
     if (isNew('turns')) sfx.turnRound();
 
     if (isNew('burrowed')) sfx.burrow(game.burrows!.size);
+
+    if (isNew('jams')) sfx.jam();
+    else if (isNew('sweeps') && game.status === 'running' && game.time - swept >= SWEEP_GAP) {
+      sfx.sweep();
+      swept = game.time;
+    }
 
     if (isNew('smashed')) sfx.smash();
     else if (isNew('splits')) sfx.split();

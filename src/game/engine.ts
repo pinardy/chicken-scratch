@@ -16,6 +16,7 @@ import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
 import { Magnets } from './magnets';
+import { Mills, cutAtMills, isMill } from './mills';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
@@ -168,6 +169,8 @@ export class Game {
   readonly followers: Followers | null;
   /** Holes that lead to each other, on levels that have them. */
   readonly burrows: Burrows | null;
+  /** Windmills, on levels that have them. */
+  readonly mills: Mills | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
   /** Honey ink, on levels that offer it. */
@@ -204,6 +207,7 @@ export class Game {
     // After the belts: their legs add to what a belt does.
     this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
+    this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
@@ -349,7 +353,9 @@ export class Game {
     const { roping } = this;
     const drawn = this.clingy(this.strokeInk)?.waiting ? null : this.stroke; // A rope that never left the piece it was begun on is no rope at all.
     // A gate may have slid across the line while it was being drawn. A rope may touch one: it can be tied to it.
-    const raw = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
+    const past = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
+    // And so may the sail of a mill.
+    const raw = past && this.mills ? cutAtMills(past, this.mills.mills, roping ? -KNOT_SLACK : HALF) : past;
     this.stroke = null;
     this.strokeBlocked = false;
     this.blockedAt = null;
@@ -624,8 +630,9 @@ export class Game {
     const round = this.ropes ? STEP / SUBSTEPS : STEP;
     this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)), clump);
     this.belts?.before(STEP, round);
-    this.yard?.before(STEP, this.status === 'running', !this.isMoving());
-    this.pond?.before(STEP, !this.isMoving());
+    // Sails change what the wind gets to, and keep things that touch them awake.
+    this.yard?.before(STEP, this.status === 'running', !this.mills && !this.isMoving());
+    this.pond?.before(STEP, !this.mills && !this.isMoving());
     this.magnets?.before(STEP);
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
@@ -634,12 +641,14 @@ export class Game {
     this.fires?.before(STEP);
     this.ropes?.before(STEP, clump);
     this.eraser?.before(STEP);
+    this.mills?.before(this.status === 'running');
     if (this.ropes) this.ropes.step(STEP);
     else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else this.world.step(STEP, 8, 3);
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
     this.honey?.after();
     this.yard?.after(clump);
+    this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf)]);
     this.followers?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy));
@@ -682,13 +691,25 @@ export class Game {
     }
   }
 
-  /** True while anything on the board is still in motion. */
+  /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
+  get restless(): boolean {
+    return Boolean(this.yard?.patrolled || this.mills);
+  }
+
+  /** True while something is under way that is not a body on the move. */
+  private get busy(): boolean {
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy);
+  }
+
+  /** True while anything on the board is still in motion, other than what always is (see `restless`). */
   isMoving(): boolean {
+    const running = this.status === 'running';
+    if (running && this.mills?.idle) return this.busy;
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
-    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
+    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive() && !(running && isMill(p.def))) return true;
     for (const d of this.drawn) if (!d.gone && bodiesOf(d).some((b) => b.isAwake())) return true;
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy);
+    return this.busy;
   }
 
   /** Where to draw a body this frame: blended between its last two physics poses. */

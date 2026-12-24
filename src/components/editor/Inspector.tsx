@@ -12,6 +12,7 @@ import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
 import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
+import { MillFields } from './MillFields';
 
 interface Props {
   level: LevelDef;
@@ -333,6 +334,8 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {angle}
         </>
       );
+    case 'mill':
+      return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

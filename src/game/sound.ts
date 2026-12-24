@@ -177,6 +177,16 @@ export const sfx = {
     note(2500, 0, 0.06, 'sine', 0.045, 3000);
     note(2700, 0.1, 0.11, 'sine', 0.045, 2200);
   },
+  /** A sail comes round: a breath of wind and a creak of the axle, barely there. */
+  sweep(): void {
+    note(210, 0, 0.34, 'sine', 0.016, 120);
+    note(610, 0.05, 0.07, 'triangle', 0.007, 690);
+  },
+  /** A mill is held up: a low groan of wood. */
+  jam(): void {
+    note(130, 0, 0.3, 'triangle', 0.07, 92);
+    note(205, 0.04, 0.24, 'triangle', 0.03, 150);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];

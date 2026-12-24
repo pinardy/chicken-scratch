@@ -7,6 +7,7 @@ import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
 import { describeFires } from '../game/fire';
 import { describeGates } from '../game/gates';
+import { describeMills } from '../game/mills';
 import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
@@ -126,7 +127,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
       [reset],
     ),
   );
-  const goingOn = replay.playing ? hud.status !== 'won' : hud.status === 'running' && !hud.waiting && (!hud.settled || Boolean(game.yard?.patrolled));
+  const goingOn = replay.playing ? hud.status !== 'won' : hud.status === 'running' && !hud.waiting && (!hud.settled || game.restless);
   const fast = useFastForward(game, goingOn, fastRef);
 
   // ---- pin levels: the board is held still until the player lets go
@@ -325,6 +326,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.belts && describeBelts(game.belts),
               game.burrows && describeBurrows(game.burrows),
               game.fires && describeFires(game.fires),
+              game.mills && describeMills(game.mills),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
