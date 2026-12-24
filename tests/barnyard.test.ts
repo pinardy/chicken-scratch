@@ -25,8 +25,15 @@ describe('barnyard levels need everything they mix', () => {
     ['barnyard-ferry-tale', 'the pond', (l) => ({ ...l, water: undefined })],
     ['barnyard-frying-pan', 'the pin', (l) => ({ ...l, pins: undefined })],
     ['barnyard-frying-pan', 'balloon ink', (l) => ({ ...l, ink: undefined })],
+    ['barnyard-lid', 'the fan', (l) => without(l, 'wind')],
+    ['barnyard-lid', 'a crate that breaks', (l) => without(l, 'breaks')],
+    ['barnyard-pressing-matter', 'the button', (l) => without(l, 'button')],
+    ['barnyard-pressing-matter', 'the pin', (l) => ({ ...l, pins: undefined })],
     ['barnyard-weathercock', 'the fan', (l) => without(l, 'wind')],
     ['barnyard-weathercock', 'the pin', (l) => ({ ...l, pins: undefined })],
+    ['barnyard-loose-cannon', 'the magnet', (l) => without(l, 'magnet')],
+    ['barnyard-loose-cannon', 'the button', (l) => without(l, 'button')],
+    ['barnyard-loose-cannon', 'a crate that breaks', (l) => without(l, 'breaks')],
   ];
   it.each(missing)('%s is not solved without %s', (id, _gone, change) => {
     expect(outcome(change(byId(id)))).not.toBe('won');
@@ -51,5 +58,25 @@ describe('barnyard levels need everything they mix', () => {
     expect(outcome(level, [hat(1)])).toBe('running');
     expect(outcome(level, [hat(3)])).toBe('won');
     expect(outcome(level, [hat(9)])).toBe('lost');
+  });
+
+  it('Blow the lid off: a flat line breaks nothing, and a short one is too light', () => {
+    const level = byId('barnyard-lid');
+    expect(outcome(level, [{ at: 0, points: [[4, 7], [6, 7]] }])).toBe('running');
+    expect(outcome(level, [{ at: 0, points: [[4.15, 7], [4.15, 9]] }])).toBe('running');
+  });
+
+  it('A pressing matter: all the ink there is, laid on the button, does not hold it down', () => {
+    const level = byId('barnyard-pressing-matter');
+    const { game } = replay(level, [{ at: 0, points: [[2.25, 3.87], [5.75, 3.87]] }]);
+    expect(game.status).not.toBe('won');
+    expect(game.gates!.buttons[0].down).toBe(false);
+  });
+
+  it('Loose cannon: one line sets off the gate, then the cannonball, then the crate', () => {
+    const { game } = replay(byId('barnyard-loose-cannon'), SOLUTIONS['barnyard-loose-cannon']);
+    expect(game.status).toBe('won');
+    expect(game.gates!.buttons[0].down).toBe(true);
+    expect(game.crates!.smashed).toBe(1);
   });
 });

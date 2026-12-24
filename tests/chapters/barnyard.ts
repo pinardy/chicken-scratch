@@ -8,5 +8,9 @@ export const BARNYARD_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'barnyard-sledge-ahoy': [{ at: 0, ink: 'ice', points: [[0.5, 6.8], [0.4, 5.95], [2.8, 5.6], [2.9, 6.45]] }],
   'barnyard-ferry-tale': [{ at: 0, points: [[4.6, 3.2], [4.6, 2.4], [6.8, 2.4], [6.8, 4]] }],
   'barnyard-frying-pan': [{ at: 0, points: [[0.95, 3.1], [1, 2.2], [4.7, 4.2]], pins: [[4.7, 4.2]] }],
+  // On end: it hits as hard as any other shape its weight, and lets the wind past.
+  'barnyard-lid': [{ at: 0, points: [[4.15, 7], [4.15, 11.5]] }],
+  'barnyard-pressing-matter': [{ at: 0, points: [[3.45, 3.87], [6.95, 3.87]], pins: [[3.45, 3.87]] }],
   'barnyard-weathercock': [{ at: 0, points: [[4, 1.9], [4, 9.4]], pins: [[4, 5.3]] }],
+  'barnyard-loose-cannon': [{ at: 0, points: [[3.25, 7.7], [5.85, 7.7]] }],
 };
