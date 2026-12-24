@@ -17,9 +17,12 @@ export type Step =
   | 'more';
 
 /** One shape of the solution, in the order they are to be drawn. */
-export interface Planned extends Mark {
+export interface Planned extends Omit<Mark, 'rub'> {
   /** It goes in some time after the one before it, when that has done its work. */
   later: boolean;
+  /** When it goes in, and when it is rubbed out again if it is, in seconds on the clock. */
+  at: number;
+  gone?: number;
 }
 
 export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
@@ -29,6 +32,8 @@ export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
     ink: (ink = s.ink ?? ink),
     pins: s.pins ?? [],
     later: i > 0 && s.at > script[i - 1].at,
+    at: s.at,
+    gone: s.rub,
   }));
 }
 
@@ -47,21 +52,27 @@ export type Todo =
   | { type: 'pin'; pins: Vec[] }
   /** Everything is in place. */
   | { type: 'letGo' }
+  /** Rub out shape number `at` of the plan, which is number `drawn` on the board, once `due` physics steps have run. */
+  | { type: 'rub'; at: number; drawn: number; due: number }
   /** The board is past the point where the plan works. */
   | { type: 'restart' };
 
 /** Close enough to a planned pin to count as that one. */
 const SAME_PIN = 0.7;
+/** This many steps late, rubbing out may no longer work on a board that is still moving. */
+const TOO_LATE = 60;
 
 export function todo(plan: Planned[], attempt: Attempt): Todo {
   const { level, status, pins } = attempt;
   const left = plan.map((_, i) => i);
+  const placed: number[] = [];
   for (const mark of marksOf(attempt)) {
     // In any order: three dabs can be done from right to left as well.
     const i = left.findIndex((k) => alike(plan[k], mark));
     if (i < 0) return { type: 'restart' };
-    left.splice(i, 1);
+    placed.push(...left.splice(i, 1));
   }
+  if (attempt.eraser) return nextWithEraser(plan, attempt, left, placed);
   // Where the board is held for the player, all of it belongs there before they let go.
   const held = level.pins !== undefined;
   if (held && status !== 'ready') return { type: 'restart' };
@@ -76,10 +87,32 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
   return { type: held ? 'letGo' : 'restart' };
 }
 
-/** What is left of the hint once the player has drawn or pinned something with the outline in view. */
+/**
+ * With an eraser the order matters. `left` are the shapes of the plan that have yet to be drawn, and `placed` those
+ * that have been, in the order the player drew them.
+ */
+function nextWithEraser(plan: Planned[], { drawn, inputs, steps, settledFor }: Attempt, left: number[], placed: number[]): Todo {
+  const todo = plan
+    .flatMap((p, at) => [{ at, time: p.at, rub: false }, ...(p.gone === undefined ? [] : [{ at, time: p.gone, rub: true }])])
+    .sort((a, b) => a.time - b.time || Number(a.rub) - Number(b.rub));
+  const done = ({ at, rub }: (typeof todo)[number]) => (rub ? Boolean(drawn[placed.indexOf(at)]?.rubbed) : !left.includes(at));
+  const i = todo.findIndex((x) => !done(x));
+  // Something went that was meant to stay, or before its time.
+  const wrong = drawn.some((d, k) => d.rubbed && plan[placed[k]].gone === undefined) || todo.slice(i + 1).some((x) => x.rub && done(x));
+  if (i < 0 || wrong) return { type: 'restart' };
+  const next = todo[i];
+  if (!next.rub) return { type: 'draw', at: next.at };
+  // Counted from the last thing that was done. The player will not have kept to the clock of the script.
+  const since = next.time - (todo[i - 1]?.time ?? 0);
+  const due = (inputs.at(-1)?.step ?? 0) + Math.round(since * 60);
+  if (steps > due + TOO_LATE && settledFor === 0) return { type: 'restart' };
+  return { type: 'rub', at: next.at, drawn: placed.indexOf(next.at), due };
+}
+
+/** What is left of the hint once the player has drawn, pinned or rubbed out something with the outline in view. */
 export function afterInput(next: Todo): Step | null {
   if (next.type === 'draw') return 'more';
-  return next.type === 'pin' ? 'where' : null;
+  return next.type === 'pin' || next.type === 'rub' ? 'where' : null;
 }
 
 /** What to say along with the outline. */
@@ -89,6 +122,8 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
       return 'One way that works starts from an empty board.';
     case 'letGo':
       return 'That is all of it. Now press Let\u00a0go.';
+    case 'rub':
+      return 'Now tap the marked shape to rub it out.';
     case 'pin':
       return next.pins.length > 1 ? 'Tap your shape inside each ring to pin it there.' : 'Tap your shape inside the ring to pin it there.';
     case 'draw': {
@@ -100,8 +135,12 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
   }
 }
 
+/** Before that, while there is still something to wait for. */
+export const WAIT_TO_RUB = 'Now wait. It all stops when it is time to rub the marked shape out.';
+
 /** What to say when one shape is in place and another is to follow. */
-export function sayMore(plan: Planned[], next: Todo): string {
+export function sayMore(plan: Planned[], next: Todo, rubbed = false): string {
+  if (rubbed) return 'That one is gone. Now there is another to draw.';
   const later = next.type === 'draw' && plan[next.at].later;
   return later ? 'That one is in place. Then, a moment later, comes another.' : 'That one is in place. There is another to draw.';
 }
@@ -109,7 +148,7 @@ export function sayMore(plan: Planned[], next: Todo): string {
 /** The outline in words, for players who can't see it. */
 export function describe(plan: Planned[], next: Todo): string {
   if (next.type === 'pin') return `Pin it at ${next.pins.map(place).join(', and at ')}.`;
-  if (next.type !== 'draw') return '';
+  if (next.type !== 'draw' && next.type !== 'rub') return '';
   const { points, pins } = plan[next.at];
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
@@ -124,6 +163,7 @@ export function describe(plan: Planned[], next: Todo): string {
         : closed && points.length > 6
           ? `A round loop, ${area}.`
           : `A line from ${points.map(place).join(', to ')}.`;
+  if (next.type === 'rub') return `It was drawn here: ${shape[0].toLowerCase()}${shape.slice(1)}`;
   return `${shape}${pins.length ? ` ${pins.length > 1 ? 'Pins' : 'A pin'} at ${pins.map(place).join(', and at ')}.` : ''}`;
 }
 

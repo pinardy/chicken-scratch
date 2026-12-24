@@ -1,4 +1,4 @@
-import { Game, PIN_REACH, type PinAim, type PinResult } from './engine';
+import { Game, PIN_REACH, type DrawnShape, type PinAim, type PinResult } from './engine';
 import type { InkChoice, Vec } from './types';
 
 /**
@@ -31,6 +31,8 @@ export type Input = Moment &
     /** Not something the player sees happen: the press that a pin belongs to. The shape may move on before the release. */
     | { type: 'aim'; at: Vec; reach: number }
     | { type: 'pin'; aim: Input }
+    /** A drawn shape rubbed out, by its number. Where it was aimed at doesn't matter, as it goes wherever it is by then. */
+    | { type: 'rub'; shape: number }
   );
 
 /** What undo would take back. */
@@ -46,6 +48,8 @@ export class Attempt extends Game {
    * all moves on. The next shape lets go, or on levels with pins, where there may be more to do first, start().
    */
   waiting = false;
+  /** For a hint that is about a moment: hold everything still as soon as this many steps have run. */
+  holdAt = Infinity;
 
   /** Every aim taken, with the input it would be, and how many came before it. */
   private readonly aims = new Map<PinAim, { input: Input; after: number }>();
@@ -61,6 +65,9 @@ export class Attempt extends Game {
     if (this.waiting || this.status === 'ready') return;
     this.steps++;
     super.step();
+    if (this.steps < this.holdAt) return;
+    this.holdAt = Infinity;
+    this.waiting = this.status === 'running';
   }
 
   override advance(dt: number): void {
@@ -108,6 +115,13 @@ export class Attempt extends Game {
     return done;
   }
 
+  override rubOut(shape: DrawnShape): boolean {
+    if (!super.rubOut(shape)) return false;
+    this.inputs.push({ type: 'rub', ...this.now(), shape: this.drawn.indexOf(shape) });
+    this.waiting = false;
+    return true;
+  }
+
   private now(): Moment {
     return { step: this.steps, picked: this.inkPick };
   }
@@ -135,6 +149,9 @@ export class Attempt extends Game {
       }
       case 'pin':
         for (const [aim, { input: taken }] of this.aims) if (taken === input.aim) super.togglePin(aim);
+        break;
+      case 'rub':
+        super.rubOut(this.drawn[input.shape]);
     }
     // The very same record, so that it can be told whether two attempts share a past.
     this.inputs.push(input);

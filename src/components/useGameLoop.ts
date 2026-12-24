@@ -25,6 +25,8 @@ interface Hud {
   settled: boolean;
   /** Pins in the board right now. */
   pins: number;
+  /** Shapes rubbed out. */
+  rubs: number;
   /** Held still after an undo. */
   waiting: boolean;
   /** Whether the extra challenge is out of reach, or already done, in this attempt. */
@@ -36,6 +38,7 @@ const hudOf = (game: Attempt): Hud => ({
   shapes: game.drawn.length,
   settled: game.status === 'running' && !game.waiting && !game.playback && game.held === 0 && game.settledFor > SETTLED_AFTER,
   pins: game.pins.length,
+  rubs: game.eraser?.rubbed.length ?? 0,
   waiting: game.waiting,
   bonus: game.bonus?.missed ? 'missed' : game.bonus?.done ? 'done' : null,
 });
@@ -121,6 +124,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let lastHoldTenths = -2;
     let lastSig = '';
     let lastHint = overlayRef.current.hint;
+    let lastRub = overlayRef.current.rub;
     let coast = 0;
     const writeGauge = gaugeWriter(gaugeRef.current, game);
     const writeSpent = spentWriter(spentRef.current, game);
@@ -150,7 +154,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && Boolean(game.yard?.patrolled);
-      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting || game.eraser?.crumbling || game.rubbing) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow and ponds ripple until the board has settled, then rest along with everything else.
@@ -160,11 +164,12 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
-      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || sig !== lastSig || overlay.hint !== lastHint)) {
+      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub)) {
         painter.paint(game, overlay);
         dirty = false;
         lastSig = sig;
         lastHint = overlay.hint;
+        lastRub = overlay.rub;
         if (!moving && coast > 0) coast--;
       }
 

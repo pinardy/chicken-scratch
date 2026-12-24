@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import type { Game, PinAim } from '../game/engine';
-import { dist } from '../game/geometry';
+import type { DrawnShape, Game, PinAim } from '../game/engine';
+import { dist, lerp } from '../game/geometry';
 import { FLOOR_BAND, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import { BOARD_H, BOARD_W, type Vec } from '../game/types';
@@ -10,11 +10,17 @@ const TAP_SLOP = 0.3;
 /** How far from the ink a tap can land and still pin it. Fingers need more help than a mouse. */
 const TOUCH_REACH = 0.5;
 const MOUSE_REACH = 0.25;
+/** With the eraser in hand nothing else can be meant, so it reaches further, except on the way across the board. */
+const TOUCH_WIPE = 0.8;
+const MOUSE_WIPE = 0.4;
+const WIPE = 0.2;
 
-/** A press that will pin or unpin a shape, unless it turns into a drag. */
+/** A press that will pin or unpin a shape, or rub one out, unless it turns into a drag. */
 interface Tap {
   at: Vec;
-  aim: PinAim;
+  aim?: PinAim;
+  /** Whatever it does until the finger lifts, this is the one that goes. */
+  rub?: DrawnShape;
 }
 
 interface Options {
@@ -22,15 +28,23 @@ interface Options {
   boardRect: RefObject<DOMRect | null>;
   /** Called each time a line is successfully started. */
   onStart: () => void;
+  /** The eraser is in hand: presses and strokes rub out the first shape they meet, and nothing is drawn. */
+  erasing: boolean;
+  /** Called when a shape has been rubbed out. */
+  onRub: () => void;
 }
 
 /**
- * Turns pointer events on the board into strokes, and on pin levels taps on ink into pins.
+ * Turns pointer events on the board into strokes, and taps on ink into pins or, on levels with an eraser, into
+ * rubbing that shape out. A tap only counts when the finger lifts close to where it came down, so that a line
+ * begun too near a shape does it no harm.
  * Spread the result onto the live canvas.
  */
-export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart }: Options) {
+export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, erasing, onRub }: Options) {
   const drawingPointer = useRef<number | null>(null);
   const tap = useRef<Tap | null>(null);
+  /** Where the eraser is on its way across the board, until it has met a shape. */
+  const wipe = useRef<Vec | null>(null);
 
   const toWorld = (clientX: number, clientY: number, el: HTMLElement): Vec => {
     // Measuring layout on every pointer event is wasteful; the rect only changes on resize or scroll.
@@ -46,7 +60,38 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart }: 
     sfx.deny();
   };
 
-  const commitTap = ({ at, aim }: Tap) => {
+  /** Have the painter show what a tap here would rub out. It works that out anew every time, as shapes move. */
+  const show = (at: Vec, reach: number, shape = game.aimRub(at, reach)) => {
+    const { rub } = overlayRef.current;
+    const was = rub && (rub.shape ?? game.aimRub(rub.at, rub.reach));
+    if (shape && was === shape && !rub!.shape) rub!.at = at;
+    else overlayRef.current.rub = shape ? { at, reach } : undefined;
+  };
+
+  const rubOut = (shape: DrawnShape) => {
+    overlayRef.current.rub = undefined;
+    if (!game.rubOut(shape)) return;
+    sfx.rub();
+    onRub();
+  };
+
+  /** Move the eraser to p. It takes the first shape in its way, and no more until the next press. */
+  const wipeTo = (p: Vec, reach = WIPE) => {
+    const from = wipe.current;
+    if (!from) return;
+    const n = Math.max(1, Math.ceil(dist(from, p) / 0.1));
+    for (let i = 1; i <= n; i++) {
+      const shape = game.aimRub(lerp(from, p, i / n), reach);
+      if (!shape) continue;
+      wipe.current = null;
+      return rubOut(shape);
+    }
+    wipe.current = p;
+  };
+
+  const commitTap = ({ at, aim, rub }: Tap) => {
+    if (rub) rubOut(rub);
+    if (!aim) return;
     const done = game.togglePin(aim);
     if (done === 'pinned') sfx.pin();
     else if (done === 'unpinned') sfx.unpin();
@@ -57,15 +102,27 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart }: 
     if (drawingPointer.current !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
     boardRect.current = null;
     const p = toWorld(e.clientX, e.clientY, e.currentTarget);
-    const aim = game.aimPin(p, e.pointerType === 'mouse' ? MOUSE_REACH : TOUCH_REACH);
-    tap.current = aim && { at: p, aim };
+    const mouse = e.pointerType === 'mouse';
+    if (erasing) {
+      drawingPointer.current = e.pointerId;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      onStart();
+      wipe.current = p;
+      wipeTo(p, mouse ? MOUSE_WIPE : TOUCH_WIPE);
+      return;
+    }
+    const reach = mouse ? MOUSE_REACH : TOUCH_REACH;
+    const aim = game.aimPin(p, reach) ?? undefined;
+    const rub = game.aimRub(p, reach) ?? undefined;
+    tap.current = aim || rub ? { at: p, aim, rub } : null;
+    overlayRef.current.rub = rub && { at: p, reach, shape: rub };
     // Close to a shape it could be a tap or a line, so begin the line and let the release decide.
     const drawing = game.beginStroke(p);
     if (!drawing && aim && game.status === 'running') {
       // A direct hit on a shape in motion can't be a line. Pin it now, before it gets away.
       tap.current = null;
       commitTap({ at: p, aim });
-    } else if (drawing || aim) {
+    } else if (drawing || tap.current) {
       drawingPointer.current = e.pointerId;
       e.currentTarget.setPointerCapture(e.pointerId);
       onStart();
@@ -75,6 +132,9 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart }: 
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (drawingPointer.current === null && e.pointerType !== 'touch' && game.eraser) {
+      show(toWorld(e.clientX, e.clientY, e.currentTarget), erasing ? MOUSE_WIPE : MOUSE_REACH);
+    }
     if (drawingPointer.current !== e.pointerId) return;
     // Coalesced events keep fast strokes smooth on high-rate touch screens.
     const native = e.nativeEvent;
@@ -85,7 +145,9 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart }: 
         // It is a drag after all. A line still can't start on top of a shape.
         if (!game.stroke) deny(tap.current.at);
         tap.current = null;
+        overlayRef.current.rub = undefined;
       }
+      wipeTo(p);
       game.extendStroke(p);
     }
   };
@@ -95,6 +157,10 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart }: 
     drawingPointer.current = null;
     const tapped = tap.current;
     tap.current = null;
+    // A tap with the eraser that met nothing at all.
+    if (wipe.current && commit && game.status === 'running') deny(wipe.current);
+    wipe.current = null;
+    overlayRef.current.rub = undefined;
     if (!commit) game.cancelStroke();
     else if (tapped) {
       game.cancelStroke();
@@ -110,5 +176,8 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart }: 
     onPointerMove,
     onPointerUp: (e: ReactPointerEvent<HTMLCanvasElement>) => finish(e, true),
     onPointerCancel: (e: ReactPointerEvent<HTMLCanvasElement>) => finish(e, false),
+    onPointerLeave: () => {
+      if (drawingPointer.current === null) overlayRef.current.rub = undefined;
+    },
   };
 }

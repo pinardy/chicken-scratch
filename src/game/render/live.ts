@@ -4,6 +4,7 @@ import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
+import { paintRubMark, paintRubbing } from './eraser';
 import { paintGates } from './gates';
 import { GhostPainter, paintHint } from './marks';
 import { drawPiece, layerOf } from './pieces';
@@ -82,11 +83,13 @@ export class LivePainter {
     // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
     const guided = !overlay.hint && this.paintGuide(game, overlay);
     if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
+    paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
     this.paintPins(game);
+    paintRubbing(ctx, game, overlay, this.pose);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
     this.paintStroke(game);

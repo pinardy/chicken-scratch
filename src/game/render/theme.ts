@@ -1,3 +1,4 @@
+import type { DrawnShape } from '../engine';
 import type { Mark } from '../marks';
 import { BOARD_H, BOARD_W, type InkChoice, type InkId, type Vec } from '../types';
 
@@ -100,6 +101,11 @@ export interface Overlay {
   ghost?: readonly Mark[];
   /** What a hint points out: where to draw a shape, or with no points only where to put pins. Replaced, never changed. */
   hint?: Mark;
+  /**
+   * What a tap would rub out: `shape`, or without that whatever is within `reach` of the pointer. Replaced when that
+   * becomes another shape.
+   */
+  rub?: { at: Vec; reach: number; shape?: DrawnShape };
 }
 
 export function makeView(cssWidth: number, dpr: number): View {
