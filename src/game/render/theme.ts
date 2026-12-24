@@ -1,4 +1,4 @@
-import { BOARD_H, BOARD_W, type InkId, type Vec } from '../types';
+import { BOARD_H, BOARD_W, type InkChoice, type InkId, type Vec } from '../types';
 
 /** Extra strip drawn under y = 0 so the floor reads as a solid edge. */
 export const FLOOR_BAND = 0.45;
@@ -38,8 +38,8 @@ export const INK_LOOKS: Record<InkId, InkLook> = {
   balloon: { edge: '#3b1f66', fill: '#8f5bd0', shine: { color: '#eadcff', width: 0.045, dash: [0.12, 0.42] } },
 };
 
-export function inkLook(ink?: InkId): InkLook {
-  return ink ? INK_LOOKS[ink] : NORMAL_LOOK;
+export function inkLook(ink: InkChoice = 'normal'): InkLook {
+  return ink === 'normal' ? NORMAL_LOOK : INK_LOOKS[ink];
 }
 
 /** Piece colours, taken from the exploding-chickens palette: cream bird, barn-red comb, straw, table-brown wood. */

@@ -2,12 +2,13 @@ import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck'
 import type { Body, Fixture, Joint } from 'planck';
 import { buildPiece } from './buildPiece';
 import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
-import { INKS, NORMAL_INK, type InkPhysics } from './inks';
+import { INK_CHOICES, springOf } from './inks';
 import {
   BOARD_H,
   BOARD_W,
   DRAWN,
   type Cond,
+  type InkChoice,
   type LevelDef,
   type PieceDef,
   type Result,
@@ -55,6 +56,8 @@ export interface DrawnShape {
   body: Body;
   /** Polyline in the body's local frame. A single point means a dot. */
   points: Vec[];
+  /** What it was drawn with. */
+  ink: InkChoice;
   /** Pose before the latest physics step, for smooth rendering between steps. */
   prev: Pose;
   /** Floated off the top of the board. It still counts as a shape used, but takes no further part. */
@@ -100,6 +103,8 @@ export class Game {
   readonly pieces: PieceInstance[] = [];
   readonly drawn: DrawnShape[] = [];
   readonly pins: Pin[] = [];
+  /** What the player can draw with here. More than one on levels with a choice. */
+  readonly inks: readonly InkChoice[];
   readonly zones = new Map<string, ZoneDef>();
 
   status: Status = 'ready';
@@ -109,6 +114,8 @@ export class Game {
   held = 0;
   /** Stroke being drawn right now, in world coordinates. */
   stroke: Vec[] | null = null;
+  /** The ink of that stroke. Picking another one meanwhile only counts from the next stroke on. */
+  strokeInk: InkChoice;
   /** True while the pointer is somewhere the line can't follow. */
   strokeBlocked = false;
 
@@ -123,7 +130,7 @@ export class Game {
   readonly yard: Yard | null;
 
   private readonly byId = new Map<string, Body>();
-  private readonly inkPhysics: InkPhysics;
+  private picked: InkChoice;
   private ink = 0;
   private acc = 0;
 
@@ -133,7 +140,8 @@ export class Game {
     this.buildBounds();
     for (const def of level.pieces) this.addPiece(def);
     for (const z of level.zones ?? []) this.zones.set(z.id, z);
-    this.inkPhysics = level.ink ? INKS[level.ink] : NORMAL_INK;
+    this.inks = level.inks?.length ? level.inks : [level.ink ?? 'normal'];
+    this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
   }
@@ -158,16 +166,28 @@ export class Game {
     this.pieces.push({ def, body, prev: poseOf(body) });
   }
 
-  /** Give drawn shapes their separate springiness against fixed things, for inks that have one. */
+  /** Bouncy shapes don't spring off everything they meet (see springOf), so contacts are sorted out as they begin. */
   private softenLandings(): void {
-    const { landing } = this.inkPhysics;
-    if (landing === undefined) return;
+    if (!this.inks.includes('bouncy')) return;
     this.world.on('begin-contact', (contact) => {
       const a = contact.getFixtureA().getBody();
       const b = contact.getFixtureB().getBody();
-      const other = a.isStatic() ? b : b.isStatic() ? a : null;
-      if (other && this.drawn.some((d) => d.body === other)) contact.setRestitution(landing);
+      const da = this.drawn.find((d) => d.body === a);
+      const db = this.drawn.find((d) => d.body === b);
+      const spring = springOf(a, da?.ink, b, db?.ink);
+      if (spring !== undefined) contact.setRestitution(spring);
     });
+  }
+
+  // ----------------------------------------------------------------- inks
+
+  /** The ink the next stroke will be drawn with. Inks the level doesn't offer are ignored. */
+  get inkPick(): InkChoice {
+    return this.picked;
+  }
+
+  set inkPick(ink: InkChoice) {
+    if (this.inks.includes(ink)) this.picked = ink;
   }
 
   // -------------------------------------------------------------- drawing
@@ -178,6 +198,7 @@ export class Game {
     const q = clampToBoard(p, HALF);
     if (!this.pointClear(q)) return false;
     this.stroke = [q];
+    this.strokeInk = this.picked;
     this.ink = 0;
     this.strokeBlocked = false;
     return true;
@@ -234,6 +255,8 @@ export class Game {
     if (!raw || raw.length === 0) return false;
     if (this.status === 'won' || this.status === 'lost') return false;
 
+    const ink = this.strokeInk;
+    const { damping, gravityScale, friction, restitution } = INK_CHOICES[ink];
     const pts = simplify(raw, SIMPLIFY_EPS);
     const isDot = pts.length < 2 || pathLength(pts) < MIN_STEP;
     const c: Vec = isDot ? pts[0] : centroid(pts);
@@ -241,10 +264,10 @@ export class Game {
       type: 'dynamic',
       position: new Vec2(c[0], c[1]),
       angularDamping: DRAWN_DAMPING,
-      linearDamping: this.inkPhysics.damping,
-      gravityScale: this.inkPhysics.gravityScale,
+      linearDamping: damping,
+      gravityScale,
     });
-    const mat = { friction: this.inkPhysics.friction, restitution: this.inkPhysics.restitution };
+    const mat = { friction, restitution };
     let local: Vec[];
     if (isDot) {
       local = [[0, 0]];
@@ -282,7 +305,7 @@ export class Game {
       for (const f of segments) f.setDensity(1);
       body.resetMassData();
     }
-    this.drawn.push({ body, points: local, prev: poseOf(body) });
+    this.drawn.push({ body, points: local, ink, prev: poseOf(body) });
     this.settledFor = 0;
     if (this.status === 'ready' && !this.level.pins) this.status = 'running';
     return true;
@@ -455,7 +478,7 @@ export class Game {
     this.yard?.before(STEP, this.status === 'running', !this.isMoving());
     this.world.step(STEP, 8, 3);
     this.yard?.after();
-    if (this.inkPhysics.gravityScale < 0) this.releaseDrifters();
+    this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
     this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
@@ -478,7 +501,7 @@ export class Game {
    */
   private releaseDrifters(): void {
     for (const d of this.drawn) {
-      if (d.gone || d.body.getPosition().y < BOARD_H) continue;
+      if (d.gone || INK_CHOICES[d.ink].gravityScale > 0 || d.body.getPosition().y < BOARD_H) continue;
       let low = Infinity;
       for (let f = d.body.getFixtureList(); f; f = f.getNext()) low = Math.min(low, f.getAABB(0).lowerBound.y);
       if (low < BOARD_H + DRIFT_MARGIN) continue;

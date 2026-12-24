@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
-import { INKS } from '../game/inks';
+import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
-import type { LevelDef, Result } from '../game/types';
+import type { InkChoice, LevelDef, Result } from '../game/types';
 import { InkChip } from './InkChip';
+import { InkPicker } from './InkPicker';
 import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
@@ -46,11 +47,20 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
   const [musicOn, toggleMusic] = useMusic();
   const [soundOn, toggleSound] = useSound();
 
+  // ---- levels with a choice of inks
+  const { inks } = game;
+  const [ink, setInk] = useState<InkChoice>(inks[0]);
+  useEffect(() => {
+    game.inkPick = ink;
+  }, [game, ink]);
+
   const restart = useCallback(() => {
+    // A retry usually repeats the plan, so it opens with the ink this attempt began with.
+    setInk((picked) => game.drawn[0]?.ink ?? picked);
     bestAtStart.current = best;
     reset();
     setAttempt((n) => n + 1);
-  }, [best, reset]);
+  }, [game, best, reset]);
 
   // ---- pin levels: the board is held still until the player lets go
   const pinsLeft = (level.pins ?? 0) - hud.pins;
@@ -58,6 +68,9 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
   const letGo = useCallback(() => {
     if (game.start()) sfx.letGo();
   }, [game]);
+
+  const lost = hud.status === 'lost';
+  const over = lost || result !== null;
 
   // ---- keyboard shortcuts
   useEffect(() => {
@@ -70,17 +83,17 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
         letGo();
       } else if (e.key === 'r' || e.key === 'R') restart();
       else if (e.key === 'h' || e.key === 'H') setShowHint((v) => !v);
+      else if (e.key >= '1' && e.key <= String(inks.length) && !over) setInk(inks[Number(e.key) - 1]);
       else if (e.key === 'Escape') onBack();
       else if (e.key === 'Enter' && !onButton && result && onNext) onNext();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [restart, onBack, onNext, result, letGo]);
+  }, [restart, onBack, onNext, result, letGo, inks, over]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
   const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: () => setShowHint(false) });
 
-  const lost = hud.status === 'lost';
   const before = bestAtStart.current;
   const newBest =
     result !== null &&
@@ -111,7 +124,11 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
         </div>
 
         <h1 className="goal">{level.goal}</h1>
-        {level.ink && <InkChip ink={level.ink} />}
+        {inks.length > 1 ? (
+          <InkPicker inks={inks} picked={ink} onPick={setInk} disabled={over} />
+        ) : (
+          ink !== 'normal' && <InkChip ink={ink} />
+        )}
 
         <dl className="stats">
           <div>
@@ -202,7 +219,9 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
             className="board-layer board-live"
             aria-label={[
               `Game board. ${level.goal}`,
-              level.ink && `You draw with ${INKS[level.ink].label.toLowerCase()}.`,
+              inks.length > 1
+                ? 'Pick an ink before each shape.'
+                : ink !== 'normal' && `You draw with ${INK_CHOICES[ink].label.toLowerCase()}.`,
               'Draw with a finger or the mouse.',
               level.pins && 'Tap a drawn shape to pin it.',
             ]

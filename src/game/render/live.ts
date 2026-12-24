@@ -42,7 +42,7 @@ export class LivePainter {
    * segment instead of re-stroking the whole line, so a long scribble stays as cheap
    * to draw at its end as at its start.
    */
-  private readonly wet: Array<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }>;
+  private readonly wet: Array<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }> = [];
   private wetStroke: Vec[] | null = null;
   private wetCount = 0;
   /** Length of the wet line so far, so the highlight's dashes carry on from one segment to the next. */
@@ -51,18 +51,10 @@ export class LivePainter {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly view: View,
-    private readonly look: InkLook = inkLook(),
   ) {
     canvas.width = view.width;
     canvas.height = view.height;
     this.ctx = canvas.getContext('2d')!;
-    // Dark edge under coloured centre (under highlight), so new segments never paint an edge over older ink.
-    this.wet = (this.look.shine ? [0, 1, 2] : [0, 1]).map(() => {
-      const c = document.createElement('canvas');
-      c.width = view.width;
-      c.height = view.height;
-      return { canvas: c, ctx: c.getContext('2d')! };
-    });
   }
 
   paint(game: Game, overlay: Overlay): void {
@@ -216,7 +208,7 @@ export class LivePainter {
     const { ctx } = this;
     ctx.imageSmoothingEnabled = true;
     if (game.stroke) {
-      this.paintWetInk(game.stroke);
+      this.paintWetInk(game.stroke, inkLook(game.strokeInk));
       if (game.strokeBlocked) {
         const tip = game.stroke[game.stroke.length - 1];
         ctx.strokeStyle = COLORS.deny;
@@ -269,15 +261,24 @@ export class LivePainter {
     }
   }
 
-  private paintWetInk(stroke: Vec[]): void {
-    const { ctx, view, look } = this;
+  private paintWetInk(stroke: Vec[], look: InkLook): void {
+    const { ctx, view } = this;
     const fresh = stroke !== this.wetStroke;
+    // Dark edge under coloured centre (under highlight), so new segments never paint an edge over older ink.
+    const layers = look.shine ? 3 : 2;
+    while (this.wet.length < layers) {
+      const c = document.createElement('canvas');
+      c.width = view.width;
+      c.height = view.height;
+      this.wet.push({ canvas: c, ctx: c.getContext('2d')! });
+    }
+    const wet = this.wet.slice(0, layers);
     if (fresh) {
       this.wetStroke = stroke;
       this.wetCount = 0;
       this.wetLength = 0;
     }
-    this.wet.forEach(({ ctx: w }, layer) => {
+    wet.forEach(({ ctx: w }, layer) => {
       const inset = layer === 0 ? 0 : INK_INSET;
       const shine = layer === 2 ? look.shine : undefined;
       if (fresh) {
@@ -308,7 +309,7 @@ export class LivePainter {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 0.82;
-    for (const { canvas } of this.wet) ctx.drawImage(canvas, 0, 0);
+    for (const { canvas } of wet) ctx.drawImage(canvas, 0, 0);
     ctx.restore();
   }
 
@@ -340,7 +341,7 @@ export class LivePainter {
         strokeInk(ctx, d.points, COLORS.shadow, 0);
       } else {
         // Dark edge at the true collision width, coloured centre inset within it.
-        const { edge, fill, shine } = this.look;
+        const { edge, fill, shine } = inkLook(d.ink);
         strokeInk(ctx, d.points, edge, 0);
         strokeInk(ctx, d.points, fill, INK_INSET);
         if (shine) strokeShine(ctx, d.points, shine);
