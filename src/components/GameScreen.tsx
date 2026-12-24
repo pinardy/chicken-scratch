@@ -33,6 +33,7 @@ import { ShareWin } from './ShareWin';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
 import { useHint } from './useHint';
+import { useNoteSpot } from './useNoteSpot';
 import { ownAttempt, useReplay } from './useReplay';
 import { UNDO_LABEL, useUndo } from './useUndo';
 
@@ -211,6 +212,9 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
   else if (hud.settled) note = { kind: 'info', text: settledNote(game) };
 
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  useNoteSpot(noteRef, game, hud.status === 'ready' && hud.shapes === 0 && note ? note.text : null);
+
   return (
     <main className={`play${held ? ' play-held' : ''}${replay.playing ? ' play-replay' : replay.over ? ' play-replayed' : ''}${eraser.on ? ' play-erasing' : ''}`}>
       <section className="panel">
@@ -349,7 +353,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
 
           {hintNote && <HintNote note={hintNote} onClose={hint.close} />}
           {note && (
-            <p className={`board-note board-note-${note.kind}`}>
+            <p ref={noteRef} className={`board-note board-note-${note.kind}`}>
               {note.text}
               {hud.waiting && !held && !rewinding && (
                 <button className="note-btn" onClick={letGo} title="Let go (Space)">
