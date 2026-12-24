@@ -45,6 +45,7 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
       edge = paintPlumage(ctx, birdRadius(def), currentOutfit());
       break;
     case 'chick':
+    case 'egg': // Stands in until eggs have a painter of their own.
       edge = paintChick(ctx, birdRadius(def));
       break;
     case 'basket':

@@ -1,6 +1,10 @@
 import { INK_SOLUTIONS } from './chapters/inks';
 import { PIN_SOLUTIONS } from './chapters/pins';
 import { YARD_SOLUTIONS } from './chapters/yard';
+import { THRIFT_SOLUTIONS } from './chapters/thrift';
+import { MIX_SOLUTIONS } from './chapters/mix';
+import { EGG_SOLUTIONS } from './chapters/eggs';
+import { POND_SOLUTIONS } from './chapters/pond';
 import { loop, zigzag, type ScriptedShape } from './shapes';
 
 const CLASSIC_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -42,4 +46,8 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...INK_SOLUTIONS,
   ...YARD_SOLUTIONS,
   ...PIN_SOLUTIONS,
+  ...THRIFT_SOLUTIONS,
+  ...MIX_SOLUTIONS,
+  ...EGG_SOLUTIONS,
+  ...POND_SOLUTIONS,
 };
