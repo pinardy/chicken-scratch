@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Henhouse } from './components/Henhouse';
 import { LevelSelect } from './components/LevelSelect';
+import { LINK_PREFIX, type Place } from './components/editor/place';
 import { rewardFor, totalStars, type Reward } from './game/flock';
 import { LEVELS } from './game/levels';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
@@ -10,17 +11,31 @@ import type { Result } from './game/types';
 // level list appear first; it is fetched in the background right after.
 const loadGame = () => import('./components/GameScreen');
 const GameScreen = lazy(loadGame);
+// Building levels is a side door that most visits never use, so it is only fetched when it is opened.
+const Workshop = lazy(() => import('./components/editor/Workshop'));
 
 /** History entries carry the open screen, so the browser/Android back button returns to the level list. */
 interface NavState {
   level?: number;
   henhouse?: boolean;
+  /** Somewhere among the player's own levels, or a level someone sent them. */
+  workshop?: Place;
+}
+
+/** Where in the workshop the current history entry is, if it is there at all. A link is a fresh entry with a level in its hash. */
+function workshopPlace(): Place | null {
+  const state = history.state as NavState | null;
+  const code = location.hash.startsWith(LINK_PREFIX) ? location.hash.slice(LINK_PREFIX.length) : undefined;
+  if (state?.workshop) return { ...state.workshop, code };
+  return code !== undefined && typeof state?.level !== 'number' && !state?.henhouse ? { view: 'link', code } : null;
 }
 
 function navigate(mode: 'push' | 'replace', state: NavState): void {
+  // Moving on from someone's link takes the level out of the address, or a reload would bring it back.
+  const url = location.hash.startsWith(LINK_PREFIX) && !state.workshop?.view.startsWith('link') ? location.pathname + location.search : undefined;
   try {
-    if (mode === 'push') history.pushState(state, '');
-    else history.replaceState(state, '');
+    if (mode === 'push') history.pushState(state, '', url);
+    else history.replaceState(state, '', url);
   } catch {
     /* history unavailable (some embedded contexts): in-app buttons still work */
   }
@@ -31,11 +46,12 @@ export function App() {
   const [playing, setPlaying] = useState<number | null>(null);
   // Survives a reload, because the history entry does.
   const [inHenhouse, setInHenhouse] = useState(() => (history.state as NavState | null)?.henhouse === true);
+  const [workshop, setWorkshop] = useState(workshopPlace);
   const [reward, setReward] = useState<Reward | null>(null);
   /** The latest progress, so that a solve can be compared with what came before it. */
   const latest = useRef(progress);
   /** Where the player was last; the level list puts focus back there. */
-  const cameFrom = useRef<number | 'henhouse' | null>(null);
+  const cameFrom = useRef<number | 'henhouse' | 'workshop' | null>(null);
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 300));
@@ -45,7 +61,11 @@ export function App() {
       setInHenhouse(henhouse === true);
       if (henhouse) cameFrom.current = 'henhouse';
       setPlaying(typeof level === 'number' && level >= 0 && level < LEVELS.length ? level : null);
+      const place = workshopPlace();
+      setWorkshop(place);
+      if (place) cameFrom.current = 'workshop';
     };
+    // Also fires when a level link is opened while the game is already running: only the hash changes then.
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -60,6 +80,13 @@ export function App() {
     cameFrom.current = 'henhouse';
     navigate('push', { henhouse: true });
     setInHenhouse(true);
+  }, []);
+
+  /** Go to another place in the workshop, or with null back to the barn. */
+  const goWorkshop = useCallback((place: Place | null, mode: 'push' | 'replace') => {
+    cameFrom.current = 'workshop';
+    navigate(mode, place ? { workshop: { ...place, code: undefined, up: mode === 'push' } } : {});
+    setWorkshop(place && { ...place, code: place.view.startsWith('link') ? workshopPlace()?.code : undefined });
   }, []);
 
   const back = useCallback(() => {
@@ -80,6 +107,14 @@ export function App() {
     setReward(rewardFor(before, next));
   }, []);
 
+  if (workshop) {
+    return (
+      <Suspense fallback={<main className="select" aria-busy="true" />}>
+        <Workshop place={workshop} go={goWorkshop} />
+      </Suspense>
+    );
+  }
+
   if (playing === null && inHenhouse) {
     return <Henhouse stars={totalStars(progress)} onBack={back} />;
   }
@@ -91,6 +126,7 @@ export function App() {
         progress={progress}
         onPlay={open}
         onHenhouse={openHenhouse}
+        onWorkshop={() => goWorkshop({ view: 'list' }, 'push')}
         returnTo={cameFrom.current}
       />
     );

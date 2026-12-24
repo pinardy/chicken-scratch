@@ -1,0 +1,330 @@
+import { DRAWN, type Cond, type LevelDef, type PieceDef } from '../game/types';
+import { CATALOG, kindOf, nameOf, type Kind } from './catalog';
+import { TEXT } from './limits';
+
+/**
+ * Goals in plain language. A goal *is* one of the engine's win conditions; this file says which kinds
+ * an author can pick from, which pieces each could be about, and how to put any of them into words.
+ * Several goals mean all of them at once.
+ */
+
+export type GoalKind =
+  | 'basket'
+  | 'zone'
+  | 'meet'
+  | 'corn'
+  | 'above'
+  | 'below'
+  | 'ground'
+  | 'wall'
+  | 'tip'
+  | 'offFloor'
+  | 'apart'
+  /** Anything else a level can contain. It can be read and deleted, but not picked. */
+  | 'other';
+
+export interface Option {
+  id: string;
+  label: string;
+}
+
+const INSIDE = '.inside';
+/** A basket counts as tipped over at this many degrees. */
+const TIPPED = 60;
+
+const isStar = (p: PieceDef) => p.shape.kind === 'star';
+const isBird = (p: PieceDef) => ['hen', 'chick', 'egg'].includes(kindOf(p));
+/** Pieces that can end up somewhere else. */
+const moves = (p: PieceDef) => !p.fixed && !isStar(p) && p.shape.kind !== 'fox';
+
+export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
+  const star = (id: string) => level.pieces.some((p) => p.id === id && isStar(p));
+  switch (c.type) {
+    case 'inZone':
+      return c.zone.endsWith(INSIDE) ? 'basket' : 'zone';
+    case 'touch':
+      if (c.b === 'floor') return 'ground';
+      if (c.b === 'leftWall' || c.b === 'rightWall') return 'wall';
+      return star(c.a) || star(c.b) ? 'corn' : 'meet';
+    case 'above':
+    case 'below':
+      return c.type;
+    case 'tilted':
+      return 'tip';
+    case 'not':
+      if (c.cond.type !== 'touch') return 'other';
+      if (c.cond.b === 'floor') return 'offFloor';
+      return c.cond.b === 'leftWall' || c.cond.b === 'rightWall' ? 'other' : 'apart';
+  }
+}
+
+/** What the picker offers, in order, with the words that go between the two choices. */
+export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
+  { kind: 'basket', label: 'Into a basket', verb: 'gets into' },
+  { kind: 'zone', label: 'Reach a zone', verb: 'reaches' },
+  { kind: 'meet', label: 'Two things touch', verb: 'touches' },
+  { kind: 'corn', label: 'Touch the corn', verb: 'touches' },
+  { kind: 'above', label: 'Get above a line', verb: 'gets above the line' },
+  { kind: 'below', label: 'Get below a line', verb: 'gets below the line' },
+  { kind: 'ground', label: 'Reach the floor', verb: 'touches the floor' },
+  { kind: 'wall', label: 'Reach a wall', verb: 'touches' },
+  { kind: 'tip', label: 'Tip something over', verb: 'tips over' },
+  { kind: 'offFloor', label: 'Stay off the floor', verb: 'stays off the floor' },
+  { kind: 'apart', label: 'Keep two apart', verb: 'never touches' },
+];
+
+/** What ends the attempt. The same conditions, asked the other way round. */
+export const LOSES: Array<{ kind: GoalKind; label: string; verb: string }> = [
+  { kind: 'ground', label: 'Something hits the floor', verb: 'touches the floor' },
+  { kind: 'below', label: 'Something falls too low', verb: 'falls below the line' },
+  { kind: 'meet', label: 'Two things touch', verb: 'touches' },
+];
+
+export const verbOf = (kind: GoalKind, losing = false): string =>
+  (losing ? LOSES : GOALS).find((g) => g.kind === kind)?.verb ?? '';
+
+/** The touch, zone or height test at the heart of a goal, without its "not". */
+const core = (c: Cond): Exclude<Cond, { type: 'not' }> => (c.type === 'not' ? (core(c.cond) as never) : c);
+
+/** Who or what the goal is about, and who else is involved. Either can be the player's own shapes. */
+export function subjectOf(c: Cond): string {
+  return core(c).a;
+}
+
+export function objectOf(c: Cond): string | undefined {
+  const k = core(c);
+  if (k.type === 'inZone') return k.zone;
+  return k.type === 'touch' && k.b !== 'floor' ? k.b : undefined;
+}
+
+/** "the hen", or "hen 2" where the number already says which. */
+const label = (level: LevelDef, p: PieceDef) => {
+  const name = nameOf(level, p);
+  return /\d$/.test(name) ? name : `the ${name}`;
+};
+const option = (level: LevelDef) => (p: PieceDef): Option => ({ id: p.id, label: label(level, p) });
+const A_SHAPE: Option = { id: DRAWN, label: 'a drawn shape' };
+
+/** Everything that could stand in the first place of a goal of this kind, likeliest first. */
+export function subjects(level: LevelDef, kind: GoalKind): Option[] {
+  const birds = level.pieces.filter(isBird);
+  const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
+  if (kind === 'tip') {
+    const tippable = level.pieces.filter(moves).filter((p) => !isBird(p));
+    return tippable.sort((a, b) => Number(kindOf(b) === 'basket') - Number(kindOf(a) === 'basket')).map(option(level));
+  }
+  const things = [...birds, ...rest].map(option(level));
+  // Corn is mostly for drawing at; everything else is mostly about the birds.
+  return kind === 'corn' ? [A_SHAPE, ...things] : [...things, A_SHAPE];
+}
+
+/** The same for the second place. Empty for goals that only have one. */
+export function objects(level: LevelDef, kind: GoalKind, subject?: string): Option[] {
+  switch (kind) {
+    case 'basket':
+      return level.pieces.filter((p) => kindOf(p) === 'basket' && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
+    case 'zone':
+      return (level.zones ?? []).map((z, i, all) => ({ id: z.id, label: all.length > 1 ? `zone ${i + 1}` : 'the zone' }));
+    case 'corn':
+      return level.pieces.filter(isStar).map(option(level));
+    case 'wall':
+      return [
+        { id: 'rightWall', label: 'the right wall' },
+        { id: 'leftWall', label: 'the left wall' },
+      ];
+    case 'meet':
+    case 'apart': {
+      const others = level.pieces.filter((p) => p.id !== subject && !isStar(p));
+      const rank = (p: PieceDef) => (isBird(p) ? 0 : p.shape.kind === 'fox' ? 1 : 2);
+      const found = others.sort((a, b) => rank(a) - rank(b)).map(option(level));
+      return subject === DRAWN ? found : [...found, A_SHAPE];
+    }
+    default:
+      return [];
+  }
+}
+
+const TWO_SIDED = new Set<GoalKind>(['basket', 'zone', 'meet', 'corn', 'wall', 'apart']);
+
+/** Put a goal together. Null if the pieces it needs aren't on the board. */
+export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string, y?: number): Cond | null {
+  const as = subjects(level, kind);
+  const first = as.find((o) => o.id === a) ?? as.find((o) => objects(level, kind, o.id).length > 0) ?? as[0];
+  if (!first) return null;
+  const bs = objects(level, kind, first.id);
+  const second = bs.find((o) => o.id === b) ?? bs[0];
+  if (TWO_SIDED.has(kind) && !second) return null;
+  switch (kind) {
+    case 'basket':
+    case 'zone':
+      return { type: 'inZone', a: first.id, zone: second.id };
+    case 'meet':
+    case 'corn':
+    case 'wall':
+      return { type: 'touch', a: first.id, b: second.id };
+    case 'above':
+      return { type: 'above', a: first.id, y: y ?? 7 };
+    case 'below':
+      return { type: 'below', a: first.id, y: y ?? 2 };
+    case 'ground':
+      return { type: 'touch', a: first.id, b: 'floor' };
+    case 'tip':
+      return { type: 'tilted', a: first.id, min: TIPPED };
+    case 'offFloor':
+      return { type: 'not', cond: { type: 'touch', a: first.id, b: 'floor' } };
+    case 'apart':
+      return { type: 'not', cond: { type: 'touch', a: first.id, b: second.id } };
+    case 'other':
+      return null;
+  }
+}
+
+/** What to add before a goal of this kind can be picked. */
+export function missingFor(kind: GoalKind): string {
+  switch (kind) {
+    case 'basket':
+      return 'Needs a basket';
+    case 'corn':
+      return 'Needs corn';
+    case 'zone':
+      return 'Needs a goal zone';
+    case 'tip':
+      return 'Needs something that can move';
+    default:
+      return 'Needs another piece';
+  }
+}
+
+// ------------------------------------------------------------------- in words
+
+const COUNT = ['no', 'one', 'both', 'all three', 'all four', 'all five'];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const join = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
+
+/** "the hen", "both hens", "the hen and the chick", "a shape". Numbers would mean nothing to the player. */
+function phrase(level: LevelDef, ids: string[]): string {
+  const said = new Map<Kind | 'shape', number>();
+  for (const id of new Set(ids)) {
+    const p = level.pieces.find((x) => x.id === id);
+    const key = p ? kindOf(p) : 'shape';
+    said.set(key, (said.get(key) ?? 0) + 1);
+  }
+  return join(
+    [...said].map(([kind, n]) => {
+      if (kind === 'shape') return 'a shape';
+      const { noun, plural } = CATALOG[kind];
+      const total = level.pieces.filter((p) => kindOf(p) === kind).length;
+      if (n < total) return n === 1 ? `one of the ${plural}` : `${n} of the ${plural}`;
+      return n === 1 ? `the ${noun}` : `${COUNT[n] ?? `all ${n}`} ${kind === 'corn' && n > 2 ? 'kernels of corn' : plural}`;
+    }),
+  );
+}
+
+const isKeepUp = (win: Cond[]) => win.length > 0 && win.every((c) => c.type === 'not');
+
+/** How long a goal has to hold unless the author says otherwise. */
+export function defaultHold(level: LevelDef): number {
+  const kinds = level.win.map((c) => kindOfGoal(c, level));
+  if (isKeepUp(level.win)) return 5;
+  if (kinds.includes('corn')) return 2;
+  return kinds.some((k) => k === 'basket' || k === 'zone') ? 1 : 0;
+}
+
+/** The shortest hold that makes sense: "stay off the floor" for no time at all is won at once. */
+export const leastHold = (level: LevelDef): number => (isKeepUp(level.win) ? 1 : 0);
+
+/** The instruction a player sees, unless the author writes a better one. */
+export function defaultGoal(level: LevelDef): string {
+  // Goals that differ only in who they are about are said in one breath.
+  const groups = new Map<string, { kind: GoalKind; as: string[]; bs: string[]; c: Cond }>();
+  for (const c of level.win) {
+    const kind = kindOfGoal(c, level);
+    let a = subjectOf(c);
+    let b = objectOf(c) ?? '';
+    // The corn is always the one being touched.
+    if (kind === 'corn' && level.pieces.some((p) => p.id === a && isStar(p))) [a, b] = [b, a];
+    const key = kind === 'corn' ? `corn ${a}` : `${kind} ${b} ${c.type === 'above' || c.type === 'below' ? c.y : ''}`;
+    const g = groups.get(key) ?? { kind, as: [], bs: [], c };
+    g.as.push(a);
+    if (b) g.bs.push(b);
+    groups.set(key, g);
+  }
+  const secs = (n: number) => `${n} ${n === 1 ? 'second' : 'seconds'}`;
+  const parts = [...groups.values()].map(({ kind, as, bs, c }) => {
+    const who = phrase(level, as);
+    const what = phrase(level, bs.map((b) => b.replace(INSIDE, '')));
+    const shapes = as[0] === DRAWN && as.every((a) => a === DRAWN);
+    switch (kind) {
+      case 'basket':
+        return shapes ? `Get a shape into ${what}` : `Put ${who} in ${what}`;
+      case 'zone':
+        return `Get ${who} into the marked zone`;
+      case 'meet':
+        return shapes ? `Touch ${what} with a shape` : `Bring ${who} and ${what} together`;
+      case 'corn':
+        return shapes ? `Touch ${what} with a shape` : `Bring ${who} to ${what}`;
+      case 'above':
+        return `Get ${who} above the line`;
+      case 'below':
+        return `Get ${who} below the line`;
+      case 'ground':
+        return `Get ${who} down to the floor`;
+      case 'wall':
+        return `Make ${who} touch the ${bs[0] === 'leftWall' ? 'left' : 'right'} wall`;
+      case 'tip':
+        return `Tip ${who} over`;
+      case 'offFloor':
+        return `Keep ${who} off the floor`;
+      case 'apart':
+        return `Keep ${what} away from ${who}`;
+      case 'other':
+        return c.type === 'not' ? 'Keep things as they are' : '';
+    }
+  });
+  if (parts.length === 0) return '';
+  const said = parts.map((p) => `${p}.`);
+  if (isKeepUp(level.win)) said[said.length - 1] = `${parts.at(-1)} for ${secs(level.hold)}.`;
+  else if (level.hold >= 2) said.push(`Hold for ${secs(level.hold)}.`);
+  if (level.noDraw?.length) said.push('No drawing behind the chicken wire.');
+  // Six goals about different things could run on too long for the sign. The first ones matter most.
+  while (said.length > 1 && said.join(' ').length > TEXT.goal) said.pop();
+  return said.join(' ');
+}
+
+/** What the player is told when one of the author's "lose if" rules fires. */
+export function defaultLost(level: LevelDef): string {
+  const c = level.lose?.[0];
+  if (!c) return '';
+  const rules = level.lose!;
+  const kind = kindOfGoal(c, level);
+  if (rules.some((x) => kindOfGoal(x, level) !== kind)) return 'So close. Have another go.';
+  const one = rules.length === 1;
+  const who = one ? cap(phrase(level, [subjectOf(c)])) : 'Something';
+  if (kind === 'ground') return `${who} hit the floor.`;
+  if (kind === 'below') return `${who} fell too low.`;
+  if (kind === 'meet' && one) return `${who} touched ${phrase(level, [objectOf(c)!])}.`;
+  return 'That attempt is over.';
+}
+
+/**
+ * Keep the generated parts of a level (hold time, instruction, "lost" line) in step with an edit, for as
+ * long as the author hasn't put something of their own in their place. Clearing a text brings it back.
+ */
+export function follow(before: LevelDef, after: LevelDef): LevelDef {
+  const next = { ...after };
+  if (next.hold === before.hold && before.hold === defaultHold(before)) next.hold = defaultHold(next);
+  next.hold = Math.max(next.hold, leastHold(next));
+  if (!next.goal || (next.goal === before.goal && before.goal === defaultGoal(before))) next.goal = defaultGoal(next);
+  if (!next.lost || (next.lost === before.lost && before.lost === defaultLost(before))) {
+    const lost = defaultLost(next);
+    if (lost) next.lost = lost;
+    else delete next.lost;
+  }
+  return next;
+}
+
+/** Why a level can't be played yet, in words. Null if it can. */
+export function unfinished(level: LevelDef): string | null {
+  if (level.win.length === 0) return 'Pick a goal first, so there is a way to win.';
+  return null;
+}

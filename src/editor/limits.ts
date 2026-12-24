@@ -1,0 +1,78 @@
+import { BOARD_H, BOARD_W } from '../game/types';
+
+/**
+ * What a player-made level may contain. The validator, the link format and the editor's controls all
+ * read these tables, so what can be built, shared and opened are always the same thing.
+ */
+
+/** How many of each thing. Enough for a rich level, few enough for a cheap phone to simulate. */
+export const MOST = {
+  pieces: 40,
+  fans: 4,
+  foxes: 4,
+  zones: 6,
+  wire: 8,
+  water: 4,
+  goals: 6,
+  loses: 6,
+  corners: 8,
+};
+
+/** Longest text, in characters. */
+export const TEXT = { title: 40, goal: 140, hint: 240, intro: 140, lost: 80 };
+
+/**
+ * The range of every number, and how finely it is kept: `per` is steps per unit. Values are rounded to
+ * these steps while editing too, so the level the author solved is exactly the level that is shared.
+ *
+ * Links store whole steps. `min` and `max` can change; a changed `per` would misread old links.
+ */
+export interface Num {
+  min: number;
+  max: number;
+  per: number;
+}
+
+export const NUM = {
+  x: { min: 0, max: BOARD_W, per: 1000 },
+  y: { min: 0, max: BOARD_H, per: 1000 },
+  angle: { min: -180, max: 180, per: 10 },
+  radius: { min: 0.2, max: 1.5, per: 1000 },
+  side: { min: 0.05, max: 14, per: 1000 },
+  lip: { min: 0, max: 1.5, per: 1000 },
+  cupW: { min: 0.8, max: 8, per: 1000 },
+  cupH: { min: 0.5, max: 8, per: 1000 },
+  cupT: { min: 0.08, max: 0.4, per: 1000 },
+  fanH: { min: 0.6, max: 3, per: 1000 },
+  foxW: { min: 0.8, max: 3, per: 1000 },
+  corner: { min: -7, max: 7, per: 1000 },
+  density: { min: 0.05, max: 10, per: 100 },
+  friction: { min: 0, max: 2, per: 1000 },
+  // A perfect bounce would never come to rest.
+  bounce: { min: 0, max: 0.9, per: 100 },
+  pivotLimit: { min: 1, max: 180, per: 10 },
+  pivotFriction: { min: 0, max: 50, per: 100 },
+  reach: { min: 1, max: 14, per: 10 },
+  push: { min: 1, max: 40, per: 10 },
+  spring: { min: 0.5, max: 12, per: 10 },
+  fragile: { min: 0.5, max: 20, per: 10 },
+  speed: { min: 0.2, max: 4, per: 100 },
+  /** Width and height of zones, chicken wire and ponds. */
+  area: { min: 0.3, max: 14, per: 1000 },
+  tilt: { min: 5, max: 170, per: 10 },
+  hold: { min: 0, max: 30, per: 10 },
+  inkLimit: { min: 0.5, max: 100, per: 10 },
+  pins: { min: 1, max: 6, per: 1 },
+  parTime: { min: 1, max: 300, per: 10 },
+  parShapes: { min: 1, max: 50, per: 1 },
+  /** Picks the scenery behind the level. */
+  scene: { min: 0, max: 65535, per: 1 },
+} satisfies Record<string, Num>;
+
+/** Into range and onto the grid. Null for anything that is not a real number. */
+export function fit(v: unknown, n: Num): number | null {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  const c = Math.min(n.max, Math.max(n.min, v));
+  // Adding 0 turns a -0 into a plain 0.
+  return Math.round(c * n.per) / n.per + 0;
+}

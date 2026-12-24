@@ -1,0 +1,217 @@
+import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../game/types';
+import { kindOf } from './catalog';
+import { NUM } from './limits';
+import { itemAt, keepOnBoard, patch, resize, setPiece, setRect, shift, type Sel } from './ops';
+import { boundsOf, distanceTo, localBox, toBoard, toLocal } from './shapes';
+
+/** The knobs around whatever is selected, and what dragging each of them does. */
+export type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high';
+
+export interface Handle {
+  knob: Knob;
+  at: Vec;
+  /** Which side of the piece it sits on, for the ones that can sit on either. */
+  side: 1 | -1;
+}
+
+/** Pixels between a piece and its knobs, so that they don't hide it. */
+const AWAY = 20;
+/** Knobs keep this many pixels from the edge of the board. */
+const EDGE = 13;
+
+const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
+  hen: ['size'],
+  chick: ['size'],
+  egg: ['size'],
+  corn: ['size'],
+  basket: ['w', 'h', 'turn'],
+  hay: ['w', 'h', 'turn'],
+  shelf: ['w', 'h', 'turn'],
+  slope: ['w', 'h', 'turn'],
+  plank: ['w', 'turn'],
+  seesaw: ['w', 'turn'],
+  fan: ['h', 'reach', 'turn'],
+  trampoline: ['w', 'spring', 'turn'],
+  fox: ['size', 'walk'],
+};
+
+/** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
+export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Handle[] {
+  const item = itemAt(level, sel);
+  if (!item || item.type === 'line') return [];
+  const edge = EDGE / scale;
+  const inside = ([x, y]: Vec) => x >= edge && x <= BOARD_W - edge && y >= edge - 0.3 && y <= BOARD_H - edge;
+  const pull = ([x, y]: Vec): Vec => [
+    Math.min(BOARD_W - edge, Math.max(edge, x)),
+    Math.min(BOARD_H - edge, Math.max(edge - 0.3, y)),
+  ];
+  if (item.type !== 'piece') {
+    const { x, y, w, h } = item.rect;
+    return [
+      { knob: 'low', at: pull([x, y]), side: -1 },
+      { knob: 'high', at: pull([x + w, y + h]), side: 1 },
+    ];
+  }
+
+  const { def } = item;
+  const out: Handle[] = [];
+  const gap = AWAY / scale;
+  const b = localBox(def.shape);
+  const midX = (b.x0 + b.x1) / 2;
+  const midY = (b.y0 + b.y1) / 2;
+  const right: Vec = [b.x1 + gap, midY];
+  const left: Vec = [b.x0 - gap, midY];
+  const top: Vec = [midX, b.y1 + gap];
+  const bottom: Vec = [midX, b.y0 - gap];
+  const roomy = (at: Vec) => out.every((h) => Math.hypot(h.at[0] - at[0], h.at[1] - at[1]) > 1.6 * gap);
+  /** Take the first place that is on the board and not on top of another knob. */
+  const put = (knob: Knob, spots: Array<[Vec, 1 | -1]>) => {
+    const all = spots.map(([p, side]) => ({ at: toBoard(def, p), side }));
+    const spot = all.find((s) => inside(s.at) && roomy(s.at)) ?? all.find((s) => roomy(pull(s.at))) ?? all[0];
+    out.push({ knob, at: pull(spot.at), side: spot.side });
+  };
+
+  for (const knob of KNOBS[kindOf(def)]) {
+    switch (knob) {
+      case 'size':
+      case 'w':
+        put(knob, [[right, 1], [left, -1]]);
+        break;
+      case 'h':
+        put(knob, [[top, 1], [bottom, -1]]);
+        break;
+      case 'turn':
+        put(knob, [[left, -1], [right, 1], [bottom, -1], [top, 1], [[b.x0 - gap, b.y1 + gap], -1], [[b.x1 + gap, b.y1 + gap], 1]]);
+        break;
+      case 'reach': {
+        // The end of the wind may be off the board. The knob waits at the edge.
+        let far = b.x1 + def.wind!.reach;
+        while (far > b.x1 + 1 && !inside(toBoard(def, [far, 0]))) far -= 0.1;
+        put(knob, [[[far, 0], 1]]);
+        break;
+      }
+      case 'spring':
+        out.push({ knob, at: pull(toBoard(def, [0, b.y1 + def.spring!])), side: 1 });
+        break;
+      case 'walk':
+        if (def.patrol) out.push({ knob, at: pull([def.patrol.to, def.y]), side: 1 });
+    }
+  }
+  return out;
+}
+
+const nearest = (v: number, step: number) => Math.round(v / step) * step;
+
+/** Where a turned piece likes to stop: every 15 degrees, with single degrees in between. */
+export function snapAngle(deg: number): number {
+  const a = ((((deg + 180) % 360) + 360) % 360) - 180;
+  const notch = nearest(a, 15);
+  return Math.abs(a - notch) < 2.5 ? notch : Math.round(a);
+}
+
+/** The level with one knob dragged so that it is under p. `from` is the level when the drag began. */
+export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle, p: Vec): LevelDef {
+  const item = itemAt(from, sel);
+  if (!item || item.type === 'line') return from;
+  if (item.type !== 'piece') {
+    const { x, y, w, h } = item.rect;
+    const dx = nearest(p[0] - at[0], 0.05);
+    const dy = nearest(p[1] - at[1], 0.05);
+    const least = NUM.area.min;
+    if (knob === 'low') {
+      const nx = Math.min(x + w - least, Math.max(0, x + dx));
+      const ny = Math.min(y + h - least, Math.max(0, y + dy));
+      return setRect(from, item, { x: nx, y: ny, w: x + w - nx, h: y + h - ny });
+    }
+    const w2 = Math.min(BOARD_W - x, Math.max(least, w + dx));
+    const h2 = Math.min(BOARD_H - y, Math.max(least, h + dy));
+    return setRect(from, item, { x, y, w: w2, h: h2 });
+  }
+
+  const { def } = item;
+  const b = localBox(def.shape);
+  const start = toLocal(def, at);
+  const now = toLocal(def, p);
+  // A beam on a pivot grows at both ends, so each end only has half the way to go.
+  const grow = def.pivot ? 2 : 1;
+  const set = (change: (q: PieceDef) => PieceDef) => setPiece(from, sel, change);
+  switch (knob) {
+    case 'w':
+      return set((q) => resize(q, { w: nearest(b.x1 - b.x0 + side * grow * (now[0] - start[0]), 0.05) }, { x: side, y: 1 }));
+    case 'h':
+      return set((q) => resize(q, { h: nearest(b.y1 - b.y0 + side * (now[1] - start[1]), 0.05) }, { x: 1, y: side }));
+    case 'size': {
+      const out = Math.hypot(p[0] - def.x, p[1] - def.y) - Math.hypot(at[0] - def.x, at[1] - def.y);
+      return set((q) => {
+        const n = resize(q, { w: nearest(b.x1 - b.x0 + 2 * out, 0.05) });
+        const [x, y] = keepOnBoard(n, n.x, n.y);
+        return shift(n, x, y);
+      });
+    }
+    case 'turn': {
+      const angle = (v: Vec) => (Math.atan2(v[1] - def.y, v[0] - def.x) * 180) / Math.PI;
+      return set((q) => turn(q, (def.angle ?? 0) + angle(p) - angle(at)));
+    }
+    case 'reach':
+      return set((q) => ({ ...q, wind: { ...q.wind!, reach: Math.max(NUM.reach.min, nearest(now[0] - b.x1, 0.1)) } }));
+    case 'spring':
+      return set((q) => ({ ...q, spring: Math.max(NUM.spring.min, nearest(now[1] - b.y1, 0.1)) }));
+    case 'walk':
+      return set((q) => {
+        const half = (b.x1 - b.x0) / 2;
+        return { ...q, patrol: { ...q.patrol!, to: Math.min(BOARD_W - half, Math.max(half, nearest(p[0], 0.05))) } };
+      });
+    default:
+      return from;
+  }
+}
+
+export function turn(p: PieceDef, deg: number): PieceDef {
+  return patch(p, { angle: snapAngle(deg) || undefined });
+}
+
+// -------------------------------------------------------------------- picking
+
+/** Which knob a press at p is meant for. `slop` is how far off it may be, in metres. */
+export function knobAt(level: LevelDef, sel: Sel | null, handles: Handle[], p: Vec, slop: number): Handle | null {
+  let best: Handle | null = null;
+  let near = slop;
+  for (const h of handles) {
+    const d = Math.hypot(h.at[0] - p[0], h.at[1] - p[1]);
+    if (d <= near) [best, near] = [h, d];
+  }
+  if (!best) return null;
+  // On a small piece the knobs are within a fingertip of its middle. A press on the piece itself moves it.
+  const item = itemAt(level, sel);
+  if (item?.type === 'piece' && distanceTo(item.def, p) === 0 && Math.hypot(item.def.x - p[0], item.def.y - p[1]) < near) return null;
+  return best;
+}
+
+/**
+ * What a press at p could be meant for, best guess first. Pieces come before lines, and lines before the
+ * areas behind them; among pieces it is the closest, then the smallest.
+ */
+export function pick(level: LevelDef, p: Vec, slop: number): Sel[] {
+  const pieces = level.pieces
+    .map((def) => {
+      const b = boundsOf(def);
+      return { id: def.id, d: distanceTo(def, p), size: (b.x1 - b.x0) * (b.y1 - b.y0) };
+    })
+    .filter((x) => x.d <= slop)
+    .sort((a, b) => a.d - b.d || a.size - b.size)
+    .map((x) => x.id);
+  const lines = (['win', 'lose'] as const).flatMap((list) =>
+    (level[list] ?? []).flatMap((c, i) => ('y' in c && Math.abs(c.y - p[1]) <= slop ? [`${list}:${i}`] : [])),
+  );
+  const areas = [
+    ...(level.zones ?? []).map((_, i) => `zone:${i}`),
+    ...(level.water ?? []).map((_, i) => `pond:${i}`),
+    ...(level.noDraw ?? []).map((_, i) => `wire:${i}`),
+  ].filter((sel) => {
+    const item = itemAt(level, sel);
+    if (!item || !('rect' in item)) return false;
+    const { x, y, w, h } = item.rect;
+    return p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h;
+  });
+  return [...pieces, ...lines, ...areas];
+}

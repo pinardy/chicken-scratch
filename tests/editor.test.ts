@@ -1,0 +1,559 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CATALOG, KINDS, kindOf } from '../src/editor/catalog';
+import { MAX_CODE, decodeLevel, encodeLevel, rulesOf, seal } from '../src/editor/codec';
+import { GOALS, LOSES, defaultGoal, follow, kindOfGoal, makeGoal, objects, subjects } from '../src/editor/goals';
+import { dragHandle, handlesFor, pick, snapAngle } from '../src/editor/handles';
+import { amend, begin, commit, redo, undo, type History } from '../src/editor/history';
+import { MOST, TEXT } from '../src/editor/limits';
+import { addGoal, addPiece, addRegion, allItems, changeGoal, duplicate, finish, itemAt, moveTo, remove, removeGoal, setPiece, snap, starter, suggestPar } from '../src/editor/ops';
+import { boundsOf, restingY } from '../src/editor/shapes';
+import { betterThan, deleteLevel, isSolved, myLevel, myLevels, saveLevel, saveSolve } from '../src/editor/store';
+import { cleanLevel, cleanText } from '../src/editor/validate';
+import { Game } from '../src/game/engine';
+import { LEVELS } from '../src/game/levels';
+import type { Cond, LevelDef, PieceDef } from '../src/game/types';
+import { replay } from './replay';
+import { SOLUTIONS } from './solutions';
+
+/** Made on the day the format was settled. */
+const FIRST_LINK =
+  'Ae-G0gkLRG93biB5b3UgZ28KZAEDAbgXrALQD_AuBgYAwgOoFMgzBAAD4BKkDcgB8C7SBgYDAQIFBYYBDU1pbmQgdGhlIGZveC4BAfAuAKAfiCce';
+
+/** Small seeded generator, so a failure can be repeated. */
+function dice(seed: number) {
+  let a = seed;
+  const rnd = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return { rnd, int: (n: number) => Math.floor(rnd() * n), of: <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)] };
+}
+
+/** The level as a link would name things: pieces and zones by their place, custom levels' id and tier. */
+function canonical(l: LevelDef): LevelDef {
+  const names = new Map<string, string>();
+  l.pieces.forEach((p, i) => names.set(p.id, `p${i}`).set(`${p.id}.inside`, `p${i}.inside`));
+  l.zones?.forEach((z, i) => names.set(z.id, `z${i}`));
+  const name = (id: string) => names.get(id) ?? id;
+  const cond = (c: Cond): Cond => {
+    if (c.type === 'not') return { type: 'not', cond: cond(c.cond) };
+    if (c.type === 'touch') return { ...c, a: name(c.a), b: name(c.b) };
+    if (c.type === 'inZone') return { ...c, a: name(c.a), zone: name(c.zone) };
+    return { ...c, a: name(c.a) };
+  };
+  // Left out of the format on purpose: `chapter` and `difficulty` file a built-in level in the barn, and
+  // `guide` and `pinGuide` are the drawn-on lessons of the two tutorial levels. The editor has none of them.
+  const { chapter: _c, guide: _g, pinGuide: _p, ...rest } = l;
+  return {
+    ...rest,
+    id: 'my:0',
+    difficulty: 'easy',
+    pieces: l.pieces.map((p) => ({ ...p, id: name(p.id) })),
+    ...(l.zones ? { zones: l.zones.map((z) => ({ ...z, id: name(z.id) })) } : {}),
+    win: l.win.map(cond),
+    ...(l.lose ? { lose: l.lose.map(cond) } : {}),
+  };
+}
+
+const opened = (code: string, draft = false): LevelDef => {
+  const d = decodeLevel(code, { draft });
+  if (!d.ok) throw new Error(`did not open: ${d.why}`);
+  return d.level;
+};
+
+/** Play a level for a while with some lines thrown in, checking that nothing goes off the rails. */
+function survive(level: LevelDef, seconds: number): void {
+  const g = new Game(level);
+  g.drawShape([[1, 13], [4, 12.5]]);
+  g.drawShape([[8, 13]]);
+  g.start();
+  for (let i = 0; i < seconds * 60; i++) g.step();
+  for (const p of g.pieces) {
+    const at = p.body.getPosition();
+    expect(Number.isFinite(at.x) && Number.isFinite(at.y) && Number.isFinite(p.body.getAngle())).toBe(true);
+  }
+}
+
+describe('link format', () => {
+  it.each(LEVELS.map((l) => [l.id, l] as const))('carries %s, and it still plays the same', (id, level) => {
+    const plain = canonical(level);
+    const back = opened(encodeLevel(plain));
+    expect(back).toEqual(plain);
+    // Bit for bit: the same script ends at the same moment with everything in the same place.
+    const a = replay(level, SOLUTIONS[id]).game;
+    const b = replay(back, SOLUTIONS[id]).game;
+    expect(b.status).toBe('won');
+    expect(b.time).toBe(a.time);
+    expect(b.pieces.map((p) => [p.body.getPosition().x, p.body.getPosition().y, p.body.getAngle()])).toEqual(
+      a.pieces.map((p) => [p.body.getPosition().x, p.body.getPosition().y, p.body.getAngle()]),
+    );
+  });
+
+  it('carries the fields no built-in level uses yet', () => {
+    const level = cleanLevel({
+      ...starter(77),
+      title: 'Ünïcode 🐔 “quotes”',
+      hint: 'Try it.',
+      intro: 'Hello.',
+      inks: ['normal', 'ice', 'balloon'],
+      inkLimit: 12.5,
+      pins: 2,
+      water: [{ x: 2, y: 0, w: 5, h: 1.5 }],
+      pieces: [
+        ...starter(77).pieces,
+        { id: 'e', shape: { kind: 'ball', r: 0.35 }, x: 1, y: 8, skin: 'egg', fragile: 4.5, bounce: 0.3 },
+        { id: 'f', shape: { kind: 'fox', w: 1.5 }, x: 7, y: 0.5, faces: 'left', fixed: true },
+        { id: 's', shape: { kind: 'plank', w: 4, h: 0.2 }, x: 5, y: 3, pivot: [4, 3], pivotLimit: 12.5 },
+      ],
+      lose: [{ type: 'below', a: 'e', y: 1 }],
+      lost: 'Oh no.',
+    })!;
+    expect(level.inks).toEqual(['normal', 'ice', 'balloon']);
+    expect(opened(encodeLevel(level))).toEqual({ ...canonical(level), id: 'my:77' });
+  });
+
+  it('keeps typical links short enough for any chat app', () => {
+    const sizes = LEVELS.map((l) => encodeLevel(canonical(l)).length).sort((a, b) => a - b);
+    expect(sizes[Math.floor(sizes.length / 2)]).toBeLessThan(400);
+    expect(sizes.at(-1)!).toBeLessThan(700);
+    expect(encodeLevel(starter(1)).length).toBeLessThan(90);
+    // A trailing "-" or "_" would be left out of the link by some of them.
+    for (const l of LEVELS) expect(encodeLevel(canonical(l))).toMatch(/^[\w-]*[a-z]$/);
+  });
+
+  it('fits the biggest level there can be', () => {
+    const corners = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * 2.123, Math.sin((i * Math.PI) / 4) * 2.123]);
+    const level = cleanLevel({
+      title: '🐔'.repeat(99), goal: '🐔'.repeat(999), hint: '🐔'.repeat(999), intro: '🐔'.repeat(999), lost: '🐔'.repeat(999),
+      pieces: Array.from({ length: MOST.pieces }, (_, i) => ({
+        id: `x${i}`, shape: { kind: 'poly', points: corners }, x: 9.999, y: 13.999, angle: 179.9, skin: 'hay', density: 9.99, friction: 1.999,
+        bounce: 0.89, pivot: [9.998, 13.998], pivotLimit: 179.9, pivotFriction: 49.99, fragile: 19.9,
+      })),
+      zones: Array.from({ length: MOST.zones }, (_, i) => ({ id: `z${i}`, x: 9.999, y: 9.999, w: 9.999, h: 9.999 })),
+      noDraw: Array.from({ length: MOST.wire }, () => ({ x: 1, y: 1, w: 9, h: 9 })),
+      win: Array.from({ length: MOST.goals }, () => ({ type: 'touch', a: 'x39', b: 'x38' })),
+      hold: 29.9, par: { time: 299.9, shapes: 50 },
+    })!;
+    const code = encodeLevel(level);
+    expect(code.length).toBeLessThan(MAX_CODE);
+    expect(opened(code).pieces).toHaveLength(MOST.pieces);
+  });
+
+  it('reads the very first links ever made', () => {
+    // Frozen. If this fails, links people have already sent have stopped working: see the note in codec.ts.
+    expect(opened(FIRST_LINK)).toEqual({
+      ...starter(1234),
+      title: 'Down you go',
+      hint: 'Mind the fox.',
+      ink: 'bouncy',
+      noDraw: [{ x: 6, y: 0, w: 4, h: 5 }],
+      goal: 'Put the hen in the basket. No drawing behind the chicken wire.',
+    });
+  });
+
+  it('turns down damaged links, and says when a link is from a newer game', () => {
+    const code = encodeLevel(starter(5));
+    expect(decodeLevel(code).ok).toBe(true);
+    // Pasted with the punctuation around it.
+    expect(decodeLevel(` ${code}).`).ok).toBe(true);
+    for (let i = 0; i < code.length; i++) expect(decodeLevel(code.slice(0, i)).ok, `cut at ${i}`).toBe(false);
+    for (let i = 0; i < code.length - 1; i++) {
+      const other = code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1);
+      // The last letter has bits to spare, so changing it may change nothing.
+      const d = decodeLevel(other);
+      if (d.ok) expect(d.level, `letter ${i}`).toEqual(starter(5));
+    }
+    for (const junk of ['', 'e', '%%%', 'x'.repeat(1e6), 'null', '<script>', '[]', '-e']) {
+      expect(decodeLevel(junk)).toEqual({ ok: false, why: 'damaged' });
+    }
+    expect(decodeLevel(seal([1, 2, 3], 2))).toEqual({ ok: false, why: 'newer' });
+    // No title, no hold..., no pieces, no goals, and then a flag from the future.
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x01]))).toEqual({ ok: false, why: 'newer' });
+    // The same without it is readable, but there is no way to win.
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]))).toEqual({ ok: false, why: 'damaged' });
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]), { draft: true }).ok).toBe(true);
+  });
+
+  it('shrugs off random and mangled bytes, and whatever does open is safe to play', () => {
+    const { int, of } = dice(20260);
+    const bodies = LEVELS.map((l) => [...Buffer.from(encodeLevel(canonical(l)).slice(0, -1), 'base64url')].slice(3));
+    let good = 0;
+    for (let i = 0; i < 12000; i++) {
+      let body: number[];
+      if (i % 4 === 0) body = Array.from({ length: int(120) }, () => int(256));
+      else {
+        body = [...of(bodies)];
+        for (let k = 1 + int(3); k > 0; k--) {
+          const at = int(body.length);
+          if (int(3)) body[at] = int(256);
+          else if (int(2)) body.splice(at, 1 + int(4));
+          else body.splice(at, 0, int(256), int(256));
+        }
+      }
+      const d = decodeLevel(seal(body));
+      if (!d.ok) continue;
+      good++;
+      // Whatever it is, it is something the editor itself could have made.
+      expect(cleanLevel(d.level)).toEqual(d.level);
+      expect(opened(encodeLevel(d.level))).toEqual(d.level);
+      if (good % 12 === 0) survive(d.level, 4);
+    }
+    // Enough of them have to get through for this to be a test of the validator at all.
+    expect(good).toBeGreaterThan(1500);
+  }, 60_000);
+});
+
+describe('validator', () => {
+  const base = starter(9);
+  const withPiece = (p: object) => cleanLevel({ ...base, pieces: [...base.pieces, { id: 'x', x: 5, y: 9, ...p }] });
+  const ball = { kind: 'ball', r: 0.4 };
+
+  it('turns down what the engine would choke on', () => {
+    const bads: unknown[] = [
+      null, 1, 'x', [], {},
+      { ...base, win: [] },
+      { ...base, pieces: 'none' },
+      { ...base, hold: NaN },
+      { ...base, par: { time: Infinity, shapes: 1 } },
+      { ...base, win: [{ type: 'inZone', a: 'p1', zone: 'nowhere' }] },
+      { ...base, win: [{ type: 'inZone', a: 'p1', zone: 'p1.inside' }] },
+      { ...base, win: [{ type: 'touch', a: 'ghost', b: 'floor' }] },
+      { ...base, win: [{ type: 'touch', a: 'floor', b: 'p1' }] },
+      { ...base, win: [{ type: 'tilted', a: 'drawn', min: 50 }] },
+      { ...base, win: [{ type: 'explode', a: 'p1' }] },
+      { ...base, win: [{ type: 'not', cond: { type: 'not', cond: { type: 'touch', a: 'p1', b: 'floor' } } }] },
+      { ...base, zones: [{ id: 'p1', x: 1, y: 1, w: 1, h: 1 }] },
+      { ...base, zones: [{ id: 'z', x: 1, y: 1, w: 1, h: 1, on: 'gone' }] },
+      { ...base, ink: 'lava' },
+      { ...base, inks: ['ice'] },
+      { ...base, inks: ['ice', 'ice'] },
+      { ...base, noDraw: [{ x: 10, y: 0, w: 1, h: 1 }] },
+      { ...base, pieces: [base.pieces[1], base.pieces[1]] },
+    ];
+    for (const b of bads) expect(cleanLevel(b), JSON.stringify(b)).toBeNull();
+    const shapes: unknown[] = [
+      { shape: undefined }, { shape: { kind: 'cube' } }, { shape: { kind: 'ball', r: NaN } }, { shape: { kind: 'ball' } },
+      { shape: ball, x: '5' }, { shape: ball, y: -Infinity }, { shape: ball, angle: NaN }, { shape: ball, id: 'floor' },
+      { shape: ball, id: 'drawn' }, { shape: ball, id: 'p1' }, { shape: ball, id: 'a.inside' }, { shape: ball, id: 7 },
+      // Too few corners, a straight line, a dent, a star that crosses itself, and doubled corners.
+      { shape: { kind: 'poly', points: [[0, 0], [1, 0]] } },
+      { shape: { kind: 'poly', points: [[0, 0], [1, 0], [2, 0]] } },
+      { shape: { kind: 'poly', points: [[0, 0], [2, 0], [0.5, 0.5], [0, 2]] } },
+      { shape: { kind: 'poly', points: [0, 144, 288, 72, 216].map((a) => [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)]) } },
+      { shape: { kind: 'poly', points: [[0, 0], [1, 0], [1, 0], [0, 1]] } },
+      { shape: { kind: 'poly', points: [[0, 0], [1, 0], [0, NaN]] } },
+    ];
+    for (const p of shapes) expect(withPiece(p as object), JSON.stringify(p)).toBeNull();
+  });
+
+  it('caps how much of everything there can be', () => {
+    const many = (n: number, make: (i: number) => object) => Array.from({ length: n }, (_, i) => make(i));
+    const hens = (n: number) => many(n, (i) => ({ id: `h${i}`, shape: ball, x: 5, y: 5 }));
+    const win = [{ type: 'touch', a: 'drawn', b: 'floor' }];
+    expect(cleanLevel({ ...base, win, pieces: hens(MOST.pieces) })).not.toBeNull();
+    expect(cleanLevel({ ...base, win, pieces: hens(MOST.pieces + 1) })).toBeNull();
+    const fans = (n: number) => many(n, (i) => ({ id: `f${i}`, shape: { kind: 'box', w: 0.7, h: 2 }, x: 5, y: 5, wind: { reach: 5, push: 9 } }));
+    expect(cleanLevel({ ...base, win, pieces: fans(MOST.fans + 1) })).toBeNull();
+    expect(cleanLevel({ ...base, noDraw: many(MOST.wire + 1, () => ({ x: 1, y: 1, w: 1, h: 1 })) })).toBeNull();
+    expect(cleanLevel({ ...base, win: many(MOST.goals + 1, () => win[0]) })).toBeNull();
+  });
+
+  it('clamps numbers and keeps only fields it knows', () => {
+    const p = withPiece({
+      shape: { ...ball, r: 99, evil: 1 }, x: -50, y: 1e9, angle: 720, density: -4, bounce: 5, onclick: 'x', wind: { reach: 1e9, push: 1e9 }, pivot: [-9, 99],
+    })!.pieces.at(-1)!;
+    expect(p).toEqual({ id: 'x', shape: { kind: 'ball', r: 1.5 }, x: 0, y: 14, angle: 180, density: 0.05, bounce: 0.9, pivot: [0, 14] });
+    const fan = withPiece({ shape: { kind: 'box', w: 0.7, h: 9 }, wind: { reach: 1e9, push: 1e9 }, spring: 4, pivot: [1, 1] })!.pieces.at(-1)!;
+    expect(fan).toEqual({ id: 'x', shape: { kind: 'box', w: 0.7, h: 3 }, x: 5, y: 9, fixed: true, wind: { reach: 14, push: 40 } });
+    const level = cleanLevel(JSON.parse(`{"__proto__":{"pins":3},"id":"first-drop","constructor":1,${JSON.stringify(base).slice(1)}`))!;
+    expect(Object.keys(level)).not.toContain('constructor');
+    expect(cleanLevel({ ...base, id: 'first-drop' })!.id).toBe('my:0');
+    expect(LEVELS.some((l) => l.id.includes(':'))).toBe(false);
+  });
+
+  it('keeps text to plain, short, visible text', () => {
+    expect(cleanText('  a\n\tb \u202Eevil\u202C \u0000 c  ', 40)).toBe('a b evil c');
+    expect(cleanText('x'.repeat(1e6), TEXT.title)).toHaveLength(TEXT.title);
+    expect(Array.from(cleanText('🐔'.repeat(100), 10))).toHaveLength(10);
+    expect(cleanText(`e${'\u0301'.repeat(500)}`, 40).length).toBeLessThan(6);
+    expect(cleanText('👩‍🌾 <b>&amp;', 40)).toBe('👩‍🌾 <b>&amp;');
+    expect(cleanText({ toString: () => 'x' }, 40)).toBe('');
+  });
+});
+
+describe('goals', () => {
+  const board = () => {
+    let level: LevelDef = { ...starter(3), win: [] };
+    for (const k of KINDS) level = addPiece(level, k)!.level;
+    return addRegion(level, 'zone')!.level;
+  };
+
+  it('makes every kind of goal, tells them apart, and puts them into words', () => {
+    const level = { ...board(), win: [], goal: '' };
+    const seen = new Set<string>();
+    for (const { kind } of [...GOALS, ...LOSES]) {
+      const c = makeGoal(level, kind)!;
+      expect(c, kind).not.toBeNull();
+      expect(kindOfGoal(c, level)).toBe(kind);
+      const next = finish(level, { ...level, win: [c] });
+      expect(next.win).toEqual([c]);
+      expect(next.goal).toMatch(/^[A-Z].*\.$/);
+      expect(next.goal).not.toMatch(/undefined|null|\bp\d|\d (hen|basket)/);
+      seen.add(next.goal);
+      new Game(next).check(c);
+    }
+    expect(seen.size).toBe(GOALS.length);
+  });
+
+  it('only offers a goal once the board has what it needs', () => {
+    const empty: LevelDef = { ...starter(3), pieces: [], win: [] };
+    const possible = GOALS.filter((g) => makeGoal(empty, g.kind)).map((g) => g.kind);
+    expect(possible).toEqual(['above', 'below', 'ground', 'wall', 'offFloor']);
+    expect(subjects(empty, 'basket').map((o) => o.id)).toEqual(['drawn']);
+    expect(objects(empty, 'corn')).toEqual([]);
+  });
+
+  it('writes sentences a player can follow', () => {
+    let l = starter(1);
+    expect(l.goal).toBe('Put the hen in the basket.');
+    l = finish(l, addPiece(l, 'hen')!.level);
+    expect(l.goal).toBe('Put one of the hens in the basket.');
+    l = finish(l, { ...l, win: [...l.win, { ...l.win[0], a: 'p3' } as Cond] });
+    expect(l.goal).toBe('Put both hens in the basket.');
+    l = finish(l, { ...l, win: [{ type: 'not', cond: { type: 'touch', a: 'p1', b: 'floor' } }, { type: 'not', cond: { type: 'touch', a: 'p3', b: 'floor' } }] });
+    expect(l.goal).toBe('Keep both hens off the floor for 5 seconds.');
+    expect(l.hold).toBe(5);
+    l = finish(l, addRegion(l, 'wire')!.level);
+    expect(l.goal).toBe('Keep both hens off the floor for 5 seconds. No drawing behind the chicken wire.');
+  });
+
+  it('leaves the author’s own words and hold time alone', () => {
+    const a = starter(1);
+    const b = finish(a, { ...a, goal: 'Tuck her in.', hold: 3 });
+    const c = finish(b, { ...b, win: [{ type: 'touch', a: 'p1', b: 'floor' }] });
+    expect(c).toMatchObject({ goal: 'Tuck her in.', hold: 3 });
+    // Clearing the text brings the generated one back.
+    expect(finish(c, { ...c, goal: '' }).goal).toBe(defaultGoal(c));
+    expect(follow(a, { ...a, win: [{ type: 'not', cond: { type: 'touch', a: 'p1', b: 'floor' } }], hold: 0 }).hold).toBe(1);
+  });
+});
+
+describe('editing', () => {
+  it('gives "stay off the floor" a way to lose, and keeps the two together', () => {
+    const base = addPiece(starter(1), 'chick')!;
+    const lose = (id: string) => ({ type: 'touch', a: id, b: 'floor' });
+    const hen = base.level.pieces.find((p) => kindOf(p) === 'hen')!.id;
+    const off = makeGoal(base.level, 'offFloor', hen)!;
+    let level = addGoal(base.level, 'win', off);
+    expect(level.lose).toEqual([lose(hen)]);
+    // Asking for the same thing twice does not make two rules.
+    expect(addGoal(level, 'win', off).lose).toHaveLength(1);
+    level = changeGoal(level, 'win', level.win.length - 1, makeGoal(level, 'offFloor', base.sel)!);
+    expect(level.lose).toEqual([lose(base.sel)]);
+    expect(removeGoal(level, 'win', level.win.length - 1).lose ?? []).toEqual([]);
+    // Deleting the piece takes its goal and the rule with it.
+    expect(remove(level, base.sel).level.lose ?? []).toEqual([]);
+  });
+
+  it('never has more goals than fit in a link', () => {
+    let level = starter(1);
+    for (let i = 0; i < 20; i++) level = addGoal(level, 'win', level.win[0]);
+    expect(level.win).toHaveLength(MOST.goals);
+  });
+
+  it('lets fixed wood run off the edge, and nothing else', () => {
+    const { level, sel } = addPiece(starter(1), 'shelf')!;
+    expect(itemAt(moveTo(level, sel, 99, 3), sel)).toMatchObject({ def: { x: 10 } });
+    const basket = level.pieces.find((p) => kindOf(p) === 'basket')!;
+    const moved = moveTo(level, basket.id, 99, 3).pieces.find((p) => p.id === basket.id)!;
+    expect(boundsOf(moved).x1).toBeCloseTo(10);
+  });
+
+  it('has every kind of piece, each recognised for what it is', () => {
+    let level = starter(2);
+    for (const k of KINDS) {
+      const made = addPiece(level, k)!;
+      level = finish(level, made.level);
+      const p = level.pieces.at(-1)!;
+      expect(kindOf(p), k).toBe(k);
+      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined })));
+      const b = boundsOf(p);
+      expect(b.x0 >= -0.001 && b.x1 <= 10.001 && b.y0 >= -0.001 && b.y1 <= 14.001, k).toBe(true);
+    }
+    survive(level, 6);
+  });
+
+  it('stops at the limits', () => {
+    let level = starter(2);
+    for (let i = 0; i < 100; i++) level = addPiece(level, 'hen')?.level ?? level;
+    expect(level.pieces).toHaveLength(MOST.pieces);
+    expect(duplicate(level, 'p1')).toBeNull();
+    level = starter(2);
+    for (let i = 0; i < 100; i++) level = addPiece(level, 'fan')?.level ?? level;
+    expect(level.pieces.filter((p) => p.wind)).toHaveLength(MOST.fans);
+    for (let i = 0; i < 20; i++) level = addRegion(level, 'wire')?.level ?? level;
+    expect(level.noDraw).toHaveLength(MOST.wire);
+    expect(cleanLevel(level)).not.toBeNull();
+  });
+
+  it('takes the goals about a piece away with it', () => {
+    const l = starter(2);
+    const gone = remove(l, 'p2');
+    expect(gone.goals).toBe(1);
+    expect(gone.level.win).toEqual([]);
+    expect(remove(l, 'p0').goals).toBe(0);
+    // An unfinished level can be saved and opened, but not shared.
+    const code = encodeLevel(finish(l, gone.level));
+    expect(decodeLevel(code).ok).toBe(false);
+    expect(opened(code, true).win).toEqual([]);
+  });
+
+  it('keeps a zone and its goal together', () => {
+    const l = starter(2);
+    const { level, sel } = addRegion(l, 'zone')!;
+    expect(level.win).toHaveLength(2);
+    expect(remove(level, sel)).toMatchObject({ goals: 1, level: { zones: [] } });
+    expect(removeGoal(level, 'win', 1).zones).toEqual([]);
+    expect(removeGoal(level, 'win', 0).zones).toHaveLength(1);
+  });
+
+  it('sets things down on what is under them', () => {
+    const l = starter(2);
+    const hen = l.pieces[1];
+    expect(snap(l, 'p1', 3, 6.68).y).toBeCloseTo(6.6, 6);
+    expect(snap(l, 'p1', 8.5, 0.52).y).toBeCloseTo(0.45, 6);
+    expect(snap(l, 'p1', 8.5, 3.02).y).toBeCloseTo(3);
+    // On a slope a ball touches uphill of its middle: exactly one radius from the surface.
+    const slope: PieceDef = { id: 's', shape: { kind: 'box', w: 6, h: 0.3 }, x: 5, y: 3, angle: 30, fixed: true };
+    const y = restingY({ ...hen, x: 5, y: 3.7 }, [slope], 0.3)!;
+    expect(y).toBeCloseTo(3 + (0.45 + 0.15) / Math.cos(Math.PI / 6), 3);
+    // Inside a basket, on its floor.
+    expect(restingY({ ...hen, x: 6, y: 0.7 }, [l.pieces[2]], 0.3)).toBeCloseTo(0.65, 3);
+  });
+
+  it('puts every knob on the board, and dragging any of them anywhere keeps the level sound', () => {
+    const { rnd } = dice(5);
+    let level = starter(2);
+    for (const k of KINDS) level = finish(level, addPiece(level, k)!.level);
+    level = finish(level, setPiece(level, level.pieces.at(-1)!.id, (p) => ({ ...p, patrol: { to: 2 } })));
+    for (const r of ['zone', 'wire', 'pond'] as const) level = finish(level, addRegion(level, r)!.level);
+    for (let round = 0; round < 40; round++) {
+      for (const sel of allItems(level)) {
+        for (const h of handlesFor(level, sel, 37)) {
+          expect(h.at[0] > 0 && h.at[0] < 10 && h.at[1] > -0.4 && h.at[1] < 14, `${sel} ${h.knob}`).toBe(true);
+          const next = finish(level, dragHandle(level, sel, h, [rnd() * 14 - 2, rnd() * 18 - 2]));
+          expect(cleanLevel(next)).toEqual(next);
+          // Dragging nowhere changes nothing much.
+          if (h.knob === 'turn') expect(dragHandle(level, sel, h, h.at).pieces).toEqual(level.pieces);
+          if (rnd() < 0.3) level = next;
+        }
+        level = finish(level, moveTo(level, sel, rnd() * 14 - 2, rnd() * 18 - 2));
+      }
+    }
+    new Game(level);
+    expect(snapAngle(44)).toBe(45);
+    expect(snapAngle(-181)).toBe(180);
+    expect(snapAngle(37.4)).toBe(37);
+  });
+
+  it('picks the piece in front of the areas behind it', () => {
+    let l = starter(2);
+    l = addRegion(l, 'wire')!.level;
+    l = { ...l, noDraw: [{ x: 0, y: 0, w: 10, h: 14 }] };
+    expect(pick(l, [2.6, 6.6], 0.3)[0]).toBe('p1');
+    expect(pick(l, [6, 0.9], 0.3)).toEqual(['p2', 'wire:0']);
+    expect(pick(l, [9, 12], 0.3)).toEqual(['wire:0']);
+    expect(itemAt(l, 'wire:3')).toBeNull();
+    expect(itemAt(l, 'nonsense')).toBeNull();
+  });
+
+  it('undoes and redoes, however it is thrown about', () => {
+    const { rnd, of } = dice(8);
+    let h: History<LevelDef> = begin(starter(4));
+    const first = h.now;
+    for (let i = 0; i < 150; i++) {
+      const sel = of(allItems(h.now));
+      const next = rnd() < 0.5 ? addPiece(h.now, of(KINDS))?.level : rnd() < 0.5 ? remove(h.now, sel).level : moveTo(h.now, sel, rnd() * 10, rnd() * 14);
+      if (next) h = commit(h, finish(h.now, next));
+      if (rnd() < 0.3) h = redo(undo(undo(h)));
+    }
+    const last = h;
+    while (h.past.length) h = undo(h);
+    expect(h.now).toEqual(first);
+    expect(undo(h)).toBe(h);
+    while (h.future.length) h = redo(h);
+    expect(h.now).toBe(undo(last).future[0]);
+    expect(redo(h)).toBe(h);
+  });
+
+  it('makes one step of a run of the same edit', () => {
+    let h = begin(0);
+    h = commit(h, 1, 'title', 100);
+    h = commit(h, 2, 'title', 500);
+    h = commit(h, 3, 'title', 5000);
+    h = commit(h, 4, 'hint', 5100);
+    expect(h.past).toEqual([0, 2, 3]);
+    h = amend(h, 9);
+    expect(undo(h).now).toBe(3);
+  });
+});
+
+describe('my levels', () => {
+  const data = new Map<string, string>();
+  beforeEach(() => {
+    data.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+    });
+  });
+
+  it('saves, lists and deletes them under one key of its own', () => {
+    const level = finish(starter(1), { ...starter(1), title: 'One' });
+    expect(saveLevel({ id: 'a', level }, 1)).toBe(true);
+    expect(saveLevel({ id: 'b', level: { ...level, title: 'Two', win: [] } }, 2)).toBe(true);
+    expect([...data.keys()]).toEqual(['chicken-scratch.my-levels.v1']);
+    expect(myLevels().map((m) => m.level.title)).toEqual(['Two', 'One']);
+    expect(myLevel('a')!.level).toEqual(level);
+    deleteLevel('a');
+    expect(myLevels().map((m) => m.id)).toEqual(['b']);
+  });
+
+  it('says so when the browser will not save, and copes with rubbish in storage', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => '{"levels":[1,null,{"id":"x","code":"??","at":1},{"id":3}]}',
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    });
+    expect(myLevels()).toEqual([]);
+    expect(saveLevel({ id: 'a', level: starter(1) })).toBe(false);
+    vi.stubGlobal('localStorage', { getItem: () => 'not json' });
+    expect(myLevels()).toEqual([]);
+  });
+
+  it('notes a better run without touching the level', () => {
+    saveLevel({ id: 'a', level: starter(4) }, 5);
+    const run = { rules: rulesOf(starter(4)), time: 3, shapes: 1 };
+    expect(saveSolve('a', run)).toBe(true);
+    expect(myLevel('a')).toMatchObject({ at: 5, solved: run });
+    expect(betterThan({ time: 9, shapes: 2 }, run)).toBe(false);
+    expect(betterThan({ time: 2, shapes: 1 }, run)).toBe(true);
+  });
+
+  it('counts a level as solved until its rules change', () => {
+    const level = starter(1);
+    const solved = { rules: rulesOf(level), time: 3.2, shapes: 1 };
+    expect(isSolved(level, solved)).toBe(true);
+    expect(isSolved({ ...level, title: 'New name', hint: 'x', par: { time: 4, shapes: 2 }, id: 'my:9' }, solved)).toBe(true);
+    const moved = moveTo(level, 'p1', 2, 9);
+    expect(isSolved(moved, solved)).toBe(false);
+    // Put back, it is the level they solved again.
+    expect(isSolved(finish(level, moveTo(moved, 'p1', 2.6, 6.6)), solved)).toBe(true);
+    expect(isSolved({ ...level, pins: 1 }, solved)).toBe(false);
+    expect(suggestPar({ time: 3.2, shapes: 2 })).toEqual({ time: 5, shapes: 2 });
+  });
+});
+

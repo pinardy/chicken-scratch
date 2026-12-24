@@ -398,3 +398,21 @@
     transition: none;
   }
 }
+
+/* The way into the player's own levels hangs under the henhouse sign (see henhouse.css). */
+.select .workshop-sign {
+  margin-top: -0.5rem;
+  background-color: #e0c48f;
+  transform: rotate(0.5deg);
+}
+
+.select .workshop-sign:hover {
+  transform: rotate(0.5deg) translateY(-3px);
+}
+
+.workshop-icon {
+  flex: none;
+  width: 3.75rem;
+  height: 3.75rem;
+  fill: none;
+}

@@ -4,7 +4,7 @@ import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
-import { LockIcon, MusicIcon, SoundIcon, Star, Stars } from './icons';
+import { LockIcon, MusicIcon, SoundIcon, Star, Stars, WorkshopIcon } from './icons';
 import { useMusic, useSound } from './useSound';
 
 interface Props {
@@ -12,8 +12,9 @@ interface Props {
   progress: Progress;
   onPlay: (index: number) => void;
   onHenhouse: () => void;
-  /** Where the player just came back from (a level or the henhouse); it is scrolled into view and focused. */
-  returnTo: number | 'henhouse' | null;
+  onWorkshop: () => void;
+  /** Where the player just came back from (a level or one of the signs); it is scrolled into view and focused. */
+  returnTo: number | 'henhouse' | 'workshop' | null;
 }
 
 /**
@@ -23,7 +24,7 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, onPlay, onHenhouse, returnTo }: Props) {
+export function LevelSelect({ levels, progress, onPlay, onHenhouse, onWorkshop, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -34,12 +35,14 @@ export function LevelSelect({ levels, progress, onPlay, onHenhouse, returnTo }: 
   const firstOpen = levels.findIndex((l) => !progress[l.id]);
   const stalls = useRef<Array<HTMLButtonElement | null>>([]);
   const henhouse = useRef<HTMLButtonElement>(null);
+  const workshop = useRef<HTMLButtonElement>(null);
   const [musicOn, toggleMusic] = useMusic();
   const [soundOn, toggleSound] = useSound();
 
   useEffect(() => {
     if (returnTo === null) return;
-    const el = returnTo === 'henhouse' ? henhouse.current : stalls.current[returnTo];
+    const signs = { henhouse, workshop };
+    const el = typeof returnTo === 'string' ? signs[returnTo].current : stalls.current[returnTo];
     el?.scrollIntoView({ block: 'center' });
     el?.focus({ preventScroll: true });
   }, [returnTo]);
@@ -104,6 +107,14 @@ export function LevelSelect({ levels, progress, onPlay, onHenhouse, returnTo }: 
               )}
             </span>
             {fresh.length > 0 && <span className="new-tag">{fresh.length} new</span>}
+          </button>
+
+          <button className="henhouse-sign workshop-sign" ref={workshop} onClick={onWorkshop}>
+            <WorkshopIcon />
+            <span className="henhouse-sign-text">
+              <strong>My levels</strong>
+              <span>Build your own, and send them to friends</span>
+            </span>
           </button>
 
           {SECTIONS.map((tier, rank) => {

@@ -19,7 +19,10 @@ import { useMusic, useSound } from './useSound';
 
 interface Props {
   level: LevelDef;
-  number: number;
+  /** Its place among the built-in levels. */
+  number?: number;
+  /** For a level that isn't one of those: what to call it, and where its back button leads. */
+  custom?: { label: string; back: string };
   best?: Best;
   onBack: () => void;
   onSolved: (levelId: string, result: Result) => void;
@@ -42,7 +45,7 @@ function settledNote({ inkOut }: Game): string {
   return 'Everything has settled. Draw another shape, or restart.';
 }
 
-export function GameScreen({ level, number, best, onBack, onSolved, onNext, reward }: Props) {
+export function GameScreen({ level, number, custom, best, onBack, onSolved, onNext, reward }: Props) {
   const [attempt, setAttempt] = useState(0);
   // One Game per attempt. Restarting just bumps `attempt`.
   const game = useMemo(() => new Game(level), [level, attempt]);
@@ -103,6 +106,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
   // Once the player has read the hint and started drawing, get it out of the way.
   const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: () => setShowHint(false) });
 
+  const backTo = custom?.back ?? 'Levels';
   const before = bestAtStart.current;
   const newBest =
     result !== null &&
@@ -122,14 +126,14 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
     <main className={`play${held ? ' play-held' : ''}`}>
       <section className="panel">
         <div className="bar">
-          <button className="btn btn-quiet btn-back" onClick={onBack} aria-label="Levels" title="Levels (Esc)">
+          <button className="btn btn-quiet btn-back" onClick={onBack} aria-label={backTo} title={`${backTo} (Esc)`}>
             <BackIcon />
-            <span className="btn-label">Levels</span>
+            <span className="btn-label">{backTo}</span>
           </button>
           <span className="bar-level">
-            Level {number} <span className="bar-title">{level.title}</span>
+            {custom?.label ?? `Level ${number}`} <span className="bar-title">{level.title}</span>
           </span>
-          <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>
+          {!custom && <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>}
         </div>
 
         <h1 className="goal">{level.goal}</h1>
@@ -260,6 +264,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
               reward={reward}
               onRestart={restart}
               onBack={onBack}
+              backLabel={custom?.back}
               onNext={onNext}
             />
           )}
