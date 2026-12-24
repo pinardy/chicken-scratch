@@ -1,5 +1,6 @@
 import { AABB, BoxShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { holds } from './conditions';
@@ -150,6 +151,8 @@ export class Game {
   readonly crates: Crates | null;
   /** Buttons and gates, on levels that have them. */
   readonly gates: Gates | null;
+  /** Conveyor belts, on levels that have them. */
+  readonly belts: Belts | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -178,6 +181,7 @@ export class Game {
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
     this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
+    this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
@@ -344,6 +348,7 @@ export class Game {
 
   protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice): void {
     this.pond?.addDrawn(body, points, half, ink);
+    this.belts?.addDrawn(body, points);
     this.drawn.push({ body, points, ink, prev: poseOf(body) });
   }
 
@@ -547,6 +552,7 @@ export class Game {
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
     this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)));
+    this.belts?.before(STEP, this.ropes ? STEP / SUBSTEPS : STEP);
     this.yard?.before(STEP, this.status === 'running', !this.isMoving());
     this.pond?.before(STEP, !this.isMoving());
     this.magnets?.before(STEP);
@@ -558,13 +564,14 @@ export class Game {
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
     this.yard?.after();
     this.gates?.after(STEP, this.ropes ? STEP / SUBSTEPS : STEP);
+    this.belts?.after(STEP, Boolean(this.gates?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
     this.eggs?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
-    this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
+    this.settledFor = this.isMoving() && !this.belts?.idle ? 0 : this.settledFor + STEP;
     this.bonus?.step(this);
     if (this.level.free) return;
 
@@ -602,7 +609,7 @@ export class Game {
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
     for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive()) return true;
     for (const d of this.drawn) if (bodiesOf(d).some((b) => b.isAwake())) return true;
-    return this.gates?.busy ?? false;
+    return Boolean(this.gates?.busy || this.belts?.turning);
   }
 
   /** Where to draw a body this frame: blended between its last two physics poses. */

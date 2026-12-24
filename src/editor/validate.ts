@@ -252,7 +252,7 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.shape.kind === 'fox').length > MOST.foxes) bad('too many foxes');
     if (pieces.filter((p) => p.magnet).length > MOST.magnets) bad('too many magnets');
     for (const { button } of pieces) {
-      if (button?.opens !== undefined && !pieces.some((p) => (p.gate || p.belt) && p.id === button.opens)) bad('a button for no gate');
+      if (button?.opens !== undefined && !pieces.some((p) => (p.gate || p.belt) && p.id === button.opens)) bad('a button for nothing');
     }
     if (pieces.filter((p) => p.burrow).length > MOST.burrows) bad('too many burrows');
     if (pieces.filter((p) => p.belt).length > MOST.belts) bad('too many belts');

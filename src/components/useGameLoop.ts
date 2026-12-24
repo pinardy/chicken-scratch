@@ -159,8 +159,10 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
         !reduceMotion &&
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
+      // A belt's surface goes by for as long as there is anything on the board to carry.
+      const running = Boolean(game.belts) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
-      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || sig !== lastSig || overlay.hint !== lastHint)) {
+      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint)) {
         painter.paint(game, overlay);
         dirty = false;
         lastSig = sig;

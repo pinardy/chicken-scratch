@@ -2,6 +2,7 @@ import type { DrawnShape, Game, Pose } from '../engine';
 import { pathLength } from '../geometry';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { paintBelts } from './belts';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintGates } from './gates';
@@ -72,6 +73,7 @@ export class LivePainter {
     toWorldSpace(ctx, view);
 
     paintPondAir(ctx, game, this.pose);
+    paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);

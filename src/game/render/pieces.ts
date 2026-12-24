@@ -1,3 +1,4 @@
+import { isBeltPiece } from '../belts';
 import type { Pose } from '../engine';
 import { currentOutfit } from '../flock';
 import { isGatePiece } from '../gates';
@@ -26,10 +27,10 @@ function skinOf(def: PieceDef): Skin {
 
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
- * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, crate.ts, and live.ts for stars).
+ * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, crate.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
-  if (def.shape.kind === 'star' || def.breaks !== undefined || isYardPiece(def) || isGatePiece(def)) return null;
+  if (def.shape.kind === 'star' || def.breaks !== undefined || isYardPiece(def) || isGatePiece(def) || isBeltPiece(def)) return null;
   return def.fixed && def.fragile === undefined ? 'static' : 'live';
 }
 

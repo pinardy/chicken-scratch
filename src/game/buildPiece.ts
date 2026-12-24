@@ -1,5 +1,6 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
+import { BELT_GRIP } from './belts';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import type { PieceDef, ZoneDef } from './types';
@@ -23,7 +24,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
   });
   const mat = {
     density: def.density ?? (def.metal ? METAL_DENSITY : 1),
-    friction: def.friction ?? 0.5,
+    friction: def.friction ?? (def.belt ? BELT_GRIP : 0.5),
     restitution: def.bounce ?? (s.kind === 'ball' ? 0.2 : 0.05),
   };
   switch (s.kind) {

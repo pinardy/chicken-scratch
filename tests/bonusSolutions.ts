@@ -165,6 +165,16 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'crate-knees': [{ at: 0, points: [[6.4, 9.85], [6, 9.15], ...zigzag(6.4, 7, 10.35, 11, 4)] }],
   'crate-wrecking-bawk': [{ at: 0, points: [[4.85, 5.25], ...zigzag(1.8, 2.8, 4.7, 6.55, 10)], pins: [[4.6, 5.2]] }],
   'crate-knock-knock': [{ at: 0, points: [[2.25, 2.9], ...zigzag(2.75, 3.65, 3.95, 5.4, 4)] }],
+  // ---- belts
+  'belt-gap': [{ at: 0, points: [[2.6, 8.2], [4.4, 7.5], [6.2, 8.2]] }],
+  'belt-treadmill': [{ at: 0, points: [[7.9, 0.2], [7.9, 5], [9.7, 5]] }],
+  'belt-parcel': [{ at: 0, points: loop(6.2, 6.2, 0.5) }],
+  'belt-change': [{ at: 0, points: [[5.3, 7.6], [6.5, 9.7]] }],
+  'belt-bus': [{ at: 0, points: [[4.55, 1.4], [4.55, 3.2], [5.9, 3.2]] }],
+  'belt-tow': [
+    { at: 0, ink: 'rope', points: [[2.7, 5.8], [2.95, 8.5], [4.25, 8.6]] },
+    { at: 1, ink: 'normal', points: [[4.6, 9.3], [5.8, 9.45], [4.6, 9.6], [5.4, 9.7]] },
+  ],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],

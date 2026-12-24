@@ -159,18 +159,24 @@ export function addPiece(level: LevelDef, kind: Kind): { level: LevelDef; sel: S
   return { level: hookUp({ ...level, pieces: [...level.pieces, piece] }, piece), sel: id };
 }
 
-/** A new button opens a gate that has none, if there is one, and a new gate is opened by the buttons that did nothing. */
-function hookUp(level: LevelDef, { id, button, gate }: PieceDef): LevelDef {
+/**
+ * A new button works a gate or belt that has none, if there is one, or else the first. A new gate or belt is worked by the
+ * buttons that did nothing.
+ */
+function hookUp(level: LevelDef, { id, button, gate, belt }: PieceDef): LevelDef {
   if (button) {
-    const gates = level.pieces.filter((p) => p.gate);
+    const gates = worked(level);
     const opens = gates.find((g) => !level.pieces.some((p) => p.button?.opens === g.id)) ?? gates[0];
     return opens ? setPiece(level, id, (p) => wire(p, opens.id)) : level;
   }
-  if (!gate) return level;
+  if (!gate && !belt) return level;
   return { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
 }
 
-/** Have a button open this gate, or none. */
+/** What a button can work, in the order of the signs they carry on the board (see belts.ts). */
+export const worked = (level: LevelDef): PieceDef[] => [...level.pieces.filter((p) => p.gate), ...level.pieces.filter((p) => p.belt)];
+
+/** Have a button open this gate or turn this belt round, or none. */
 export function wire(p: PieceDef, gate?: string): PieceDef {
   const { opens: _, ...button } = p.button ?? {};
   return { ...p, button: gate ? { opens: gate, ...button } : button };
@@ -233,7 +239,7 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
   if (item.type === 'line') return { level: removeGoal(level, item.list, item.i), goals: 1 };
   let next: LevelDef;
   if (item.type === 'piece') {
-    // The buttons that opened a gate stay behind, and wait for another.
+    // The buttons that worked a gate or belt stay behind, and wait for another.
     next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : p)) };
   } else {
     const key = item.type === 'zone' ? 'zones' : AREA[item.type];
