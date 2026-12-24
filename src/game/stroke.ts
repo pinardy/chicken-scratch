@@ -78,3 +78,37 @@ export function buildLine(world: World, line: Vec[], ink: InkChoice): Solid {
   body.resetMassData();
   return { body, points };
 }
+
+/** A drawn body once more, in another world: as heavy, in the same place, moving the same way. */
+export function copyBody(world: World, from: Body): Body {
+  const body = world.createBody({
+    type: 'dynamic',
+    linearDamping: from.getLinearDamping(),
+    angularDamping: from.getAngularDamping(),
+    gravityScale: from.getGravityScale(),
+  });
+  const weights: Array<[Fixture, number]> = [];
+  for (let f = from.getFixtureList(); f; f = f.getNext()) {
+    // Weightless at first, for the same reason as in buildLine.
+    const fixture = body.createFixture({
+      shape: f.getShape(),
+      density: 0,
+      friction: f.getFriction(),
+      restitution: f.getRestitution(),
+      filterGroupIndex: f.getFilterGroupIndex(),
+    });
+    weights.push([fixture, f.getDensity()]);
+  }
+  for (const [f, density] of weights) f.setDensity(density);
+  body.resetMassData();
+  moveLike(body, from);
+  return body;
+}
+
+/** Put a body where another one is, moving as it does. */
+export function moveLike(body: Body, from: Body): void {
+  body.setTransform(from.getPosition(), from.getAngle());
+  body.setLinearVelocity(from.getLinearVelocity());
+  body.setAngularVelocity(from.getAngularVelocity());
+  if (body.isDynamic()) body.setAwake(from.isAwake());
+}

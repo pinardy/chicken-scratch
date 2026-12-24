@@ -29,9 +29,9 @@ interface Options {
   /** Called each time a line is successfully started. */
   onStart: () => void;
   /** The eraser is in hand: presses and strokes rub out the first shape they meet, and nothing is drawn. */
-  erasing: boolean;
+  erasing?: boolean;
   /** Called when a shape has been rubbed out. */
-  onRub: () => void;
+  onRub?: () => void;
 }
 
 /**
@@ -72,7 +72,7 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
     overlayRef.current.rub = undefined;
     if (!game.rubOut(shape)) return;
     sfx.rub();
-    onRub();
+    onRub?.();
   };
 
   /** Move the eraser to p. It takes the first shape in its way, and no more until the next press. */

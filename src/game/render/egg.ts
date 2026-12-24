@@ -152,7 +152,7 @@ function halfShell(ctx: Ctx): void {
 }
 
 /** The mess. It drops, then spreads; with `still` it is simply there, for people who prefer reduced motion. */
-export function paintSpill(ctx: Ctx, { spill, time }: Eggs, still: boolean): void {
+export function paintSpill(ctx: Ctx, { spill, time }: Pick<Eggs, 'spill' | 'time'>, still: boolean): void {
   if (!spill) return;
   const r = eggRadius(spill.egg.def);
   const t = still ? 1 : Math.min(1, (time - spill.at) / SPILL_TIME);

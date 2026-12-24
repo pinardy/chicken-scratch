@@ -180,6 +180,18 @@ export const sfx = {
     note(300, 0.16, 0.26, 'triangle', 0.16, 70);
     buzz([14, 40, 40]);
   },
+  /** A hen has something to say about it: buk-buk-bukaaw, never quite the same twice. */
+  cluck(): void {
+    const f = 560 + Math.random() * 160;
+    note(f, 0, 0.05, 'sawtooth', 0.035, f * 0.72);
+    note(f * 1.05, 0.08, 0.05, 'sawtooth', 0.035, f * 0.75);
+    note(f * 1.1, 0.16, 0.16, 'sawtooth', 0.045, f * 1.55);
+  },
+  /** Corn, eaten: three quick pecks. */
+  peck(): void {
+    [0, 0.07, 0.14].forEach((at, i) => note(900 + i * 140, at, 0.04, 'triangle', 0.12, 500));
+    buzz(10);
+  },
   /** A crate took a knock that split a board: a dry snap. */
   split(): void {
     note(520, 0, 0.05, 'square', 0.05, 210);
