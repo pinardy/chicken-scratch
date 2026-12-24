@@ -159,3 +159,17 @@ export function Stars({ count, size }: { count: number; size?: number }) {
     </span>
   );
 }
+
+/** The sign for free play: a chick in mid-air over a trampoline. */
+export const ToysIcon = () => (
+  <svg className="workshop-icon" viewBox="0 0 60 60" aria-hidden strokeLinejoin="round" strokeLinecap="round">
+    <path d="m12 45-4 10m40-10 4 10" stroke="#5a3421" strokeWidth="4" />
+    <path d="M5 44c9 5 41 5 50 0" fill="none" stroke="#5a3421" strokeWidth="8" />
+    <path d="M6 43.5c9 4.5 39 4.5 48 0" fill="none" stroke="#b5392c" strokeWidth="3.6" />
+    <path d="M14 35v-6m32 6v-6M30 41v-3" stroke="#a87c16" strokeWidth="2.5" />
+    <circle cx="30" cy="20" r="14" fill="#f0c24f" stroke="#5a3421" strokeWidth="3" />
+    <path d="m43 17 8 3.5-8 3.5z" fill="#e07b2c" stroke="#5a3421" strokeWidth="2.4" />
+    <circle cx="36" cy="16.5" r="2.4" fill="#2b1a12" />
+    <path d="M18 19c0 7 9 9 12 3" fill="none" stroke="#a87c16" strokeWidth="2.6" />
+  </svg>
+);

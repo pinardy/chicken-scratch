@@ -16,6 +16,7 @@ const loadGame = () => import('./components/GameScreen');
 const GameScreen = lazy(loadGame);
 // Building levels is a side door that most visits never use, so it is only fetched when it is opened.
 const Workshop = lazy(() => import('./components/editor/Workshop'));
+const FreePlay = lazy(() => import('./components/free/FreePlay'));
 
 /** History entries carry the open screen, so the browser/Android back button returns to the level list. */
 interface NavState {
@@ -23,6 +24,7 @@ interface NavState {
   henhouse?: boolean;
   /** Somewhere among the player's own levels, or a level someone sent them. */
   workshop?: Place;
+  free?: boolean;
 }
 
 /** Where in the workshop the current history entry is, if it is there at all. A link is a fresh entry with a level in its hash. */
@@ -51,18 +53,21 @@ export function App() {
   // Survives a reload, because the history entry does.
   const [inHenhouse, setInHenhouse] = useState(() => (history.state as NavState | null)?.henhouse === true);
   const [workshop, setWorkshop] = useState(workshopPlace);
+  const [inFree, setInFree] = useState(() => (history.state as NavState | null)?.free === true);
   const [reward, setReward] = useState<Reward | null>(null);
   /** The latest progress, so that a solve can be compared with what came before it. */
   const latest = useRef(progress);
   const latestFeathers = useRef(feathers);
   /** Where the player was last; the level list puts focus back there. */
-  const cameFrom = useRef<number | 'henhouse' | 'workshop' | null>(null);
+  const cameFrom = useRef<number | 'henhouse' | 'workshop' | 'free' | null>(null);
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 300));
     idle(() => void loadGame());
     const onPop = (e: PopStateEvent) => {
-      const { level, henhouse } = (e.state as NavState | null) ?? {};
+      const { level, henhouse, free } = (e.state as NavState | null) ?? {};
+      setInFree(free === true);
+      if (free) cameFrom.current = 'free';
       setInHenhouse(henhouse === true);
       if (henhouse) cameFrom.current = 'henhouse';
       setPlaying(typeof level === 'number' && level >= 0 && level < LEVELS.length ? level : null);
@@ -106,10 +111,17 @@ export function App() {
     setWorkshop(place && { ...place, code: place.view.startsWith('link') ? workshopPlace()?.code : undefined });
   }, []);
 
+  const openFree = useCallback(() => {
+    cameFrom.current = 'free';
+    navigate('push', { free: true });
+    setInFree(true);
+  }, []);
+
   const back = useCallback(() => {
     const state = history.state as NavState | null;
-    if (typeof state?.level === 'number' || state?.henhouse) history.back();
+    if (typeof state?.level === 'number' || state?.henhouse || state?.free) history.back();
     else {
+      setInFree(false);
       setPlaying(null);
       setInHenhouse(false);
     }
@@ -142,6 +154,14 @@ export function App() {
     );
   }
 
+  if (inFree) {
+    return (
+      <Suspense fallback={<main className="play" aria-busy="true" />}>
+        <FreePlay onBack={back} onLevel={(id) => goWorkshop({ view: 'edit', id }, 'push')} />
+      </Suspense>
+    );
+  }
+
   if (playing === null && inHenhouse) {
     return <Henhouse stars={totalStars(progress)} feathers={countFeathers(feathers)} onBack={back} />;
   }
@@ -155,6 +175,7 @@ export function App() {
         onPlay={open}
         onHenhouse={openHenhouse}
         onWorkshop={() => goWorkshop({ view: 'list' }, 'push')}
+        onFree={openFree}
         returnTo={cameFrom.current}
       />
     );
