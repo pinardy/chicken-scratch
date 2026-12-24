@@ -3,6 +3,7 @@ import { attempt } from './scene';
 import type { Best } from '../../game/storage';
 import type { LevelDef, Result } from '../../game/types';
 import GameScreen from '../GameScreen';
+import { linkTo } from './SharePanel';
 
 interface Props {
   level: LevelDef;
@@ -51,5 +52,5 @@ export function PlayLevel({ level, label, back, onBack, onSolved }: Props) {
       </main>
     );
   }
-  return <GameScreen level={shown} custom={{ label, back }} best={best} onBack={onBack} onSolved={solved} reward={null} />;
+  return <GameScreen level={shown} custom={{ label, back, link: () => linkTo(level) }} best={best} onBack={onBack} onSolved={solved} reward={null} />;
 }

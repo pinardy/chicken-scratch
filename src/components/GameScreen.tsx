@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { cheerFor } from '../game/cheer';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
@@ -12,11 +13,13 @@ import type { InkChoice, LevelDef, Result } from '../game/types';
 import { Attempt } from '../game/undo';
 import { UndoIcon } from './editor/icons';
 import { BonusLine } from './Bonus';
+import { Confetti, useCheering } from './Confetti';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
 import { InkPicker } from './InkPicker';
 import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
+import { ShareWin } from './ShareWin';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
 import { useMusic, useSound } from './useSound';
@@ -26,8 +29,8 @@ interface Props {
   level: LevelDef;
   /** Its place among the built-in levels. */
   number?: number;
-  /** For a level that isn't one of those: what to call it, and where its back button leads. */
-  custom?: { label: string; back: string };
+  /** For a level that isn't one of those: what to call it, where its back button leads, and the link to it. */
+  custom?: { label: string; back: string; link?: () => string };
   best?: Best;
   /** Whether the player has the feather for this level's extra challenge. */
   feather?: boolean;
@@ -143,6 +146,9 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     result !== null &&
     before !== undefined &&
     (result.stars > before.stars || (result.stars === before.stars && result.time < before.time - 0.05));
+
+  const cheering = useCheering(game, result !== null);
+  const cheer = result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
 
   // One note at a time sits at the top of the board. It floats over the scene, so showing or
   // hiding it never moves anything else on screen.
@@ -313,6 +319,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           </p>
 
           {lost && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} />}
+          {cheering && cheer && <Confetti cheer={cheer} layer="behind" />}
           {result && (
             <ResultSheet
               level={level}
@@ -321,12 +328,15 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               reward={reward}
               bonus={bonus}
               hadFeather={featherAtStart.current}
+              cheering={cheering}
+              extras={<ShareWin game={game} result={result} number={number} link={custom?.link} />}
               onRestart={restart}
               onBack={onBack}
               backLabel={custom?.back}
               onNext={onNext}
             />
           )}
+          {cheering && cheer && <Confetti cheer={cheer} layer="front" />}
         </div>
       </section>
     </main>

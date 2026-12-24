@@ -11,6 +11,7 @@ import './styles/ink-picker.css';
 import './styles/henhouse.css';
 import './styles/undo.css';
 import './styles/bonus.css';
+import './styles/win.css';
 import { App } from './App';
 import { initMusic } from './game/music';
 
