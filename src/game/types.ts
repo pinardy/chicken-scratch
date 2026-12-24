@@ -151,8 +151,14 @@ export type Bonus =
   | { type: 'without'; ink: InkChoice }
   /** Every shape is one straight line. */
   | { type: 'straight' }
-  /** This never became true. `text` tells the player what to avoid, e.g. "Don't let the hen touch the floor." */
-  | { type: 'avoid'; cond: Cond; text: string };
+  /** Every shape is a closed, roundish loop. */
+  | { type: 'circles' }
+  /** Nothing was drawn outside this area. `text` says where that is, in terms of things on the board. */
+  | { type: 'area'; rect: Rect; text: string }
+  /** None of these ever became true. `text` tells the player what to avoid, e.g. "Don't let the hen touch the floor." */
+  | { type: 'avoid'; cond: Cond | Cond[]; text: string }
+  /** At some moment before the win, all of these were true. `text` asks for it, e.g. "Send her to the left wall first." */
+  | { type: 'also'; cond: Cond | Cond[]; text: string };
 
 export interface LevelDef {
   id: string;
@@ -208,4 +214,6 @@ export interface Result {
   stars: 1 | 2 | 3;
   underTime: boolean;
   underShapes: boolean;
+  /** The level's extra challenge was met. */
+  bonus?: boolean;
 }

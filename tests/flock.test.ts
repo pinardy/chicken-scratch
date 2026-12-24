@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BONUSES } from '../src/game/bonuses';
 import {
   BREEDS,
   HATS,
@@ -24,7 +25,9 @@ function withStars(n: number): Progress {
   for (let i = 0; n > 0; i++, n -= 3) p[levels[i].id] = { stars: Math.min(3, n), time: 5, shapes: 1 };
   return p;
 }
-const fixed = ITEMS.filter((i) => i.stars !== 'all');
+/** What stars buy. The rest takes feathers. */
+const starry = ITEMS.filter((i) => !i.feathers);
+const fixed = starry.filter((i) => i.stars !== 'all');
 const names = (stars: number) => ITEMS.filter((i) => isEarned(i, stars, levels)).map((i) => i.id);
 
 describe('collection', () => {
@@ -49,8 +52,8 @@ describe('collection', () => {
     expect(starsNeeded(golden, levels)).toBe(ALL);
     expect(starsNeeded(golden)).toBe(LEVELS.length * 3);
     expect(isEarned(golden, ALL - 1, levels)).toBe(false);
-    expect(names(ALL)).toHaveLength(ITEMS.length);
-    expect(ITEMS.filter((i) => starsNeeded(i, levels) >= ALL)).toEqual([golden]);
+    expect(names(ALL)).toHaveLength(starry.length);
+    expect(starry.filter((i) => starsNeeded(i, levels) >= ALL)).toEqual([golden]);
   });
 
   it('leaves more than half of the prizes for players who go back for more than one star', () => {
@@ -118,7 +121,7 @@ describe('saved outfit', () => {
     const outfit = { breed: 'barred', hat: 'daisy' };
     expect(validOutfit(outfit, 28, levels)).toEqual(outfit);
     for (const b of BREEDS)
-      for (const h of HATS) expect(validOutfit({ breed: b.id, hat: h.id }, ALL, levels)).toEqual({ breed: b.id, hat: h.id });
+      for (const h of HATS.filter((hat) => !hat.feathers)) expect(validOutfit({ breed: b.id, hat: h.id }, ALL, levels)).toEqual({ breed: b.id, hat: h.id });
   });
 
   it('falls back, half by half, when it is locked or unknown', () => {
@@ -184,5 +187,25 @@ describe('prizes already earned', () => {
     expect(kept()).not.toContain('golden');
     flock.keepEarned(LEVELS.length * 3);
     expect(kept()).toContain('golden');
+  });
+
+  it('gives the feathered cap for feathers, whatever the stars, and only announces it once', async () => {
+    const { flock, kept } = await open({});
+    const cap = flock.HATS.find((h) => h.feathers)!;
+    expect(cap.feathers).toBeLessThan(Object.keys(BONUSES).length / 2);
+    flock.keepEarned(LEVELS.length * 3);
+    expect(flock.isEarned(cap, LEVELS.length * 3)).toBe(false);
+    expect(flock.nextPrize(LEVELS.length * 3)).toBeNull();
+    expect(flock.keepFeathered(cap.feathers! - 1)).toEqual([]);
+    expect(flock.keepFeathered(cap.feathers!)).toEqual([cap]);
+    expect(flock.keepFeathered(cap.feathers! + 1)).toEqual([]);
+    expect(flock.isEarned(cap, 0)).toBe(true);
+    expect(kept()).toContain(cap.id);
+  });
+
+  it('works the cap out again from the feathers if the list of prizes was lost', async () => {
+    const feathers = LEVELS.filter((l) => l.bonus).slice(0, 12).map((l) => l.id);
+    const { flock } = await open({ 'chicken-scratch.feathers.v1': feathers, 'chicken-scratch.outfit.v1': { breed: 'leghorn', hat: 'feathered' } });
+    expect(flock.currentOutfit().hat).toBe('feathered');
   });
 });

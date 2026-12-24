@@ -95,6 +95,14 @@ export function Star({ on, size = 18 }: { on: boolean; size?: number }) {
   );
 }
 
+/** What a level's extra challenge earns. Hollow until then. */
+export const FeatherIcon = ({ on, size = 18 }: { on: boolean; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden className={on ? 'feather feather-on' : 'feather'}>
+    <path className="feather-vane" d="M5 15C3.2 9.6 7.4 3.2 17.6 1.8 18 6 17 9 15 11l-2.6.2 1.2 1.3C11.3 15 8 16 5 15z" />
+    <path className="feather-quill" d="M2 18.3 12.3 7.2" />
+  </svg>
+);
+
 export function Stars({ count, size }: { count: number; size?: number }) {
   return (
     <span className="stars" role="img" aria-label={`${count} of 3 stars`}>

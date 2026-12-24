@@ -10,6 +10,7 @@ import { MAGNET_LEVELS } from './chapters/magnets';
 import { GATE_LEVELS } from './chapters/gates';
 import { CRATE_LEVELS } from './chapters/crates';
 import { BARNYARD_LEVELS } from './chapters/barnyard';
+import { withBonus } from './bonuses';
 import { DRAWN, type ChapterId, type Difficulty, type LevelDef } from './types';
 
 /**
@@ -581,7 +582,7 @@ export const LEVELS: LevelDef[] = [
   ...GATE_LEVELS,
   ...CRATE_LEVELS,
   ...BARNYARD_LEVELS,
-];
+].map(withBonus);
 
 /** The tiers in play order, with the line shown under each heading in the barn. */
 export const DIFFICULTIES: Array<{ id: Difficulty; label: string; blurb: string }> = [

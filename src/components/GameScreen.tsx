@@ -11,6 +11,7 @@ import type { Best } from '../game/storage';
 import type { InkChoice, LevelDef, Result } from '../game/types';
 import { Attempt } from '../game/undo';
 import { UndoIcon } from './editor/icons';
+import { BonusLine } from './Bonus';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
 import { InkPicker } from './InkPicker';
@@ -28,6 +29,8 @@ interface Props {
   /** For a level that isn't one of those: what to call it, and where its back button leads. */
   custom?: { label: string; back: string };
   best?: Best;
+  /** Whether the player has the feather for this level's extra challenge. */
+  feather?: boolean;
   onBack: () => void;
   onSolved: (levelId: string, result: Result) => void;
   onNext?: () => void;
@@ -51,14 +54,15 @@ function settledNote({ inkOut }: Game): string {
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
 }
 
-export function GameScreen({ level, number, custom, best, onBack, onSolved, onNext, reward }: Props) {
+export function GameScreen({ level, number, custom, best, feather = false, onBack, onSolved, onNext, reward }: Props) {
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
-  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, overlayRef, boardRect, hud, result, reset } =
+  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, boardRect, hud, result, reset } =
     useGameLoop(game, onSolved);
   /** The record to beat, as it stood when this attempt began. */
   const bestAtStart = useRef(best);
+  const featherAtStart = useRef(feather);
 
   const [showHint, setShowHint] = useState(false);
   const [musicOn, toggleMusic] = useMusic();
@@ -75,10 +79,11 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
     // A retry usually repeats the plan, so it opens with the ink this attempt began with.
     setInk((picked) => game.drawn[0]?.ink ?? picked);
     bestAtStart.current = best;
+    featherAtStart.current = feather;
     const fresh = new Attempt(level);
     reset(fresh);
     setGame(fresh);
-  }, [game, level, best, reset]);
+  }, [game, level, best, feather, reset]);
 
   const { undo, last, told, rewinding } = useUndo(
     game,
@@ -132,6 +137,8 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
 
   const backTo = custom?.back ?? 'Levels';
   const before = bestAtStart.current;
+  // The extra challenge comes to light once the level has been solved. Player-made levels have none.
+  const bonus = custom ? undefined : level.bonus;
   const newBest =
     result !== null &&
     before !== undefined &&
@@ -162,7 +169,10 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
           {!custom && <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>}
         </div>
 
-        <h1 className="goal">{level.goal}</h1>
+        <div className="sign">
+          <h1 className="goal">{level.goal}</h1>
+          {bonus && before && <BonusLine bonus={bonus} feather={feather} state={hud.bonus} spentRef={spentRef} />}
+        </div>
         {inks.length > 1 ? (
           <InkPicker inks={inks} picked={ink} onPick={setInk} disabled={over} />
         ) : (
@@ -309,6 +319,8 @@ export function GameScreen({ level, number, custom, best, onBack, onSolved, onNe
               result={result}
               newBest={newBest}
               reward={reward}
+              bonus={bonus}
+              hadFeather={featherAtStart.current}
               onRestart={restart}
               onBack={onBack}
               backLabel={custom?.back}

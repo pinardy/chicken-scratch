@@ -1,5 +1,6 @@
 import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
@@ -31,6 +32,7 @@ export const DOT_R = 0.13;
 const HALF = STROKE_W / 2;
 /** The least ink any shape uses, and what a dot costs: the length of line that weighs the same, about 0.33 m. */
 export const DOT_INK = (Math.PI * DOT_R ** 2) / STROKE_W;
+const inkCost = (line: Vec[]) => Math.max(DOT_INK, pathLength(line));
 /** Pointer samples closer than this to the previous one are ignored. */
 const MIN_STEP = 0.1;
 /** A rope begun on a gate has its first point right on the edge of it, give or take this much. */
@@ -163,6 +165,8 @@ export class Game {
   readonly gates: Gates | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
+  /** Watches the extra challenge, on levels that have one. */
+  readonly bonus: BonusTracker | null;
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
@@ -191,6 +195,7 @@ export class Game {
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
+    this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
   // ---------------------------------------------------------------- setup
@@ -347,7 +352,7 @@ export class Game {
       // Links overlap at the bends, so each is given a bit less of an outline to float by.
       for (const { body: link, a, b } of rope.links) this.pond?.addDrawn(link, [lerp(a, b, 0.3), lerp(a, b, 0.7)], HALF, ink);
       this.drawn.push({ body, points: pts.map(([x, y]) => [x - at[0], y - at[1]]), ink, prev: poseOf(body), links, rope });
-      return this.landed();
+      return this.landed(pts, ink);
     }
     // A rope begun on a piece has its first point right on the edge of it.
     const c: Vec = isDot ? pts[roping ? pts.length - 1 : 0] : centroid(pts);
@@ -398,11 +403,12 @@ export class Game {
     }
     this.pond?.addDrawn(body, local, isDot ? DOT_R : HALF, ink);
     this.drawn.push({ body, points: local, ink, prev: poseOf(body) });
-    return this.landed();
+    return this.landed(pts, ink);
   }
 
   /** There is a new shape on the board. */
-  private landed(): true {
+  private landed(line: Vec[], ink: InkChoice): true {
+    this.bonus?.drew(line, inkCost(line), ink);
     this.settledFor = 0;
     if (this.status === 'ready' && !this.level.pins) this.status = 'running';
     return true;
@@ -566,6 +572,7 @@ export class Game {
       this.world.createJoint(joint);
       if (!link) body.setAngularDamping(PIN_DAMPING);
       this.pins.push({ at, shape, joint });
+      this.bonus?.pinned();
     }
     body.setAwake(true);
     this.settledFor = 0;
@@ -615,6 +622,7 @@ export class Game {
     if (this.status !== 'running') return;
     this.time += STEP;
     this.settledFor = this.isMoving() ? 0 : this.settledFor + STEP;
+    this.bonus?.step(this);
 
     if (this.yard?.caught || this.eggs?.spill || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
@@ -685,6 +693,16 @@ export class Game {
     return this.level.hold > 0 ? Math.min(1, this.held / this.level.hold) : 0;
   }
 
+  /** True once the level is won with its extra challenge met. */
+  get bonusMet(): boolean {
+    return this.status === 'won' && (this.bonus?.met ?? false);
+  }
+
+  /** Metres of ink spent so far, the line in progress included. */
+  get inkSpent(): number {
+    return (this.bonus?.ink ?? 0) + (this.stroke ? inkCost(simplify(this.stroke, SIMPLIFY_EPS)) : 0);
+  }
+
   result(): Result {
     const underTime = this.time <= this.level.par.time;
     const underShapes = this.drawn.length <= this.level.par.shapes;
@@ -694,6 +712,7 @@ export class Game {
       underTime,
       underShapes,
       stars: (1 + (underTime ? 1 : 0) + (underShapes ? 1 : 0)) as 1 | 2 | 3,
+      bonus: this.bonusMet,
     };
   }
 

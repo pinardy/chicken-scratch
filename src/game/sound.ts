@@ -126,6 +126,11 @@ export const sfx = {
     for (let i = 0; i <= stars; i++) note(scale[i], i * 0.11, 0.28, 'triangle', 0.14);
     buzz([18, 50, 18]);
   },
+  /** A feather, drifting down once the win has rung out. */
+  feather(): void {
+    const drift = [2093, 1760, 1975.53, 1567.98, 2637.02];
+    drift.forEach((f, i) => note(f, 0.55 + i * 0.09, 0.22, 'sine', 0.06));
+  },
   /** An egg took a knock that left a mark. */
   chip(): void {
     note(1900, 0, 0.04, 'triangle', 0.07, 1300);

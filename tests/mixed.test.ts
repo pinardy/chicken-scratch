@@ -5,7 +5,7 @@ import type { InkChoice, LevelDef, PieceDef, Vec } from '../src/game/types';
 
 /** Mechanics that were built apart from each other, on one board. */
 
-function level(pieces: PieceDef[], extra: Pick<LevelDef, 'inks' | 'pins' | 'inkLimit'> = {}): LevelDef {
+function level(pieces: PieceDef[], extra: Pick<LevelDef, 'inks' | 'pins' | 'inkLimit' | 'bonus'> = {}): LevelDef {
   return {
     id: 'test', title: '', difficulty: 'easy', goal: '', hint: '', hold: 0.5, pieces, par: { shapes: 1, time: 5 },
     win: [{ type: 'below', a: pieces[0].id, y: -5 }], ...extra,
@@ -111,6 +111,28 @@ describe('rope and crates', () => {
     run(g, 5);
     expect(g.crates!.smashed).toBe(1);
     expect(g.pieces[0].body.getPosition().y).toBeLessThan(1);
+  });
+});
+
+describe('challenges', () => {
+  const board = [box('bale', 5, 0.4, 0.8, 0.8)];
+  it('count the ink of a rope like that of any other line', () => {
+    const g = new Game(level(board, { inks: ['rope'], bonus: { type: 'ink', max: 3 } }));
+    g.drawShape([[1, 3], [3, 3]]);
+    expect(g.inkSpent).toBeCloseTo(2);
+    expect(g.bonus!.missed).toBe(false);
+    g.drawShape([[1, 5], [3, 5]]);
+    expect(g.bonus!.missed).toBe(true);
+  });
+  it('are back within reach once the shape that spoiled them is undone', () => {
+    const g = new Attempt(level(board, { bonus: { type: 'dots' } }));
+    g.drawShape([[1, 3]]);
+    run(g, 1);
+    g.drawShape([[1, 5], [3, 5]]);
+    expect(g.bonus!.missed).toBe(true);
+    const back = new Rewinder().undo(g)!;
+    expect(back.bonus!.missed).toBe(false);
+    expect(back.bonus!.shapes).toBe(1);
   });
 });
 
