@@ -18,8 +18,7 @@ describe('difficulty tiers', () => {
   const order = DIFFICULTIES.map((d) => d.id);
 
   it('has at least one level in every section', () => {
-    // TODO: back to SECTIONS once every new chapter has its levels.
-    for (const { id } of DIFFICULTIES) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
+    for (const { id } of SECTIONS) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
   });
 
   it('lists levels grouped by section: easiest tier first, then the chapters', () => {

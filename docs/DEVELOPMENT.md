@@ -46,6 +46,18 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - Background music is synthesised too and has its own switch. It starts with the first tap, click or key press
   (browsers block it before that) and pauses while the page is hidden.
 
+### Bonus challenges
+
+Every built-in level has one extra challenge, such as "Use nothing but dots." It is kept back until the level has
+been solved, but meeting it earns the level's feather in any winning attempt, the first included.
+
+- The challenges are in `src/game/bonuses.ts`, one line per level id. The kinds are the `Bonus` type in
+  `types.ts`, and `BonusTracker` in `src/game/bonus.ts` judges them.
+- A pin counts as used even if it is taken out again. Dots count as straight. A circle is a closed, roundish loop.
+- Each has a script in `tests/bonusSolutions.ts`. The tests check that it wins, that the ordinary solution doesn't
+  meet the challenge, and that nudging it does no harm. A challenge should ask for another idea or real finesse.
+- Player-made levels have none.
+
 ### Special inks
 
 A level with an `ink` gives every shape drawn in it that ink. The numbers live in `src/game/inks.ts`.
@@ -179,7 +191,7 @@ and played by the real game. Player-made levels never earn stars.
 ### Hen collection
 
 `src/game/flock.ts` lists the breeds and hats and the total stars each one costs. The Golden Hen costs every
-star in the game, worked out from the number of levels. Whatever a player has earned is remembered, so adding
+star in the game, worked out from the number of levels. The Feather cap costs feathers instead. Whatever a player has earned is remembered, so adding
 levels never takes a prize away. `src/game/render/hen.ts` is the only place a hen is
 drawn: the board, the barn, the henhouse and the result card all use it. Breeds stay inside the collision
 circle; hats may stick out slightly and are only paint.
@@ -189,7 +201,7 @@ circle; hats may stick out slightly and are only paint.
 Progress is saved in `localStorage` under `chicken-scratch.progress.v1`, the sound setting under
 `chicken-scratch.sound.v1` and the music setting under `chicken-scratch.music.v1`. The outfit is under
 `chicken-scratch.outfit.v1`, and which unlocks have been seen under `chicken-scratch.flock-seen.v1`.
-Prizes earned so far are under `chicken-scratch.flock-kept.v1`.
+Prizes earned so far are under `chicken-scratch.flock-kept.v1`, and feathers under `chicken-scratch.feathers.v1`.
 Player-made levels are under `chicken-scratch.my-levels.v1`. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 ## Project layout
@@ -214,6 +226,7 @@ src/
     gates.ts     buttons and gates
     crates.ts    what smashes a crate
     knocks.ts    how hard things hit each other, for eggs and crates
+    bonus.ts, bonuses.ts, feathers.ts  the extra challenges: judging them, the list, and what has been earned
     undo.ts      Attempt (a Game that remembers its inputs) and Rewinder
     flock.ts     the hen collection: breeds, hats, star costs, what is worn
     render/      canvas renderer
@@ -237,6 +250,7 @@ src/
     LevelSelect.tsx      the barn
     Henhouse.tsx         the hen collection
     Hen.tsx              pictures of hens outside the board
+    Bonus.tsx            the extra challenge under the goal and on the win card
     InkChip.tsx          label for a level's special ink
     InkPicker.tsx        buttons to choose an ink
     InkGauge.tsx         how much ink is left
@@ -247,10 +261,11 @@ src/
     useUndo.ts           the undo button, and getting undos ready in spare time
     useSound.ts, icons.tsx
   styles/        base.css, level-select.css, play.css, ink-gauge.css, ink-picker.css, henhouse.css,
-                 undo.css (imported in that order), editor.css (with the editor)
+                 undo.css, bonus.css (imported in that order), editor.css (with the editor)
   App.tsx, main.tsx
 tests/
   solutions.ts   one known solution per level (chapters/ holds those for the chapters)
+  bonusSolutions.ts  one solution per level that meets its challenge
   shapes.ts      helpers for writing solutions
   replay.ts      plays a solution; shared by the tests and scripts
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
@@ -258,8 +273,8 @@ tests/
   *.test.ts      one file per mechanic, plus undo, the editor, the collection and the tune
 scripts/
   lab.ts         replay solutions and print a trace       npm run lab -- [levelId]
-  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2]
-  robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...]
+  search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--bonus]
+  robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...] [--bonus]
 ```
 
 The engine is a pure simulation with a fixed 1/60 s step. The UI feeds it pointer positions and frame
@@ -347,3 +362,5 @@ Conditions: `touch` (piece vs piece, `floor`, `leftWall`, `rightWall`), `inZone`
 Then add a solution to `tests/solutions.ts` (or `tests/chapters/`; `pins` lists where to tap) and run `npm test`. If you don't have one yet,
 `npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is
 also a rough difficulty gauge.
+
+Last, give it a challenge in `src/game/bonuses.ts` and a solution for that in `tests/bonusSolutions.ts`.
