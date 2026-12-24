@@ -129,6 +129,27 @@
     margin-top: 0;
     font-size: 0.8125rem;
   }
+
+  /* No height left for a row with "Let go" on it: it stands in for "Best", as in portrait. */
+  .panel:has(.ink-pots) .let-go {
+    grid-area: stats;
+    justify-self: end;
+    min-height: 3rem;
+    padding: 0 0.7rem;
+    font-size: 1.125rem;
+  }
+
+  .play-held .panel:has(.ink-pots) .stats {
+    gap: 0.8rem;
+  }
+
+  .panel:has(.ink-pots) .let-go svg {
+    display: none;
+  }
+
+  .play-held .panel:has(.ink-pots) .stat-best {
+    visibility: hidden;
+  }
 }
 
 /* Portrait: in the row under the board, by the right thumb, where "Best" would be. */

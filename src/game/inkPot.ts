@@ -15,8 +15,8 @@ const DREGS = 1e-6;
 export class InkPot {
   /** Spent on finished shapes. Never given back, even if the shape leaves the board. */
   private spent = 0;
-  /** What the line in progress costs so far. */
-  private pending = 0;
+  /** What the line in progress costs so far. Undo sets it when it draws a line again. */
+  pending = 0;
 
   constructor(
     private readonly limit: number,
