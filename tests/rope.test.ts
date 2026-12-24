@@ -1,37 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { decodeLevel, encodeLevel } from '../src/editor/codec';
-import { STROKE_W, bodiesOf, Game } from '../src/game/engine';
+import { Game } from '../src/game/engine';
+import { STROKE_W, bodiesOf } from '../src/game/stroke';
 import { ROPE_LEVELS } from '../src/game/chapters/rope';
 import { dist } from '../src/game/geometry';
 import { MAX_ROPE, TIE_REACH, evenly, worldOf, type Rope } from '../src/game/rope';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
+import { board, run } from './board';
 import { replay } from './replay';
 import { zigzag, type ScriptedShape } from './shapes';
 import { SOLUTIONS } from './solutions';
 
 /** An open yard that never wins, to watch rope at work. */
-function yard(pieces: PieceDef[] = [], more: Partial<LevelDef> = {}): Game {
-  return new Game({
-    id: 'rope-test',
-    title: '',
-    difficulty: 'easy',
-    ink: 'rope',
-    goal: '',
-    hint: '',
-    pieces,
-    win: [{ type: 'above', a: 'drawn', y: 1000 }],
-    hold: 0,
-    par: { time: 1, shapes: 1 },
-    ...more,
-  });
-}
-
-const run = (g: Game, seconds: number, each?: () => void) => {
-  for (let i = 0; i < seconds * 60; i++) {
-    g.step();
-    each?.();
-  }
-};
+const yard = (pieces: PieceDef[] = [], more: Partial<LevelDef> = {}): Game => board(pieces, { ink: 'rope', ...more });
 
 const hen = (x: number, y: number): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y });
 const block = (id: string, x: number, y: number, w: number, h: number): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true });

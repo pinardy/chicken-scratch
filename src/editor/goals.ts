@@ -208,7 +208,7 @@ export function missingFor(kind: GoalKind): string {
 // ------------------------------------------------------------------- in words
 
 const COUNT = ['no', 'one', 'both', 'all three', 'all four', 'all five'];
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const join = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
 
 /** "the hen", "both hens", "the hen and the chick", "a shape". Numbers would mean nothing to the player. */
@@ -233,7 +233,7 @@ function phrase(level: LevelDef, ids: string[]): string {
 const isKeepUp = (win: Cond[]) => win.length > 0 && win.every((c) => c.type === 'not');
 
 /** How long a goal has to hold unless the author says otherwise. */
-export function defaultHold(level: LevelDef): number {
+function defaultHold(level: LevelDef): number {
   const kinds = level.win.map((c) => kindOfGoal(c, level));
   if (isKeepUp(level.win)) return 5;
   if (kinds.includes('corn')) return 2;

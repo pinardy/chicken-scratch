@@ -1,20 +1,21 @@
-import { AABB, BoxShape, CircleShape, RevoluteJoint, Vec2, World } from 'planck';
+import { AABB, BoxShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
+import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
 import { Gates, cutAtGates, isGatePiece } from './gates';
-import { centroid, clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify, turnAngle } from './geometry';
+import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
 import { Magnets } from './magnets';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
+import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
   BOARD_W,
-  DRAWN,
   type Cond,
   type InkChoice,
   type LevelDef,
@@ -26,13 +27,6 @@ import {
 } from './types';
 import { Yard, isYardPiece } from './yard';
 
-/** Thickness of a drawn line, in metres. Mass of a drawn shape is proportional to its length. */
-export const STROKE_W = 0.16;
-export const DOT_R = 0.13;
-const HALF = STROKE_W / 2;
-/** The least ink any shape uses, and what a dot costs: the length of line that weighs the same, about 0.33 m. */
-export const DOT_INK = (Math.PI * DOT_R ** 2) / STROKE_W;
-const inkCost = (line: Vec[]) => Math.max(DOT_INK, pathLength(line));
 /** Pointer samples closer than this to the previous one are ignored. */
 const MIN_STEP = 0.1;
 /** A rope begun on a gate has its first point right on the edge of it, give or take this much. */
@@ -41,8 +35,6 @@ const KNOT_SLACK = 0.02;
 const MAX_INK = 70;
 /** Simplification tolerance for drawn lines (metres). About a pixel on a phone. */
 const SIMPLIFY_EPS = 0.035;
-/** Joints that bend less than this don't need a rounding circle; the two boxes already overlap. */
-const SHARP_TURN = 22 * (Math.PI / 180);
 /** At most this many physics steps per rendered frame, so a slow frame can't snowball. */
 const MAX_STEPS_PER_FRAME = 4;
 const STEP = 1 / 60;
@@ -54,10 +46,8 @@ export const PIN_REACH = 0.45;
  */
 const PIN_FRICTION = 0.03;
 const PIN_DAMPING = 0.2;
-const DRAWN_DAMPING = 0.05;
 /** A floating shape is let go once all of it is this far above the top of the board. */
 const DRIFT_MARGIN = 1;
-const DEG = Math.PI / 180;
 
 export interface Pose {
   x: number;
@@ -74,7 +64,7 @@ export interface DrawnShape {
   /** Pose before the latest physics step, for smooth rendering between steps. */
   prev: Pose;
   /**
-   * Rope only: the bodies it is made of, end to end. `body` is one of them. Use `bodiesOf` wherever every
+   * Rope only: the bodies it is made of, end to end. `body` is one of them. Use `bodiesOf` (stroke.ts) wherever every
    * part of a shape matters.
    */
   links?: Body[];
@@ -83,9 +73,6 @@ export interface DrawnShape {
   /** Floated off the top of the board. It still counts as a shape used, but takes no further part. */
   gone?: boolean;
 }
-
-/** Everything a drawn shape is made of. */
-export const bodiesOf = (d: DrawnShape): Body[] => d.links ?? [d.body];
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
 export interface Pin {
@@ -342,76 +329,32 @@ export class Game {
     this.pot?.commit();
 
     const ink = this.strokeInk;
-    const { damping, gravityScale, friction, restitution } = INK_CHOICES[ink];
     const pts = simplify(raw, SIMPLIFY_EPS);
     const isDot = pts.length < 2 || pathLength(pts) < MIN_STEP;
-    if (roping && !isDot) {
-      const rope = roping.make(pts, HALF, { friction, restitution });
-      const links = rope.links.map((l) => l.body);
-      const { body, at } = middleOf(rope);
-      // Links overlap at the bends, so each is given a bit less of an outline to float by.
-      for (const { body: link, a, b } of rope.links) this.pond?.addDrawn(link, [lerp(a, b, 0.3), lerp(a, b, 0.7)], HALF, ink);
-      this.drawn.push({ body, points: pts.map(([x, y]) => [x - at[0], y - at[1]]), ink, prev: poseOf(body), links, rope });
-      return this.landed(pts, ink);
-    }
-    // A rope begun on a piece has its first point right on the edge of it.
-    const c: Vec = isDot ? pts[roping ? pts.length - 1 : 0] : centroid(pts);
-    const body = this.world.createBody({
-      type: 'dynamic',
-      position: new Vec2(c[0], c[1]),
-      angularDamping: DRAWN_DAMPING,
-      linearDamping: damping,
-      gravityScale,
-    });
-    const mat = { friction, restitution };
-    let local: Vec[];
-    if (isDot) {
-      local = [[0, 0]];
-      body.createFixture({ shape: new CircleShape(DOT_R), density: 1, ...mat });
-    } else {
-      local = pts.map(([x, y]) => [x - c[0], y - c[1]] as Vec);
-      const segments: Fixture[] = [];
-      for (let i = 0; i < local.length; i++) {
-        const a = local[i];
-        // Round the ends and the sharp corners so lines slide over edges instead of snagging.
-        // Gentle bends are skipped: every fixture costs collision work on every step.
-        const isEnd = i === 0 || i === local.length - 1;
-        if (isEnd || turnAngle(local[i - 1], a, local[i + 1]) > SHARP_TURN) {
-          body.createFixture({ shape: new CircleShape(new Vec2(a[0], a[1]), HALF), density: 0, ...mat });
-        }
-        if (i === local.length - 1) break;
-        const b = local[i + 1];
-        const len = dist(a, b);
-        if (len < 1e-4) continue;
-        // Created weightless on purpose: giving each fixture density here would make the
-        // engine recompute the whole body's mass after every one (quadratic in line length).
-        segments.push(
-          body.createFixture({
-            shape: new BoxShape(
-              len / 2,
-              HALF,
-              new Vec2((a[0] + b[0]) / 2, (a[1] + b[1]) / 2),
-              Math.atan2(b[1] - a[1], b[0] - a[0]),
-            ),
-            density: 0,
-            ...mat,
-          }),
-        );
-      }
-      for (const f of segments) f.setDensity(1);
-      body.resetMassData();
-    }
-    this.pond?.addDrawn(body, local, isDot ? DOT_R : HALF, ink);
-    this.drawn.push({ body, points: local, ink, prev: poseOf(body) });
-    return this.landed(pts, ink);
-  }
+    // A rope begun on a piece has its first point right on the edge of it, so a dot of one goes at its other end.
+    if (isDot) this.addSolid(buildDot(this.world, pts[roping ? pts.length - 1 : 0], ink), DOT_R, ink);
+    else if (roping) this.addRope(roping, pts, ink);
+    else this.addSolid(buildLine(this.world, pts, ink), HALF, ink);
 
-  /** There is a new shape on the board. */
-  private landed(line: Vec[], ink: InkChoice): true {
-    this.bonus?.drew(line, inkCost(line), ink);
+    this.bonus?.drew(pts, inkCost(pts), ink);
     this.settledFor = 0;
     if (this.status === 'ready' && !this.level.pins) this.status = 'running';
     return true;
+  }
+
+  private addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice): void {
+    this.pond?.addDrawn(body, points, half, ink);
+    this.drawn.push({ body, points, ink, prev: poseOf(body) });
+  }
+
+  private addRope(ropes: Ropes, line: Vec[], ink: InkChoice): void {
+    const { friction, restitution } = INK_CHOICES[ink];
+    const rope = ropes.make(line, HALF, { friction, restitution });
+    const { body, at } = middleOf(rope);
+    // Links overlap at the bends, so each is given a bit less of an outline to float by.
+    for (const { body: link, a, b } of rope.links) this.pond?.addDrawn(link, [lerp(a, b, 0.3), lerp(a, b, 0.7)], HALF, ink);
+    const points = line.map(([x, y]): Vec => [x - at[0], y - at[1]]);
+    this.drawn.push({ body, points, ink, prev: poseOf(body), links: rope.links.map((l) => l.body), rope });
   }
 
   /** Rope, if that is what the line in progress is. */
@@ -720,56 +663,9 @@ export class Game {
     return this.byId.get(id);
   }
 
-  // ---------------------------------------------------------------- goals
-
-  private targets(t: string): Body[] {
-    if (t === DRAWN) return this.drawn.filter((d) => !d.gone).flatMap(bodiesOf);
-    const b = this.byId.get(t);
-    if (!b) throw new Error(`Level ${this.level.id}: unknown piece "${t}"`);
-    // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it.
-    return this.crates?.isBroken(b) ? [] : [b];
-  }
-
+  /** Whether a win or lose condition is true at this moment. */
   check(c: Cond): boolean {
-    switch (c.type) {
-      case 'not':
-        return !this.check(c.cond);
-      case 'touch': {
-        const others = new Set(this.targets(c.b));
-        return this.targets(c.a).some((body) => {
-          for (let e = body.getContactList(); e; e = e.next ?? null) {
-            if (e.other && others.has(e.other) && e.contact.isTouching()) return true;
-          }
-          // A knot counts as touching, whichever way round the two were named.
-          return Boolean(this.ropes) && [...others].some((o) => this.ropes!.tied(body, o) || this.ropes!.tied(o, body));
-        });
-      }
-      case 'inZone': {
-        const z = this.zones.get(c.zone);
-        if (!z) throw new Error(`Level ${this.level.id}: unknown zone "${c.zone}"`);
-        const frame = z.on ? this.byId.get(z.on) : undefined;
-        return this.targets(c.a).some((body) => {
-          const w = body.getWorldCenter();
-          const p = frame ? frame.getLocalPoint(w) : w;
-          return Math.abs(p.x - z.x) <= z.w / 2 && Math.abs(p.y - z.y) <= z.h / 2;
-        });
-      }
-      case 'above':
-        return this.targets(c.a).some((b) => b.getWorldCenter().y > c.y);
-      case 'below':
-        return this.targets(c.a).some((b) => b.getWorldCenter().y < c.y);
-      case 'tilted': {
-        const [body] = this.targets(c.a);
-        if (!body) return false;
-        const a = body.getAngle() / DEG;
-        const norm = ((((a + 180) % 360) + 360) % 360) - 180;
-        return Math.abs(norm) >= c.min;
-      }
-      case 'broken': {
-        const body = this.byId.get(c.a);
-        return Boolean(body && this.crates?.isBroken(body));
-      }
-    }
+    return holds(c, this);
   }
 }
 

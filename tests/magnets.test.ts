@@ -3,6 +3,7 @@ import { MAGNET_LEVELS } from '../src/game/chapters/magnets';
 import { Game } from '../src/game/engine';
 import { fieldAt } from '../src/game/magnets';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
+import { board, run } from './board';
 import { replay } from './replay';
 import { zigzag } from './shapes';
 import { SOLUTIONS } from './solutions';
@@ -27,16 +28,10 @@ const wood = (id: string, x: number, y: number, w: number, h: number): PieceDef 
 
 /** A yard that nothing can win, with the clock already started by a dot in the corner. */
 function yard(pieces: PieceDef[], extra: Partial<LevelDef> = {}, first = DOT): Game {
-  const g = new Game({
-    id: 'test', title: '', difficulty: 'easy', goal: '', hint: '', pieces,
-    win: [{ type: 'above', a: 'drawn', y: 99 }], hold: 1, par: { time: 1, shapes: 1 }, ...extra,
-  });
+  const g = board(pieces, extra);
   g.drawShape(first);
   return g;
 }
-const run = (g: Game, seconds: number) => {
-  for (let i = 0; i < seconds * 60; i++) g.step();
-};
 const at = (g: Game, id = 'iron') => g.body(id)!.getPosition();
 /** Seconds until the board has been still for a second, or Infinity. */
 function rest(g: Game, within = 20): number {

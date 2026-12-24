@@ -1,7 +1,7 @@
 import { fieldAt, type Magnet } from '../magnets';
 import type { Pose } from '../engine';
 import type { PieceDef } from '../types';
-import { P } from './theme';
+import { P, TAU } from './theme';
 
 /** Magnets and the metal they move: buckets, weights and cannonballs. All painted inside the collision shape. */
 const M = {
@@ -25,7 +25,6 @@ const M = {
   fieldHalo: 'rgba(255, 255, 255, 0.75)',
 };
 
-const TAU = Math.PI * 2;
 
 // ---------------------------------------------------------------- the field
 

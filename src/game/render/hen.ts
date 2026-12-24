@@ -1,5 +1,5 @@
 import type { BreedId, HatId, Outfit } from '../flock';
-import { P } from './theme';
+import { P, TAU } from './theme';
 
 /**
  * The hen, in every breed and hat. This is the only place she is drawn: the board, the barn and the
@@ -11,7 +11,6 @@ import { P } from './theme';
  */
 export const OVERHANG = 0.3;
 
-const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
 
 interface Plumage {

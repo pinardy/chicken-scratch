@@ -210,7 +210,9 @@ Player-made levels are under `chicken-scratch.my-levels.v1`. (Saves made under t
 src/
   game/
     types.ts     level + goal data model
-    engine.ts    Game class: physics world, line-to-body, drawing rules, win/lose checks (no DOM)
+    engine.ts    Game class: physics world, drawing rules, pins, the order of a step (no DOM)
+    stroke.ts    a finished line or dot to physics body
+    conditions.ts  whether a win or lose condition is true
     buildPiece.ts  piece definition to physics body
     geometry.ts  pure line and point maths
     levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
@@ -257,6 +259,7 @@ src/
     GameScreen.tsx       one level: panel, board and keyboard shortcuts
     ResultSheet.tsx      win and loss dialogs
     useGameLoop.ts       board sizing, frame loop, painting
+    gameSounds.ts        the sounds that go with what happens on the board
     useDrawingInput.ts   pointer events to strokes
     useUndo.ts           the undo button, and getting undos ready in spare time
     useSound.ts, icons.tsx
@@ -267,10 +270,11 @@ tests/
   solutions.ts   one known solution per level (chapters/ holds those for the chapters)
   bonusSolutions.ts  one solution per level that meets its challenge
   shapes.ts      helpers for writing solutions
+  board.ts       a board that nothing can win, and letting it run
   replay.ts      plays a solution; shared by the tests and scripts
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
   mixed.test.ts  mechanics that meet on one board
-  *.test.ts      one file per mechanic, plus undo, the editor, the collection and the tune
+  *.test.ts      one file per mechanic, plus undo, sounds, the editor, the collection and the tune
 scripts/
   lab.ts         replay solutions and print a trace       npm run lab -- [levelId]
   search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--bonus]

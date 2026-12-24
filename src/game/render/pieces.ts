@@ -1,10 +1,12 @@
 import type { Pose } from '../engine';
 import { currentOutfit } from '../flock';
+import { isGatePiece } from '../gates';
 import type { PieceDef, Skin, Vec } from '../types';
+import { isYardPiece } from '../yard';
 import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintHat, paintPlumage } from './hen';
 import { paintIron, paintPail } from './magnet';
-import { COLORS, P, SH } from './theme';
+import { COLORS, P, SH, TAU } from './theme';
 
 function skinOf(def: PieceDef): Skin {
   if (def.skin) return def.skin;
@@ -20,6 +22,15 @@ function skinOf(def: PieceDef): Skin {
     default:
       return 'timber';
   }
+}
+
+/**
+ * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
+ * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, crate.ts, and live.ts for stars).
+ */
+export function layerOf(def: PieceDef): 'static' | 'live' | null {
+  if (def.shape.kind === 'star' || def.breaks !== undefined || isYardPiece(def) || isGatePiece(def)) return null;
+  return def.fixed && def.fragile === undefined ? 'static' : 'live';
 }
 
 /**
@@ -93,7 +104,6 @@ function birdRadius(def: PieceDef): number {
 /** Each painter is called with the silhouette as the current path. It fills, clips, adds detail, and returns the edge colour. */
 
 function paintChick(ctx: CanvasRenderingContext2D, r: number): string {
-  const TAU = Math.PI * 2;
   ctx.fillStyle = P.chick;
   ctx.fill();
   ctx.clip();

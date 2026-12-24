@@ -3,6 +3,7 @@ import { EGG_LEVELS } from '../src/game/chapters/eggs';
 import { safeDrop } from '../src/game/eggs';
 import { Game } from '../src/game/engine';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
+import { bare, run } from './board';
 import { replay } from './replay';
 import { zigzag } from './shapes';
 import { SOLUTIONS } from './solutions';
@@ -24,17 +25,10 @@ const tramp = (spring: number): PieceDef => ({
 
 /** A bare board that nothing can win. */
 function board(pieces: PieceDef[], shape: Vec[] = DOT, extra: Partial<LevelDef> = {}): Game {
-  const g = new Game({
-    id: 'test', title: '', difficulty: 'easy', goal: '', hint: '', pieces,
-    win: [{ type: 'above', a: pieces[0].id, y: 99 }], hold: 1, par: { time: 1, shapes: 1 }, ...extra,
-  });
+  const g = new Game(bare(pieces, extra));
   g.drawShape(shape);
   return g;
 }
-const run = (g: Game, seconds: number) => {
-  for (let i = 0; i < seconds * 60; i++) g.step();
-  return g;
-};
 const breaks = (g: Game, seconds = 4) => run(g, seconds).eggs!.spill !== null;
 /** The hardest knock so far, in m/s. */
 const knock = (g: Game, seconds = 4) => {

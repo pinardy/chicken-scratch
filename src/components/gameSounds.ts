@@ -1,0 +1,46 @@
+import { CRACK_AT } from '../game/eggs';
+import type { Game } from '../game/engine';
+import { sfx } from '../game/sound';
+
+/** How much of everything that can be heard has happened on the board so far. */
+const tally = (game: Game) => ({
+  splashes: game.pond?.splashCount,
+  clanks: game.magnets?.clankCount,
+  ...game.gates?.count,
+  splits: game.crates?.splits,
+  smashed: game.crates?.smashed,
+  chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
+  lost: game.status === 'lost',
+});
+
+/**
+ * The noises the board makes by itself. Call the result every frame: it plays whatever is new since the last
+ * time, and nothing of what had already happened when it was made, as on a board that an undo has brought back.
+ */
+export function gameSounds(game: Game): () => void {
+  let before = tally(game);
+  return () => {
+    const now = tally(game);
+    const isNew = (what: keyof typeof now) => now[what] !== before[what];
+
+    if (isNew('splashes')) sfx.splash(game.pond!.splashes.at(-1)!.size);
+    if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
+
+    if (isNew('press')) sfx.press();
+    else if (isNew('release')) sfx.release();
+    if (isNew('open')) sfx.gate(true);
+    else if (isNew('close')) sfx.gate(false);
+    if (isNew('shut')) sfx.shut();
+
+    if (isNew('smashed')) sfx.smash();
+    else if (isNew('splits')) sfx.split();
+
+    // The knock that breaks an egg has a sound of its own.
+    if (isNew('chipped') && game.status === 'running') sfx.chip();
+    if (isNew('lost')) {
+      if (game.eggs?.spill) sfx.crack();
+      else sfx.lose();
+    }
+    before = now;
+  };
+}

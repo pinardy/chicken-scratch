@@ -7,6 +7,9 @@ export const BOARD_ASPECT = BOARD_W / (BOARD_H + FLOOR_BAND);
 /** Beyond 2x the extra pixels cost fill-rate and memory without looking any sharper in motion. */
 export const MAX_DPR = 2;
 
+/** A full turn. */
+export const TAU = Math.PI * 2;
+
 export const COLORS = {
   mark: '#f0c24f',
   /** Drawn lines are cream with a dark edge, so they read against sky, hills and grass alike. */
@@ -29,7 +32,7 @@ export interface InkLook {
   shine?: { color: string; width: number; dash: [number, number] };
 }
 
-export const NORMAL_LOOK: InkLook = { edge: COLORS.inkEdge, fill: COLORS.ink };
+const NORMAL_LOOK: InkLook = { edge: COLORS.inkEdge, fill: COLORS.ink };
 
 /** Special inks: bubblegum pink with dots, pale ice with long glints, glossy violet with short ones. */
 export const INK_LOOKS: Record<InkId, InkLook> = {
@@ -71,6 +74,12 @@ export const P = {
 export const SH: Vec = [0.07, -0.07];
 /** Shapes held up before the player lets go hang further off the board. */
 export const SH_HELD: Vec = [0.2, -0.2];
+
+/** Add a closed outline to the current path. */
+export function trace(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  if (pts.length) ctx.closePath();
+}
 
 export interface View {
   /** Device pixels per metre. */

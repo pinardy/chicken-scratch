@@ -1,10 +1,9 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
+import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
-
-const DEG = Math.PI / 180;
 
 /**
  * Turn a piece definition into a physics body. `ground` is what pivoted pieces are pinned to.

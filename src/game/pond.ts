@@ -12,7 +12,7 @@ import type { InkChoice, PieceDef, Rect, Vec } from './types';
  */
 
 /** Weight of a square metre of water. Pieces lighter than this float, and the default density is 1. */
-export const WATER_DENSITY = 1.2;
+const WATER_DENSITY = 1.2;
 /**
  * How much of its outline a drawn shape really displaces. Under 1 / WATER_DENSITY, so that a bare line
  * sinks: floating is something a shape has to be drawn for.
@@ -239,7 +239,7 @@ function corners(w: number, bottom: number, top: number): Vec[] {
 }
 
 /** Andrew's monotone chain. Counter-clockwise. */
-export function convexHull(points: Vec[]): Vec[] {
+function convexHull(points: Vec[]): Vec[] {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const half = (pts: Vec[]) => {
     const out: Vec[] = [];

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { REGIONS, kindOf, nameOf } from '../../editor/catalog';
-import { snapAngle } from '../../editor/handles';
+import { cap } from '../../editor/goals';
 import { itemAt, patch, resize, setLine, setPiece, setRect, type Item, type Sel } from '../../editor/ops';
 import { localBox } from '../../editor/shapes';
 import { henDrop } from '../../game/crates';
 import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
-import { Check, Choice, Slider } from './fields';
+import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 
@@ -19,10 +19,6 @@ interface Props {
   onDelete: () => void;
   onDone: () => void;
 }
-
-const m = (v: number) => `${Number(v.toFixed(2))} m`;
-const deg = (v: number) => `${Math.round(v)}°`;
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Weights are relative: what matters is what tips what. */
 const WEIGHTS = [
@@ -107,9 +103,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
     <Slider key={by} label={label} value={by === 'w' ? w : h} min={min} max={max} step={0.05} show={m} onChange={(v) => onChange((q) => resize(q, { [by]: v }), by)} />
   );
   const round = <Slider label="Size" value={w / 2} min={0.25} max={1} step={0.05} show={(v) => m(v * 2)} onChange={(r) => onChange((q) => resize(q, { w: r * 2 }), 'w')} />;
-  const angle = (
-    <Slider label="Turned" value={p.angle ?? 0} min={-180} max={180} step={1} show={deg} onChange={(a) => set({ angle: snapAngle(a) || undefined }, 'angle')} />
-  );
+  const angle = <Turned angle={p.angle} onChange={(a) => set({ angle: a }, 'angle')} />;
   const weights = p.metal ? METAL_WEIGHTS : WEIGHTS;
   const weight = !p.fixed && <Choice label="Weight" options={weights} value={nearest(p.density ?? (p.metal ? METAL_DENSITY : 1), weights)} onChange={(density) => set({ density }, 'density')} />;
   const loose = (

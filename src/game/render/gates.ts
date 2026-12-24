@@ -1,7 +1,8 @@
-import { DOT_INK, type Game, type Pose } from '../engine';
+import type { Game, Pose } from '../engine';
 import type { Button, Gate } from '../gates';
 import { pathLength, simplify } from '../geometry';
 import { INK_CHOICES } from '../inks';
+import { DOT_INK } from '../stroke';
 import { BOARD_H, BOARD_W, type Vec } from '../types';
 import { COLORS, P, SH } from './theme';
 

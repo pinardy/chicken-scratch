@@ -1,7 +1,7 @@
 import type { Game, Pose } from '../engine';
 import type { PieceDef, Vec } from '../types';
 import { foxParts, type Fox, type Trampoline, type Wind } from '../yard';
-import { COLORS, P, SH } from './theme';
+import { COLORS, P, SH, trace } from './theme';
 
 /** Fans, trampolines and the fox. Like every other piece, each is painted inside its collision shape. */
 const Y = {
@@ -60,11 +60,6 @@ function silhouette(ctx: CanvasRenderingContext2D, def: PieceDef, dir: 1 | -1): 
   ctx.beginPath();
   if (def.shape.kind === 'box') ctx.rect(-def.shape.w / 2, -def.shape.h / 2, def.shape.w, def.shape.h);
   if (def.shape.kind === 'fox') for (const part of foxParts(def.shape.w, dir)) trace(ctx, part);
-}
-
-function trace(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
-  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.closePath();
 }
 
 /**

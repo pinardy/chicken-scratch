@@ -5,7 +5,7 @@ import { itemAt, keepOnBoard, patch, resize, setPiece, setRect, shift, type Sel 
 import { boundsOf, distanceTo, localBox, toBoard, toLocal } from './shapes';
 
 /** The knobs around whatever is selected, and what dragging each of them does. */
-export type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high' | 'to';
+type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high' | 'to';
 
 export interface Handle {
   knob: Knob;
@@ -188,7 +188,7 @@ function slideTo({ x, y }: PieceDef, p: Vec): Vec {
   return [line(p[0], x, BOARD_W), line(p[1], y, BOARD_H)];
 }
 
-export function turn(p: PieceDef, deg: number): PieceDef {
+function turn(p: PieceDef, deg: number): PieceDef {
   return patch(p, { angle: snapAngle(deg) || undefined });
 }
 

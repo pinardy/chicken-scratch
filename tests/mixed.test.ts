@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/engine';
 import { Attempt, Rewinder } from '../src/game/undo';
-import type { InkChoice, LevelDef, PieceDef, Vec } from '../src/game/types';
+import type { InkChoice, PieceDef, Vec } from '../src/game/types';
+import { bare, run } from './board';
 
 /** Mechanics that were built apart from each other, on one board. */
 
-function level(pieces: PieceDef[], extra: Pick<LevelDef, 'inks' | 'pins' | 'inkLimit' | 'bonus'> = {}): LevelDef {
-  return {
-    id: 'test', title: '', difficulty: 'easy', goal: '', hint: '', hold: 0.5, pieces, par: { shapes: 1, time: 5 },
-    win: [{ type: 'below', a: pieces[0].id, y: -5 }], ...extra,
-  };
-}
-const run = (g: Game, s: number) => { for (let i = 0; i < s * 60; i++) g.step(); };
 const box = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = {}): PieceDef =>
   ({ id, shape: { kind: 'box', w, h }, x, y, ...more });
 
 describe('rope and buttons', () => {
   const board = [box('b', 5, 0.25, 1.4, 0.5, { fixed: true, button: { load: 2 } })];
   it.each(['normal', 'rope'] satisfies InkChoice[])('a button weighs the same thing the same on a board with %s ink', (ink) => {
-    const hen = new Game(level([...board, { id: 'hen', shape: { kind: 'ball', r: 0.3 }, x: 5, y: 0.8 }], { inks: [ink] }));
+    const hen = new Game(bare([...board, { id: 'hen', shape: { kind: 'ball', r: 0.3 }, x: 5, y: 0.8 }], { inks: [ink] }));
     // A dot far away sets things going.
     hen.drawShape([[1, 1]]);
     run(hen, 4);
@@ -33,7 +27,7 @@ describe('rope and gates', () => {
   const bale = box('bale', 5, 2, 0.8, 0.8);
   const shelf = box('shelf', 5, 1.5, 2, 0.2, { fixed: true });
   const setUp = () => {
-    const g = new Game(level([bale, gate, button, shelf], { inks: ['rope', 'normal'] }));
+    const g = new Game(bare([bale, gate, button, shelf], { inks: ['rope', 'normal'] }));
     // From the middle of the gate down to the bale.
     expect(g.drawShape([[5, 5], [5, 4], [5, 3], [5, 2.5]])).toBe(true);
     expect(g.drawn[0].rope!.ties.map((t) => t && (t.body === g.pieces[0].body ? 'bale' : 'other'))).toEqual(['other', 'bale']);
@@ -60,7 +54,7 @@ describe('rope and gates', () => {
 
   it('a lift goes up with a hen on it who is tied to it', () => {
     const lift = box('gate', 5, 1, 3, 0.4, { fixed: true, gate: { to: [5, 6] } });
-    const g = new Game(level([{ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x: 5, y: 1.65 }, lift, button], { inks: ['rope', 'normal'] }));
+    const g = new Game(bare([{ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x: 5, y: 1.65 }, lift, button], { inks: ['rope', 'normal'] }));
     expect(g.drawShape([[5, 1.65], [5.7, 1.7], [6.2, 1.6], [6.3, 1.4]])).toBe(true);
     expect(g.drawn[0].rope!.ties.every(Boolean)).toBe(true);
     run(g, 1);
@@ -72,7 +66,7 @@ describe('rope and gates', () => {
 
   it('a gate that slides sideways takes along the rope that hangs down its front', () => {
     const door = box('gate', 4, 5, 0.4, 3, { fixed: true, gate: { to: [7, 5] } });
-    const g = new Game(level([door, button], { inks: ['rope', 'normal'] }));
+    const g = new Game(bare([door, button], { inks: ['rope', 'normal'] }));
     expect(g.drawShape([[4, 6], [4.6, 6.1], [4.45, 5.5], [4.45, 4]])).toBe(true);
     run(g, 3);
     weigh(g);
@@ -82,7 +76,7 @@ describe('rope and gates', () => {
 
   it('a gate that comes down on the rope tied to it does not crush it, and all is quiet', () => {
     const door = box('gate', 5, 1.05, 0.4, 2, { fixed: true, gate: { to: [5, 4] } });
-    const g = new Game(level([door, button], { inks: ['rope', 'normal'] }));
+    const g = new Game(bare([door, button], { inks: ['rope', 'normal'] }));
     const weight = weigh(g);
     run(g, 4);
     expect(g.gates!.gates[0].out).toBeCloseTo(2.95);
@@ -101,7 +95,7 @@ describe('rope and crates', () => {
   it('what hangs from a crate falls once the crate is smashed, even if all was at rest', () => {
     const crate = box('crate', 5, 8, 2, 1.2, { fixed: true, breaks: 6 });
     const bale = box('bale', 5.8, 5, 0.8, 0.8);
-    const g = new Game(level([bale, crate], { inks: ['rope', 'normal'] }));
+    const g = new Game(bare([bale, crate], { inks: ['rope', 'normal'] }));
     expect(g.drawShape([[5.8, 8], [5.8, 7], [5.8, 6], [5.8, 5.5]])).toBe(true);
     run(g, 25);
     expect(g.pieces[0].body.getPosition().y).toBeGreaterThan(4.5);
@@ -117,7 +111,7 @@ describe('rope and crates', () => {
 describe('challenges', () => {
   const board = [box('bale', 5, 0.4, 0.8, 0.8)];
   it('count the ink of a rope like that of any other line', () => {
-    const g = new Game(level(board, { inks: ['rope'], bonus: { type: 'ink', max: 3 } }));
+    const g = new Game(bare(board, { inks: ['rope'], bonus: { type: 'ink', max: 3 } }));
     g.drawShape([[1, 3], [3, 3]]);
     expect(g.inkSpent).toBeCloseTo(2);
     expect(g.bonus!.missed).toBe(false);
@@ -125,7 +119,7 @@ describe('challenges', () => {
     expect(g.bonus!.missed).toBe(true);
   });
   it('are back within reach once the shape that spoiled them is undone', () => {
-    const g = new Attempt(level(board, { bonus: { type: 'dots' } }));
+    const g = new Attempt(bare(board, { bonus: { type: 'dots' } }));
     g.drawShape([[1, 3]]);
     run(g, 1);
     g.drawShape([[1, 5], [3, 5]]);
@@ -138,7 +132,7 @@ describe('challenges', () => {
 
 describe('everything at once', () => {
   it('can still be undone, to the very same board', () => {
-    const l = level(
+    const l = bare(
       [
         { id: 'hen', shape: { kind: 'ball', r: 0.45 }, x: 3, y: 6 },
         box('perch', 3, 5.4, 1.6, 0.2, { fixed: true }),

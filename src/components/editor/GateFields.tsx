@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
 import { nameOf } from '../../editor/catalog';
-import { snapAngle } from '../../editor/handles';
+import { cap } from '../../editor/goals';
 import { patch, resize, setPiece, wire } from '../../editor/ops';
 import { DEFAULT_LOAD } from '../../game/gates';
 import { sign } from '../../game/render/gates';
 import { MAX_DPR } from '../../game/render/theme';
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../../game/types';
-import { Check, Choice, Slider } from './fields';
+import { Check, Choice, Slider, Turned, m } from './fields';
 
 interface Props {
   level: LevelDef;
@@ -15,8 +15,6 @@ interface Props {
   onChange: (level: LevelDef, tag: string) => void;
 }
 
-const m = (v: number) => `${Number(v.toFixed(2))} m`;
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const NONE = '';
 
 /** The sign a gate and its buttons carry, as on the board. */
@@ -82,7 +80,7 @@ export function ButtonFields({ level, p, onChange }: Props) {
         }
       />
       <Slider label="Width" value={p.shape.kind === 'box' ? p.shape.w : 1} min={0.6} max={5} step={0.1} show={m} onChange={(w) => set((q) => resize(q, { w }), 'w')} />
-      <Turned p={p} set={set} />
+      <Turned angle={p.angle} onChange={(angle) => set((q) => patch(q, { angle }), 'angle')} />
     </>
   );
 }
@@ -138,21 +136,7 @@ export function GateFields({ level, p, onChange }: Props) {
       <Slider label="This far" value={far} min={0.2} max={12} step={0.1} show={m} onChange={(v) => slide(far > 0 ? [dx / far, dy / far] : [0, 1], v, 'far')} />
       <Slider label="Width" value={w} min={0.2} max={8} step={0.1} show={m} onChange={(v) => set((q) => resize(q, { w: v }), 'w')} />
       <Slider label="Height" value={h} min={0.2} max={8} step={0.1} show={m} onChange={(v) => set((q) => resize(q, { h: v }), 'h')} />
-      <Turned p={p} set={set} />
+      <Turned angle={p.angle} onChange={(angle) => set((q) => patch(q, { angle }), 'angle')} />
     </>
-  );
-}
-
-function Turned({ p, set }: { p: PieceDef; set: (change: (q: PieceDef) => PieceDef, tag: string) => void }) {
-  return (
-    <Slider
-      label="Turned"
-      value={p.angle ?? 0}
-      min={-180}
-      max={180}
-      step={1}
-      show={(v) => `${Math.round(v)}°`}
-      onChange={(a) => set((q) => patch(q, { angle: snapAngle(a) || undefined }), 'angle')}
-    />
   );
 }
