@@ -45,6 +45,8 @@ export const P = {
 
 /** Offset of the paper-cut-out shadow, in metres. */
 export const SH: Vec = [0.07, -0.07];
+/** Shapes held up before the player lets go hang further off the board. */
+export const SH_HELD: Vec = [0.2, -0.2];
 
 export interface View {
   /** Device pixels per metre. */

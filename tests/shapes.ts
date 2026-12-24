@@ -4,6 +4,8 @@ import type { Vec } from '../src/game/types';
 export interface ScriptedShape {
   at: number;
   points: Vec[];
+  /** On pin levels: where to tap, right after the shape is drawn. */
+  pins?: Vec[];
 }
 
 /** A zig-zag column: a compact way to draw a lot of ink (= a lot of weight). */

@@ -1,10 +1,13 @@
 /**
  * Solution search: throw random straight lines at a level and report which ones win.
  * The win rate is a rough difficulty gauge; the winners seed tests/solutions.ts.
- *   npx tsx scripts/search.ts <levelId> [tries]
+ *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig] [seconds] [pins|nopins]
+ * On pin levels every pin goes to a random spot on the shape; `nopins` leaves them out, which
+ * shows whether the level really needs them.
  */
-import { Game } from '../src/game/engine';
+import { Game, PIN_REACH } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
+import { dist, lerp, pathLength } from '../src/game/geometry';
 import type { Vec } from '../src/game/types';
 
 const level = LEVELS.find((l) => l.id === process.argv[2]);
@@ -12,10 +15,22 @@ if (!level) throw new Error('unknown level');
 const tries = Number(process.argv[3] ?? 400);
 const family = process.argv[4] ?? 'line';
 const SECONDS = Number(process.argv[5] ?? 10);
+const pinCount = process.argv[6] === 'nopins' ? 0 : (level.pins ?? 0);
 let seed = 12345;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-const wins: Array<{ pts: Vec[]; t: number }> = [];
+/** A random spot along the line, every centimetre equally likely. */
+function spotOn(pts: Vec[]): Vec {
+  let left = rnd() * pathLength(pts);
+  for (let i = 1; i < pts.length; i++) {
+    const d = dist(pts[i - 1], pts[i]);
+    if (left <= d) return lerp(pts[i - 1], pts[i], d ? left / d : 0);
+    left -= d;
+  }
+  return pts[pts.length - 1];
+}
+
+const wins: Array<{ pts: Vec[]; pins: Vec[]; t: number }> = [];
 let drawable = 0;
 for (let n = 0; n < tries; n++) {
   let pts: Vec[];
@@ -40,11 +55,21 @@ for (let n = 0; n < tries; n++) {
   const g = new Game(level);
   if (!g.drawShape(pts)) continue;
   drawable++;
+  const pins: Vec[] = [];
+  while (pins.length < pinCount) {
+    const p = spotOn(pts);
+    // A second tap close to a pin would take it out again.
+    if (pins.every((q) => dist(p, q) > PIN_REACH)) pins.push(p);
+    else if (pathLength(pts) < 2 * PIN_REACH * pinCount) break;
+  }
+  for (const p of pins) g.tapPin(p);
+  g.start();
   for (let i = 0; i < SECONDS * 60 && g.status === 'running'; i++) g.step();
-  if (g.status === 'won') wins.push({ pts, t: g.time });
+  if (g.status === 'won') wins.push({ pts, pins, t: g.time });
 }
 wins.sort((a, b) => a.t - b.t);
 console.log(`${level.id}: ${wins.length}/${drawable} random lines win`);
 for (const w of wins.slice(0, 8)) {
-  console.log(`  t=${w.t.toFixed(2)}  ${JSON.stringify(w.pts.map((p) => p.map((v) => +v.toFixed(2))))}`);
+  const show = (l: Vec[]) => JSON.stringify(l.map((p) => p.map((v) => +v.toFixed(2))));
+  console.log(`  t=${w.t.toFixed(2)}  ${show(w.pts)}${w.pins.length ? `  pins ${show(w.pins)}` : ''}`);
 }

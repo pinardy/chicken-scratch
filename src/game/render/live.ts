@@ -1,7 +1,7 @@
 import { DOT_R, STROKE_W, type DrawnShape, type Game, type Pose } from '../engine';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { drawPiece } from './pieces';
-import { COLORS, P, SH, strokeMark, toWorldSpace, type Overlay, type View } from './theme';
+import { COLORS, P, SH, SH_HELD, strokeMark, toWorldSpace, type Overlay, type View } from './theme';
 
 /**
  * Rendering is split into two stacked canvases so that a frame only pays for what moved:
@@ -18,6 +18,8 @@ import { COLORS, P, SH, strokeMark, toWorldSpace, type Overlay, type View } from
 
 /** How far the cream centre of a drawn line is inset from its dark edge. The edge is the true collision width. */
 const INK_INSET = 0.055;
+/** Radius of a pin's head. Wider than the line it holds, so it can be seen and tapped. */
+const PIN_R = 0.2;
 
 interface Sprite {
   ink: HTMLCanvasElement;
@@ -70,6 +72,8 @@ export class LivePainter {
     this.paintStars(game);
     this.paintGuide(game, overlay);
     this.paintShapes(game);
+    this.paintPins(game);
+    this.paintPinGuide(game, overlay);
     this.paintStroke(game);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
@@ -140,7 +144,7 @@ export class LivePainter {
   /** "Draw here" guide on the first level, until the player has drawn something. */
   private paintGuide(game: Game, overlay: Overlay): void {
     const { ctx } = this;
-    if (game.level.guide && game.status === 'ready' && !game.stroke) {
+    if (game.level.guide && game.status === 'ready' && !game.stroke && game.drawn.length === 0) {
       ctx.save();
       ctx.setLineDash([0.22, 0.2]);
       ctx.lineDashOffset = -overlay.clock * 0.6;
@@ -154,12 +158,13 @@ export class LivePainter {
   /** Drawn shapes, from cached sprites. */
   private paintShapes(game: Game): void {
     const { ctx } = this;
+    const shadow = game.level.pins && game.status === 'ready' ? SH_HELD : SH;
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
         const sp = this.spriteFor(d);
         const p = game.pose(d, this.pose);
         ctx.save();
-        if (pass === 'shadow') ctx.translate(SH[0], SH[1]);
+        if (pass === 'shadow') ctx.translate(shadow[0], shadow[1]);
         ctx.translate(p.x, p.y);
         ctx.rotate(p.a);
         // A soft dark shadow doesn't need filtering, and skipping it is a real saving on CPU-rendered canvases.
@@ -168,6 +173,36 @@ export class LivePainter {
         ctx.restore();
       }
     }
+  }
+
+  /** The player's pins: round barn-red heads, unlike the small steel bolts on built-in pivots. */
+  private paintPins({ pins }: Game): void {
+    const { ctx } = this;
+    const disc = (x: number, y: number, r: number, fill: string) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+    for (const { at } of pins) {
+      const [x, y] = at;
+      disc(x + SH[0], y + SH[1], PIN_R, COLORS.shadow);
+      disc(x, y, PIN_R, P.eye);
+      disc(x, y, PIN_R - 0.045, P.barn);
+      // The raised cap catches the light, which is what makes it a pushpin and not a red dot.
+      disc(x - 0.02, y + 0.03, PIN_R * 0.52, COLORS.deny);
+      disc(x - 0.07, y + 0.08, PIN_R * 0.2, 'rgba(255, 255, 255, 0.85)');
+    }
+  }
+
+  /** "Tap here" ring on the first pin level, from the first shape to the first pin. */
+  private paintPinGuide(game: Game, overlay: Overlay): void {
+    const { ctx } = this;
+    const at = game.level.pinGuide;
+    if (!at || game.status !== 'ready' || game.stroke || game.drawn.length === 0 || game.pins.length > 0) return;
+    ctx.beginPath();
+    ctx.arc(at[0], at[1], 0.42 + 0.08 * Math.sin(overlay.clock * 5), 0, Math.PI * 2);
+    strokeMark(ctx, 0.07);
   }
 
   /** Line in progress, and where it is blocked. */

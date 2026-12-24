@@ -106,6 +106,13 @@ export interface LevelDef {
   intro?: string;
   /** A dashed "draw here" line shown until the player draws something. */
   guide?: Vec[];
+  /**
+   * How many pins the player has to fix drawn shapes to the board with. On these levels the board
+   * stays frozen after drawing, until the player lets go.
+   */
+  pins?: number;
+  /** A pulsing "tap here" ring shown once something is drawn, until the first pin goes in. */
+  pinGuide?: Vec;
   /** Star thresholds: finish within `time` seconds, using at most `shapes` shapes. */
   par: { time: number; shapes: number };
 }

@@ -21,9 +21,11 @@ for (const level of LEVELS) {
   for (let n = 0; n < RUNS; n++) {
     const dx = (rnd() - 0.5) * 2 * JITTER;
     const dy = (rnd() - 0.5) * 2 * JITTER;
+    const nudge = ([x, y]: Vec): Vec => [x + dx + (rnd() - 0.5) * 0.03, y + dy + (rnd() - 0.5) * 0.03];
     const script = SOLUTIONS[level.id].map((s) => ({
       at: s.at,
-      points: s.points.map(([x, y]) => [x + dx + (rnd() - 0.5) * 0.03, y + dy + (rnd() - 0.5) * 0.03] as Vec),
+      points: s.points.map(nudge),
+      pins: s.pins?.map(nudge),
     }));
     if (replay(level, script, 14).game.status === 'won') wins++;
   }

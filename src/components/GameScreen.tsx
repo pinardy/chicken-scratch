@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
 import { SECTIONS, sectionOf } from '../game/levels';
+import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
 import type { LevelDef, Result } from '../game/types';
-import { BackIcon, HintIcon, MusicIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
+import { BackIcon, HintIcon, LetGoIcon, MusicIcon, PinIcon, RestartIcon, SoundIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
@@ -19,6 +20,14 @@ interface Props {
   onNext?: () => void;
   /** What the latest solve added to the hen collection, if it earned any new stars. */
   reward: Reward | null;
+}
+
+/** What to do next while a pin level is held still. */
+function pinNote(level: LevelDef, shapes: number, pinsLeft: number): string {
+  if (shapes === 0) return level.intro ?? 'Everything stays put until you let go. Draw a shape first.';
+  if (pinsLeft === level.pins) return 'Now tap your shape where you want to pin it.';
+  if (pinsLeft > 0) return 'Add another pin, or press Let\u00a0go. Tapping a pin takes it out.';
+  return 'Ready? Press Let\u00a0go. Tapping a pin takes it out.';
 }
 
 export function GameScreen({ level, number, best, onBack, onSolved, onNext, reward }: Props) {
@@ -41,18 +50,30 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
     setAttempt((n) => n + 1);
   }, [best, reset]);
 
+  // ---- pin levels: the board is held still until the player lets go
+  const pinsLeft = (level.pins ?? 0) - hud.pins;
+  const held = level.pins !== undefined && hud.status === 'ready';
+  const letGo = useCallback(() => {
+    if (game.start()) sfx.letGo();
+  }, [game]);
+
   // ---- keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'r' || e.key === 'R') restart();
+      // A focused button keeps Space and Enter for itself, or one press would do two things.
+      const onButton = e.target instanceof Element && e.target.closest('button') !== null;
+      if (e.key === ' ' && !onButton) {
+        e.preventDefault();
+        letGo();
+      } else if (e.key === 'r' || e.key === 'R') restart();
       else if (e.key === 'h' || e.key === 'H') setShowHint((v) => !v);
       else if (e.key === 'Escape') onBack();
-      else if (e.key === 'Enter' && result && onNext) onNext();
+      else if (e.key === 'Enter' && !onButton && result && onNext) onNext();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [restart, onBack, onNext, result]);
+  }, [restart, onBack, onNext, result, letGo]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
   const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: () => setShowHint(false) });
@@ -69,11 +90,12 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
   let note: { kind: 'hint' | 'info'; text: string } | null = null;
   if (result || lost) note = null;
   else if (showHint) note = { kind: 'hint', text: level.hint };
+  else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft) };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
   else if (hud.settled) note = { kind: 'info', text: 'Everything has settled. Draw another shape, or restart.' };
 
   return (
-    <main className="play">
+    <main className={`play${held ? ' play-held' : ''}`}>
       <section className="panel">
         <div className="bar">
           <button className="btn btn-quiet btn-back" onClick={onBack} aria-label="Levels" title="Levels (Esc)">
@@ -103,12 +125,35 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
               <Star on size={13} /> {level.par.time} s or less
             </dd>
           </div>
+          {level.pins !== undefined && (
+            <div className="stat-pins">
+              <dt>Pins</dt>
+              <dd>
+                {Array.from({ length: level.pins }, (_, i) => (
+                  <PinIcon key={i} left={i < pinsLeft} />
+                ))}
+              </dd>
+              <dd className="par">{pinsLeft} left</dd>
+            </div>
+          )}
           <div className="stat-best">
             <dt>Best</dt>
             <dd>{best ? <Stars count={best.stars} size={17} /> : <span className="dash">Not solved</span>}</dd>
             <dd className="par">{best ? `${best.time.toFixed(1)} s` : '\u00a0'}</dd>
           </div>
         </dl>
+
+        {held && (
+          <button
+            className={`btn btn-primary let-go${hud.pins > 0 ? ' btn-nudge' : ''}`}
+            onClick={letGo}
+            disabled={hud.shapes === 0}
+            title="Let go (Space)"
+          >
+            <LetGoIcon />
+            Let go
+          </button>
+        )}
 
         <div className="actions">
           <button className={`btn${hud.settled ? ' btn-nudge' : ''}`} onClick={restart} aria-label="Restart" title="Restart (R)">
@@ -152,7 +197,7 @@ export function GameScreen({ level, number, best, onBack, onSolved, onNext, rewa
           <canvas
             ref={liveRef}
             className="board-layer board-live"
-            aria-label={`Game board. ${level.goal} Draw with a finger or the mouse.`}
+            aria-label={`Game board. ${level.goal} Draw with a finger or the mouse.${level.pins ? ' Tap a drawn shape to pin it.' : ''}`}
             {...drawing}
             onContextMenu={(e) => e.preventDefault()}
           />
