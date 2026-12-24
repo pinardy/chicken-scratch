@@ -98,11 +98,17 @@ export function useGameLoop(game: Game, onSolved: (levelId: string, result: Resu
       if (deny) deny.fade = Math.max(0, deny.fade - dt * 2.2);
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
-      const moving = game.status !== 'ready' && game.isMoving();
+      const pacing = game.status === 'running' && Boolean(game.yard?.patrolled);
+      const moving = pacing || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
+      // Fans blow until the board has settled, then rest along with everything else.
+      const blowing =
+        Boolean(game.yard?.winds.length) &&
+        !reduceMotion &&
+        (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
-      if (painter && (dirty || moving || coast > 0 || fading || guiding || sig !== lastSig)) {
+      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || sig !== lastSig)) {
         painter.paint(game, overlay);
         dirty = false;
         lastSig = sig;

@@ -5,15 +5,15 @@ import { HenPicture, useOutfit, withItem } from './Hen';
 import { RestartIcon, Star } from './icons';
 
 interface LostProps {
-  level: LevelDef;
+  message: string;
   onRestart: () => void;
 }
 
 /** Shown over the board when an attempt fails. */
-export function LostSheet({ level, onRestart }: LostProps) {
+export function LostSheet({ message, onRestart }: LostProps) {
   return (
     <div className="sheet" role="alertdialog" aria-label="Attempt over">
-      <h2>{level.lost ?? 'That attempt is over.'}</h2>
+      <h2>{message}</h2>
       <div className="sheet-actions">
         <button className="btn btn-primary" onClick={onRestart} autoFocus>
           <RestartIcon />

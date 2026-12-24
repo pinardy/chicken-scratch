@@ -131,4 +131,8 @@ describe('saved outfit', () => {
   it('falls back when what was saved is not an outfit', () => {
     for (const junk of [null, undefined, 7, 'crown', [], {}]) expect(validOutfit(junk, ALL, levels)).toEqual(PLAIN);
   });
+
+  it('can all be reached with the levels there are', () => {
+    for (const item of fixed) expect(item.stars, item.name).toBeLessThan(LEVELS.length * 3);
+  });
 });

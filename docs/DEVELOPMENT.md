@@ -56,7 +56,17 @@ A level with an `ink` gives every shape drawn in it that ink. The numbers live i
 
 ### Farm hazards
 
-@@YARD@@
+These are ordinary pieces with an extra field. The simulation is in `src/game/yard.ts`.
+
+- **Fan:** a fixed box with `wind: { reach, push }`. It blows out of its local +x face, so turn it with
+  `angle`. Solid things block the wind and shelter what is behind them; drawn shapes are pushed too.
+  `push` is the acceleration a hen feels near the fan, in m/s²: gravity is 10, so an updraft needs more.
+- **Trampoline:** a fixed box with `spring`, the height in metres of the first bounce. The height is the
+  same whatever lands and however fast; repeat bounces fade. Only the top is springy.
+- **Fox:** `shape: { kind: 'fox', w }`. Touching a hen or chick ends the attempt, with no `lose` rule needed.
+  Give him `fixed: true` to stand still or `patrol: { to, speed }` to pace. He turns back at movable things
+  in his way but walks through fixed pieces, so keep his path clear of those. He is 0.66 `w` tall, so
+  `y = 0.33 * w` puts his feet on the floor.
 
 ### Pins
 
@@ -93,13 +103,15 @@ src/
     levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
     chapters/    levels for each mechanic: inks.ts, yard.ts, pins.ts
     inks.ts      how each special ink behaves
-@@YARDFILES@@    flock.ts     the hen collection: breeds, hats, star costs, what is worn
+    yard.ts      fans, trampolines and the fox
+    flock.ts     the hen collection: breeds, hats, star costs, what is worn
     render/      canvas renderer
       theme.ts     colours, sizes and shared canvas helpers
       backdrop.ts  static layer: farmyard, chicken wire, goal markings, fixed pieces
       pieces.ts    piece outlines and skins
       hen.ts       the hen in every breed and hat
-@@YARDRENDER@@      live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
+      yard.ts      fans and their wind, trampolines, the fox
+      live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
     audio.ts     shared audio context and saved on/off switches
     sound.ts     synthesised sound effects + haptics
     music.ts     background music player and its instruments
@@ -193,7 +205,7 @@ at `y = 0`.
   noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
   ink: 'bouncy',                                              // optional: bouncy | ice | balloon
   pins: 1,                                                    // optional: how many pins the player has
-@@YARDLEVEL@@  par: { time: 8, shapes: 1 },
+  par: { time: 8, shapes: 1 },
 }
 ```
 

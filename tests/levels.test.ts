@@ -17,8 +17,8 @@ describe('level data', () => {
 describe('difficulty tiers', () => {
   const order = DIFFICULTIES.map((d) => d.id);
 
-  it('has at least one level in every tier', () => {
-    for (const tier of order) expect(LEVELS.some((l) => l.difficulty === tier), tier).toBe(true);
+  it('has at least one level in every section', () => {
+    for (const { id } of SECTIONS) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
   });
 
   it('lists levels grouped by section: easiest tier first, then the chapters', () => {
@@ -54,9 +54,12 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, level) =>
   });
 
   it('does not solve itself', () => {
-    // A single dot dropped in the far corner starts the clock but should never win.
-    const corner: Vec = [0.3, 13];
+    // A single dot dropped out of the way starts the clock but should never win. Where chicken wire
+    // covers the corner, the nearest open spot along the top will do.
+    const at = Array.from({ length: 48 }, (_, i): Vec => [0.3 + i * 0.2, 13]).find((p) => new Game(level).beginStroke(p));
+    const corner: Vec = at ?? [0.3, 0.3];
     const { game } = replay(level, [{ at: 0, points: [corner] }], 12);
+    expect(game.time, 'the clock started').toBeGreaterThan(0);
     expect(game.status).not.toBe('won');
   });
 });
