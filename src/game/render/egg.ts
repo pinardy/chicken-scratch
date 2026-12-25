@@ -105,10 +105,10 @@ export function paintCracks(ctx: Ctx, egg: Egg): void {
  * How far an egg can fall and live, shown while the player is still thinking: a faint egg that far
  * below the real one.
  */
-export function paintSafeDrop(ctx: Ctx, { body, def, limit }: Egg): void {
+export function paintSafeDrop(ctx: Ctx, { body, def, limit }: Egg, gravity: number): void {
   const r = eggRadius(def);
   const { x, y } = body.getPosition();
-  const low = y - safeDrop(limit);
+  const low = y - safeDrop(limit, gravity);
   ctx.save();
   ctx.setLineDash([0.1, 0.12]);
   ctx.lineCap = 'butt';

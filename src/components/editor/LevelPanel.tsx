@@ -1,11 +1,13 @@
 import { cap } from '../../editor/goals';
-import { TEXT } from '../../editor/limits';
+import { NUM, TEXT } from '../../editor/limits';
 import { suggestPar } from '../../editor/ops';
 import type { Solve } from '../../editor/store';
 import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
-import { Check, Choice, Slider, TextField } from './fields';
+import { LASTS } from '../../game/vanish';
+import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
+import { StampFields } from './StampFields';
 
 interface Props {
   level: LevelDef;
@@ -43,16 +45,33 @@ export function LevelPanel({ level, solved, onChange }: Props) {
     <div className="panel-body">
       <TextField label="Name" value={level.title} max={TEXT.title} placeholder="Give it a name" onChange={(title) => onChange({ ...level, title }, 'title')} />
       <TextField label="Hint" value={level.hint} max={TEXT.hint} lines={2} placeholder="A nudge for anyone who gets stuck" onChange={(hint) => onChange({ ...level, hint }, 'hint')} />
-      <Choice
-        label="Season"
-        options={SEASONS}
-        value={level.season ?? 'any'}
-        onChange={(season) => {
-          const { season: _, ...rest } = level;
-          onChange(season === 'any' ? rest : { ...rest, season });
+      <Check
+        label="On the moon"
+        on={Boolean(level.moon)}
+        onChange={(on) => {
+          const { moon: _, season: _s, ...rest } = level;
+          onChange(on ? { ...rest, moon: true } : rest);
         }}
       />
-      <p className="field-note">The scenery and the weather. It makes no difference to play.</p>
+      <p className="field-note">
+        {level.moon
+          ? 'Everything weighs a quarter and falls half as fast. Shots go four times as far, and fans and magnets lift four times as much.'
+          : 'Everything falls slowly there, and a push goes a long way.'}
+      </p>
+      {!level.moon && (
+        <>
+          <Choice
+            label="Season"
+            options={SEASONS}
+            value={level.season ?? 'any'}
+            onChange={(season) => {
+              const { season: _, ...rest } = level;
+              onChange(season === 'any' ? rest : { ...rest, season });
+            }}
+          />
+          <p className="field-note">The scenery and the weather. It makes no difference to play.</p>
+        </>
+      )}
 
       <h2 className="panel-title">Drawing</h2>
       <Choice
@@ -65,14 +84,18 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         }}
       />
       <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
-      <Check
-        label="Limited ink"
-        on={level.inkLimit !== undefined}
-        onChange={(on) => {
-          const { inkLimit: _, ...rest } = level;
-          onChange(on ? { ...rest, inkLimit: 10 } : rest);
-        }}
-      />
+      {inks.includes('vanish') && <p className="field-note">Vanishing ink is as solid as plain ink, and gone {LASTS} seconds after it was drawn{level.pins ? ' or let go' : ''}.</p>}
+      <StampFields level={level} ink={inks[0]} onChange={onChange} />
+      {!level.stamps && (
+        <Check
+          label="Limited ink"
+          on={level.inkLimit !== undefined}
+          onChange={(on) => {
+            const { inkLimit: _, ...rest } = level;
+            onChange(on ? { ...rest, inkLimit: 10 } : rest);
+          }}
+        />
+      )}
       {level.inkLimit !== undefined && (
         <Slider label="Enough for" value={level.inkLimit} min={1} max={40} step={0.5} show={(v) => `${v} m of line`} onChange={(inkLimit) => onChange({ ...level, inkLimit }, 'inkLimit')} />
       )}
@@ -101,6 +124,19 @@ export function LevelPanel({ level, solved, onChange }: Props) {
           : 'Tapping a drawn shape rubs it out, but it still counts as a shape. This takes the place of pins.'}
       </p>
       <Check
+        label="Mirror"
+        on={Boolean(level.mirror)}
+        onChange={(on) => {
+          const { mirror: _, ...rest } = level;
+          onChange(on ? { ...rest, mirror: true } : rest);
+        }}
+      />
+      <p className="field-note">
+        {level.mirror
+          ? 'What the player draws on one side appears on the other as well, and counts once. Lines stop at the mirror. Chicken wire only keeps out the pen: behind it a reflection can still appear.'
+          : 'Whatever is drawn appears on the other half too, the other way round.'}
+      </p>
+      <Check
         label="At night"
         on={Boolean(level.dark)}
         onChange={(on) => {
@@ -112,6 +148,26 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         {level.dark
           ? 'Only lanterns and fires give light. The rest shows as outlines, and foxes who pace keep out of the light. It gets properly dark when you try it.'
           : 'It gets dark, so that lanterns and fires matter.'}
+      </p>
+      <Check
+        label="High water"
+        on={level.flood !== undefined}
+        onChange={(on) => {
+          const { flood: _, ...rest } = level;
+          onChange(on ? { ...rest, flood: { to: 5, speed: 0.3, after: 3 } } : rest);
+        }}
+      />
+      {level.flood && (
+        <>
+          <Slider label="Comes up to" value={level.flood.to} min={NUM.floodTo.min} max={13} step={0.25} show={m} onChange={(to) => onChange({ ...level, flood: { ...level.flood!, to } }, 'floodTo')} />
+          <Slider label="How fast" value={level.flood.speed} min={NUM.floodSpeed.min} max={1.5} step={0.05} show={(v) => `${m(v)} a second`} onChange={(speed) => onChange({ ...level, flood: { ...level.flood!, speed } }, 'floodSpeed')} />
+          <Slider label="Starts after" value={level.flood.after ?? 0} min={NUM.floodAfter.min} max={20} step={0.5} show={seconds} onChange={(after) => onChange({ ...level, flood: { ...level.flood!, after } }, 'floodAfter')} />
+        </>
+      )}
+      <p className="field-note">
+        {level.flood
+          ? 'The wavy line on the board is where the water stops. Boats float up with it. A hen, a chick or an egg that goes under for two seconds ends the attempt, and foxes run off.'
+          : 'Water that comes up from the floor, all across the board.'}
       </p>
       <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
 

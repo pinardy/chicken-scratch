@@ -49,7 +49,7 @@ export function holds(c: Cond, game: Game): boolean {
     }
     case 'burning': {
       const body = game.body(c.a);
-      return Boolean(body && game.fires?.isBurning(body));
+      return Boolean(body && (game.fires?.isBurning(body) || game.rockets?.isBurning(body)));
     }
     case 'burnt': {
       const body = game.body(c.a);
@@ -58,6 +58,10 @@ export function holds(c: Cond, game: Game): boolean {
     case 'lit': {
       const lights = lightsOf(game);
       return targets(c.a, game).some((b) => isLit(lights, [b.getWorldCenter().x, b.getWorldCenter().y]));
+    }
+    case 'melted': {
+      const body = game.body(c.a);
+      return Boolean(body && game.ice?.isMelted(body));
     }
     case 'fled': {
       const body = game.body(c.a);
@@ -71,7 +75,7 @@ function targets(name: string, game: Game): Body[] {
   if (name === DRAWN) return game.drawn.filter((d) => !d.gone).flatMap(bodiesOf);
   const body = game.body(name);
   if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
-  // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes, for melted snow, and for a fox who has run off.
-  const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.yard?.hasFled(body);
+  // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes, for melted snow and ice, for a plank that has snapped, and for a fox who has run off.
+  const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body);
   return gone ? [] : [body];
 }

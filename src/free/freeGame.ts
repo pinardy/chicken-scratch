@@ -85,6 +85,7 @@ const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef
   pieces,
   ...(level.water?.length ? { water: level.water } : {}),
   ...(level.mud?.length ? { mud: level.mud } : {}),
+  ...(level.moon ? { moon: true } : {}),
   // Rope is hard work: a board that has it takes three times as long to work out.
   inks: roped ? INK_IDS : INK_IDS.filter((i) => i !== 'rope'),
   win: [],
@@ -196,6 +197,10 @@ export class FreeGame extends Attempt {
   private note(shape: DrawnShape, line: Line): void {
     this.lineOf.set(shape, line);
     this.setup.lines.push(line);
+    // Ink that vanishes makes room for more and more of it, but "Again" brings back all there is in the set-up.
+    const { lines } = this.setup;
+    const here = new Set([...this.lineOf].flatMap(([d, l]) => (d.gone ? [] : l)));
+    for (let i = 0; lines.length > MOST_LINES && i < lines.length; ) if (here.has(lines[i])) i++; else lines.splice(i, 1);
   }
 
   /** Why nothing more can be drawn, if that is so. */
@@ -226,7 +231,7 @@ export class FreeGame extends Attempt {
 
   /** The board as a level: every piece that is still there, where it is now. */
   board(): LevelDef {
-    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? p.def }));
+    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? this.ice?.asItIs(p.body) ?? p.def }, this.crows?.carries(p.body)));
     return { ...this.setup.level, pieces };
   }
 
@@ -287,7 +292,7 @@ export class FreeGame extends Attempt {
       else game.lineOf.set(game.addCopy(plus.shape, twin, false), line);
     }
     // What rested on something that has gone may have been fast asleep.
-    if (without.length || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
+    if (without.length || next.moon !== now.moon || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
       for (const b of bodies.values()) if (b.isDynamic()) b.setAwake(true);
     }
     if (this.pull && game.slings?.slings[this.pull.sling]?.def === this.slings!.slings[this.pull.sling].def) game.pull = this.pull;
@@ -310,9 +315,10 @@ export class FreeGame extends Attempt {
       const n = after.get(p.id);
       return n ? (now.pieces.includes(n) ? p : n) : before.has(p.id) ? [] : p;
     });
-    pieces.push(...next.pieces.filter((p) => !level.pieces.some((q) => q.id === p.id)));
+    // Half a plank is no such thing: "Again" brings back the whole of it.
+    pieces.push(...next.pieces.filter((p) => !p.half && !level.pieces.some((q) => q.id === p.id)));
     const left = without.map((d) => this.lineOf.get(d));
-    return { level: { ...level, water: next.water, mud: next.mud, pieces }, lines: lines.filter((l) => !left.includes(l)) };
+    return { level: { ...level, water: next.water, mud: next.mud, moon: next.moon, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }
 
   private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true, whole = true): DrawnShape {
@@ -567,11 +573,13 @@ function freshLine(lines: Line[]): string {
  * A piece as it is on the board now. What is nailed down or turns on a pivot, or goes to and fro, keeps the place
  * it was given: that is where its nail is, or where it goes back to.
  */
-function whereItIs({ def, body }: PieceInstance): PieceDef {
-  if (!body.isDynamic() || def.pivot) return def;
+function whereItIs({ def, body }: PieceInstance, carried = false): PieceDef {
+  if (!(body.isDynamic() || carried) || def.pivot) return def;
   const { x, y } = body.getPosition();
   const turns = (body.getAngle() / DEG) % 360;
   const angle = turns > 180 ? turns - 360 : turns <= -180 ? turns + 360 : turns;
+  // A lift goes straight up and down, and hangs still when it is by itself. The rest is not worth a mention, unless it has come down.
+  if (def.lift && Math.abs(x - def.x) + Math.abs(angle) / 60 < 0.01 && (def.lift.to || Math.abs(y - def.y) < 0.01)) return def.lift.to && y !== def.y ? { ...def, y } : def;
   // A mill turns, but its hub stays put.
   if (def.shape.kind === 'mill') return { ...def, angle };
   if (def.x === x && def.y === y && (def.angle ?? 0) === angle) return def;

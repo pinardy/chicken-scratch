@@ -10,15 +10,17 @@ interface Props {
   /** Whether there is anything on the board to do something with. */
   lines: boolean;
   pieces: boolean;
+  moon: boolean;
   onScene: (level: LevelDef) => void;
   onSurprise: () => void;
   onWipe: () => void;
+  onMoon: () => void;
   onLevel: () => void;
   onClose: () => void;
 }
 
 /** Other boards to play on, and what to do with this one. */
-export function BoardsSheet({ from, board, lines, pieces, onScene, onSurprise, onWipe, onLevel, onClose }: Props) {
+export function BoardsSheet({ from, board, lines, pieces, moon, onScene, onSurprise, onWipe, onMoon, onLevel, onClose }: Props) {
   /** Done with the sheet. The focus goes to the board, so that Space is Play and not this sheet again. */
   const then = (what: () => void) => () => {
     what();
@@ -46,6 +48,9 @@ export function BoardsSheet({ from, board, lines, pieces, onScene, onSurprise, o
         </li>
       </ul>
       <div className="boards-more">
+        <button type="button" className="btn" onClick={then(onMoon)}>
+          {moon ? 'Back to the farm' : 'Take it all to the moon'}
+        </button>
         {lines && (
           <button type="button" className="btn" onClick={then(onWipe)}>
             Rub out the lines

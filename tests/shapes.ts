@@ -1,1 +1,1 @@
-export { loop, pull, zigzag, type ScriptedShape } from '../src/game/solutions/shapes';
+export { loop, pull, stamp, zigzag, type ScriptedShape } from '../src/game/solutions/shapes';

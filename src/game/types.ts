@@ -12,12 +12,13 @@ export type Vec = [number, number];
  *  - basket: for `cup`
  *  - snow: for `ball` (a snowball, which grows as it rolls over snow)
  *  - hay: for `box` (a bale)
+ *  - glass: for `box` with `breaks` (a pane, which shatters)
  *  - plank: light wood, for things that move
  *  - timber: dark wood nailed to the board, the default for fixed pieces
  * Fans, trampolines, foxes, magnets, metal things, buttons, gates and crates are dressed by what they do,
  * and ignore `skin`.
  */
-export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber' | 'snow';
+export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber' | 'snow' | 'glass';
 
 export type ShapeDef =
   | { kind: 'ball'; r: number }
@@ -34,7 +35,11 @@ export type ShapeDef =
   /** A windmill: this many sails (2 to 6) of length r on a hub. Give it `turn`. It is always nailed to the board by the hub. */
   | { kind: 'mill'; r: number; sails: number }
   /** A hen house on two wheels, w long and h tall with its wheels, open at the top. Its inside is the zone `<id>.inside`, as with a cup. */
-  | { kind: 'cart'; w: number; h: number };
+  | { kind: 'cart'; w: number; h: number }
+  /** A goat, w long. He butts whatever comes close in front of him (see `butts`), and does no harm otherwise. */
+  | { kind: 'goat'; w: number }
+  /** A crow, w long. He fetches the nearest small thing and drops it somewhere else (see `drops`). */
+  | { kind: 'crow'; w: number };
 
 export interface PieceDef {
   id: string;
@@ -87,7 +92,8 @@ export interface PieceDef {
   /**
    * Makes a box a crate, fixed or not: solid until a knock harder than this many m/s smashes it, and then it
    * is out of the way. Unlike `fragile`, the attempt goes on. It is the speed of a full-size hen that would
-   * just do it: something with four times her weight only has to go half as fast (see crates.ts).
+   * just do it: something with four times her weight only has to go half as fast (see crates.ts). With `skin: 'glass'` it is a
+   * pane, and only speed counts: whatever hits it faster than this shatters it, however light it is.
    */
   breaks?: number;
   /**
@@ -129,7 +135,31 @@ export interface PieceDef {
   coat?: 'ice' | 'snow';
   /** Gives light this many metres around on `dark` levels. For a box: a lantern. */
   lamp?: number;
-  /** Fox only: which way he faces when he stands still. */
+  /**
+   * Makes a moving box a lift: a platform that hangs level under a wheel, straight above it at the height `top`, and only goes up and
+   * down. The rope goes on over the wheel of the lift with the id `to` (which names this one in turn), so that one goes up as the other
+   * goes down. Without `to` it is tied to its wheel and stays where it is.
+   */
+  lift?: { top: number; to?: string };
+  /**
+   * Makes a moving box a rocket. Once fire has reached it, it is driven towards its own +y for `lasts` seconds, by `push` m/s^2 for its
+   * own weight (gravity is 10), and then it is spent.
+   */
+  rocket?: { push: number; lasts: number };
+  /** This box, fixed or not, breaks in two where a knock harder than this many m/s hits it (as with `breaks`). Both halves stay in play. */
+  snaps?: number;
+  /** Makes a box, fixed or not, a block of ice: slippery, and gone after this many seconds next to a fire. */
+  melts?: number;
+  /** Goat only: how fast he sends a hen off, in m/s. */
+  butts?: number;
+  /** Crow only: where he drops what he has fetched. */
+  drops?: Vec;
+  /**
+   * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
+   * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
+   */
+  half?: { broken: 1 | -1; along: boolean; hangs?: boolean };
+  /** Foxes and goats only: which way he faces when he stands still. */
   faces?: 'left' | 'right';
 }
 
@@ -159,7 +189,7 @@ export type Cond =
   | { type: 'above'; a: Target; y: number }
   | { type: 'below'; a: Target; y: number }
   | { type: 'tilted'; a: string; min: number }
-  /** The crate `a` has been smashed. Nothing else is ever true of it from then on. */
+  /** The crate or pane `a` has been smashed, or the thin plank `a` has snapped (which is still there then, in two halves). Nothing else is ever true of it from then on. */
   | { type: 'broken'; a: string }
   /** The piece `a` is alight right now. */
   | { type: 'burning'; a: string }
@@ -169,18 +199,23 @@ export type Cond =
   | { type: 'lit'; a: Target }
   /** The big fox `a` has lost his nerve and run off. */
   | { type: 'fled'; a: string }
+  /** The block of ice `a` has melted away. As with `broken`, nothing else is ever true of it from then on. */
+  | { type: 'melted'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'barnyard' | 'night';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'barnyard' | 'night';
+
+/** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
+export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
 
@@ -239,6 +274,17 @@ export interface LevelDef {
   dark?: boolean;
   /** The scenery and the weather. Only for show. Leave out for the usual summer's day. */
   season?: Season;
+  /** On the moon: everything falls slowly, and the scenery is to match (see moon.ts). */
+  moon?: boolean;
+  /** Whatever is drawn also appears the other way round on the other half of the board, as part of the same shape's cost (see mirror.ts). */
+  mirror?: boolean;
+  /**
+   * A flood, all across the board: `after` seconds into the attempt (default 0) the water starts to rise from the floor, at `speed` m/s, until it is
+   * `to` metres deep.
+   */
+  flood?: { to: number; speed: number; after?: number };
+  /** Nothing can be drawn freely here. Instead there are these ready-made shapes, each to be placed and turned once. */
+  stamps?: StampId[];
   /** How tall the board is, in metres, if that is more than BOARD_H. Then only part of it is on screen (see camera.ts). Never in a link. */
   tall?: number;
   /** Areas (corner-based) to get the hen to on the way. After a loss the player can go on from the last one. For `tall` levels. */

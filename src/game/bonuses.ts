@@ -267,6 +267,14 @@ export const BONUSES: Record<string, Bonus> = {
   'snow-thaw': time(6.3),
   'snow-avalanche': ink(4.7),
 
+  // ---- lifts
+  'lift-weight': straight,
+  'lift-load': ink(1.1),
+  'lift-step': ink(4.9),
+  'lift-egg': time(8),
+  'lift-chain': time(10),
+  'lift-grand': time(12),
+
   // ---- taller than the screen
   'tall-way-down': avoid('Don\u2019t let her set foot on the second plank.', touch('hen', 'far')),
   'tall-rise-and-shine': ink(11.5),
@@ -274,6 +282,27 @@ export const BONUSES: Record<string, Bonus> = {
   'tall-rube-goldbird': time(32),
   'tall-high-places': { type: 'without', ink: 'normal' },
   'tall-clucktower': ink(23),
+
+  // ---- high water
+  'flood-rising-damp': time(10),
+  'flood-cold-feet': ink(2),
+  'flood-step-up': time(12),
+  'flood-egg-timer': ink(3),
+  'flood-night-boat': ink(6),
+  'flood-high-water': ink(11),
+  // ---- Vanishing ink
+  'vanish-wait': ink(1.95),
+  'vanish-after-you': ink(1.7),
+  'vanish-return': straight,
+  'vanish-door': circles,
+  'vanish-steps': time(11),
+  // ---- glass, thin planks and ice
+  'glass-houses': dots,
+  'glass-snap-decision': circles,
+  'glass-let-down': ink(4),
+  'glass-hard-landing': ink(4),
+  'glass-slippery-customer': ink(5),
+  'glass-menagerie': ink(9),
 
   // ---- bosses, from Crates to Barnyard
   'crate-fort': avoid('Don\u2019t touch the hen with anything you draw.', touch(DRAWN, 'hen')),
@@ -284,7 +313,24 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-round-the-houses': avoid('Don\u2019t touch the thatch with anything you draw.', [touch(DRAWN, 'roof1'), touch(DRAWN, 'roof2')]),
   'chick-brood': straight,
   'eraser-avalanche': ink(6.5),
+  'vanish-houdini': ink(6.6),
   'barnyard-nine-yards': ink(6.7),
+  // ---- stamps
+  'stamp-pole-position': avoid('Don\u2019t let the hen touch the lower ledge.', touch('hen', 'ledge')),
+  'stamp-hard-hat': also('Send the cannonball to the right wall.', touch('shot', 'rightWall')),
+  'stamp-long-short': avoid('Don\u2019t let the hen touch the right-hand slope.', touch('hen', 'c')),
+  'stamp-only-way-up': time(8),
+  'stamp-weight-and-see': time(6),
+  'stamp-collection': time(15),
+
+  // ---- goat and crow
+  'goat-butt': avoid('Don\u2019t let your drawing touch the goat\u2019s rock.', touch(DRAWN, 'rock')),
+  'crow-flies': ink(0.6),
+  'goat-gunner': ink(1.4),
+  'crow-view': avoid('Don\u2019t let your drawing touch the little shelf.', touch(DRAWN, 'shelf')),
+  'animals-both': ink(2.4),
+  'animals-goat': ink(4.2),
+
   // ---- bosses, first half
   'ink-circus': { type: 'without', ink: 'bouncy' },
   'yard-foxtrot': { type: 'shapes', max: 2 },
@@ -296,6 +342,27 @@ export const BONUSES: Record<string, Bonus> = {
   'rope-swing': ink(5.8),
   'magnet-heavy-metal': ink(6),
   'gates-castle': time(8),
+  // ---- rockets
+  'rocket-fuse': circles,
+  'rocket-cannon': time(3.6),
+  'rocket-corner': ink(3),
+  'rocket-hoist': ink(5),
+  'rocket-relay': ink(5.3),
+  'rocket-finale': { type: 'shapes', max: 2 },
+  // ---- mirror
+  'mirror-double': dots,
+  'mirror-far': ink(0.7),
+  'mirror-cards': ink(2.7),
+  'mirror-pin': ink(2),
+  'mirror-sleep': circles,
+  'mirror-boss': ink(5),
+  // ---- on the moon
+  'moon-featherlight': ink(2.8),
+  'moon-egg': time(6.5),
+  'moon-cheep': ink(1.3),
+  'moon-curling': dots,
+  'moon-hangtime': straight,
+  'moon-landing': ink(3.8),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

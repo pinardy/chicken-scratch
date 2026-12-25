@@ -1,4 +1,4 @@
-import type { Boundary, Cond, InkChoice, InkId, LevelDef, PieceDef, Rect, Season, ShapeDef, Skin, Vec, ZoneDef } from '../game/types';
+import type { Boundary, Cond, InkChoice, InkId, LevelDef, PieceDef, Rect, Season, ShapeDef, Skin, StampId, Vec, ZoneDef } from '../game/types';
 import { defaultGoal, defaultLost } from './goals';
 import { NUM, type Num } from './limits';
 import { cleanLevel, levelId, sceneOf } from './validate';
@@ -28,13 +28,14 @@ export const MAX_CODE = 8000;
 const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
   (Object.keys(numbers) as T[]).sort((a, b) => numbers[a] - numbers[b]);
 
-const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8 });
-const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7 });
-const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5 });
+const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10 });
+const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6 });
 /** "Not" has no number: it is a flag on the others. */
-const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9 });
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
 const SEASONS = numbered<Season>({ spring: 0, summer: 1, autumn: 2, winter: 3 });
+const STAMPS = numbered<StampId>({ dot: 0, stick: 1, pole: 2, vee: 3, hook: 4, bowl: 5, ring: 6, zigzag: 7 });
 /** Things a condition can mention besides pieces. Pieces are numbered after these. */
 const NAMED = ['drawn', 'floor', 'leftWall', 'rightWall'];
 
@@ -188,6 +189,10 @@ function writeShape(w: Writer, s: ShapeDef): void {
     case 'cart':
       w.num(s.w, NUM.cartW);
       return w.num(s.h, NUM.cartH);
+    case 'goat':
+      return w.num(s.w, NUM.goatW);
+    case 'crow':
+      return w.num(s.w, NUM.crowW);
   }
 }
 
@@ -254,6 +259,25 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
     ],
     [p.coat, () => w.uint(COATS.indexOf(p.coat!))],
     [p.lamp, () => w.num(p.lamp!, NUM.lamp)],
+    // As with burrows: one more than the place of the other end.
+    [
+      p.lift,
+      () => {
+        w.num(p.lift!.top, NUM.y);
+        w.uint(all.findIndex((g) => g.id === p.lift!.to) + 1);
+      },
+    ],
+    [
+      p.rocket,
+      () => {
+        w.num(p.rocket!.push, NUM.rocketPush);
+        w.num(p.rocket!.lasts, NUM.rocketLasts);
+      },
+    ],
+    [p.snaps, () => w.num(p.snaps!, NUM.snaps)],
+    [p.melts, () => w.num(p.melts!, NUM.melts)],
+    [p.butts, () => w.num(p.butts!, NUM.butts)],
+    [p.drops, () => writeVec(w, p.drops!)],
   ]);
 }
 
@@ -295,6 +319,7 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     case 'burnt':
     case 'lit':
     case 'fled':
+    case 'melted':
       return;
   }
 }
@@ -332,6 +357,17 @@ export function encodeLevel(level: LevelDef): string {
     [level.mud?.length, () => each(level.mud!, (r) => writeArea(w, r))],
     [level.dark, () => {}],
     [level.season, () => w.uint(SEASONS.indexOf(level.season!))],
+    [level.moon, () => {}],
+    [level.mirror, () => {}],
+    [
+      level.flood,
+      () => {
+        w.num(level.flood!.to, NUM.floodTo);
+        w.num(level.flood!.speed, NUM.floodSpeed);
+        w.num(level.flood!.after ?? 0, NUM.floodAfter);
+      },
+    ],
+    [level.stamps?.length, () => each(level.stamps!, (s) => w.uint(STAMPS.indexOf(s)))],
   ]);
   return seal(w.bytes);
 }
@@ -361,6 +397,10 @@ function readShape(r: Reader): ShapeDef {
       return { kind, r: r.num(NUM.millR), sails: r.num(NUM.sails) };
     case 'cart':
       return { kind, w: r.num(NUM.cartW), h: r.num(NUM.cartH) };
+    case 'goat':
+      return { kind, w: r.num(NUM.goatW) };
+    case 'crow':
+      return { kind, w: r.num(NUM.crowW) };
   }
 }
 
@@ -411,6 +451,16 @@ function readPiece(r: Reader, i: number): PieceDef {
     () => (p.snips = { every: r.num(NUM.snips), first: r.num(NUM.snips) }),
     () => (p.coat = r.pick(COATS)),
     () => (p.lamp = r.num(NUM.lamp)),
+    () => {
+      const top = r.num(NUM.y);
+      const n = r.uint();
+      p.lift = n ? { top, to: pieceId(n - 1) } : { top };
+    },
+    () => (p.rocket = { push: r.num(NUM.rocketPush), lasts: r.num(NUM.rocketLasts) }),
+    () => (p.snaps = r.num(NUM.snaps)),
+    () => (p.melts = r.num(NUM.melts)),
+    () => (p.butts = r.num(NUM.butts)),
+    () => (p.drops = readVec(r)),
   ]);
   return p;
 }
@@ -449,6 +499,7 @@ function readCond(r: Reader): Cond {
     case 'burnt':
     case 'lit':
     case 'fled':
+    case 'melted':
       c = { type, a };
       break;
     default:
@@ -495,6 +546,10 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
     () => (level.mud = r.many(() => readArea(r))),
     () => (level.dark = true),
     () => (level.season = r.pick(SEASONS)),
+    () => (level.moon = true),
+    () => (level.mirror = true),
+    () => (level.flood = { to: r.num(NUM.floodTo), speed: r.num(NUM.floodSpeed), after: r.num(NUM.floodAfter) }),
+    () => (level.stamps = r.many(() => r.pick(STAMPS))),
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };

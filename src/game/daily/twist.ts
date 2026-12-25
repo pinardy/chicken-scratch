@@ -75,7 +75,8 @@ function flipPiece(def: PieceDef): PieceDef {
     ...(def.pivot && { pivot: flip(def.pivot) }),
     ...(def.gate && { gate: { to: flip(def.gate.to) } }),
     ...(def.patrol && { patrol: { ...def.patrol, to: BOARD_W - def.patrol.to } }),
-    ...(shape.kind === 'fox' && { faces: def.faces === 'left' ? 'right' : 'left' }),
+    ...((shape.kind === 'fox' || shape.kind === 'goat') && { faces: def.faces === 'left' ? 'right' : 'left' }),
+    ...(def.drops && { drops: flip(def.drops) }),
     ...(def.belt && { belt: -def.belt }),
     ...(def.turn && { turn: -def.turn }),
   };
@@ -134,6 +135,7 @@ const INK_NOTES: Record<InkChoice, string> = {
   balloon: 'Balloon ink only: all you draw floats up.',
   rope: 'Rope ink only: it is floppy, and its ends tie on.',
   honey: 'Honey ink only: it sticks to what it touches.',
+  vanish: 'Vanishing ink only: what you draw is soon gone again.',
 };
 
 /** What to look out for, on the board before the first shape. */

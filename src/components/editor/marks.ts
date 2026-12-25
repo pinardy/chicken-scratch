@@ -39,7 +39,10 @@ export function paintMarks(canvas: HTMLCanvasElement, view: View, { level, sel, 
     ctx.stroke();
     ctx.setLineDash([]);
   });
-  for (const p of level.pieces) if (p.patrol) paintWalk(ctx, p);
+  for (const p of level.pieces) {
+    if (p.patrol) paintWalk(ctx, p);
+    if (p.drops) paintErrand(ctx, p, p.drops);
+  }
   paintTunnels(ctx, level, sel);
 
   const item = itemAt(level, sel);
@@ -164,6 +167,17 @@ function paintWalk(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   strokeMark(ctx, 0.05);
 }
 
+/** From the crow to the ring where he lets go of things. */
+function paintErrand(ctx: CanvasRenderingContext2D, { x, y }: PieceDef, drops: Vec): void {
+  const d = Math.hypot(drops[0] - x, drops[1] - y);
+  if (d < 1.2) return;
+  const at = (far: number): Vec => [x + ((drops[0] - x) * far) / d, y + ((drops[1] - y) * far) / d];
+  ctx.setLineDash([0.16, 0.14]);
+  line(ctx, at(0.6), at(d - 0.42));
+  strokeMark(ctx, 0.05);
+  ctx.setLineDash([]);
+}
+
 /** Which burrow leads to which: from the one face to the other, with a head where things come out. */
 function paintTunnels(ctx: CanvasRenderingContext2D, level: LevelDef, sel: Sel | null): void {
   const face = (p: PieceDef, out: number) => toBoard(p, [0, localBox(p.shape).y1 + out]);
@@ -236,7 +250,7 @@ function paintKnob(ctx: CanvasRenderingContext2D, { knob, side }: Handle, [x, y]
     }
   } else {
     // A two-headed arrow along the way it can be dragged.
-    const along: Record<string, number> = { h: Math.PI / 2, spring: Math.PI / 2, low: -Math.PI / 4, high: -Math.PI / 4 };
+    const along: Record<string, number> = { h: Math.PI / 2, spring: Math.PI / 2, top: Math.PI / 2, low: -Math.PI / 4, high: -Math.PI / 4 };
     ctx.rotate(turned + (along[knob] ?? 0) * (side || 1));
     ctx.moveTo(-6, 0);
     ctx.lineTo(6, 0);

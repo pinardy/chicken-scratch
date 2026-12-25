@@ -1,7 +1,10 @@
 import type { DrawnShape, Game, Pose } from '../engine';
 import { dist, pathLength } from '../geometry';
+import { across, reflect } from '../mirror';
+import { gravityOf } from '../moon';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
 import { paintCartBacks, paintCarts } from './cart';
@@ -9,22 +12,32 @@ import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
 import { paintRubMark, paintRubbing } from './eraser';
+import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
+import { paintPanes, paintShards } from './glass';
+import { paintDrips } from './iceBlock';
+import { paintLifts } from './lift';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
+import { copyAcross, paintStop } from './mirror';
+import { paintAloft, paintHelmets } from './moon';
 import { NightPainter } from './night';
 import { paintMudFront } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
+import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
 import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
+import { paintSplinters, paintStrain } from './thin';
 import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
+import { paintHeldStamp } from './stamp';
 import { paintFlags, paintMap } from './tall';
+import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintFox, paintYard } from './yard';
 
 /**
@@ -53,6 +66,8 @@ interface Sprite {
   h: number;
   /** The line it is a picture of. Scissors can leave a shape with another one. */
   of: Vec[];
+  /** Vanishing ink: how far gone it is in the picture. */
+  stage: number;
 }
 
 /** Paints the moving parts of the board. One instance per canvas size. */
@@ -62,6 +77,8 @@ export class LivePainter {
   private readonly pose: Pose = { x: 0, y: 0, a: 0 };
   private readonly ghost: GhostPainter;
   private readonly weather = new WeatherPainter();
+  /** For people who prefer less motion. */
+  private still = false;
   /** On dark levels only. */
   private night?: NightPainter;
   /**
@@ -87,12 +104,14 @@ export class LivePainter {
 
   paint(game: Game, overlay: Overlay): void {
     const { ctx, view } = this;
+    this.still = overlay.clock === 0;
     if (overlay.low !== undefined) view.top = BOARD_H + overlay.low;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
     this.weather.paint(ctx, game, overlay.clock === 0, view.top);
+    paintFloodBack(ctx, game, Boolean(overlay.dim));
     paintPondAir(ctx, game, this.pose);
     if (game.flags) paintFlags(ctx, game.flags, overlay.clock === 0);
     paintBelts(ctx, game, overlay.clock);
@@ -101,11 +120,17 @@ export class LivePainter {
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
+    paintLifts(ctx, game, overlay.clock, this.pose);
     paintCartBacks(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
+    paintRockets(ctx, game, overlay.clock, this.pose);
+    paintStrain(ctx, game, this.pose);
+    paintPanes(ctx, game, this.pose);
+    paintAnimals(ctx, game, overlay.clock === 0, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
+    if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
     this.paintEggs(game, overlay);
     this.paintPivots(game);
@@ -125,7 +150,12 @@ export class LivePainter {
     paintSinged(ctx, game, overlay.clock, this.pose);
     paintScraps(ctx, game, overlay.clock === 0);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
-    if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
+    paintDrips(ctx, game, overlay.clock === 0, this.pose);
+    if (game.crates) {
+      paintBursts(ctx, game.crates, overlay.clock === 0);
+      paintShards(ctx, game.crates, overlay.clock === 0);
+      paintSplinters(ctx, game, overlay.clock === 0);
+    }
     paintPondFront(ctx, game, overlay.clock, this.pose);
     paintMudFront(ctx, game);
     if (game.level.dark) {
@@ -135,15 +165,22 @@ export class LivePainter {
       }, (dark) => this.paintStars(game, dark));
       guides();
     }
+    paintBangs(ctx, game, overlay.clock === 0);
+    paintFloodFront(ctx, game, overlay);
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
+    paintFlight(ctx, game, overlay.clock === 0);
+    paintIntents(ctx, game);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
+    paintPoofs(ctx, game, this.pose, this.still);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
     paintAim(ctx, game);
     this.paintStroke(game);
+    if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
+    if (game.level.moon && !game.level.tall) paintAloft(ctx, game, this.pose);
     if (overlay.low !== undefined && game.level.tall) paintMap(ctx, game, overlay.low);
   }
 
@@ -152,8 +189,8 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body) || game.snow?.isMelted(piece.body)) continue;
-        drawPiece(ctx, game.snow?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
+        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body) || game.snow?.isMelted(piece.body) || game.ice?.isMelted(piece.body) || game.crates?.isBroken(piece.body)) continue;
+        drawPiece(ctx, game.snow?.asItIs(piece.body) ?? game.ice?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
       }
     }
   }
@@ -163,7 +200,7 @@ export class LivePainter {
     const { ctx } = this;
     if (!game.eggs) return;
     for (const egg of game.eggs.eggs) {
-      if (game.status === 'ready') paintSafeDrop(ctx, egg);
+      if (game.status === 'ready') paintSafeDrop(ctx, egg, gravityOf(game.level));
       if (game.eggs.isBroken(egg.body)) continue;
       const p = game.pose(game.pieces.find((q) => q.body === egg.body)!, this.pose);
       ctx.save();
@@ -182,7 +219,7 @@ export class LivePainter {
   private paintPivots({ pieces }: Game): void {
     const { ctx } = this;
     for (const { def } of pieces) {
-      if (!def.pivot) continue;
+      if (!def.pivot || def.half?.hangs) continue;
       ctx.beginPath();
       ctx.arc(def.pivot[0], def.pivot[1], 0.11, 0, Math.PI * 2);
       ctx.fillStyle = P.nail;
@@ -232,13 +269,18 @@ export class LivePainter {
   private paintGuide(game: Game, overlay: Overlay): boolean {
     const { ctx } = this;
     if (!game.level.guide || game.status !== 'ready' || game.drawn.length > 0) return false;
-    if (!game.stroke && !game.pull) {
+    if (!game.stroke && !game.pull && !overlay.stamp) {
       ctx.save();
       ctx.setLineDash([0.22, 0.2]);
       ctx.lineDashOffset = -overlay.clock * 0.6;
       ctx.globalAlpha = 0.7 + 0.3 * Math.sin(overlay.clock * 3);
       inkPath(ctx, game.level.guide);
       strokeMark(ctx, STROKE_W * 0.55, 'ink');
+      if (game.mirror) {
+        ctx.globalAlpha *= 0.55;
+        inkPath(ctx, reflect(game.level.guide));
+        strokeMark(ctx, STROKE_W * 0.4, 'ink');
+      }
       ctx.restore();
     }
     return true;
@@ -255,7 +297,7 @@ export class LivePainter {
           paintRope(ctx, game, d.rope, this.pose, pass === 'shadow' ? shadow : undefined);
           continue;
         }
-        const sp = this.spriteFor(d);
+        const sp = this.spriteFor(d, stageOf(game, d));
         const p = game.pose(d, this.pose);
         ctx.save();
         if (pass === 'shadow') ctx.translate(shadow[0], shadow[1]);
@@ -304,29 +346,23 @@ export class LivePainter {
     const { ctx } = this;
     ctx.imageSmoothingEnabled = true;
     if (game.stroke) {
-      this.paintWetInk(game.stroke, inkLook(game.strokeInk));
+      const { reflection } = game;
+      this.paintWetInk(game.stroke, inkLook(game.strokeInk), reflection !== null);
+      if (reflection) {
+        paintWetKnots(ctx, reflection.line, reflection.knots);
+        paintWetSpots(ctx, reflection.spots, game.strokeInk === 'honey' ? reflection.line : []);
+      }
       const { knots } = game;
       paintWetKnots(ctx, game.stroke, knots);
       const { stickySpots } = game;
       paintWetSpots(ctx, stickySpots, game.strokeInk === 'honey' ? game.stroke : []);
       // A rope or honey that has run into something is where it wants to be.
       const tip = game.stroke[game.stroke.length - 1];
-      if (game.strokeBlocked && !knots[1] && !stickySpots.some((s) => dist(s.line, tip) < STROKE_W)) {
-        ctx.strokeStyle = COLORS.deny;
-        ctx.lineWidth = 0.05;
-        if (game.blockedAt) {
-          // Show the gap between where the finger is and where the line had to stop.
-          ctx.setLineDash([0.12, 0.14]);
-          ctx.beginPath();
-          ctx.moveTo(tip[0], tip[1]);
-          ctx.lineTo(game.blockedAt[0], game.blockedAt[1]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-        ctx.beginPath();
-        ctx.arc(tip[0], tip[1], 0.2, 0, Math.PI * 2);
-        ctx.lineWidth = 0.06;
-        ctx.stroke();
+      const twin = game.twinBlocked ? reflection : null;
+      const end = twin ? across(tip) : tip;
+      if (game.strokeBlocked && !(twin?.knots ?? knots)[1] && !(twin?.spots ?? stickySpots).some((s) => dist(s.line, end) < STROKE_W)) {
+        // Show the gap between where the finger is and where the line had to stop.
+        paintStop(ctx, tip, game.blockedAt, twin !== null, COLORS.deny);
       }
     }
   }
@@ -335,9 +371,11 @@ export class LivePainter {
   private paintDeny(overlay: Overlay): void {
     const { ctx } = this;
     if (overlay.deny && overlay.deny.fade > 0) {
-      const [x, y] = overlay.deny.at;
+      const { at, fade } = overlay.deny;
+      const [x, y] = overlay.deny.across ? across(at) : at;
       const r = 0.22;
-      ctx.globalAlpha = overlay.deny.fade;
+      ctx.globalAlpha = fade;
+      if (overlay.deny.across) paintStop(ctx, at, null, true, COLORS.deny);
       ctx.strokeStyle = COLORS.deny;
       ctx.lineWidth = 0.08;
       ctx.beginPath();
@@ -362,7 +400,7 @@ export class LivePainter {
     }
   }
 
-  private paintWetInk(stroke: Vec[], look: InkLook): void {
+  private paintWetInk(stroke: Vec[], look: InkLook, mirrored: boolean): void {
     const { ctx, view } = this;
     const fresh = stroke !== this.wetStroke;
     // Dark edge under coloured centre (under highlight), so new segments never paint an edge over older ink.
@@ -411,12 +449,15 @@ export class LivePainter {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 0.82;
     for (const { canvas } of wet) ctx.drawImage(canvas, 0, 0);
+    // Paler until it is there.
+    ctx.globalAlpha = 0.55;
+    if (mirrored) for (const { canvas } of wet) copyAcross(ctx, canvas);
     ctx.restore();
   }
 
-  private spriteFor(d: DrawnShape): Sprite {
+  private spriteFor(d: DrawnShape, stage: number): Sprite {
     let sp = this.sprites.get(d);
-    if (sp && sp.of === d.points) return sp;
+    if (sp && sp.of === d.points && sp.stage === stage) return sp;
     const pad = Math.max(STROKE_W / 2, DOT_R) + 2 / this.view.scale;
     let minX = Infinity;
     let minY = Infinity;
@@ -440,6 +481,8 @@ export class LivePainter {
       ctx.setTransform(s, 0, 0, s, -(minX - pad) * s, -(minY - pad) * s);
       if (shadow) {
         strokeInk(ctx, d.points, COLORS.shadow, 0);
+      } else if (stage) {
+        paintFading(ctx, d.points, stage, this.still);
       } else {
         // Dark edge at the true collision width, coloured centre inset within it.
         const { edge, fill, shine } = inkLook(d.ink);
@@ -449,7 +492,7 @@ export class LivePainter {
       }
       return c;
     };
-    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points };
+    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points, stage };
     this.sprites.set(d, sp);
     return sp;
   }

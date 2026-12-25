@@ -2,6 +2,7 @@ import { lazy, useEffect, useRef } from 'react';
 import '../../styles/fair.css';
 import { chainBest } from '../../fair/chain/best';
 import { climbBest } from '../../fair/climb/best';
+import { duoBest } from '../../fair/duo/best';
 import { golfBest } from '../../fair/golf/best';
 import { BackIcon } from '../icons';
 import type { Booth } from './booths';
@@ -11,12 +12,14 @@ const SCREENS = {
   chain: lazy(() => import('./ChainBooth')),
   climb: lazy(() => import('./ClimbBooth')),
   golf: lazy(() => import('./GolfBooth')),
+  duo: lazy(() => import('./DuoBooth')),
 };
 
 const BOOTHS: Array<{ id: Booth; name: string; blurb: string; /** What the player did best there, in words. */ best: () => string | null }> = [
   { id: 'chain', name: 'Chain reaction', blurb: 'One shape. Score for everything it sets off.', best: chainBest },
   { id: 'climb', name: 'Endless climb', blurb: 'Keep drawing steps, and the hen keeps climbing.', best: climbBest },
   { id: 'golf', name: 'Ink golf', blurb: 'Nine holes, and every metre of ink counts.', best: golfBest },
+  { id: 'duo', name: 'Two players', blurb: 'One device, two pens. Work together, or don\u2019t.', best: duoBest },
 ];
 
 export interface BoothProps {
