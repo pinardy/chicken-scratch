@@ -324,6 +324,7 @@
 }
 
 .play .ink-pots:has(.ink-pot:nth-child(8)) .ink-pot {
+  flex: 0 1 2.75rem;
   min-width: 0;
 }
 
