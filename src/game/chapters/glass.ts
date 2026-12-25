@@ -109,7 +109,7 @@ export const GLASS_LEVELS: LevelDef[] = [
       shelf('lid', 4.8, 7.05, 2.6, 0.3),
       campfire('fire1', 5, 4.5, 0.9),
       campfire('fire2', 6.6, 4.5, 0.9),
-      ice('ice', 3.6, 6, 0.9, 0.9, 2.2),
+      ice('ice', 3.6, 6, 0.9, 0.9, 2.6),
     ],
     zones: [{ id: 'zone', x: 8.7, y: 6.4, w: 1.8, h: 1.7 }],
     win: [{ type: 'inZone', a: 'ice', zone: 'zone' }],
