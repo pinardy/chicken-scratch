@@ -361,6 +361,26 @@ and cost ink once. From then on each goes its own way, so a pin or the eraser on
 - The pen can't pass the mirror. Something solid in the way on either side stops both lines, but chicken wire only stops the pen.
 - **The reflection is the last entry of `game.drawn`**, with `twin` set. For what was drawn last, use `game.shapes.at(-1)`.
 
+### Goat and crow
+
+Two fixed pieces with shapes of their own (`src/game/goat.ts` and `crow.ts`, painted in `render/animals.ts`).
+
+**The goat** (`butts` in m/s, `faces`; right is the default, so leave it out)
+
+- He minds what comes close in front of him, from his feet to the top of his head. His back is a safe step.
+- He lowers his horns for 0.4 s, butts, and rests for 1 s. Things leave at 45°: a hen and anything lighter at `butts`, heavier things slower.
+- He ignores rope, whatever is pinned or stuck to the board, more than 5 hens in weight, and what is behind something solid.
+- He butts a thing once each time it comes up to him, and at most 8 times in an attempt, so that every attempt ends.
+- To an egg it is a knock like any other. He harms nobody else.
+
+**The crow** (`drops: [x, y]`)
+
+- He takes what lies still, is no longer than he is and lighter than a hen: chicks, eggs, small drawings, half a thin plank. Never a hen, nor what is held, on fire or in the water.
+- He has to see it from his perch. Solid things hide it, chicken wire doesn't. At night he sees only what is lit.
+- Metal comes first, then whatever is nearest. He takes each thing once.
+- He and his load pass through everything. He lets go at the ring, or just above if there is something in the way.
+- In a flood he flies off for good once the water is up to his perch. A goat up to his belly stays put, but butts nothing.
+
 ### Fireworks
 
 A moving box with `rocket: { push, lasts }` (`src/game/rockets.ts`). Any fire that touches it lights its fuse, and 0.7 s later it flies the way
@@ -505,11 +525,11 @@ src/
     geometry.ts  pure line and point maths
     levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
     chapters/    levels for each mechanic: inks, yard, pins, thrift (ink limit), mix (ink choice), eggs, pond,
-                 rope, magnets, gates, crates, burrows, honey, belts, mills, fire, chicks, eraser, sling, snips, snow, cart, seasons, tall, lifts, moon, vanish, mirror, rockets, glass, flood, stamps,
+                 rope, magnets, gates, crates, burrows, honey, belts, mills, fire, chicks, eraser, sling, snips, snow, cart, seasons, tall, lifts, moon, vanish, mirror, rockets, glass, animals, flood, stamps,
                  barnyard (all mixed), night, bossesA and bossesB
     inks.ts      how each special ink behaves
     inkPot.ts    the ink limit
-    lifts.ts, moon.ts, vanish.ts, mirror.ts, rockets.ts, snaps.ts, melt.ts, flood.ts, stamps.ts  one file per mechanic, too
+    lifts.ts, moon.ts, vanish.ts, mirror.ts, rockets.ts, snaps.ts, melt.ts, flood.ts, stamps.ts, goat.ts, crow.ts  one file per mechanic, too
     yard.ts      fans, trampolines and the fox
     eggs.ts      what breaks an egg
     pond.ts      floating and sinking

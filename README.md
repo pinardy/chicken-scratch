@@ -45,6 +45,7 @@ A draw-to-solve physics puzzle game with chickens.
 - 🫥 **Vanishing ink:** as solid as any other, for four seconds
 - 🪞 **Mirror:** whatever you draw appears on the other side as well
 - 🎆 **Fireworks:** light the fuse and let a rocket carry, push or tow
+- 🐐 **Goat and crow:** a goat who butts whatever comes close, and a crow who carries off small things, shiny ones first
 - 🪟 **Breakables:** panes that shatter, planks that snap and ice that melts by a fire
 - 🌊 **High water:** it is coming up, so build a boat or let it lift you
 - 🔖 **Stamps:** no drawing, only a few ready-made shapes to put in the right place
