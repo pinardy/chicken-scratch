@@ -226,7 +226,7 @@ export class FreeGame extends Attempt {
 
   /** The board as a level: every piece that is still there, where it is now. */
   board(): LevelDef {
-    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? p.def }));
+    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? this.ice?.asItIs(p.body) ?? p.def }));
     return { ...this.setup.level, pieces };
   }
 
@@ -310,7 +310,8 @@ export class FreeGame extends Attempt {
       const n = after.get(p.id);
       return n ? (now.pieces.includes(n) ? p : n) : before.has(p.id) ? [] : p;
     });
-    pieces.push(...next.pieces.filter((p) => !level.pieces.some((q) => q.id === p.id)));
+    // Half a plank is no such thing: "Again" brings back the whole of it.
+    pieces.push(...next.pieces.filter((p) => !p.half && !level.pieces.some((q) => q.id === p.id)));
     const left = without.map((d) => this.lineOf.get(d));
     return { level: { ...level, water: next.water, mud: next.mud, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }

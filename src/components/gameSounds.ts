@@ -21,6 +21,11 @@ const tally = (game: Game) => ({
   ...game.snips?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
+  chinks: game.crates?.chinks,
+  shattered: game.crates?.shattered,
+  snapped: game.crates?.snapped,
+  drips: game.ice?.drips,
+  melted: game.ice?.melted,
   setOffs: game.followers?.setOffs,
   arrivals: game.followers?.arrivals,
   burrowed: game.burrows?.count,
@@ -78,6 +83,11 @@ export function gameSounds(game: Game): () => void {
 
     if (isNew('smashed')) sfx.smash();
     else if (isNew('splits')) sfx.split();
+    if (isNew('shattered')) sfx.shatter();
+    else if (isNew('chinks')) sfx.chink();
+    if (isNew('snapped')) sfx.snapPlank();
+    if (isNew('melted')) sfx.meltedAway();
+    else if (isNew('drips')) sfx.drip();
 
     if (isNew('arrivals')) sfx.peepHome();
     else if (isNew('setOffs')) sfx.peep();

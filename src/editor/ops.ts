@@ -130,7 +130,8 @@ export const placeOf = (item: Item): Vec =>
 // ------------------------------------------------------------- add and remove
 
 function freshId(level: LevelDef, prefix: string): string {
-  const used = new Set([...level.pieces, ...(level.zones ?? [])].map((x) => x.id));
+  // The halves of `p1` are `p1~1` and `p1~2`, and "Again" makes one plank of them again.
+  const used = new Set([...level.pieces, ...(level.zones ?? [])].map((x) => x.id.split('~')[0]));
   for (let i = 0; ; i++) if (!used.has(prefix + i)) return prefix + i;
 }
 

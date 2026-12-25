@@ -13,6 +13,8 @@ import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
+import { paintPanes, paintShards } from './glass';
+import { paintDrips } from './iceBlock';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
 import { NightPainter } from './night';
@@ -22,6 +24,7 @@ import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
 import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
+import { paintSplinters, paintStrain } from './thin';
 import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
 import { paintFlags, paintMap } from './tall';
@@ -105,6 +108,8 @@ export class LivePainter {
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
+    paintStrain(ctx, game, this.pose);
+    paintPanes(ctx, game, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     paintCarts(ctx, game, this.pose);
     this.paintEggs(game, overlay);
@@ -125,7 +130,12 @@ export class LivePainter {
     paintSinged(ctx, game, overlay.clock, this.pose);
     paintScraps(ctx, game, overlay.clock === 0);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
-    if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
+    paintDrips(ctx, game, overlay.clock === 0, this.pose);
+    if (game.crates) {
+      paintBursts(ctx, game.crates, overlay.clock === 0);
+      paintShards(ctx, game.crates, overlay.clock === 0);
+      paintSplinters(ctx, game, overlay.clock === 0);
+    }
     paintPondFront(ctx, game, overlay.clock, this.pose);
     paintMudFront(ctx, game);
     if (game.level.dark) {
@@ -152,8 +162,8 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body) || game.snow?.isMelted(piece.body)) continue;
-        drawPiece(ctx, game.snow?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
+        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body) || game.snow?.isMelted(piece.body) || game.ice?.isMelted(piece.body) || game.crates?.isBroken(piece.body)) continue;
+        drawPiece(ctx, game.snow?.asItIs(piece.body) ?? game.ice?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
       }
     }
   }
@@ -182,7 +192,7 @@ export class LivePainter {
   private paintPivots({ pieces }: Game): void {
     const { ctx } = this;
     for (const { def } of pieces) {
-      if (!def.pivot) continue;
+      if (!def.pivot || def.half?.hangs) continue;
       ctx.beginPath();
       ctx.arc(def.pivot[0], def.pivot[1], 0.11, 0, Math.PI * 2);
       ctx.fillStyle = P.nail;

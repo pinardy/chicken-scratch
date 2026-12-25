@@ -204,6 +204,11 @@ export class Yard {
     });
   }
 
+  /** A piece that has only now come about: half a plank (snaps.ts). */
+  join(body: Body): void {
+    this.pieces.add(body);
+  }
+
   private blow(): void {
     const total = new Map<Body, { force: number; pushes: Array<{ f: Vec2; at: Vec2 }> }>();
     for (const w of this.winds) {

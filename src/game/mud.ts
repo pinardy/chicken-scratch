@@ -195,6 +195,11 @@ export class Mud {
     if (this.splats.length > 6) this.splats.shift();
   }
 
+  /** It has another size than it had (melt.ts). */
+  resized(body: Body): void {
+    this.outlines.delete(body);
+  }
+
   private outlineOf(body: Body): Outline {
     const first = body.getFixtureList();
     const r = first?.getShape().getRadius() ?? 0;

@@ -448,4 +448,14 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0.5, points: loop(2.6, 2.6, 0.6) },
     { at: 1.2, points: [[7.4, 1.6], [7.4, 3.2], [9, 3.2], [9, 1.6]] },
   ],
+  'glass-houses': [{ at: 0, points: [[3.6, 12.8]] }],
+  'glass-snap-decision': [{ at: 0, points: loop(1.6, 12.5, 0.35) }],
+  'glass-let-down': [{ at: 0, points: [[2.1, 0.25], [5.5, 0.25], [5.5, 0.7]] }],
+  'glass-hard-landing': [{ at: 0, points: [[2, 4.75], [5.6, 4.5]] }],
+  // What it lacks in weight it makes up for in height.
+  'glass-slippery-customer': [{ at: 0, points: [...loop(0.7, 12.8, 0.45), ...loop(0.7, 12.8, 0.3)] }],
+  'glass-menagerie': [
+    { at: 0, points: [[4.2, 3.6], [4.2, 0.12], [5.2, 0.12]] },
+    { at: 0.5, points: [[3.02, 11.5], [3.02, 10.45], [5.76, 10.45]] },
+  ],
 };
