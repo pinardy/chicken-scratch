@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import type { Game } from '../src/game/engine';
+import type { LevelDef, PieceDef } from '../src/game/types';
+import { board } from './board';
+
+/** Where parts that were made apart from each other meet on one board. */
+
+const hen = (x: number, y = 0.45): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y, skin: 'hen' });
+/** A board under way for so many seconds, or until it is over, since something was drawn in the corner. */
+function play(pieces: PieceDef[], level: Partial<LevelDef>, seconds: number): Game {
+  const game = board(pieces, level);
+  game.drawShape([[9.5, 0.1], [9.7, 0.1]]);
+  for (let i = 0; i < seconds * 60 && game.status === 'running'; i++) game.step();
+  return game;
+}
+
+describe('a thunderstorm', () => {
+  it('wakes the bees when it strikes their hive', () => {
+    const hive: PieceDef = { id: 'hive', shape: { kind: 'box', w: 0.9, h: 1.1 }, x: 2, y: 9, fixed: true, bees: 5 };
+    expect(play([hive, hen(6)], { storm: { every: 2 } }, 1.9).bees!.count.swarms).toBe(0);
+    expect(play([hive, hen(6)], { storm: { every: 2 } }, 3).bees!.count.swarms).toBe(1);
+  });
+
+  it('takes a chick that has only just hatched for a bird', () => {
+    const fire: PieceDef = { id: 'fire', shape: { kind: 'box', w: 1.2, h: 0.4 }, x: 4, y: 8.2, fixed: true, fire: true };
+    const shelf: PieceDef = { id: 'shelf', shape: { kind: 'box', w: 2, h: 0.3 }, x: 5.5, y: 8.25, fixed: true };
+    const post: PieceDef = { id: 'post', shape: { kind: 'box', w: 0.2, h: 0.5 }, x: 6.4, y: 8.5, fixed: true };
+    const egg: PieceDef = { id: 'egg', shape: { kind: 'ball', r: 0.35 }, x: 5.4, y: 8.75, skin: 'egg', fragile: 5, hatches: 1 };
+    const game = play([fire, shelf, post, egg], { storm: { every: 3 } }, 4);
+    expect(game.hatching!.count.hatched).toBe(1);
+    expect(game.lostMessage).toBe('Lightning struck the chick.');
+  });
+});

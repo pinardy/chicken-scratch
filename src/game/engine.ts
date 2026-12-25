@@ -1,5 +1,6 @@
 import { AABB, BoxShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { Bees } from './bees';
 import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
@@ -248,6 +249,8 @@ export class Game {
   readonly crows: Crows | null;
   /** Lightning, on levels with a thunderstorm. */
   readonly storm: Storm | null;
+  /** Bee hives, on levels that have them. */
+  readonly bees: Bees | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -328,6 +331,7 @@ export class Game {
     this.circuits = level.pieces.some(isElectric) ? new Circuits(this, (at) => this.pointClear(at)) : null;
     if (this.circuits) this.yard?.look();
     this.hatching = level.pieces.some(hatches) ? new Hatching(this) : null;
+    this.bees = level.pieces.some((p) => p.bees) ? new Bees(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -881,6 +885,7 @@ export class Game {
     this.eraser?.before(STEP);
     this.mills?.before(this.status === 'running');
     this.crows?.before(STEP, this.status === 'running');
+    this.bees?.before(STEP, this.status === 'running');
     if (this.ropes) this.ropes.step(STEP);
     else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else if (this.lifts) this.world.step(STEP, ...LIFT_ROUNDS);
@@ -949,7 +954,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

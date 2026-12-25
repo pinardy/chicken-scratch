@@ -385,6 +385,13 @@ export const BONUSES: Record<string, Bonus> = {
   'hatch-coddled': { type: 'without', ink: 'ice' },
   'hatch-stairway': ink(2.9),
   'hatch-boss': straight,
+  // ---- bees
+  'bees-line': dots,
+  'bees-back': ink(2.2),
+  'bees-rewind': time(10),
+  'bees-trap': offTheFloor,
+  'bees-switch': time(7.5),
+  'bees-sting': time(14.8),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

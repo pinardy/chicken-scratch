@@ -20,6 +20,7 @@ import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
 import { LiftFields } from './LiftFields';
+import { HiveFields } from './HiveFields';
 import { MillFields } from './MillFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
@@ -465,6 +466,8 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <GoatFields p={p} gravity={gravity} onChange={onChange} />;
     case 'crow':
       return <CrowFields p={p} onChange={onChange} />;
+    case 'hive':
+      return <HiveFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

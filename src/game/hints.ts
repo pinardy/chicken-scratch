@@ -35,9 +35,10 @@ export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
   let ink = level.inks?.[0] ?? level.ink ?? 'normal';
   const inks = script.map((s) => (ink = s.ink ?? ink));
   // A big fox who is still flinching, or not there yet, makes a waste of the next load.
+  // Bees are only out for so long.
   // And neither lightning nor water that is coming up waits for anybody, except that every flag begins anew.
   // What is given power sets to work at once, whether or not everybody is in place for it.
-  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.pieces.some((p) => p.nerve || p.wired);
+  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees);
   // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
   const brief = inks.includes('vanish');
