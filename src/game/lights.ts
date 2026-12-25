@@ -1,6 +1,7 @@
 import type { Body } from 'planck';
 import type { DrawnShape, PieceInstance, Pose } from './engine';
 import type { Fires } from './fire';
+import type { Rockets } from './rockets';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -31,6 +32,7 @@ interface Board {
   readonly pieces: PieceInstance[];
   readonly drawn: DrawnShape[];
   readonly fires: Fires | null;
+  readonly rockets?: Rockets | null;
 }
 
 /** How far a burning piece gives light: a bigger fire, a bigger patch. */
@@ -39,7 +41,7 @@ export function fireLight({ shape }: PieceDef): number {
   return 1.8 + Math.min(1.6, size);
 }
 
-export function lightsOf({ pieces, fires }: Board): Light[] {
+export function lightsOf({ pieces, fires, rockets }: Board): Light[] {
   const lights: Light[] = [];
   const add = (body: Body, prev: Pose, reach: number, fire: boolean) => {
     const { x, y } = body.getPosition();
@@ -47,6 +49,7 @@ export function lightsOf({ pieces, fires }: Board): Light[] {
   };
   for (const { def, body, prev } of pieces) if (def.lamp && body.isActive()) add(body, prev, def.lamp, false);
   for (const k of fires?.kindling ?? []) if (fires!.isBurning(k.body)) add(k.body, k.prev, fireLight(k.def), true);
+  for (const r of rockets?.rockets ?? []) if (r.flying && r.body.isActive()) add(r.body, r.prev, fireLight(r.def), true);
   for (const f of fires?.fuses ?? []) {
     for (const b of f.bits) {
       if (b.litAt === null) continue;

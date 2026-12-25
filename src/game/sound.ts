@@ -314,6 +314,24 @@ export const sfx = {
     note(620, 0, 0.09, 'triangle', 0.14, 140);
     buzz(14);
   },
+  /** The fuse of a rocket: a fizz that gets brighter. */
+  fizz(): void {
+    [0, 0.14, 0.28, 0.42, 0.56].forEach((at, i) => hush(at, 0.17, 3600 + i * 650, 0.05 + i * 0.012, 1.1, 0.04));
+  },
+  /** Off it goes: a rush of air with a rising whistle in it. */
+  whoosh(): void {
+    hush(0, 0.75, 900, 0.3, 0.6, 0.09);
+    hush(0.05, 0.6, 2600, 0.1, 0.8, 0.12);
+    note(420, 0.02, 0.6, 'sine', 0.05, 1500);
+    buzz([10, 15, 25]);
+  },
+  /** The bang at the end, a small one, and the crackle of stars. */
+  bang(): void {
+    hush(0, 0.12, 700, 0.42, 0.5);
+    note(210, 0, 0.2, 'triangle', 0.17, 60);
+    [0.12, 0.17, 0.25, 0.31, 0.4].forEach((at, i) => note([1568, 2093, 1760, 2637, 2349][i], at, 0.09, 'sine', 0.035));
+    buzz([24, 30, 8]);
+  },
   /** A bird came too close: a quick hiss and an indignant cluck. */
   singe(): void {
     if (isSoundOn()) duckMusic();

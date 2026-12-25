@@ -237,7 +237,7 @@ export function addRegion(level: LevelDef, kind: Region): { level: LevelDef; sel
 function pruneGoals(level: LevelDef): LevelDef {
   const known = new Set(['drawn', 'leftWall', 'rightWall', ...(level.zones ?? []).map((z) => z.id)]);
   for (const p of level.pieces) known.add(p.id).add(`${p.id}.inside`);
-  const cold = new Set(level.pieces.filter((p) => !p.burns && !p.fire).map((p) => p.id));
+  const cold = new Set(level.pieces.filter((p) => !p.burns && !p.fire && !p.rocket).map((p) => p.id));
   const burns = (c: Cond): boolean => (c.type === 'not' ? burns(c.cond) : c.type === 'burning' || c.type === 'burnt');
   const bold = new Set(level.pieces.filter((p) => !p.nerve).map((p) => p.id));
   const routs = (c: Cond): boolean => (c.type === 'not' ? routs(c.cond) : c.type === 'fled');

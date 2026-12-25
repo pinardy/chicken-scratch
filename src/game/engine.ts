@@ -23,6 +23,7 @@ import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
 import { Mud } from './mud';
 import { Pond } from './pond';
+import { Rockets } from './rockets';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
 import { Slings, type Pull } from './sling';
 import { Snips } from './snips';
@@ -178,6 +179,8 @@ export class Game {
   readonly magnets: Magnets | null;
   /** Things that can be smashed out of the way, on levels that have them. */
   readonly crates: Crates | null;
+  /** Firework rockets, on levels that have them. */
+  readonly rockets: Rockets | null;
   /** What burns, on levels where something is on fire. */
   readonly fires: Fires | null;
   /** Buttons and gates, on levels that have them. */
@@ -255,6 +258,7 @@ export class Game {
           this.burrows?.resized(body);
         }, level.free)
       : null;
+    this.rockets = level.pieces.some((p) => p.rocket) ? new Rockets(this.world, this.pieces, this.pond, this.height) : null;
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
@@ -718,6 +722,7 @@ export class Game {
     this.pond?.before(STEP, !this.mills && !this.isMoving());
     this.mud?.before(STEP);
     this.magnets?.before(STEP);
+    this.rockets?.before(STEP, (body) => this.fires?.melt(body));
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
     this.followers?.before(STEP);
@@ -737,7 +742,7 @@ export class Game {
     this.carts?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
     this.slings?.after(STEP);
-    this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy));
+    this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy || this.rockets?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
@@ -787,7 +792,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || (this.status === 'running' && this.snips?.busy));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || (this.status === 'running' && this.snips?.busy));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

@@ -271,7 +271,7 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
       return { type: 'melted', a: pieces.find((p) => p.id === r.a && p.melts)?.id ?? bad('no such ice') };
     case 'burning':
     case 'burnt':
-      return { type: r.type, a: pieces.find((p) => p.id === r.a && (p.burns || (p.fire && r.type === 'burning')))?.id ?? bad('nothing that burns') };
+      return { type: r.type, a: pieces.find((p) => p.id === r.a && (p.burns || ((p.fire || p.rocket) && r.type === 'burning')))?.id ?? bad('nothing that burns') };
     case 'lit':
       return { type: 'lit', a: target(r.a) };
     case 'fled':

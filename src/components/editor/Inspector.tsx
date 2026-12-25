@@ -16,6 +16,7 @@ import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
 import { MillFields } from './MillFields';
+import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
 
@@ -377,6 +378,13 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
       return <SlingFields p={p} onChange={onChange} />;
     case 'mill':
       return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
+    case 'rocket':
+      return (
+        <>
+          <RocketFields p={p} onChange={onChange} />
+          {weight}
+        </>
+      );
     case 'snips':
       return <SnipsFields p={p} onChange={onChange} />;
     case 'fox': {

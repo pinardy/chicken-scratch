@@ -448,4 +448,22 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0.5, points: loop(2.6, 2.6, 0.6) },
     { at: 1.2, points: [[7.4, 1.6], [7.4, 3.2], [9, 3.2], [9, 1.6]] },
   ],
+  'rocket-fuse': [
+    { at: 0, points: loop(3.05, 1.25, 1.12) },
+    { at: 0, points: loop(5.45, 1.25, 1.12) },
+  ],
+  'rocket-cannon': [{ at: 0, points: zigzag(0.8, 2.3, 3.1, 6, 9) }],
+  'rocket-corner': [{ at: 0, points: [[1.45, 1.95], [2.85, 4.3]], pins: [[1.75, 2.45], [2.6, 3.88]] }],
+  'rocket-hoist': [
+    { at: 0, ink: 'rope', points: [[4.75, 0.5], [2.8, 0.5]] },
+    { at: 0.6, ink: 'normal', points: [[8.3, 0.7], [7.8, 0.2], [5.65, 0.2]] },
+  ],
+  'rocket-relay': [
+    { at: 0, points: [[3, 5.1], [7, 4]] },
+    { at: 0.3, points: [[1, 0.9], [1.82, 0.27]] },
+  ],
+  'rocket-finale': [
+    { at: 0, points: [[2.9, 5.7], [3.6, 5.7], [6.2, 4.78]] },
+    { at: 0.8, points: [[5, 2.6], [4.9, 3.4], [4.7, 2.4], [4.35, 2.3], [4.3, 0.8], [3.8, 0.2], [2.85, 0.2]] },
+  ],
 };

@@ -20,6 +20,8 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     if (['shelf', 'slope'].includes(kind) && dice() < 0.5) p.coat = among(['ice', 'snow'] as const);
     return p;
   });
+  // Something to light every rocket with.
+  pieces.push(...pieces.filter((p) => p.rocket).map((p): PieceDef => ({ ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.85) })));
   const wired = pieces.filter((p) => p.gate || p.belt);
   const holes = pieces.filter((p) => p.burrow);
   for (const p of pieces) {
