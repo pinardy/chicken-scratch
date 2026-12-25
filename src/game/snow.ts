@@ -92,6 +92,12 @@ export class Snow {
     if (ball) ball.hot = true;
   }
 
+  /** Mushrooms (mushrooms.ts) have given one another size. From there it goes on growing and melting as ever. */
+  scaled(body: Body, def: PieceDef): void {
+    const b = this.byBody.get(body);
+    if (b && def.shape.kind === 'ball') Object.assign(b, { def, now: def, r: def.shape.r });
+  }
+
   /** After a physics step. `steam` is told where one starts to melt, and where it is gone. */
   after(dt: number, steam: (body: Body) => void): void {
     for (const b of this.balls) {

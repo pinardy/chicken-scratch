@@ -36,7 +36,8 @@ export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
   const inks = script.map((s) => (ink = s.ink ?? ink));
   // A big fox who is still flinching, or not there yet, makes a waste of the next load.
   // And water that is coming up waits for nobody, except that every flag begins anew.
-  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.pieces.some((p) => p.nerve);
+  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.pieces.some((p) => p.nerve || p.mushroom);
+  // What has to be another size first takes its time as well.
   // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
   const brief = inks.includes('vanish');

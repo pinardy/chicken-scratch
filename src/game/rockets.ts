@@ -93,6 +93,14 @@ export class Rockets {
     }
   }
 
+  /** It has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    const r = this.byBody.get(body);
+    if (!r || def.shape.kind !== 'box') return;
+    Object.assign(r, { def, w: def.shape.w, h: def.shape.h });
+    if (r.flying) steady(body);
+  }
+
   // --------------------------------------------------------------- asking
 
   /** True while a fuse fizzes or a rocket burns, so the board has not settled yet. */

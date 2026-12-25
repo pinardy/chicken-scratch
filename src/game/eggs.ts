@@ -113,6 +113,12 @@ export class Eggs {
     return this.spill?.egg.body === body || this.mess.some((m) => m.egg.body === body);
   }
 
+  /** It has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    const egg = this.byBody.get(body);
+    if (egg) Object.assign(egg, { def, mass: massOf(body) });
+  }
+
   /** Get over a broken egg, so that others can break as well. True if there was one. */
   carryOn(): boolean {
     if (!this.spill) return false;

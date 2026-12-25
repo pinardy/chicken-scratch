@@ -2,6 +2,7 @@ import type { DrawnShape, Game, Pose } from '../engine';
 import { dist, pathLength } from '../geometry';
 import { across, reflect } from '../mirror';
 import { gravityOf } from '../moon';
+import { dotSize } from '../mushrooms';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
@@ -26,6 +27,7 @@ import { copyAcross, paintStop } from './mirror';
 import { paintAloft, paintHelmets } from './moon';
 import { NightPainter } from './night';
 import { paintMudFront } from './mud';
+import { paintSpores } from './mushrooms';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintBangs, paintRockets } from './rocket';
@@ -146,6 +148,7 @@ export class LivePainter {
     paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
+    if (game.mushrooms) paintSpores(ctx, game.mushrooms, overlay.clock === 0);
     paintFlames(ctx, game, overlay.clock, this.pose);
     paintSinged(ctx, game, overlay.clock, this.pose);
     paintScraps(ctx, game, overlay.clock === 0);
@@ -458,7 +461,8 @@ export class LivePainter {
   private spriteFor(d: DrawnShape, stage: number): Sprite {
     let sp = this.sprites.get(d);
     if (sp && sp.of === d.points && sp.stage === stage) return sp;
-    const pad = Math.max(STROKE_W / 2, DOT_R) + 2 / this.view.scale;
+    const big = dotSize(d);
+    const pad = Math.max(STROKE_W / 2, DOT_R * big) + 2 / this.view.scale;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -479,6 +483,7 @@ export class LivePainter {
       const ctx = c.getContext('2d')!;
       // Row 0 of the bitmap is the shape's lowest y, because the board is drawn y-up.
       ctx.setTransform(s, 0, 0, s, -(minX - pad) * s, -(minY - pad) * s);
+      ctx.scale(big, big);
       if (shadow) {
         strokeInk(ctx, d.points, COLORS.shadow, 0);
       } else if (stage) {

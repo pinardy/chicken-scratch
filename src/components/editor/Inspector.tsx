@@ -20,6 +20,7 @@ import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
 import { LiftFields } from './LiftFields';
 import { MillFields } from './MillFields';
+import { MushroomFields } from './MushroomFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
@@ -427,6 +428,15 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
         <>
           <RocketFields p={p} gravity={gravity} onChange={onChange} />
           {weight}
+        </>
+      );
+    case 'mushroom':
+      return (
+        <>
+          <MushroomFields p={p} onChange={onChange} />
+          {size('Width', 'w', 0.4, 6)}
+          {size('Height', 'h', 0.4, 6)}
+          {angle}
         </>
       );
     case 'snips':

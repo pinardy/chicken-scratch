@@ -210,6 +210,11 @@ export class Yard {
     this.pieces.add(body);
   }
 
+  /** It has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    if (this.birds.has(body)) this.birds.set(body, def);
+  }
+
   private blow(): void {
     const total = new Map<Body, { force: number; pushes: Array<{ f: Vec2; at: Vec2 }> }>();
     for (const w of this.winds) {

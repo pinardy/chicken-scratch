@@ -149,6 +149,15 @@ export class Followers {
     }
   }
 
+  /** One of the birds has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    if (def.shape.kind !== 'ball') return;
+    const { r } = def.shape;
+    for (const bird of [...this.hens, ...this.followers]) if (bird.body === body) bird.r = r;
+    const f = this.followers.find((x) => x.body === body);
+    if (f) Object.assign(f, { def, climbs: stepAngle(r) + SPARE });
+  }
+
   /** Ahead of a physics step: make up their minds. */
   before(dt: number): void {
     this.time += dt;

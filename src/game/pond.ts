@@ -153,6 +153,11 @@ export class Pond {
     this.insert(f);
   }
 
+  /** The same for a piece of any kind (mushrooms.ts). */
+  resized(def: PieceDef, body: Body): void {
+    this.resize(body, def.shape.kind === 'ball' ? def.shape.r : pieceOutline(def));
+  }
+
   /** Is this in the water, and not dry inside a boat? */
   isWet(body: Body): boolean {
     return this.floaters.find((o) => o.body === body)?.wet ?? false;

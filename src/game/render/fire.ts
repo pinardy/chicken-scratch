@@ -274,16 +274,16 @@ export function paintFuse(ctx: Ctx, game: Game, shape: DrawnShape, pose: Pose, s
 
 /** Black where it has been burning, with embers along the middle where it still is. */
 function paintChar(ctx: Ctx, bits: Bit[], time: number): void {
-  for (const b of bits) strokeLine(ctx, b.points, F.char, STROKE_W);
+  for (const b of bits) strokeLine(ctx, b.points, F.char, STROKE_W, b.length / 2);
   for (const b of bits) {
-    if (b.litAt !== null) strokeLine(ctx, b.points, F.ember, STROKE_W * 0.5 * (1 - (0.7 * (time - b.litAt)) / SPOT_BURN));
+    if (b.litAt !== null) strokeLine(ctx, b.points, F.ember, STROKE_W * 0.5 * (1 - (0.7 * (time - b.litAt)) / SPOT_BURN), b.length / 2);
   }
 }
 
-function strokeLine(ctx: Ctx, pts: Vec[], color: string, width: number): void {
+function strokeLine(ctx: Ctx, pts: Vec[], color: string, width: number, dot = DOT_R): void {
   ctx.beginPath();
   if (pts.length === 1) {
-    ctx.arc(pts[0][0], pts[0][1], (DOT_R * width) / STROKE_W, 0, TAU);
+    ctx.arc(pts[0][0], pts[0][1], (dot * width) / STROKE_W, 0, TAU);
     ctx.fillStyle = color;
     ctx.fill();
     return;

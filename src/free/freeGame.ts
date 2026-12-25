@@ -7,6 +7,7 @@ import type { DrawnShape, PieceInstance, Pose } from '../game/engine';
 import { DEG, dist, lerp, nearestOnPath } from '../game/geometry';
 import { outline } from '../game/fire';
 import { INK_IDS } from '../game/inks';
+import { dotSize } from '../game/mushrooms';
 import type { Pull } from '../game/sling';
 import { shapeFox } from '../game/yard';
 import { DOT_R, HALF, bodiesOf, buildDot, buildLine, copyBody, moveLike } from '../game/stroke';
@@ -326,7 +327,7 @@ export class FreeGame extends Attempt {
       // Burnt in two, it has more than one body.
       const parts = whole ? bodiesOf(d) : [d.body];
       const bodies = parts.map((b) => copyBody(this.world, b));
-      this.addSolid({ body: bodies[parts.indexOf(d.body)], points: d.points }, isDot(d) ? DOT_R : HALF, d.ink, copied);
+      this.addSolid({ body: bodies[parts.indexOf(d.body)], points: d.points }, isDot(d) ? DOT_R * dotSize(d) : HALF, d.ink, copied);
       const shape = this.drawn[this.drawn.length - 1];
       if (bodies.length > 1) shape.links = bodies;
       for (const b of bodies) if (b !== shape.body) this.honey?.know(b, d.ink);

@@ -39,7 +39,10 @@ function unpack(level: LevelDef, kind: Kind, setup?: LevelDef): { level: LevelDe
     if (p.shape.kind === 'fox') return patch(p, { patrol: { to: p.x < BOARD_W / 2 ? p.x + 4 : p.x - 4 }, faces: undefined });
     return kind === 'chick' ? patch(p, { follows: 1.2 }) : p.skin === 'hay' ? patch(p, { burns: 4 }) : p;
   };
-  return { level: setPiece(made.level, made.sel, (p) => inwards(lively(p))), id: made.sel };
+  // Every other patch of mushrooms does the opposite.
+  const last = level.pieces.findLast((p) => p.mushroom)?.mushroom;
+  const other = (p: PieceDef): PieceDef => (p.mushroom && last ? patch(p, { mushroom: last === 'grow' ? 'shrink' : 'grow' }) : p);
+  return { level: setPiece(made.level, made.sel, (p) => inwards(other(lively(p)))), id: made.sel };
 }
 
 /** Add a piece without saying where: loose things drop in from above, the rest finds a place of its own. */

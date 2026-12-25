@@ -418,6 +418,19 @@ export const sfx = {
     note(640, 0.24, 0.16, 'square', 0.05, 380);
     buzz([12, 30, 20]);
   },
+  /** Mushrooms make something big: it puffs itself up, lower and lower, in three goes. */
+  swell(): void {
+    [330, 262, 196].forEach((f, i) => note(f, i * 0.07, 0.13, 'triangle', 0.09 + 0.03 * i, f * 1.35));
+    hush(0, 0.26, 500, 0.1, 0.7, 0.05);
+    buzz([6, 24, 14]);
+  },
+  /** Or small: a slide whistle upwards with a squeak at the end. */
+  shrink(): void {
+    note(520, 0, 0.2, 'sine', 0.1, 1560);
+    note(1760, 0.2, 0.06, 'sine', 0.06, 2100);
+    hush(0, 0.14, 3400, 0.05, 1.2);
+    buzz(8);
+  },
   /** The hen on the endless climb takes off again: a light boing, heard so often that it has to be a small one. */
   hop(): void {
     note(250, 0, 0.13, 'sine', 0.055, 430);

@@ -34,6 +34,7 @@ const tally = (game: Game) => ({
   setOffs: game.followers?.setOffs,
   arrivals: game.followers?.arrivals,
   burrowed: game.burrows?.count,
+  ...game.mushrooms?.count,
   ...game.fires?.count,
   fizzes: game.rockets?.count.fizzed,
   launches: game.rockets?.count.launched,
@@ -82,6 +83,8 @@ export function gameSounds(game: Game): () => void {
     if (isNew('turns')) sfx.turnRound();
 
     if (isNew('burrowed')) sfx.burrow(game.burrows!.size);
+    if (isNew('swelled')) sfx.swell();
+    if (isNew('shrunk')) sfx.shrink();
 
     if (isNew('jams')) sfx.jam();
     else if (isNew('sweeps') && game.status === 'running' && game.time - swept >= SWEEP_GAP) {
