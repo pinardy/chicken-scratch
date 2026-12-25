@@ -95,6 +95,8 @@ export class Yard {
   caught: PieceDef | null = null;
   /** In the dark: whether a fox with his nose here, facing that way, has a light ahead that he won't walk into (see lights.ts). */
   shuns: ((nose: Vec, dir: 1 | -1) => boolean) | null = null;
+  /** Whether the wind goes through this, blowing that way: a one-way platform (see oneway.ts). */
+  lets: ((body: Body, dir: Vec) => boolean) | null = null;
   /** Seconds of simulation. Unlike `game.time` it runs on after a win, while things are still coming to rest. */
   time = 0;
   /** How often a fox has hopped over something, for the sounds. */
@@ -194,7 +196,7 @@ export class Yard {
       const a = new Vec2(x, y);
       const b = new Vec2(x + dx * w.reach, y + dy * w.reach);
       this.world.rayCast(a, b, (f, _point, normal, fraction) => {
-        if (f.isSensor() || f.getBody() === w.body) return -1;
+        if (f.isSensor() || f.getBody() === w.body || this.lets?.(f.getBody(), w.dir)) return -1;
         near = fraction;
         met[0] = f;
         facing = -(normal.x * dx + normal.y * dy);

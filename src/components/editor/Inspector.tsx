@@ -20,6 +20,7 @@ import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
 import { LiftFields } from './LiftFields';
 import { MillFields } from './MillFields';
+import { OnewayFields, TurnstileFields } from './OnewayFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
@@ -422,6 +423,10 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <SlingFields p={p} gravity={gravity} onChange={onChange} />;
     case 'mill':
       return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
+    case 'oneway':
+      return <OnewayFields p={p} onChange={onChange} />;
+    case 'turnstile':
+      return <TurnstileFields p={p} onChange={onChange} />;
     case 'rocket':
       return (
         <>

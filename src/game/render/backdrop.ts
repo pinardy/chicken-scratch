@@ -15,6 +15,7 @@ import { paintPondBack } from './pond';
 import { dressFar, dressFloor, dressNear, farmOf, type Farm } from './season';
 import { paintCutLines } from './snips';
 import { paintHeights, paintPoles } from './tall';
+import { paintTurnstileWalls } from './turnstile';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
@@ -56,6 +57,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (game.mirror) paintMirror(ctx, game.height);
   if (game.magnets) paintField(ctx, game.magnets.magnets);
   if (game.mills) paintMillPosts(ctx, game.mills);
+  if (game.turnstiles) paintTurnstileWalls(ctx, game.turnstiles);
   if (game.snips) paintCutLines(ctx, game.snips);
 
   // No-draw areas are fenced off with chicken wire.

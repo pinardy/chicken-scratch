@@ -37,6 +37,7 @@ import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
 import { paintHeldStamp } from './stamp';
 import { paintFlags, paintMap } from './tall';
+import { paintTurnstiles } from './turnstile';
 import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintFox, paintYard } from './yard';
 
@@ -120,6 +121,7 @@ export class LivePainter {
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
+    paintTurnstiles(ctx, game, this.pose);
     paintLifts(ctx, game, overlay.clock, this.pose);
     paintCartBacks(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);

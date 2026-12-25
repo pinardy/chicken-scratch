@@ -47,8 +47,9 @@ export interface Mill {
   held: number;
 }
 
+/** A windmill, and not a turnstile, which has the same kind of shape (turnstile.ts). */
 export function isMill(def: PieceDef): boolean {
-  return def.shape.kind === 'mill';
+  return def.shape.kind === 'mill' && !def.ratchet;
 }
 
 export class Mills {
@@ -62,7 +63,7 @@ export class Mills {
 
   constructor(world: World, ground: Body, pieces: Array<{ def: PieceDef; body: Body }>) {
     for (const { def, body } of pieces) {
-      if (def.shape.kind !== 'mill') continue;
+      if (def.shape.kind !== 'mill' || !isMill(def)) continue;
       const speed = (def.turn ?? 60) * DEG;
       const joint = new RevoluteJoint(
         // The other end is the floor, which the sails must still bump into.
@@ -161,11 +162,19 @@ export function sailOutline(r: number): Vec[] {
   return [[0, -root], [end, -tip], [end, tip], [0, root]];
 }
 
+/** The arms of a turnstile are plain bars, on a wheel. */
+export const wheelRadius = (r: number): number => 0.2 + 0.1 * r;
+export function armOutline(r: number): Vec[] {
+  const half = 0.075 + 0.02 * r;
+  const end = Math.sqrt((r - SLACK) ** 2 - half ** 2);
+  return [[0, -half], [end, -half], [end, half], [0, half]];
+}
+
 /** Every sail in the mill's own frame. */
 export function sailsOf(def: PieceDef): Vec[][] {
   if (def.shape.kind !== 'mill') return [];
   const { r, sails } = def.shape;
-  const outline = sailOutline(r);
+  const outline = def.ratchet ? armOutline(r) : sailOutline(r);
   return Array.from({ length: sails }, (_, i) => {
     const c = Math.cos((i / sails) * 2 * Math.PI);
     const s = Math.sin((i / sails) * 2 * Math.PI);
@@ -181,7 +190,7 @@ export function shapeMill(body: Body, def: PieceDef): void {
   body.setGravityScale(0);
   body.setSleepingAllowed(false);
   for (const sail of sailsOf(def)) body.createFixture({ shape: new PolygonShape(sail.map(([x, y]) => new Vec2(x, y))), ...mat });
-  body.createFixture({ shape: new CircleShape(hubRadius(def.shape.r)), ...mat });
+  body.createFixture({ shape: new CircleShape((def.ratchet ? wheelRadius : hubRadius)(def.shape.r)), ...mat });
 }
 
 // ------------------------------------------------------------- lines and sails
@@ -190,7 +199,7 @@ export function shapeMill(body: Body, def: PieceDef): void {
  * What is left of a finished line once the sails that have swung into it since are cut out: its longest clear
  * stretch. `half` is half the thickness of the line. Null if nothing is clear.
  */
-export function cutAtMills(line: Vec[], mills: readonly Mill[], half: number): Vec[] | null {
+export function cutAtMills(line: Vec[], mills: ReadonlyArray<Pick<Mill, 'def' | 'body'>>, half: number): Vec[] | null {
   const parts = mills.flatMap(({ def, body }) =>
     [...sailsOf(def), hubOutline(def)].map((pts) => pts.map(([x, y]): Vec => {
       const w = body.getWorldPoint(new Vec2(x, y));
@@ -231,7 +240,7 @@ export function cutAtMills(line: Vec[], mills: readonly Mill[], half: number): V
 /** A hub as a polygon that just goes round it. */
 function hubOutline(def: PieceDef): Vec[] {
   const n = 12;
-  const r = hubRadius(def.shape.kind === 'mill' ? def.shape.r : 1) / Math.cos(Math.PI / n);
+  const r = (def.ratchet ? wheelRadius : hubRadius)(def.shape.kind === 'mill' ? def.shape.r : 1) / Math.cos(Math.PI / n);
   return Array.from({ length: n }, (_, i): Vec => [r * Math.cos((i / n) * 2 * Math.PI), r * Math.sin((i / n) * 2 * Math.PI)]);
 }
 

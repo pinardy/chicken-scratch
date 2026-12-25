@@ -15,7 +15,8 @@ export function holds(c: Cond, game: Game): boolean {
       const others = new Set(targets(c.b, game));
       return targets(c.a, game).some((body) => {
         for (let e = body.getContactList(); e; e = e.next ?? null) {
-          if (e.other && others.has(e.other) && e.contact.isTouching()) return true;
+          // What is on its way through a one-way platform doesn't touch it.
+          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other)) return true;
         }
         // A knot counts as touching, whichever way round the two were named.
         if (ropes && [...others].some((o) => ropes.tied(body, o) || ropes.tied(o, body))) return true;

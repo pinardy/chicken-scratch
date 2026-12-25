@@ -2,6 +2,7 @@ import type { Game, PieceInstance, Pose } from '../engine';
 import { lightsOf, type Light } from '../lights';
 import { BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../types';
 import { isAnimal } from '../animals';
+import { isOneway } from '../oneway';
 import { slingParts } from '../sling';
 import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
@@ -10,6 +11,7 @@ import { sunOf } from './backdrop';
 import { MOON_R, disc } from './dusk';
 import { paintFloodMark } from './flood';
 import { paintNightMirror } from './mirror';
+import { onewayMarks } from './oneway';
 import { piecePath } from './pieces';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
 
@@ -157,6 +159,7 @@ export class NightPainter {
     else if (def.sling) polygons(c, slingParts(def).fork);
     else if (def.snips) polygons(c, [handleOutline(def)]);
     else piecePath(c, def);
+    if (isOneway(def)) onewayMarks(c, def);
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();

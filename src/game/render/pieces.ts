@@ -7,6 +7,8 @@ import { currentOutfit } from '../flock';
 import { isFollower } from '../followers';
 import { isGatePiece } from '../gates';
 import { isMill } from '../mills';
+import { isOneway } from '../oneway';
+import { isTurnstile } from '../turnstile';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
 import { cartPath } from './cart';
@@ -19,6 +21,7 @@ import { paintBlock } from './iceBlock';
 import { paintLantern } from './lantern';
 import { paintIron, paintPail } from './magnet';
 import { paintSnowball, paintSnowCap } from './snow';
+import { paintOneway } from './oneway';
 import { COLORS, P, SH, TAU } from './theme';
 import { halfPath, paintHalfNail, paintThin } from './thin';
 
@@ -41,11 +44,11 @@ function skinOf(def: PieceDef): Skin {
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
  * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, burrow.ts, crate.ts, glass.ts, fire.ts,
- * mill.ts, cart.ts, sling.ts, snips.ts, rocket.ts, lift.ts, animals.ts and follower.ts, and live.ts for stars).
+ * mill.ts, turnstile.ts, cart.ts, sling.ts, snips.ts, rocket.ts, lift.ts, animals.ts and follower.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
-  if (isBeltPiece(def) || isFollower(def) || isMill(def) || isCart(def) || def.sling || def.snips || def.rocket || def.lift || isAnimal(def.shape)) return null;
+  if (isBeltPiece(def) || isFollower(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.sling || def.snips || def.rocket || def.lift || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';
 }
 
@@ -75,6 +78,11 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
     ctx.strokeStyle = edge;
     ctx.lineWidth = 0.05;
     ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (isOneway(def)) {
+    paintOneway(ctx, def);
     ctx.restore();
     return;
   }

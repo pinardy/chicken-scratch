@@ -67,6 +67,8 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   gate: { shape: { kind: 'box', w: 0.5, h: 1.7 } },
   belt: { shape: { kind: 'box', w: 1.9, h: 0.45 } },
   mill: { shape: { kind: 'mill', r: 0.95, sails: 4 } },
+  oneway: { shape: { kind: 'box', w: 1.7, h: 0.26 } },
+  turnstile: { shape: { kind: 'mill', r: 0.95, sails: 4 }, angle: 45 },
   cart: { shape: { kind: 'cart', w: 2, h: 1.6 } },
   lift: { shape: { kind: 'box', w: 1.7, h: 0.25 } },
   snips: { shape: { kind: 'box', w: 1.9, h: 1 } },

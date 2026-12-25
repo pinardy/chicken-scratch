@@ -29,6 +29,7 @@ import { Mills, cutAtMills, isMill } from './mills';
 import { Mirror, across, reflect } from './mirror';
 import { gravityOf } from './moon';
 import { Mud } from './mud';
+import { Oneways, isOneway } from './oneway';
 import { Pond } from './pond';
 import { Rockets } from './rockets';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
@@ -50,6 +51,7 @@ import {
   type Vec,
   type ZoneDef,
 } from './types';
+import { Turnstiles, isTurnstile } from './turnstile';
 import { Vanish } from './vanish';
 import { Yard, isYardPiece } from './yard';
 
@@ -217,6 +219,10 @@ export class Game {
   readonly carts: Carts | null;
   /** Windmills, on levels that have them. */
   readonly mills: Mills | null;
+  /** Turnstiles, on levels that have them. */
+  readonly turnstiles: Turnstiles | null;
+  /** One-way platforms, on levels that have them. */
+  readonly oneways: Oneways | null;
   /** Lifts on pulleys, on levels that have them. */
   readonly lifts: Lifts | null;
   /** Scissors, on levels that have them. */
@@ -262,13 +268,19 @@ export class Game {
     this.inks = level.inks?.length ? level.inks : [level.ink ?? 'normal'];
     this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
+    // Ahead of whatever else listens to contacts, so that they can tell which ones count for nothing.
+    this.oneways = level.pieces.some(isOneway) ? new Oneways(this.world, this.pieces) : null;
     this.mirror = level.mirror ? new Mirror() : null;
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
+    if (this.oneways && this.yard) {
+      this.yard.lets = (body, dir) => this.oneways!.isOpenTo(body, dir);
+      this.yard.look();
+    }
     if (level.dark && this.yard) this.yard.shuns = (nose, dir) => shuns(this, nose, dir);
     // A flood swallows the ponds, so then the water is not the level's own list.
     this.pond = level.water?.length || level.flood ? new Pond(this.world, level.flood ? [...(level.water ?? [])] : level.water!, this.pieces) : null;
     this.flood = level.flood ? new Flood(level.flood, this.pond!, this.pieces, this.yard, level.free) : null;
-    this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => isMill(p.def)).map((p) => p.body))) : null;
+    this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => p.def.shape.kind === 'mill').map((p) => p.body))) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined || p.snaps !== undefined)
@@ -282,6 +294,7 @@ export class Game {
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
     this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
+    this.turnstiles = level.pieces.some(isTurnstile) ? new Turnstiles(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
@@ -523,8 +536,9 @@ export class Game {
     const half = roping ? -KNOT_SLACK : HALF;
     // A gate may have slid across it. A rope may touch one: it can be tied to it.
     const past = this.gates ? cutAtGates(line, this.gates.gates, half) : line;
-    // And so may the sail of a mill.
-    return past && this.mills ? cutAtMills(past, this.mills.mills, half) : past;
+    // And so may the sail of a mill, or the arm of a turnstile.
+    const turning = [...(this.mills?.mills ?? []), ...(this.turnstiles?.turnstiles ?? [])];
+    return past && turning.length ? cutAtMills(past, turning, half) : past;
   }
 
   /** `copied` is for a shape from another board, where it has already stuck to what it sticks to. */
@@ -875,6 +889,8 @@ export class Game {
     this.honey?.after();
     this.yard?.after(clump);
     this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf)]);
+    this.turnstiles?.after();
+    this.oneways?.after();
     this.followers?.after(STEP);
     this.carts?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);

@@ -438,7 +438,7 @@ export class FreeGame extends Attempt {
   grab(body: Body, p: Vec): boolean {
     this.letGo();
     // A mill turns, but its hub is nailed down.
-    if (this.still || !body.isDynamic() || !body.isActive() || this.mills?.has(body) || this.honey?.isFast(body)) return false;
+    if (this.still || !body.isDynamic() || !body.isActive() || this.mills?.has(body) || this.turnstiles?.has(body) || this.honey?.isFast(body)) return false;
     const joint = new MouseJoint(
       { maxForce: PULL * Math.max(body.getMass(), 0.3), frequencyHz: 6, dampingRatio: 0.8 },
       this.body('floor')!,

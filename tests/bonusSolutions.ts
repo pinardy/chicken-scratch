@@ -572,4 +572,18 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
     { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
   ],
+  // ---- one-way platforms and turnstiles
+  'oneway-upstairs': [{ at: 0, points: loop(7, 6, 0.5) }],
+  'oneway-good-turn': [{ at: 0, points: [[6.1, 8], [6.1, 12.5]] }],
+  // Two layers rise faster than one.
+  'oneway-high-spirits': [{ at: 0, points: [[3.1, 2.9], [5, 1.8], [6.9, 2.9], [6.9, 2.5], [5, 1.4], [3.1, 2.5]] }],
+  'oneway-winch': [
+    { at: 0, ink: 'rope', points: [[3.3, 1.1], [3.2, 5.8]] },
+    { at: 0.5, ink: 'normal', points: zigzag(6.1, 7.1, 11.4, 12.84, 12) },
+  ],
+  'oneway-lift-under': [{ at: 0, points: [[3, 1], [3, 4]] }],
+  'oneway-ticket': [
+    { at: 0, points: loop(8.6, 9, 0.5) },
+    { at: 1, points: loop(1, 6.5, 0.4) },
+  ],
 };

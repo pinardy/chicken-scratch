@@ -363,6 +363,13 @@ export const BONUSES: Record<string, Bonus> = {
   'moon-curling': dots,
   'moon-hangtime': straight,
   'moon-landing': ink(3.8),
+  // ---- one-way platforms and turnstiles
+  'oneway-upstairs': circles,
+  'oneway-good-turn': straight,
+  'oneway-high-spirits': time(5),
+  'oneway-winch': ink(18),
+  'oneway-lift-under': straight,
+  'oneway-ticket': circles,
 };
 
 export function withBonus(level: LevelDef): LevelDef {
