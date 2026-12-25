@@ -84,6 +84,8 @@ export class Yard {
   readonly foxes: Fox[] = [];
   /** The bird the fox got hold of, once he has. */
   caught: PieceDef | null = null;
+  /** In the dark: whether a fox with his nose here, facing that way, has a light ahead that he won't walk into (see lights.ts). */
+  shuns: ((nose: Vec, dir: 1 | -1) => boolean) | null = null;
   /** Seconds of simulation. Unlike `game.time` it runs on after a win, while things are still coming to rest. */
   time = 0;
 
@@ -288,7 +290,7 @@ export class Yard {
       }
     } else {
       const left = f.dir === 1 ? hi - x : x - lo;
-      if (left < 1e-6 || this.blocked(f)) f.pause = FOX_PAUSE;
+      if (left < 1e-6 || this.blocked(f) || this.shuns?.(noseOf(f), f.dir)) f.pause = FOX_PAUSE;
       else step = Math.min(speed * dt, left);
     }
     f.walked += step;
@@ -304,6 +306,11 @@ export class Yard {
     }
     return this.gates.some((g) => meets(f, g.body));
   }
+}
+
+function noseOf({ def: { shape }, body, dir }: Fox): Vec {
+  const { x, y } = body.getPosition();
+  return shape.kind === 'fox' ? [x + (dir * shape.w) / 2, y + 0.03 * shape.w] : [x, y];
 }
 
 /** Whether his nose, or the tip of his ears above it, is at a gate. */

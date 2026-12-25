@@ -287,6 +287,18 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
         </>
       );
     }
+    case 'lantern':
+      return (
+        <>
+          <Slider label="Lights up" value={p.lamp!} min={NUM.lamp.min} max={NUM.lamp.max} step={0.1} show={(v) => `${v.toFixed(1)} m around`} onChange={(lamp) => set({ lamp }, 'lamp')} />
+          <p className="field-note">For levels at night. A fox who paces won’t walk into the light.</p>
+          {loose}
+          {size('Width', 'w', 0.3, 2)}
+          {size('Height', 'h', 0.3, 2)}
+          {angle}
+          {weight}
+        </>
+      );
     case 'shelf':
     case 'plank':
       return (

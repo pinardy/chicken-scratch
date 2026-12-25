@@ -30,7 +30,7 @@ export class GhostPainter {
     const done = game.drawn.length;
     ctx.save();
     for (let i = ghost.length - 1; i >= done; i--) {
-      const { canvas, x, top } = this.pictureOf(ghost[i]);
+      const { canvas, x, top } = this.pictureOf(ghost[i], Boolean(game.level.dark));
       ctx.setTransform(1, 0, 0, 1, x, this.pixelsTo(top));
       ctx.globalAlpha = i === done ? NEXT : LATER;
       ctx.drawImage(canvas, 0, 0);
@@ -58,7 +58,7 @@ export class GhostPainter {
     return Math.floor(this.view.top * this.view.scale - top * this.view.scale);
   }
 
-  private pictureOf(mark: Mark): { canvas: HTMLCanvasElement; x: number; top: number } {
+  private pictureOf(mark: Mark, dark: boolean): { canvas: HTMLCanvasElement; x: number; top: number } {
     let picture = this.pictures.get(mark);
     if (picture) return picture;
     const { view } = this;
@@ -77,7 +77,8 @@ export class GhostPainter {
     ctx.setTransform(view.scale, 0, 0, -view.scale, -x, f - this.pixelsTo(top));
 
     const { edge, fill, shine } = inkLook(ink);
-    trace(ctx, points, edge, STROKE_W + 0.02);
+    // A dark rim is lost at night.
+    trace(ctx, points, dark ? fill : edge, STROKE_W + 0.02);
     ctx.globalCompositeOperation = 'destination-out';
     trace(ctx, points, '#000', STROKE_W + 0.02 - 2 * RIM);
     ctx.globalCompositeOperation = 'destination-over';

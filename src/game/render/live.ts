@@ -14,6 +14,7 @@ import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
+import { NightPainter } from './night';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
@@ -54,6 +55,8 @@ export class LivePainter {
   private readonly pose: Pose = { x: 0, y: 0, a: 0 };
   private readonly ghost: GhostPainter;
   private readonly weather = new WeatherPainter();
+  /** On dark levels only. */
+  private night?: NightPainter;
   /**
    * The line being drawn accumulates on its own canvas: each pointer move adds one
    * segment instead of re-stroking the whole line, so a long scribble stays as cheap
@@ -98,8 +101,11 @@ export class LivePainter {
     this.paintPivots(game);
     this.paintStars(game);
     // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
-    const guided = !overlay.hint && this.paintGuide(game, overlay);
-    if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
+    const guides = () => {
+      const guided = !overlay.hint && this.paintGuide(game, overlay);
+      if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
+    };
+    if (!game.level.dark) guides();
     paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
     paintSpots(ctx, game, this.pose);
@@ -109,6 +115,13 @@ export class LivePainter {
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
+    if (game.level.dark) {
+      (this.night ??= new NightPainter(view)).paint(ctx, game, overlay, (dark) => {
+        paintRubMark(dark, game, overlay, this.pose);
+        this.paintShapes(game, dark);
+      }, (dark) => this.paintStars(game, dark));
+      guides();
+    }
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
@@ -165,8 +178,7 @@ export class LivePainter {
   }
 
   /** Stars, drawn as kernels of corn that light up when touched. */
-  private paintStars(game: Game): void {
-    const { ctx } = this;
+  private paintStars(game: Game, ctx = this.ctx): void {
     for (const { def, body } of game.pieces) {
       if (def.shape.kind !== 'star') continue;
       const p = body.getPosition();
@@ -217,8 +229,7 @@ export class LivePainter {
   }
 
   /** Drawn shapes, from cached sprites. */
-  private paintShapes(game: Game): void {
-    const { ctx } = this;
+  private paintShapes(game: Game, ctx = this.ctx): void {
     const shadow = game.level.pins && game.status === 'ready' ? SH_HELD : SH;
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {

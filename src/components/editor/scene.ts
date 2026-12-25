@@ -30,7 +30,7 @@ export class Scene {
     // Can't happen with a level that has been validated. If it ever does, the last good picture stays up.
     if (!game) return;
     paintStatic(this.mat, game, this.view);
-    this.painter.paint(game, { clock: 0 });
+    this.painter.paint(game, { clock: 0, dim: true });
   }
 }
 

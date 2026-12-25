@@ -101,6 +101,8 @@ export interface Overlay {
   deny?: { at: Vec; fade: number };
   /** Seconds since the level opened; drives the "draw here" guide animation. */
   clock: number;
+  /** On a dark level: only just dark, so that it can be worked on. For the editor. */
+  dim?: boolean;
   /** The shapes of the last try. Those the new one has got past are left out when it is painted. */
   ghost?: readonly Mark[];
   /** What a hint points out: where to draw a shape, or with no points only where to put pins. Replaced, never changed. */

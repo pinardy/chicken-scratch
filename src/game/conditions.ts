@@ -1,6 +1,7 @@
 import type { Body } from 'planck';
 import type { Game } from './engine';
 import { DEG } from './geometry';
+import { isLit, lightsOf } from './lights';
 import { bodiesOf } from './stroke';
 import { DRAWN, type Cond } from './types';
 
@@ -54,7 +55,10 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.fires?.isBurnt(body));
     }
-    case 'lit':
+    case 'lit': {
+      const lights = lightsOf(game);
+      return targets(c.a, game).some((b) => isLit(lights, [b.getWorldCenter().x, b.getWorldCenter().y]));
+    }
     case 'fled':
       return false;
   }
