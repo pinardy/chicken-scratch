@@ -219,11 +219,11 @@ export const BONUSES: Record<string, Bonus> = {
   'burrow-warren': ink(5.2),
   'honey-train': ink(2.5),
   'belt-factory': straight,
-  'mill-big-wheel': ink(3.5),
+  'mill-big-wheel': ink(3.3),
   'fire-round-the-houses': avoid('Don\u2019t touch the thatch with anything you draw.', [touch(DRAWN, 'roof1'), touch(DRAWN, 'roof2')]),
   'chick-brood': straight,
   'eraser-avalanche': ink(6.5),
-  'barnyard-nine-yards': ink(9.5),
+  'barnyard-nine-yards': ink(6.7),
 };
 
 export function withBonus(level: LevelDef): LevelDef {
