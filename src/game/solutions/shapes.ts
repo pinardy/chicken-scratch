@@ -1,4 +1,5 @@
-import type { InkChoice, Vec } from '../types';
+import { stampLine } from '../stamps';
+import type { InkChoice, StampId, Vec } from '../types';
 
 /** One scripted shape: drawn when the simulation clock reaches `at` seconds. Or a pull on a slingshot. */
 export interface ScriptedShape {
@@ -21,6 +22,9 @@ export interface ScriptedShape {
 
 /** Pull the slingshot back to here and let go. */
 export const pull = (x: number, y: number, sling = 0): ScriptedShape => ({ at: 0, points: [], pull: { to: [x, y], sling } });
+
+/** Put a ready-made shape there, turned so many degrees counter-clockwise. */
+export const stamp = (id: StampId, x: number, y: number, turn = 0, more: Partial<ScriptedShape> = {}): ScriptedShape => ({ at: 0, points: stampLine({ id, at: [x, y], turn }), ...more });
 
 /** A zig-zag column: a compact way to draw a lot of ink (= a lot of weight). */
 export function zigzag(x0: number, x1: number, y0: number, y1: number, rows: number): Vec[] {

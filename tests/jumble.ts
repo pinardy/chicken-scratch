@@ -1,5 +1,6 @@
 import { CATALOG, KINDS } from '../src/editor/catalog';
 import type { Game } from '../src/game/engine';
+import { STAMP_IDS, stampLine } from '../src/game/stamps';
 import { DRAWN, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../src/game/types';
 import { board } from './board';
 
@@ -32,7 +33,10 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     for (let k = Math.floor(dice() * 5); k > 0; k--) points.push([Math.min(9.7, Math.max(0.3, start[0] + (dice() - 0.5) * 5)), Math.min(13.5, Math.max(0.3, start[1] + (dice() - 0.5) * 4))]);
     return { at: i * 0.7, ink: among(inks), points, ...(dice() < 0.5 && { rub: i * 0.7 + 1 + dice() * 3 }) };
   });
-  const level = { inks, erasers: 4, dark: seed % 2 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }) };
+  // A tray of ready-made shapes in a few of them, thrown last so that the others stay as they were.
+  const stamps = seed % 7 === 6 && Array.from({ length: 5 }, () => among(STAMP_IDS));
+  if (stamps) shapes.forEach((s, i) => (s.points = stampLine({ id: stamps[i], at: [1.5 + dice() * 7, 2 + dice() * 10], turn: Math.floor(dice() * 24) * 15 })));
+  const level = { ...(stamps && { stamps }), inks, erasers: 4, dark: seed % 2 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }) };
   return { level, pieces, shapes };
 }
 

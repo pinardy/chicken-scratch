@@ -285,6 +285,13 @@ export const BONUSES: Record<string, Bonus> = {
   'chick-brood': straight,
   'eraser-avalanche': ink(6.5),
   'barnyard-nine-yards': ink(6.7),
+  // ---- stamps
+  'stamp-pole-position': avoid('Don\u2019t let the hen touch the lower ledge.', touch('hen', 'ledge')),
+  'stamp-hard-hat': also('Send the cannonball to the right wall.', touch('shot', 'rightWall')),
+  'stamp-long-short': avoid('Don\u2019t let the hen touch the right-hand slope.', touch('hen', 'c')),
+  'stamp-only-way-up': time(8),
+  'stamp-weight-and-see': time(6),
+  'stamp-collection': time(15),
   // ---- bosses, first half
   'ink-circus': { type: 'without', ink: 'bouncy' },
   'yard-foxtrot': { type: 'shapes', max: 2 },

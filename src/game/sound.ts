@@ -93,6 +93,22 @@ export const sfx = {
   draw(): void {
     note(520, 0, 0.09, 'triangle', 0.12, 340);
   },
+  /** A ready-made shape comes out of the tray: a light wooden click. */
+  lift(): void {
+    note(430, 0, 0.05, 'triangle', 0.1, 640);
+    buzz(5);
+  },
+  /** It turns a step. */
+  notch(): void {
+    note(760, 0, 0.025, 'triangle', 0.045, 600);
+    buzz(3);
+  },
+  /** And it goes on the board: the thump of a rubber stamp. */
+  stamp(): void {
+    note(210, 0, 0.12, 'triangle', 0.2, 90);
+    hush(0, 0.07, 700, 0.12, 0.9);
+    buzz(12);
+  },
   /** Taken back: the sound of drawing, the other way round. */
   undo(): void {
     note(340, 0, 0.12, 'triangle', 0.11, 560);

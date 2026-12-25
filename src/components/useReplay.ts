@@ -31,7 +31,7 @@ export function useReplay(game: Attempt, status: Status, swap: (next: Attempt) =
     swap(
       new Playback(
         game,
-        (what, { drawn }) => (what === 'shape' && drawn.at(-1)?.rope?.ties.some(Boolean) ? sfx.tie() : sound[what]()),
+        (what, { drawn }) => (what === 'shape' && drawn.at(-1)?.rope?.ties.some(Boolean) ? sfx.tie() : what === 'shape' && game.stamps ? sfx.stamp() : sound[what]()),
         lessMotion(),
       ),
     );

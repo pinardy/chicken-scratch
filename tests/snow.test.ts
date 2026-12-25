@@ -236,7 +236,7 @@ describe('mud and snow together', () => {
 
   it('can be heard, and read out', () => {
     const heard: string[] = [];
-    for (const name of Object.keys(sfx) as Array<keyof typeof sfx>) vi.spyOn(sfx, name).mockImplementation(() => void heard.push(name));
+    for (const name of Object.keys(sfx) as Array<keyof typeof sfx>) vi.spyOn(sfx as unknown as Record<string, () => void>, name).mockImplementation(() => void heard.push(name));
     const g = rolling([ground, ball(1, 0.9), hen(8, 6)], 4, { mud: [{ x: 7, y: 0, w: 3, h: 2 }] });
     run(g, 3, gameSounds(g));
     expect(heard).toContain('splat');

@@ -7,7 +7,7 @@ import { board, run } from './board';
 /** Every sound the board makes while a test runs, in order. */
 function listen(): string[] {
   const heard: string[] = [];
-  for (const name of Object.keys(sfx) as Array<keyof typeof sfx>) vi.spyOn(sfx, name).mockImplementation(() => void heard.push(name));
+  for (const name of Object.keys(sfx) as Array<keyof typeof sfx>) vi.spyOn(sfx as unknown as Record<string, () => void>, name).mockImplementation(() => void heard.push(name));
   return heard;
 }
 afterEach(() => vi.restoreAllMocks());
