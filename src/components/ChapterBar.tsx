@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { SectionId } from '../game/levels';
 import { lessMotion } from '../game/motion';
-import { Star } from './icons';
+import { LookIcon, Star } from './icons';
 
 export interface Chapter {
   id: SectionId;
@@ -24,7 +24,10 @@ const BY_HAND = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
  * the floor in view. That mark is its own state, so scrolling never renders the stalls again.
  */
 export function ChapterBar({ chapters, tallies }: Props) {
-  const rail = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  /** All of them at once, under the bar. */
+  const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<SectionId | null>(null);
   /** After a jump the mark stays on what was tapped, also if the page is too short to bring it to the top. */
   const jumped = useRef(false);
@@ -32,7 +35,7 @@ export function ChapterBar({ chapters, tallies }: Props) {
 
   // Everything under the bar needs to know its height to stay clear of it (see barn.css).
   useLayoutEffect(() => {
-    const el = rail.current!;
+    const el = bar.current!;
     const wall = el.parentElement!;
     const measure = () => wall.style.setProperty('--bar', `${el.offsetHeight}px`);
     measure();
@@ -84,7 +87,26 @@ export function ChapterBar({ chapters, tallies }: Props) {
     if (!tag) return;
     const left = tag.offsetLeft - (el.clientWidth - tag.offsetWidth) / 2;
     el.scrollTo({ left, behavior: lessMotion() ? 'auto' : 'smooth' });
-  }, [current]);
+  }, [current, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => !bar.current!.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      setOpen(false);
+      bar.current!.querySelector('button')!.focus();
+    };
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('focusin', away);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('focusin', away);
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     const release = () => {
@@ -98,6 +120,7 @@ export function ChapterBar({ chapters, tallies }: Props) {
 
   const jump = (id: SectionId) => {
     jumped.current = true;
+    setOpen(false);
     setCurrent(id);
     const heading = document.getElementById(`tier-${id}`)!;
     heading.closest('.tier')!.scrollIntoView({ block: 'start', behavior: lessMotion() ? 'auto' : 'smooth' });
@@ -106,24 +129,31 @@ export function ChapterBar({ chapters, tallies }: Props) {
   };
 
   return (
-    <nav className="chapters" ref={rail} aria-label="Jump to a chapter">
-      {chapters.map((c) => (
-        <button
-          key={c.id}
-          className="chapter"
-          aria-current={c.id === current || undefined}
-          aria-label={tallies ? `${c.label}, ${c.stars} of ${c.of} stars` : c.label}
-          onClick={() => jump(c.id)}
-        >
-          <span>{c.label}</span>
-          {tallies && (
-            <span className="chapter-tally">
-              <Star on={c.stars === c.of} size={12} />
-              {c.stars}/{c.of}
-            </span>
-          )}
-        </button>
-      ))}
+    <nav className={`chapters${open ? ' chapters-open' : ''}`} ref={bar} aria-label="Jump to a chapter">
+      <button className="chapter chapters-all" aria-expanded={open} aria-controls="all-chapters" onClick={() => setOpen(!open)}>
+        <LookIcon down />
+        <span>{open ? 'Close' : 'All'}</span>
+      </button>
+      {open && <span className="chapters-title">Jump to a chapter</span>}
+      <div className="chapters-rail" id="all-chapters" ref={rail}>
+        {chapters.map((c) => (
+          <button
+            key={c.id}
+            className="chapter"
+            aria-current={c.id === current || undefined}
+            aria-label={tallies ? `${c.label}, ${c.stars} of ${c.of} stars` : c.label}
+            onClick={() => jump(c.id)}
+          >
+            <span>{c.label}</span>
+            {tallies && (
+              <span className="chapter-tally">
+                <Star on={c.stars === c.of} size={12} />
+                {c.stars}/{c.of}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
     </nav>
   );
 }
