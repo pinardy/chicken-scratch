@@ -318,6 +318,11 @@
   gap: 0.5rem;
 }
 
+/* Whose turn it is can be said at once: there is nothing to watch first. */
+.sheet.duo-card {
+  animation-delay: 0s;
+}
+
 .duo-card p,
 .duo-result p {
   text-wrap: balance;

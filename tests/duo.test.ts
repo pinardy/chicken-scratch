@@ -283,8 +283,8 @@ describe('hen against fox', () => {
   });
 
   it.each(VERSUS.map((b, i) => [b.level.id, i]))('%s is a fair one', (_id, i) => {
-    // A small sample of random plays, so the bounds are wide. Neither side has it in the bag, though.
-    const { share } = duel(VERSUS[i as number], 16, 40, 11);
+    // A sample of random plays, so the bounds are wide. With fewer foxes there may be no good one among them. Neither side has it in the bag, though.
+    const { share } = duel(VERSUS[i as number], 24, 48, 11);
     expect(share(12)).toBeGreaterThan(0.2);
     expect(share(12)).toBeLessThan(0.8);
   }, 120_000);

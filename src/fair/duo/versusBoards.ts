@@ -46,7 +46,7 @@ export const VERSUS: DuoBoard[] = [
     lose: [onFloor],
     lost,
     noDraw: [wire(0, 2.7, 9.6, 12), wire(5.6, 8.6, 1, 3.4)],
-    kits: [{ ink: 'bouncy', metres: 3, wire: noLid(5.6, 8.6) }, { ink: 'bouncy', metres: 6 }],
+    kits: [{ ink: 'bouncy', metres: 3.5, wire: noLid(5.6, 8.6) }, { ink: 'bouncy', metres: 6 }],
   }),
   makeBoard('wind', {
     title: 'Fair wind',
