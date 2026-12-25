@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **149 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
+- 🧩 **272 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -40,6 +40,14 @@ A draw-to-solve physics puzzle game with chickens.
 - 🌙 **At night:** bring some light, because foxes keep out of it
 - 🍂 **Four seasons:** blossom, sunshine, falling leaves and slippery ice
 - 🗼 **Contraptions:** boards taller than the screen, with flags to go on from
+- 🏗️ **Lifts:** two platforms on one rope, and the heavier side goes down
+- 🚀 **On the moon:** a quarter of the weight, and all the time in the world
+- 🫥 **Vanishing ink:** as solid as any other, for four seconds
+- 🪞 **Mirror:** whatever you draw appears on the other side as well
+- 🎆 **Fireworks:** light the fuse and let a rocket carry, push or tow
+- 🪟 **Breakables:** panes that shatter, planks that snap and ice that melts by a fire
+- 🌊 **High water:** it is coming up, so build a boat or let it lift you
+- 🔖 **Stamps:** no drawing, only a few ready-made shapes to put in the right place
 - 🦊 **Boss levels:** a tough one at the end of every chapter, some with a big, clever fox
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
 - 📅 **Daily puzzle:** a familiar level with a twist every day, and a streak to keep up

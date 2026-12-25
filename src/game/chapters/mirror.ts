@@ -117,7 +117,7 @@ export const MIRROR_LEVELS: LevelDef[] = [
     mirror: true,
     pins: 1,
     inks: ['normal', 'honey'],
-    goal: 'Get the hen past the fox and into the basket.',
+    goal: 'Get the hen into the basket.',
     hint: 'Two halves of a bridge meet at the mirror, and honey that begins on one and runs along below holds them together. Then one tall line does two jobs: pinned up on the right it stops the hen, and its reflection drops on the button.',
     pieces: [
       { id: 'pillarA', shape: { kind: 'box', w: 1.9, h: 7 }, x: 2.35, y: 3.5, fixed: true },
