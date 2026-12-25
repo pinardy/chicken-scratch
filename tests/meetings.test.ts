@@ -31,3 +31,26 @@ describe('a thunderstorm', () => {
     expect(game.lostMessage).toBe('Lightning struck the chick.');
   });
 });
+
+describe('an upside-down zone', () => {
+  const upside = [{ x: 3, y: 0, w: 4, h: 8 }];
+  const ceiling: PieceDef = { id: 'ceiling', shape: { kind: 'box', w: 4, h: 0.3 }, x: 5, y: 6, fixed: true };
+
+  it('has an egg hatch on the ceiling, and the chick walk along it to the hen', () => {
+    const egg: PieceDef = { id: 'egg', shape: { kind: 'ball', r: 0.35 }, x: 4.2, y: 5.4, skin: 'egg', fragile: 5, hatches: 1 };
+    const fire: PieceDef = { id: 'fire', shape: { kind: 'box', w: 0.4, h: 0.4 }, x: 3.2, y: 5.2, fixed: true, fire: true };
+    const game = play([ceiling, fire, egg, hen(6.3, 5.3)], { upside }, 5);
+    expect(game.hatching!.count.hatched).toBe(1);
+    const chick = game.body('egg')!.getPosition();
+    expect(chick.y).toBeGreaterThan(5.4);
+    expect(chick.x).toBeGreaterThan(4.9);
+  });
+
+  it('is no hiding place from the bees', () => {
+    const hive: PieceDef = { id: 'hive', shape: { kind: 'box', w: 0.9, h: 1.1 }, x: 1, y: 9, fixed: true, bees: 5 };
+    const ball: PieceDef = { id: 'ball', shape: { kind: 'ball', r: 0.3 }, x: 1, y: 11, metal: true };
+    const game = play([ceiling, hive, ball, hen(4.2, 5.3)], { upside }, 5);
+    expect(game.bees!.count.swarmed).toBeGreaterThan(0);
+    expect(game.body('hen')!.getPosition().x).toBeGreaterThan(5);
+  });
+});
