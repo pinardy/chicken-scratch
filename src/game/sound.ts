@@ -345,6 +345,19 @@ export const sfx = {
     hush(0.02, 0.24, 1500 + 1400 * power, 0.07 + 0.09 * power, 0.8);
     buzz([14, 20, 8]);
   },
+  /** The fox hops over something: a light spring upwards. */
+  leap(): void {
+    note(260, 0, 0.14, 'sine', 0.09, 620);
+    hush(0.02, 0.12, 900, 0.05, 0.8);
+  },
+  /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
+  yelp(last: boolean): void {
+    note(130, 0, 0.16, 'triangle', 0.2, 45);
+    note(620, 0.05, 0.1, 'sawtooth', 0.05, 1050);
+    note(1050, 0.15, 0.16, 'sawtooth', 0.045, 480);
+    if (last) [0.36, 0.5, 0.62, 0.72].forEach((at, i) => note(900 - i * 90, at, 0.09, 'sawtooth', 0.04 - i * 0.007, 560 - i * 60));
+    buzz(last ? [30, 30, 20, 30, 12] : [30, 20, 12]);
+  },
   lose(): void {
     if (isSoundOn()) duckMusic();
     note(220, 0, 0.3, 'sawtooth', 0.06, 110);

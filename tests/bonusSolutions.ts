@@ -366,4 +366,44 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { flag: 3, at: 2, points: [[3.75, 30.3], [1.2, 29.75]] },
     { flag: 3, at: 3, points: zigzag(5.4, 6.4, 27.5, 28.1, 4) },
   ],
+
+  // ---- bosses, from Crates to Barnyard
+  'crate-fort': [
+    { at: 0, points: zigzag(4.3, 5.7, 11, 12.5, 3) },
+    { at: 3, points: [[8.35, 9.8], [8.35, 13]] },
+  ],
+  'burrow-warren': [
+    { at: 0, points: [[2.55, 10.5], [4.45, 10.45]] },
+    { at: 0.5, points: [[2.35, 6.8], [5.5, 6.45]] },
+  ],
+  'honey-train': [
+    { at: 0, points: [[1.65, 11.35], [2.25, 11.1]] },
+    { at: 0.2, points: [[2.8, 10.95], [3.4, 10.7]] },
+    { at: 3, points: [[0.5, 5], [1.5, 5]] },
+  ],
+  'belt-factory': [
+    { at: 0, points: [[4.8, 5], [4.8, 7.7]] },
+    { at: 0.1, points: [[5.05, 5], [5.05, 7.7]] },
+    { at: 1.5, points: [[4.1, 8.25], [2.1, 7.5]] },
+  ],
+  'mill-big-wheel': [
+    { at: 0, ink: 'rope', points: [[0.45, 5.5], [0.7, 6.9]] },
+    { at: 1.5, ink: 'normal', points: [[9.6, 5.4], [7.9, 5.4]] },
+  ],
+  'fire-round-the-houses': [
+    { at: 0, ink: 'ice', points: [[1.5, 5.8], [2.2, 6.7], [5, 8.2], [7.8, 6.7], [8.5, 5.8]] },
+    { at: 0.5, ink: 'normal', points: [[1.4, 6.2], [2.1, 7.15], [5, 8.65], [7.9, 7.15], [8.5, 6.3]] },
+  ],
+  'chick-brood': [
+    { at: 0, points: [[2.65, 1], [4.15, 1]] },
+    { at: 1.5, points: [[8.9, 7.5], [8.9, 9.3]] },
+  ],
+  'eraser-avalanche': [
+    { at: 0, points: [[4.45, 10.9], [7.15, 10.9]], rub: 6.8 },
+    { at: 0.2, points: [[7.75, 7.65], [4.2, 6.9]], rub: 5.6 },
+  ],
+  'barnyard-nine-yards': [
+    { at: 0, points: [[2.7, 7], [4, 7], [2.7, 7.1]] },
+    { at: 0.4, points: [[7, 11.05], [6.45, 10.95], [6.1, 10.6], [3.4, 10.6]] },
+  ],
 };

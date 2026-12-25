@@ -25,6 +25,7 @@ export type GoalKind =
   | 'burn'
   | 'quench'
   | 'lit'
+  | 'rout'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
   | 'other';
 
@@ -67,7 +68,7 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
     case 'lit':
       return 'lit';
     case 'fled':
-      return 'other';
+      return 'rout';
     case 'not':
       if (c.cond.type === 'burning') return 'quench';
       if (c.cond.type !== 'touch') return 'other';
@@ -94,6 +95,7 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'burn', label: 'Burn it down', verb: 'burns down' },
   { kind: 'quench', label: 'Put a fire out', verb: 'goes out' },
   { kind: 'lit', label: 'Get into the light', verb: 'is in the light' },
+  { kind: 'rout', label: 'Scare off a big fox', verb: 'loses his nerve' },
 ];
 
 /** What ends the attempt. The same conditions, asked the other way round. */
@@ -138,6 +140,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
   if (kind === 'smash') return level.pieces.filter((p) => kindOf(p) === 'crate').map(option(level));
   if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns).map(option(level));
+  if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
   if (kind === 'tip') {
     const tippable = level.pieces.filter(moves).filter((p) => !isBird(p));
@@ -216,6 +219,8 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
       return { type: 'lit', a: first.id };
     case 'quench':
       return { type: 'not', cond: { type: 'burning', a: first.id } };
+    case 'rout':
+      return { type: 'fled', a: first.id };
     case 'offFloor':
       return { type: 'not', cond: { type: 'touch', a: first.id, b: 'floor' } };
     case 'apart':
@@ -243,6 +248,8 @@ export function missingFor(kind: GoalKind): string {
       return 'Needs a fire';
     case 'lit':
       return 'Needs a lantern or a fire';
+    case 'rout':
+      return 'Needs a fox with nerve';
     case 'tip':
       return 'Needs something that can move';
     default:
@@ -339,6 +346,8 @@ export function defaultGoal(level: LevelDef): string {
         return `Put out ${who}`;
       case 'lit':
         return `Bring some light to ${who}`;
+      case 'rout':
+        return `Scare off ${who}`;
       case 'offFloor':
         return `Keep ${who} off the floor`;
       case 'apart':

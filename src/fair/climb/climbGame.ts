@@ -3,7 +3,7 @@ import { Vec2 } from 'planck';
 import { buildPiece } from '../../game/buildPiece';
 import { Game, type DrawnShape, type PieceInstance } from '../../game/engine';
 import { BOARD_H, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../../game/types';
-import { foxFacing, makeWind } from '../../game/yard';
+import { makeWind } from '../../game/yard';
 import { Course, HEN_R, toughness, type Stretch } from './course';
 
 /**
@@ -134,7 +134,7 @@ export class ClimbGame extends Game {
     const { shape } = def;
     if (def.wind && shape.kind === 'box') this.yard!.winds.push(makeWind(def, body, def.wind.reach, shape));
     if (def.spring) this.yard!.trampolines.push({ def, body, up: [0, 1], sprungAt: -Infinity, bounces: new Map() });
-    if (shape.kind === 'fox') this.yard!.foxes.push({ def, body, dir: foxFacing(def), pause: 0, walked: 0 });
+    if (shape.kind === 'fox') this.yard!.foxes.push(this.yard!.makeFox(def, body));
     if (def.breaks) this.crates!.crates.push({ def, body, limit: def.breaks, worst: 0, scar: [0, 0], shove: [0, 0], brokenAt: null });
   }
 

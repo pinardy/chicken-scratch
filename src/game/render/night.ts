@@ -25,6 +25,7 @@ const N = {
   rimGoal: 'rgba(255, 214, 110, 0.95)',
   wire: 'rgba(176, 200, 246, 0.28)',
   water: 'rgba(120, 196, 255, 0.7)',
+  mud: 'rgba(214, 170, 124, 0.7)',
   warm: '255, 206, 112',
   edge: 'rgba(255, 222, 150, 0.55)',
 };
@@ -112,6 +113,7 @@ export class NightPainter {
     c.globalCompositeOperation = 'source-over';
     for (const r of level.noDraw ?? []) paintNightWire(c, r);
     for (const { x, y, w, h } of level.water ?? []) line(c, [x, y + h], [x + w, y + h], N.water, 0.07);
+    for (const { x, y, w, h } of level.mud ?? []) line(c, [x, y + h], [x + w, y + h], N.mud, 0.07);
     line(c, [0, 0], [BOARD_W, 0], N.rim, 0.05);
     const goals = goalPieces(level);
     for (const p of game.pieces) if (isStill(p.def)) this.outline(c, game, p, goals.has(p.def.id));
@@ -134,7 +136,8 @@ export class NightPainter {
   }
 
   private outline(c: CanvasRenderingContext2D, game: Game, piece: PieceInstance, goal: boolean): void {
-    const { def, body } = piece;
+    const { body } = piece;
+    const def = game.snow?.asItIs(body) ?? piece.def;
     if (def.shape.kind === 'star') return;
     const fox = game.yard?.foxes.find((f) => f.body === body);
     const p = game.pose(piece, this.pose);
@@ -171,6 +174,7 @@ export class NightPainter {
       disc(c, at[0], at[1], r * 0.4, P.eye);
     };
     for (const piece of game.pieces) {
+      if (!piece.body.isActive()) continue;
       const { shape, skin, metal, fire } = piece.def;
       const p = game.pose(piece, this.pose);
       const fox = game.yard?.foxes.find((f) => f.body === piece.body);
