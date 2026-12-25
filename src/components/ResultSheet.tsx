@@ -14,13 +14,16 @@ interface LostProps {
   undoLabel: string;
   /** Back to the last flag, if there is one up. */
   onFlag?: () => void;
+  /** Ink golf: what either of them costs. */
+  price?: string;
 }
 
 /** Shown over the board when an attempt fails. */
-export function LostSheet({ message, onRestart, onUndo, undoLabel, onFlag }: LostProps) {
+export function LostSheet({ message, onRestart, onUndo, undoLabel, onFlag, price }: LostProps) {
   return (
     <div className="sheet" role="alertdialog" aria-label="Attempt over">
       <h2>{message}</h2>
+      {price && <p className="sheet-price">Either way it costs you {price}.</p>}
       <div className="sheet-actions">
         <button className="btn" onClick={onRestart}>
           <RestartIcon />

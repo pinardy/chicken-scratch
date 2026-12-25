@@ -353,6 +353,10 @@ hub shows comes from the small `best.ts` files, which don't load the engine.
 - **Endless climb** (`src/fair/climb/`): the hen hops by herself, and the player draws what she lands on. The ink comes back slowly. What turns
   up at which height is in `course.ts`.
 
+- **Ink golf** (`src/fair/golf/`): two courses of nine holes, ordinary levels with a `hole` number. What counts is the metres of ink on the board
+  when the hen is in her nest. Undo and restart give the ink back but cost half a metre, and no hole costs more than twice its par. The pars and
+  the names for scores are in `score.ts`, the rounds under way in `book.ts`.
+
 ### Daily puzzle
 
 One of the older levels with a twist: mirrored, one ink only, less ink, dots only, more chicken wire, or an egg for a hen.

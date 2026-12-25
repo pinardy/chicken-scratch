@@ -2,6 +2,7 @@ import type { Game, Pose } from '../engine';
 import { BOARD_H, BOARD_W, type LevelDef, type Season, type Vec } from '../types';
 import { paintBurrows } from './burrow';
 import { paintDusk } from './dusk';
+import { paintFlag, paintTurf } from './golf';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
 import { paintMudBack } from './mud';
@@ -86,6 +87,8 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (game.burrows) paintBurrows(ctx, game.burrows);
   if (game.flags) paintPoles(ctx, game.flags);
 
+  if (level.hole) paintFlag(ctx, game);
+
   // Fixed pieces.
   const pose: Pose = { x: 0, y: 0, a: 0 };
   for (const pass of ['shadow', 'body'] as const) {
@@ -93,6 +96,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
       if (layerOf(piece.def) === 'static') drawPiece(ctx, piece.def, game.pose(piece, pose), pass);
     }
   }
+  if (level.hole) paintTurf(ctx, game);
 }
 
 function hash(text: string): number {
