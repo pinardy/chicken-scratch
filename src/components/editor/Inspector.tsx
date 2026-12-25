@@ -9,6 +9,7 @@ import { safeDrop } from '../../game/eggs';
 import { METAL_DENSITY } from '../../game/magnets';
 import { gravityOf } from '../../game/moon';
 import type { LevelDef, PieceDef } from '../../game/types';
+import { CrowFields, GoatFields } from './AnimalFields';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
 import { CoatField, takesCoat } from './CoatField';
@@ -429,6 +430,10 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       );
     case 'snips':
       return <SnipsFields p={p} onChange={onChange} />;
+    case 'goat':
+      return <GoatFields p={p} gravity={gravity} onChange={onChange} />;
+    case 'crow':
+      return <CrowFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

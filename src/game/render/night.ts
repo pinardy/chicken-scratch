@@ -1,9 +1,11 @@
 import type { Game, PieceInstance, Pose } from '../engine';
 import { lightsOf, type Light } from '../lights';
 import { BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../types';
+import { isAnimal } from '../animals';
 import { slingParts } from '../sling';
 import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
+import { outlineOf, paintDrops } from './animals';
 import { sunOf } from './backdrop';
 import { MOON_R, disc } from './dusk';
 import { paintFloodMark } from './flood';
@@ -122,6 +124,7 @@ export class NightPainter {
     const goals = goalPieces(level);
     for (const p of game.pieces) if (isStill(p.def)) this.outline(c, game, p, goals.has(p.def.id));
     this.paintGoals(c, game);
+    if (game.crows) paintDrops(c, game.crows);
   }
 
   /** Zones and height lines, brighter than they would be under the dark. */
@@ -149,6 +152,7 @@ export class NightPainter {
     c.translate(p.x, p.y);
     c.rotate(p.a);
     if (fox) foxPath(c, fox);
+    else if (isAnimal(def.shape)) polygons(c, outlineOf(game, piece));
     else if (def.shape.kind === 'mill') sailsPath(c, piece);
     else if (def.sling) polygons(c, slingParts(def).fork);
     else if (def.snips) polygons(c, [handleOutline(def)]);
@@ -156,7 +160,7 @@ export class NightPainter {
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();
-    if (fox || def.sling || def.shape.kind === 'mill') {
+    if (fox || def.sling || isAnimal(def.shape) || def.shape.kind === 'mill') {
       // They are made of parts, and only the outer edge is wanted: put the dark back inside.
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';
@@ -201,7 +205,7 @@ function polygons(c: CanvasRenderingContext2D, all: Vec[][]): void {
 const posed = ({ x, y }: Pose): Vec => [x, y];
 const isFuse = (l: Light) => l.item === null;
 /** Whether it stays as it is for the whole attempt. */
-const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox';
+const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox' && !isAnimal(def.shape);
 
 function goalPieces({ win }: LevelDef): Set<string> {
   const ids = (c: Cond): string[] =>

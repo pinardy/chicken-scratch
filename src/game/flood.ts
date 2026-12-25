@@ -18,6 +18,7 @@ import type { Fox, Yard } from './yard';
  *  - A boat keeps its inside dry as long as some of it is out of the water. Held all the way under, it holds no air.
  *  - It puts out fires, as ponds do, and lanterns, for good. What is dry in a boat stays alight.
  *  - Foxes hate it. Once it is up to his belly, a fox runs off for good, however big he is.
+ *  - Crows fly off when it gets to their perch, and a goat who stands in it up to his belly butts nothing any more.
  *  - Ponds that are there already disappear in it.
  */
 

@@ -1,5 +1,6 @@
 import type { Game, Pose } from '../engine';
 import { BOARD_H, BOARD_W, type LevelDef, type Season, type Vec } from '../types';
+import { paintDrops } from './animals';
 import { paintBurrows } from './burrow';
 import { paintDusk } from './dusk';
 import { paintFlag, paintTurf } from './golf';
@@ -90,6 +91,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
     strokeMark(ctx);
   }
 
+  if (game.crows) paintDrops(ctx, game.crows);
   if (game.burrows) paintBurrows(ctx, game.burrows);
   if (game.flags) paintPoles(ctx, game.flags);
 

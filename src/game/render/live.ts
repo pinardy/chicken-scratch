@@ -4,6 +4,7 @@ import { across, reflect } from '../mirror';
 import { gravityOf } from '../moon';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
 import { paintCartBacks, paintCarts } from './cart';
@@ -127,6 +128,7 @@ export class LivePainter {
     paintRockets(ctx, game, overlay.clock, this.pose);
     paintStrain(ctx, game, this.pose);
     paintPanes(ctx, game, this.pose);
+    paintAnimals(ctx, game, overlay.clock === 0, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
@@ -166,6 +168,8 @@ export class LivePainter {
     paintBangs(ctx, game, overlay.clock === 0);
     paintFloodFront(ctx, game, overlay);
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
+    paintFlight(ctx, game, overlay.clock === 0);
+    paintIntents(ctx, game);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     paintPoofs(ctx, game, this.pose, this.still);

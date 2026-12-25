@@ -17,6 +17,8 @@ import { describeMills } from '../game/mills';
 import { describeRockets } from '../game/rockets';
 import { describeMirror } from '../game/mirror';
 import { describeMoon, gravityOf } from '../game/moon';
+import { describeCrows } from '../game/crow';
+import { describeGoats } from '../game/goat';
 import { describeSlings } from '../game/sling';
 import { describeSnips } from '../game/snips';
 import { describeStamps } from '../game/stamps';
@@ -454,6 +456,8 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.mud && describeMud(),
               game.snow && describeSnow(game.snow),
               game.yard && describeFoxes(game.yard.foxes),
+              game.goats && describeGoats(game.goats),
+              game.crows && describeCrows(game.crows),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,

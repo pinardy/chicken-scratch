@@ -127,6 +127,15 @@ export class Eggs {
     this.blows.clear();
   }
 
+  /** Something has given this body a new speed all at once (goat.ts). To an egg that is a knock like any other. */
+  jolt(body: Body, by: Body, change: Vec): void {
+    const egg = this.byBody.get(body);
+    if (!egg) return;
+    let blows = this.blows.get(egg);
+    if (!blows) this.blows.set(egg, (blows = new Map()));
+    blows.set(by, { push: change, net: change, speed: Math.hypot(...change) });
+  }
+
   /** After a physics step: add up what each egg was dealt. While `running`, too much breaks it. */
   after(dt: number, running: boolean): void {
     for (const egg of this.eggs) {

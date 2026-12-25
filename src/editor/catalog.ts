@@ -87,7 +87,7 @@ export const CATALOG: Record<Kind, Entry> = {
   thin: { label: 'Thin plank', noun: 'thin plank', plural: 'thin planks', make: () => ({ shape: { kind: 'box', w: 3, h: 0.15 }, skin: 'plank', fixed: true, snaps: 5 }) },
   iceblock: { label: 'Ice block', noun: 'block of ice', plural: 'blocks of ice', make: () => ({ shape: { kind: 'box', w: 1, h: 1 }, density: 0.9, melts: 3 }) },
   goat: { label: 'Goat', noun: 'goat', plural: 'goats', make: () => ({ shape: { kind: 'goat', w: 1.6 }, fixed: true, butts: 8, faces: 'left' }) },
-  crow: { label: 'Crow', noun: 'crow', plural: 'crows', make: () => ({ shape: { kind: 'crow', w: 1 }, fixed: true, drops: [0, 3] }) },
+  crow: { label: 'Crow', noun: 'crow', plural: 'crows', make: () => ({ shape: { kind: 'crow', w: 1 }, fixed: true, drops: [2.5, -2] }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];

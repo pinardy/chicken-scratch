@@ -446,6 +446,27 @@ export const sfx = {
     note(260, 0, 0.14, 'sine', 0.09, 620);
     hush(0.02, 0.12, 900, 0.05, 0.8);
   },
+  /** The goat lowers his horns: a short, wavering bleat. */
+  bleat(): void {
+    [0, 0.065, 0.13, 0.195, 0.26].forEach((at, i) => note(400 - 14 * i, at, 0.075, 'sawtooth', 0.034 - 0.004 * i, 355 - 14 * i));
+  },
+  /** And butts: horns on whatever it is. */
+  butt(): void {
+    note(170, 0, 0.13, 'triangle', 0.2, 60);
+    hush(0, 0.05, 1300, 0.12, 1.2);
+    buzz([14, 20, 10]);
+  },
+  /** The crow takes off, and says so twice. */
+  caw(): void {
+    for (const at of [0, 0.24]) {
+      note(610, at, 0.17, 'sawtooth', 0.03, 430);
+      hush(at, 0.16, 1500, 0.035, 2.2, 0.03);
+    }
+  },
+  /** Wings, as he picks something up or lets go of it. */
+  flap(): void {
+    [0, 0.12].forEach((at) => hush(at, 0.11, 520, 0.09, 0.8, 0.04));
+  },
   /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
   yelp(last: boolean): void {
     note(130, 0, 0.16, 'triangle', 0.2, 45);

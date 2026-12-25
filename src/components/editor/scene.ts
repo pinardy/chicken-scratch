@@ -72,6 +72,9 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   snips: { shape: { kind: 'box', w: 1.9, h: 1 } },
   pane: { shape: { kind: 'box', w: 0.45, h: 1.7 } },
   thin: { shape: { kind: 'box', w: 1.9, h: 0.26 } },
+  goat: { faces: 'right' },
+  // He looks to where he takes things.
+  crow: { drops: [99, 0] },
   // No marker for how far it can fall.
   egg: { fragile: undefined },
 };
