@@ -133,7 +133,7 @@ export function planHop(world: World, fox: Fox, end: number): Hop | null {
   const { load } = feel(fox);
   const { x, y } = fox.body.getPosition();
   const room = Math.min(HOP_FAR * w, (end - x) * fox.dir);
-  const time = Math.sqrt((8 * HOP_UP * w) / 10);
+  const time = Math.sqrt((8 * HOP_UP * w) / -world.getGravity().y);
   for (let far = 0.6 * w; far <= room + 1e-6; far += 0.1 * w) {
     const hop: Hop = { x, y, to: x + far * fox.dir, t: 0, time };
     if (inTheWay(world, fox, hop.to, y, load)) continue;

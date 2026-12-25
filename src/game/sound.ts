@@ -93,6 +93,26 @@ export const sfx = {
   draw(): void {
     note(520, 0, 0.09, 'triangle', 0.12, 340);
   },
+  /** A ready-made shape comes out of the tray: a light wooden click. */
+  lift(): void {
+    note(430, 0, 0.05, 'triangle', 0.1, 640);
+    buzz(5);
+  },
+  /** It turns a step. */
+  notch(): void {
+    note(760, 0, 0.025, 'triangle', 0.045, 600);
+    buzz(3);
+  },
+  /** And it goes on the board: the thump of a rubber stamp. */
+  stamp(): void {
+    note(210, 0, 0.12, 'triangle', 0.2, 90);
+    hush(0, 0.07, 700, 0.12, 0.9);
+    buzz(12);
+  },
+  /** And its reflection with it: a small, glassy echo. */
+  reflect(): void {
+    note(1560, 0.07, 0.16, 'sine', 0.035, 1180);
+  },
   /** Taken back: the sound of drawing, the other way round. */
   undo(): void {
     note(340, 0, 0.12, 'triangle', 0.11, 560);
@@ -145,6 +165,21 @@ export const sfx = {
     note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
     note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
   },
+  /** The water will be coming soon: one drip for every second. */
+  countDown(): void {
+    note(880, 0, 0.09, 'sine', 0.07, 1480);
+  },
+  /** It is coming up: a soft swell, with a bubble or two in it. */
+  gurgle(): void {
+    hush(0, 1.3, 420, 0.07, 0.6, 0.55);
+    note(210, 0.35, 0.13, 'sine', 0.035, 330);
+    note(260, 0.62, 0.11, 'sine', 0.03, 400);
+  },
+  /** A bird goes under: three bubbles on their way up. */
+  gulp(): void {
+    [300, 380, 480].forEach((f, i) => note(f, i * 0.09, 0.09, 'sine', 0.08, f * 1.6));
+    buzz(12);
+  },
   /** Something goes into the mud: like a splash, but lower and shorter, with a smack to it. `size` is 0..1. */
   splat(size: number): void {
     hush(0, 0.12, 520, 0.12 + 0.16 * size, 0.7);
@@ -155,10 +190,43 @@ export const sfx = {
     hush(0, 0.09, 2300, 0.05, 1.2);
     hush(0.05, 0.08, 1700, 0.04, 1.2);
   },
+  /** A line in vanishing ink goes: a breath of air, and a small note that slips away upwards. */
+  vanish(): void {
+    hush(0, 0.24, 2400, 0.08, 0.7);
+    note(620, 0, 0.18, 'sine', 0.07, 1500);
+    note(1560, 0.13, 0.12, 'sine', 0.025, 2300);
+  },
   /** Metal reaches a magnet: a soft clank, two notes that don't quite agree. `size` is 0..1. */
   clank(size: number): void {
     note(980, 0, 0.09, 'triangle', 0.03 + 0.05 * size, 900);
     note(1530, 0.004, 0.16 + 0.1 * size, 'sine', 0.02 + 0.03 * size, 1480);
+  },
+  /** A pane of glass goes: a crack, and then the bits of it, high and all over the place. */
+  shatter(): void {
+    hush(0, 0.13, 5200, 0.3, 0.6);
+    [2637, 3520, 2093, 4186, 2960, 3729, 2349].forEach((f, i) => note(f, 0.015 + i * 0.043 + (i % 2) * 0.017, 0.16, 'sine', 0.075 - i * 0.007, f * 0.97));
+    buzz([14, 20, 8]);
+  },
+  /** It has a crack in it, and no more than that. */
+  chink(): void {
+    note(3136, 0, 0.12, 'sine', 0.07, 2960);
+    hush(0, 0.03, 4800, 0.12, 0.9);
+  },
+  /** A thin plank breaks: one dry snap, and a creak after it. */
+  snapPlank(): void {
+    hush(0, 0.05, 1900, 0.42, 0.7);
+    note(330, 0, 0.09, 'square', 0.08, 110);
+    note(170, 0.06, 0.14, 'triangle', 0.12, 90);
+    buzz([22, 16, 10]);
+  },
+  /** One drop off a block of ice. */
+  drip(): void {
+    note(1050, 0, 0.07, 'sine', 0.07, 1700);
+  },
+  /** The last of it goes: a few drops at once. */
+  meltedAway(): void {
+    [880, 1180, 780].forEach((f, i) => note(f, i * 0.075, 0.1, 'sine', 0.1, f * 1.6));
+    hush(0.02, 0.22, 1400, 0.07, 0.8);
   },
   /** A button goes down: a solid clunk. */
   press(): void {
@@ -208,6 +276,16 @@ export const sfx = {
   axle(): void {
     note(1240, 0, 0.09, 'triangle', 0.014, 1480);
     note(1390, 0.12, 0.07, 'triangle', 0.01, 1180);
+  },
+  /** The wheel of a lift as the rope runs over it: soft wood on wood, barely there. */
+  creak(): void {
+    note(330, 0, 0.11, 'triangle', 0.016, 375);
+    note(290, 0.09, 0.13, 'triangle', 0.012, 250);
+  },
+  /** Its rope gives way: a dull twang. */
+  part(): void {
+    note(420, 0, 0.16, 'triangle', 0.09, 140);
+    hush(0, 0.06, 1800, 0.08, 1, 0.03);
   },
   /** Scissors are about to snap: two tiny ticks, for those who listen for them. */
   tick(): void {
@@ -314,6 +392,24 @@ export const sfx = {
     note(620, 0, 0.09, 'triangle', 0.14, 140);
     buzz(14);
   },
+  /** The fuse of a rocket: a fizz that gets brighter. */
+  fizz(): void {
+    [0, 0.14, 0.28, 0.42, 0.56].forEach((at, i) => hush(at, 0.17, 3600 + i * 650, 0.05 + i * 0.012, 1.1, 0.04));
+  },
+  /** Off it goes: a rush of air with a rising whistle in it. */
+  whoosh(): void {
+    hush(0, 0.75, 900, 0.3, 0.6, 0.09);
+    hush(0.05, 0.6, 2600, 0.1, 0.8, 0.12);
+    note(420, 0.02, 0.6, 'sine', 0.05, 1500);
+    buzz([10, 15, 25]);
+  },
+  /** The bang at the end, a small one, and the crackle of stars. */
+  bang(): void {
+    hush(0, 0.12, 700, 0.42, 0.5);
+    note(210, 0, 0.2, 'triangle', 0.17, 60);
+    [0.12, 0.17, 0.25, 0.31, 0.4].forEach((at, i) => note([1568, 2093, 1760, 2637, 2349][i], at, 0.09, 'sine', 0.035));
+    buzz([24, 30, 8]);
+  },
   /** A bird came too close: a quick hiss and an indignant cluck. */
   singe(): void {
     if (isSoundOn()) duckMusic();
@@ -349,6 +445,27 @@ export const sfx = {
   leap(): void {
     note(260, 0, 0.14, 'sine', 0.09, 620);
     hush(0.02, 0.12, 900, 0.05, 0.8);
+  },
+  /** The goat lowers his horns: a short, wavering bleat. */
+  bleat(): void {
+    [0, 0.065, 0.13, 0.195, 0.26].forEach((at, i) => note(400 - 14 * i, at, 0.075, 'sawtooth', 0.034 - 0.004 * i, 355 - 14 * i));
+  },
+  /** And butts: horns on whatever it is. */
+  butt(): void {
+    note(170, 0, 0.13, 'triangle', 0.2, 60);
+    hush(0, 0.05, 1300, 0.12, 1.2);
+    buzz([14, 20, 10]);
+  },
+  /** The crow takes off, and says so twice. */
+  caw(): void {
+    for (const at of [0, 0.24]) {
+      note(610, at, 0.17, 'sawtooth', 0.03, 430);
+      hush(at, 0.16, 1500, 0.035, 2.2, 0.03);
+    }
+  },
+  /** Wings, as he picks something up or lets go of it. */
+  flap(): void {
+    [0, 0.12].forEach((at) => hush(at, 0.11, 520, 0.09, 0.8, 0.04));
   },
   /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
   yelp(last: boolean): void {

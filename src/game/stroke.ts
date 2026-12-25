@@ -2,6 +2,7 @@ import { BoxShape, CircleShape, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import { DEG, centroid, dist, pathLength, turnAngle } from './geometry';
 import { INK_CHOICES } from './inks';
+import { paceIn } from './moon';
 import type { InkChoice, Vec } from './types';
 
 /** The player's lines: how thick they are, what they cost, and how one becomes a solid shape. Rope is made in rope.ts. */
@@ -32,7 +33,7 @@ function solidAt(world: World, [x, y]: Vec, ink: InkChoice): Body {
     type: 'dynamic',
     position: new Vec2(x, y),
     angularDamping: DRAWN_DAMPING,
-    linearDamping: damping,
+    linearDamping: damping * paceIn(world),
     gravityScale,
   });
 }
@@ -85,9 +86,11 @@ export function shapeLine(body: Body, points: Vec[], mat: { friction: number; re
 
 /** A drawn body once more, in another world: as heavy, in the same place, moving the same way. */
 export function copyBody(world: World, from: Body): Body {
+  // In free play that world can be on the moon.
+  const change = paceIn(world) / paceIn(from.getWorld());
   const body = world.createBody({
     type: 'dynamic',
-    linearDamping: from.getLinearDamping(),
+    linearDamping: from.getLinearDamping() * change,
     angularDamping: from.getAngularDamping(),
     gravityScale: from.getGravityScale(),
   });

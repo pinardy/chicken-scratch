@@ -1,6 +1,6 @@
 import { Game, PIN_REACH, type DrawnShape, type PinAim, type PinResult } from './engine';
 import type { Pull } from './sling';
-import type { InkChoice, Vec } from './types';
+import type { InkChoice, StampId, Vec } from './types';
 
 /**
  * Undo, by playing the attempt again from the start and stopping just short of the last thing the player did.
@@ -27,6 +27,8 @@ export type Input = Moment &
         ink: InkChoice;
         length: number;
         cost: number;
+        /** Which ready-made shape it is, on levels with those. */
+        stamp?: StampId;
       }
     | { type: 'start' }
     /** Not something the player sees happen: the press that a pin belongs to. The shape may move on before the release. */
@@ -109,7 +111,7 @@ export class Attempt extends Game {
     const { stroke, strokeInk, ink: length } = this;
     const cost = this.pot?.pending ?? 0;
     if (!super.endStroke()) return false;
-    this.inputs.push({ type: 'shape', ...this.now(), points: stroke!, ink: strokeInk, length, cost });
+    this.inputs.push({ type: 'shape', ...this.now(), points: stroke!, ink: strokeInk, length, cost, ...(this.stamps && { stamp: this.stamps.used.at(-1) }) });
     if (!this.level.pins) this.waiting = false;
     return true;
   }

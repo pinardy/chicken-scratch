@@ -30,7 +30,14 @@ export type Kind =
   | 'snips'
   | 'snowball'
   | 'cart'
-  | 'lantern';
+  | 'lantern'
+  | 'lift'
+  | 'rocket'
+  | 'pane'
+  | 'thin'
+  | 'iceblock'
+  | 'goat'
+  | 'crow';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -74,6 +81,13 @@ export const CATALOG: Record<Kind, Entry> = {
   snowball: { label: 'Snowball', noun: 'snowball', plural: 'snowballs', make: () => ({ shape: { kind: 'ball', r: 0.3 }, skin: 'snow', density: 0.5 }) },
   cart: { label: 'House on wheels', noun: 'house on wheels', plural: 'houses on wheels', make: () => ({ shape: { kind: 'cart', w: 2.4, h: 1.6 }, density: 0.5 }) },
   lantern: { label: 'Lantern', noun: 'lantern', plural: 'lanterns', make: () => ({ shape: { kind: 'box', w: 0.5, h: 0.7 }, density: 0.6, lamp: 3 }) },
+  lift: { label: 'Lift', noun: 'lift', plural: 'lifts', make: () => ({ shape: { kind: 'box', w: 2, h: 0.25 }, density: 0.5, lift: { top: 11 } }) },
+  rocket: { label: 'Rocket', noun: 'rocket', plural: 'rockets', make: () => ({ shape: { kind: 'box', w: 0.5, h: 1.2 }, density: 1, rocket: { push: 25, lasts: 1 } }) },
+  pane: { label: 'Glass pane', noun: 'pane', plural: 'panes', make: () => ({ shape: { kind: 'box', w: 0.2, h: 2 }, skin: 'glass', fixed: true, breaks: 4 }) },
+  thin: { label: 'Thin plank', noun: 'thin plank', plural: 'thin planks', make: () => ({ shape: { kind: 'box', w: 3, h: 0.15 }, skin: 'plank', fixed: true, snaps: 5 }) },
+  iceblock: { label: 'Ice block', noun: 'block of ice', plural: 'blocks of ice', make: () => ({ shape: { kind: 'box', w: 1, h: 1 }, density: 0.9, melts: 3 }) },
+  goat: { label: 'Goat', noun: 'goat', plural: 'goats', make: () => ({ shape: { kind: 'goat', w: 1.6 }, fixed: true, butts: 8, faces: 'left' }) },
+  crow: { label: 'Crow', noun: 'crow', plural: 'crows', make: () => ({ shape: { kind: 'crow', w: 1 }, fixed: true, drops: [2.5, -2] }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -98,6 +112,8 @@ export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
   fox: [],
   mill: [],
   cart: [],
+  goat: [],
+  crow: [],
 };
 
 export function kindOf(def: PieceDef): Kind {
@@ -105,7 +121,11 @@ export function kindOf(def: PieceDef): Kind {
   if (def.spring) return 'trampoline';
   if (def.magnet) return 'magnet';
   if (def.metal) return def.shape.kind === 'cup' ? 'bucket' : def.shape.kind === 'ball' ? 'cannonball' : 'weight';
-  if (def.breaks) return 'crate';
+  if (def.breaks) return def.skin === 'glass' ? 'pane' : 'crate';
+  if (def.snaps) return 'thin';
+  if (def.melts) return 'iceblock';
+  if (def.lift) return 'lift';
+  if (def.rocket) return 'rocket';
   if (def.button) return 'button';
   if (def.gate) return 'gate';
   if (def.burrow) return 'burrow';
@@ -121,6 +141,10 @@ export function kindOf(def: PieceDef): Kind {
       return 'mill';
     case 'cart':
       return 'cart';
+    case 'goat':
+      return 'goat';
+    case 'crow':
+      return 'crow';
     case 'star':
       return 'corn';
     case 'cup':

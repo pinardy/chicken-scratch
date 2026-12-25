@@ -1,6 +1,7 @@
 import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Contact, Fixture, World } from 'planck';
 import { FLINCH, Nerves, hopOn, makeScare, noseOn, planHop, type Hop, type Scare } from './foxes';
+import { paceIn } from './moon';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -204,6 +205,11 @@ export class Yard {
     });
   }
 
+  /** A piece that has only now come about: half a plank (snaps.ts). */
+  join(body: Body): void {
+    this.pieces.add(body);
+  }
+
   private blow(): void {
     const total = new Map<Body, { force: number; pushes: Array<{ f: Vec2; at: Vec2 }> }>();
     for (const w of this.winds) {
@@ -282,7 +288,8 @@ export class Yard {
    */
   private launch({ tramp, body, speed }: Landing, clump: Body[] | null): void {
     const { time } = this;
-    if (speed < SPRING_MIN || !clump) return;
+    const least = SPRING_MIN * paceIn(this.world);
+    if (speed < least || !clump) return;
     const past = tramp.bounces.get(body) ?? { count: 0, at: -Infinity };
     if (time - past.at > SPRING_WINDOW) {
       past.count++;
@@ -291,7 +298,7 @@ export class Yard {
     }
     const height = tramp.def.spring! * SPRING_FADE ** (past.count - 1);
     const out = Math.sqrt(-2 * this.world.getGravity().y * height);
-    if (out < SPRING_MIN) return;
+    if (out < least) return;
     const [ux, uy] = tramp.up;
     const v = body.getLinearVelocity();
     const gain = out - (v.x * ux + v.y * uy);

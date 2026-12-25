@@ -1,6 +1,7 @@
 import type { Game } from '../engine';
 import { dist, nearestOnPath, pathLength } from '../geometry';
 import { scribbled, type Mark } from '../marks';
+import { pairOf } from '../mirror';
 import { DOT_R, STROKE_W } from '../stroke';
 import type { Vec } from '../types';
 import { paintPullGhost, paintPullHint } from './sling';
@@ -14,6 +15,8 @@ const LATER = 0.4;
 /** Its outline is this wide (metres), and what is inside it only a breath of the ink. */
 const RIM = 0.045;
 const TINT = 0.3;
+/** What the mirror will add to it is this much paler. */
+const TWIN = 0.5;
 /** Close enough to a shape for a pin of the last try to be of use to it. */
 const PIN_NEAR = 0.3;
 
@@ -47,11 +50,10 @@ export class GhostPainter {
   paintPins(ctx: CanvasRenderingContext2D, game: Game, ghost: readonly Mark[] = []): void {
     if (game.status !== 'ready' || game.level.pinGuide) return;
     ctx.globalAlpha = NEXT;
-    game.drawn.forEach(({ body, points }, i) => {
-      const { x, y } = body.getPosition();
+    game.shapes.forEach((shape, i) => {
+      const lines = pairOf(shape, game.drawn).map(({ body, points }) => points.map(([x, y]): Vec => [x + body.getPosition().x, y + body.getPosition().y]));
       for (const at of ghost[i]?.pins ?? []) {
-        const local: Vec = [at[0] - x, at[1] - y];
-        if (dist(local, nearestOnPath(local, points)) > PIN_NEAR || game.pins.some((pin) => dist(pin.at, at) < PIN_NEAR)) continue;
+        if (lines.every((line) => dist(at, nearestOnPath(at, line)) > PIN_NEAR) || game.pins.some((pin) => dist(pin.at, at) < PIN_NEAR)) continue;
         hollowPin(ctx, at);
       }
     });
@@ -67,9 +69,9 @@ export class GhostPainter {
     let picture = this.pictures.get(mark);
     if (picture) return picture;
     const { view } = this;
-    const { points, ink, pins } = mark;
+    const { points, twin, ink, pins } = mark;
     const pad = 0.35;
-    const xs = points.map((p) => p[0]);
+    const xs = [...points, ...(twin ?? [])].map((p) => p[0]);
     const ys = points.map((p) => p[1]);
     const x = Math.floor((Math.min(...xs) - pad) * view.scale);
     const top = Math.max(...ys) + pad;
@@ -83,18 +85,23 @@ export class GhostPainter {
 
     const { edge, fill, shine } = inkLook(ink);
     // A dark rim is lost at night.
-    trace(ctx, points, dark ? fill : edge, STROKE_W + 0.02);
+    const both = (alpha: number, color: string, width: number) => {
+      for (const [line, share] of [[points, 1], [twin, TWIN]] as const) {
+        ctx.globalAlpha = alpha * share;
+        if (line) trace(ctx, line, color, width);
+      }
+    };
+    both(1, dark ? fill : edge, STROKE_W + 0.02);
     ctx.globalCompositeOperation = 'destination-out';
-    trace(ctx, points, '#000', STROKE_W + 0.02 - 2 * RIM);
+    ctx.globalAlpha = 1;
+    for (const line of twin ? [points, twin] : [points]) trace(ctx, line, '#000', STROKE_W + 0.02 - 2 * RIM);
     ctx.globalCompositeOperation = 'destination-over';
-    ctx.globalAlpha = TINT;
-    trace(ctx, points, fill, STROKE_W);
+    both(TINT, fill, STROKE_W);
     // The rhythm that each special ink has down its middle, so they differ here too by more than colour.
     if (shine && points.length > 1) {
       ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 0.9;
       ctx.setLineDash(shine.dash);
-      trace(ctx, points, shine.color, shine.width);
+      both(0.9, shine.color, shine.width);
       ctx.setLineDash([]);
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -135,9 +142,18 @@ function hollowPin(ctx: CanvasRenderingContext2D, [x, y]: Vec): void {
 export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark): void {
   if (game.status !== 'ready' && game.status !== 'running') return;
   if (mark.pull) return paintPullHint(ctx, mark);
-  const { points, ink, pins } = mark;
+  const { points, twin, ink, pins } = mark;
   const { edge, fill } = inkLook(ink);
   ctx.save();
+  if (twin) {
+    // Thin and pale: this is what comes of it, and not another line to draw.
+    ctx.globalAlpha = TWIN;
+    ctx.setLineDash(twin.length > 1 ? [0.1, 0.18] : []);
+    trace(ctx, twin, edge, twin.length > 1 ? 0.12 : STROKE_W);
+    trace(ctx, twin, fill, twin.length > 1 ? 0.06 : STROKE_W - 0.07);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
   if (points.length > 1) {
     // The rows of a scribble are close together. A thinner line, with a dash in every corner, keeps them apart.
     const dense = scribbled(points);

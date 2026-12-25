@@ -173,9 +173,12 @@ describe('hints in steps', () => {
     draw(attempt, plan[0]);
     for (let i = 1; i < plan.length; i++) {
       const next = todo(plan, attempt);
-      expect(next).toMatchObject({ type: 'draw', at: i, due: attempt.steps + Math.round(plan[i].wait! * 60) });
-      expect(afterInput(next)).toBe('where');
-      if (next.type === 'draw') attempt.holdAt = next.due!;
+      const { wait } = plan[i];
+      expect(next).toMatchObject({ type: 'draw', at: i, ...(wait !== undefined && { due: attempt.steps + Math.round(wait * 60) }) });
+      expect(afterInput(next)).toBe(wait === undefined ? 'more' : 'where');
+      // One that goes in along with the last holds the board at once.
+      if (next.type === 'draw' && next.due !== undefined) attempt.holdAt = next.due;
+      else attempt.waiting = true;
       // However long it takes to find the place.
       run(attempt, 20);
       expect(attempt.waiting).toBe(true);

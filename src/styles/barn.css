@@ -123,17 +123,63 @@
   top: env(safe-area-inset-top);
   z-index: 2;
   display: flex;
-  gap: 0.4rem;
+  align-items: center;
   margin: 0 calc(var(--wall-pad) * -1);
-  padding: 0.35rem var(--wall-pad);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
+  padding: 0.35rem 0 0.35rem var(--wall-pad);
   background: var(--roof);
 }
 
-.chapters::-webkit-scrollbar {
+.chapters-all {
+  grid-auto-flow: column;
+  gap: 0.3rem;
+}
+
+.chapters-all svg {
+  width: 1em;
+  transition: transform 150ms ease;
+}
+
+.chapters-open .chapters-all svg {
+  transform: rotate(180deg);
+}
+
+.chapters-title {
+  padding-left: 0.75rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.chapters-rail {
+  /* So that the tags are measured from here. */
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0.4rem;
+  margin-left: 0.4rem;
+  padding: 2px var(--wall-pad) 2px 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.chapters-rail::-webkit-scrollbar {
   display: none;
+}
+
+/* Over the stalls rather than among them, or everything would jump. */
+.chapters-open .chapters-rail {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  max-height: min(70vh, 34rem);
+  margin: 0;
+  padding: 0.35rem var(--wall-pad) 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--roof);
+  box-shadow: 0 8px 14px rgba(43, 26, 18, 0.45);
 }
 
 /* Behind a phone's status bar, so that stalls don't show above the rail. */
@@ -192,18 +238,15 @@
   opacity: 0.7;
 }
 
-/* With a mouse and room to spare there is no need to scroll sideways. */
-@media (min-width: 48rem) and (min-height: 38rem) {
-  .chapters {
-    flex-wrap: wrap;
-    gap: 0.3rem;
-    padding-inline: 0.4rem;
+/* Without a finger to push it, the rail has a bar to scroll by. */
+@media (hover: hover) and (pointer: fine) {
+  .chapters-rail {
+    scrollbar-width: thin;
+    scrollbar-color: var(--wood) transparent;
   }
 
-  .chapter {
-    flex: 1 0 auto;
-    padding: 0 0.3rem;
-    font-size: 0.875rem;
+  .chapters-rail::-webkit-scrollbar {
+    display: revert;
   }
 }
 

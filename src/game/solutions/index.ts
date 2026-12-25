@@ -22,6 +22,15 @@ import { SNOW_SOLUTIONS } from './snow';
 import { CART_SOLUTIONS } from './cart';
 import { SEASON_SOLUTIONS } from './seasons';
 import { TALL_SOLUTIONS } from './tall';
+import { LIFT_SOLUTIONS } from './lifts';
+import { MOON_SOLUTIONS } from './moon';
+import { VANISH_SOLUTIONS } from './vanish';
+import { MIRROR_SOLUTIONS } from './mirror';
+import { ROCKET_SOLUTIONS } from './rockets';
+import { GLASS_SOLUTIONS } from './glass';
+import { ANIMAL_SOLUTIONS } from './animals';
+import { FLOOD_SOLUTIONS } from './flood';
+import { STAMP_SOLUTIONS } from './stamps';
 import { NIGHT_SOLUTIONS } from './night';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
@@ -91,6 +100,15 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...CART_SOLUTIONS,
   ...SEASON_SOLUTIONS,
   ...TALL_SOLUTIONS,
+  ...LIFT_SOLUTIONS,
+  ...MOON_SOLUTIONS,
+  ...VANISH_SOLUTIONS,
+  ...MIRROR_SOLUTIONS,
+  ...ROCKET_SOLUTIONS,
+  ...GLASS_SOLUTIONS,
+  ...ANIMAL_SOLUTIONS,
+  ...FLOOD_SOLUTIONS,
+  ...STAMP_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
   ...NIGHT_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,

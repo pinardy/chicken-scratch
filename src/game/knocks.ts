@@ -15,6 +15,8 @@ export interface Knock {
   normal: Vec2Value;
   /** Where they touch, near enough. */
   at: Vec2Value;
+  /** The middle of where they touch, going by how hard they do in each place. */
+  mid: Vec2Value;
   /** Momentum exchanged along the normal and across it, just as it was. */
   push: number;
   grip: number;
@@ -45,18 +47,22 @@ export function readKnock(contact: Contact, impulse: ContactImpulse, speed: numb
   if (!m) return null;
   let push = 0;
   let grip = 0;
+  const mid = { x: 0, y: 0 };
   const { normalImpulses, tangentImpulses } = impulse;
   for (let i = 0; i < contact.getManifold().pointCount; i++) {
     push += normalImpulses[i];
+    mid.x += m.points[i].x * normalImpulses[i];
+    mid.y += m.points[i].y * normalImpulses[i];
     grip += tangentImpulses[i];
   }
+  if (push > 0) [mid.x, mid.y] = [mid.x / push, mid.y / push];
   // A bounce adds to the momentum exchanged, but the harder landing is not the livelier one.
   let bounce = speed > BOUNCE_MIN ? 1 + contact.getRestitution() : 1;
   if (springy) {
     bounce /= SPRINGY_SOFTENS;
     speed *= SPRINGY_SOFTENS;
   }
-  return { normal: m.normal, at: m.points[0], push, grip, bounce, speed };
+  return { normal: m.normal, at: m.points[0], mid, push, grip, bounce, speed };
 }
 
 /** Is that side of the contact a trampoline (one of `springs`), or something else with a lot of bounce? */

@@ -46,14 +46,15 @@ export function undoJoint({ pins, ropes, world }: Board, joint: Joint, body: Bod
   world.destroyJoint(joint);
 }
 
-/** The rest goes along with the bit it is fixed to, which has a body with the same frame now. */
-export function moveJoint({ pins, ropes, world }: Board, joint: Joint, from: Body, to: Body): void {
+/** The rest goes along with the bit it is fixed to, which has a body with the same frame now. Or else `at` is where on it that is. */
+export function moveJoint({ pins, ropes, world }: Board, joint: Joint, from: Body, to: Body, at?: Vec): void {
   const def = (joint as unknown as { _serialize(): Record<string, unknown> })._serialize();
-  if (def.bodyA === from) def.bodyA = to;
-  else def.bodyB = to;
+  const side = def.bodyA === from ? 'A' : 'B';
+  def[`body${side}`] = to;
+  if (at) def[`localAnchor${side}`] = new Vec2(...at);
   const moved = world.createJoint(new (joint.constructor as new (def: unknown) => Joint)(def))!;
   const pin = pins.find((p) => p.joint === joint);
   if (pin) pin.joint = moved;
-  ropes?.retie(joint, from, to);
+  ropes?.retie(joint, from, to, at);
   world.destroyJoint(joint);
 }

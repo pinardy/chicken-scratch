@@ -1,11 +1,15 @@
 import type { Game, PieceInstance, Pose } from '../engine';
 import { lightsOf, type Light } from '../lights';
 import { BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../types';
+import { isAnimal } from '../animals';
 import { slingParts } from '../sling';
 import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
+import { outlineOf, paintDrops } from './animals';
 import { sunOf } from './backdrop';
 import { MOON_R, disc } from './dusk';
+import { paintFloodMark } from './flood';
+import { paintNightMirror } from './mirror';
 import { piecePath } from './pieces';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
 
@@ -111,13 +115,16 @@ export class NightPainter {
     c.globalCompositeOperation = 'destination-out';
     disc(c, ...sunOf(level), MOON_R, '#000');
     c.globalCompositeOperation = 'source-over';
+    if (game.mirror) paintNightMirror(c, game.height);
     for (const r of level.noDraw ?? []) paintNightWire(c, r);
     for (const { x, y, w, h } of level.water ?? []) line(c, [x, y + h], [x + w, y + h], N.water, 0.07);
+    if (level.flood) paintFloodMark(c, level.flood);
     for (const { x, y, w, h } of level.mud ?? []) line(c, [x, y + h], [x + w, y + h], N.mud, 0.07);
     line(c, [0, 0], [BOARD_W, 0], N.rim, 0.05);
     const goals = goalPieces(level);
     for (const p of game.pieces) if (isStill(p.def)) this.outline(c, game, p, goals.has(p.def.id));
     this.paintGoals(c, game);
+    if (game.crows) paintDrops(c, game.crows);
   }
 
   /** Zones and height lines, brighter than they would be under the dark. */
@@ -137,7 +144,7 @@ export class NightPainter {
 
   private outline(c: CanvasRenderingContext2D, game: Game, piece: PieceInstance, goal: boolean): void {
     const { body } = piece;
-    const def = game.snow?.asItIs(body) ?? piece.def;
+    const def = game.snow?.asItIs(body) ?? game.ice?.asItIs(body) ?? piece.def;
     if (def.shape.kind === 'star') return;
     const fox = game.yard?.foxes.find((f) => f.body === body);
     const p = game.pose(piece, this.pose);
@@ -145,6 +152,7 @@ export class NightPainter {
     c.translate(p.x, p.y);
     c.rotate(p.a);
     if (fox) foxPath(c, fox);
+    else if (isAnimal(def.shape)) polygons(c, outlineOf(game, piece));
     else if (def.shape.kind === 'mill') sailsPath(c, piece);
     else if (def.sling) polygons(c, slingParts(def).fork);
     else if (def.snips) polygons(c, [handleOutline(def)]);
@@ -152,7 +160,7 @@ export class NightPainter {
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();
-    if (fox || def.sling || def.shape.kind === 'mill') {
+    if (fox || def.sling || isAnimal(def.shape) || def.shape.kind === 'mill') {
       // They are made of parts, and only the outer edge is wanted: put the dark back inside.
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';
@@ -197,7 +205,7 @@ function polygons(c: CanvasRenderingContext2D, all: Vec[][]): void {
 const posed = ({ x, y }: Pose): Vec => [x, y];
 const isFuse = (l: Light) => l.item === null;
 /** Whether it stays as it is for the whole attempt. */
-const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox';
+const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox' && !isAnimal(def.shape);
 
 function goalPieces({ win }: LevelDef): Set<string> {
   const ids = (c: Cond): string[] =>

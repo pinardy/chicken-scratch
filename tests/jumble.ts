@@ -1,5 +1,6 @@
 import { CATALOG, KINDS } from '../src/editor/catalog';
 import type { Game } from '../src/game/engine';
+import { STAMP_IDS, stampLine } from '../src/game/stamps';
 import { DRAWN, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../src/game/types';
 import { board } from './board';
 
@@ -8,20 +9,25 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   let n = seed * 7919 + 1;
   const dice = () => (n = (n * 16807) % 2147483647) / 2147483647;
   const among = <T>(list: readonly T[]) => list[Math.floor(dice() * list.length)];
-  const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey'];
+  const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey', 'vanish'];
   const pieces = Array.from({ length: 6 + Math.floor(dice() * 9) }, (_, i): PieceDef => {
     const kind = among(KINDS);
     const p: PieceDef = { ...CATALOG[kind].make(), id: `p${i}`, x: 0.8 + dice() * 8.4, y: 0.6 + dice() * 12 };
     if (p.pivot) p.pivot = [p.x, p.y];
     if (p.gate) p.gate = { to: [p.x, p.y + 2] };
+    if (p.drops) p.drops = [dice() * 10, dice() * 13];
     if (kind === 'chick') p.follows = 1.2;
-    if (['hay', 'plank', 'basket'].includes(kind) && dice() < 0.6) p.burns = 2;
+    if (['hay', 'plank', 'basket', 'thin'].includes(kind) && dice() < 0.6) p.burns = 2;
     if (p.fixed && p.shape.kind !== 'fox' && dice() < 0.4) p.angle = Math.floor(dice() * 24) * 15;
     if (['shelf', 'slope'].includes(kind) && dice() < 0.5) p.coat = among(['ice', 'snow'] as const);
     return p;
   });
+  // Something to light every rocket with.
+  pieces.push(...pieces.filter((p) => p.rocket).map((p): PieceDef => ({ ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.85) })));
   const wired = pieces.filter((p) => p.gate || p.belt);
   const holes = pieces.filter((p) => p.burrow);
+  const lifts = pieces.filter((p) => p.lift);
+  for (let i = 1; i < lifts.length; i += 2) [lifts[i - 1].lift!.to, lifts[i].lift!.to] = [lifts[i].id, lifts[i - 1].id];
   for (const p of pieces) {
     if (p.button && wired.length) p.button = { ...p.button, opens: among(wired).id };
     if (p.burrow && holes.length > 1) p.burrow = { to: among(holes.filter((q) => q !== p)).id };
@@ -32,7 +38,10 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     for (let k = Math.floor(dice() * 5); k > 0; k--) points.push([Math.min(9.7, Math.max(0.3, start[0] + (dice() - 0.5) * 5)), Math.min(13.5, Math.max(0.3, start[1] + (dice() - 0.5) * 4))]);
     return { at: i * 0.7, ink: among(inks), points, ...(dice() < 0.5 && { rub: i * 0.7 + 1 + dice() * 3 }) };
   });
-  const level = { inks, erasers: 4, dark: seed % 2 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }) };
+  // A tray of ready-made shapes in a few of them, thrown last so that the others stay as they were.
+  const stamps = seed % 7 === 6 && Array.from({ length: 5 }, () => among(STAMP_IDS));
+  if (stamps) shapes.forEach((s, i) => (s.points = stampLine({ id: stamps[i], at: [1.5 + dice() * 7, 2 + dice() * 10], turn: Math.floor(dice() * 24) * 15 })));
+  const level = { ...(stamps && { stamps }), inks, erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }) };
   return { level, pieces, shapes };
 }
 

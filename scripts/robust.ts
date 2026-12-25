@@ -2,11 +2,12 @@
  * Robustness check: replay each scripted solution with the whole shape nudged by a few
  * centimetres, the way a hand would. A solution that only works to the millimetre means
  * the level is a matter of luck, and should be retuned. Pulls on a slingshot end as much
- * beside the mark. Rub-outs come up to 0.3 s early or late as well.
+ * beside the mark, and ready-made shapes are turned up to 5 degrees too far or not far enough. Rub-outs come up to 0.3 s early or late as well.
  *   npx tsx scripts/robust.ts [--bonus] [levelId ...]
  * With --bonus it does the same for each level's extra challenge, which has to be met to count.
  */
 import { LEVELS } from '../src/game/levels';
+import { STAMP_IDS, readStamp, stampLine } from '../src/game/stamps';
 import type { Vec } from '../src/game/types';
 import { BONUS_SOLUTIONS } from '../tests/bonusSolutions';
 import { replay } from '../tests/replay';
@@ -18,6 +19,8 @@ const RUNS = 16;
 const JITTER = 0.06;
 /** Seconds that a rub-out may come too early or too late. */
 const TIMING = 0.3;
+/** Degrees that a ready-made shape may be turned too far. The buttons turn it by 15. */
+const TURNING = 5;
 
 for (const level of LEVELS) {
   if (only.length && !only.includes(level.id)) continue;
@@ -32,13 +35,18 @@ for (const level of LEVELS) {
     const nudge = ([x, y]: Vec): Vec => [x + dx + (rnd() - 0.5) * 0.03, y + dy + (rnd() - 0.5) * 0.03];
     const script = solution.map((s) => ({
       ...s,
-      points: s.points.map(nudge),
+      points: turned(s.points.map(nudge), level.stamps && (rnd() - 0.5) * 2 * TURNING),
       pins: s.pins?.map(nudge),
       pull: s.pull && { ...s.pull, to: nudge(s.pull.to) },
       rub: s.rub === undefined ? undefined : Math.max(0, s.rub + (rnd() - 0.5) * 2 * TIMING),
     }));
-    const { game } = replay(level, script, 14);
+    const { game } = replay(level, script, Math.max(14, level.par.time));
     if (game.status === 'won' && (!bonus || game.bonusMet)) wins++;
   }
   console.log(`${level.difficulty.padEnd(7)} ${level.id.padEnd(16)} ${String(wins).padStart(2)}/${RUNS}`);
+}
+
+function turned(points: Vec[], by?: number): Vec[] {
+  const pose = by === undefined ? null : readStamp(points, STAMP_IDS);
+  return pose ? stampLine({ ...pose, turn: pose.turn + by! }) : points;
 }

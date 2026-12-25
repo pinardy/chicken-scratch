@@ -9,18 +9,22 @@
  * On levels with an eraser, shapes chosen at random are rubbed out at random moments; `--norub` leaves that out.
  * On levels with a slingshot one is pulled some random way at a random moment, once something lies in it: `--pulls=2` for more,
  * `--pulls=0` to leave it out. The family `rock` draws something small just above a pouch. With `--shapes=0` nothing is drawn.
+ * On levels with ready-made shapes those are put in random places, turned in steps of 15 degrees, each at most once. `--free` takes
+ * them away and draws instead, which shows whether it matters that nothing can be drawn there.
  * `--bonus` counts only the wins that meet the level's extra challenge.
  */
 import { Game, PIN_REACH } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import { dist, lerp, pathLength } from '../src/game/geometry';
 import { FULL } from '../src/game/sling';
+import { STAMP_IDS, readStamp, stampLine } from '../src/game/stamps';
 import type { InkChoice, Vec } from '../src/game/types';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const flag = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
-const level = LEVELS.find((l) => l.id === args[0]);
-if (!level) throw new Error('unknown level');
+const found = LEVELS.find((l) => l.id === args[0]);
+if (!found) throw new Error('unknown level');
+const level = process.argv.includes('--free') ? { ...found, stamps: undefined } : found;
 const tries = Number(args[1] ?? 400);
 const family = args[2] ?? 'line';
 const SECONDS = Number(args[3] ?? 10);
@@ -74,6 +78,16 @@ function randomShape(): Vec[] {
   return pts;
 }
 
+/** One of the ready-made shapes that are left, somewhere where there is room for it. */
+function randomStamp(g: Game): Vec[] {
+  const { left } = g.stamps!;
+  for (let i = 0; left.length && i < 60; i++) {
+    const pose = { id: left[Math.floor(rnd() * left.length)], at: [rnd() * 10, rnd() * 13] as Vec, turn: Math.floor(rnd() * 24) * 15 };
+    if (g.stamps!.fits(pose)) return stampLine(pose);
+  }
+  return [[-1, -1], [-1, -1], [-1, -1]];
+}
+
 /** One ink per shape. Levels without a choice don't touch the random numbers, so their searches stay repeatable. */
 const randomInk = (): InkChoice => onlyInk ?? (inks.length > 1 ? inks[Math.floor(rnd() * inks.length)] : inks[0]);
 
@@ -98,8 +112,8 @@ interface Later {
 const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; tugs: string[]; t: number }> = [];
 let drawable = 0;
 for (let n = 0; n < tries; n++) {
-  const pts = randomShape();
   const g = new Game(level);
+  const pts = g.stamps ? randomStamp(g) : randomShape();
   const ink = (g.inkPick = randomInk());
   if (shapeCount && !g.drawShape(pts)) continue;
   drawable++;
@@ -134,6 +148,7 @@ for (let n = 0; n < tries; n++) {
     while (waiting.length && g.time >= waiting[0].at) {
       const next = waiting.shift()!;
       g.inkPick = next.ink;
+      if (g.stamps) next.pts = randomStamp(g);
       g.drawShape(next.pts);
     }
     rubs.forEach((at, i) => g.time >= at && g.shapes[i] && !g.shapes[i].gone && g.rubOut(g.shapes[i]));
@@ -144,7 +159,10 @@ for (let n = 0; n < tries; n++) {
 wins.sort((a, b) => a.t - b.t);
 console.log(`${level.id}: ${wins.length}/${drawable} random ${shapeCount > 1 ? 'attempts' : 'lines'} win`);
 for (const w of wins.slice(0, 8)) {
-  const show = (l: Vec[]) => JSON.stringify(l.map((p) => p.map((v) => +v.toFixed(2))));
+  const show = (l: Vec[]) => {
+    const stamp = level.stamps && readStamp(l, STAMP_IDS);
+    return stamp ? `${stamp.id} [${stamp.at.map((v) => +v.toFixed(2))}] turned ${Math.round(stamp.turn)}` : JSON.stringify(l.map((p) => p.map((v) => +v.toFixed(2))));
+  };
   const name = (ink: InkChoice) => (inks.length > 1 ? `${ink} ` : '');
   const more = w.later.map((s) => `  then at ${s.at.toFixed(1)} ${name(s.ink)}${show(s.pts)}`).join('');
   const gone = w.rubs.map((at, i) => `  rub ${i} at ${at.toFixed(2)}`).join('');

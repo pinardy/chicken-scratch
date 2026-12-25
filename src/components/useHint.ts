@@ -161,5 +161,5 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, s
     }
   }
 
-  return { on: step !== null, note, ask, close, hush };
+  return { on: step !== null, note, ask, close, hush, stamp: mark?.stamp };
 }

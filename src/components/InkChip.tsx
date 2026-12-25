@@ -5,6 +5,8 @@ import type { InkChoice } from '../game/types';
 const SQUIGGLE = 'M4 12C8 3 12 3 16 9S24 16 29 6';
 /** The swatch is drawn at this many pixels per metre of ink. */
 const SCALE = 40;
+/** Ink that doesn't last runs out from one end to the other. */
+const FADING = '11 2.5 6 3 3.5 3.5 1.5 99';
 
 /** A squiggle of ink, as it looks on the board. */
 export function InkSwatch({ ink }: { ink: InkChoice }) {
@@ -12,8 +14,8 @@ export function InkSwatch({ ink }: { ink: InkChoice }) {
   return (
     <svg width="33" height="18" viewBox="0 0 33 18" fill="none" strokeLinecap="round" aria-hidden>
       <path d={SQUIGGLE} stroke={edge} strokeWidth="7" />
-      <path d={SQUIGGLE} stroke={fill} strokeWidth="4.4" />
-      {shine && (
+      <path d={SQUIGGLE} stroke={fill} strokeWidth="4.4" {...(ink === 'vanish' && { strokeDasharray: FADING, strokeLinecap: 'butt' })} />
+      {shine && ink !== 'vanish' && (
         <path
           d={SQUIGGLE}
           stroke={shine.color}

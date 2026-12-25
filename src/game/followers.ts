@@ -2,6 +2,7 @@ import { Vec2 } from 'planck';
 import type { Body, Contact, World } from 'planck';
 import { DEG } from './geometry';
 import { HALF } from './stroke';
+import { weightIn } from './moon';
 import type { PieceDef } from './types';
 
 /**
@@ -105,7 +106,11 @@ export class Followers {
   /** What contacts were like before the legs got to work on them: others may have a say in them as well. */
   private readonly borrowed = new Map<Contact, { speed: number; friction: number }>();
 
+  /** Grip goes by weight, and so does how soon it can stop. */
+  private readonly weight: number;
+
   constructor(world: World, pieces: Array<{ def: PieceDef; body: Body }>) {
+    this.weight = weightIn(world);
     for (const { def, body } of pieces) {
       if (def.shape.kind !== 'ball') continue;
       const { r } = def.shape;
@@ -215,7 +220,7 @@ export class Followers {
   }
 
   private paceOf(f: Follower): number {
-    const slowTo = (room: number, speed: number) => Math.sqrt(Math.max(CREEP, speed) ** 2 + 2 * BRAKE * Math.max(0, room));
+    const slowTo = (room: number, speed: number) => Math.sqrt(Math.max(CREEP, speed) ** 2 + 2 * BRAKE * this.weight * Math.max(0, room));
     let pace = Math.min(f.def.follows!, slowTo(roomTo(f, f.hen!), 0));
     // Nor does it run into the one in front, who may stop at any moment.
     for (const g of this.followers) {

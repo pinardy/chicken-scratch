@@ -22,6 +22,15 @@ import { SNOW_LEVELS } from './chapters/snow';
 import { CART_LEVELS } from './chapters/cart';
 import { SEASON_LEVELS } from './chapters/seasons';
 import { TALL_LEVELS } from './chapters/tall';
+import { LIFT_LEVELS } from './chapters/lifts';
+import { MOON_LEVELS } from './chapters/moon';
+import { VANISH_LEVELS } from './chapters/vanish';
+import { MIRROR_LEVELS } from './chapters/mirror';
+import { ROCKET_LEVELS } from './chapters/rockets';
+import { GLASS_LEVELS } from './chapters/glass';
+import { ANIMAL_LEVELS } from './chapters/animals';
+import { FLOOD_LEVELS } from './chapters/flood';
+import { STAMP_LEVELS } from './chapters/stamps';
 import { NIGHT_LEVELS } from './chapters/night';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
@@ -614,6 +623,15 @@ export const LEVELS: LevelDef[] = [
   CART_LEVELS,
   SEASON_LEVELS,
   TALL_LEVELS,
+  LIFT_LEVELS,
+  MOON_LEVELS,
+  VANISH_LEVELS,
+  MIRROR_LEVELS,
+  ROCKET_LEVELS,
+  GLASS_LEVELS,
+  ANIMAL_LEVELS,
+  FLOOD_LEVELS,
+  STAMP_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -652,6 +670,15 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'cart', label: 'House on wheels', blurb: 'Load it, push it, and mind the hill.' },
   { id: 'seasons', label: 'Four seasons', blurb: 'Once round the year on the farm.' },
   { id: 'tall', label: 'Contraptions', blurb: 'Too tall for the screen. One thing leads to another, all the way.' },
+  { id: 'lifts', label: 'Lifts', blurb: 'What goes up on one side comes down on the other.' },
+  { id: 'moon', label: 'On the moon', blurb: 'Everything falls slowly here, and goes a long way.' },
+  { id: 'vanish', label: 'Vanishing ink', blurb: 'Here one moment, gone the next. Draw it just in time.' },
+  { id: 'mirror', label: 'Mirror', blurb: 'Whatever you draw on one side turns up on the other as well.' },
+  { id: 'rockets', label: 'Fireworks', blurb: 'Light the fuse and stand well back.' },
+  { id: 'glass', label: 'Breakables', blurb: 'Glass shatters, thin planks snap, and ice does not like the heat.' },
+  { id: 'animals', label: 'Goat and crow', blurb: 'One butts, the other steals. Both can be of use.' },
+  { id: 'flood', label: 'High water', blurb: 'The water is coming up. Get the hen out of the way.' },
+  { id: 'stamps', label: 'Stamps', blurb: 'No drawing here: turn and place the shapes you are given.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

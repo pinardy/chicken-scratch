@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
+import { EARTH } from './moon';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -53,8 +54,8 @@ export interface Spill {
 }
 
 /** The furthest an egg can fall onto something hard and survive, in metres. */
-export function safeDrop(limit: number): number {
-  return (limit * limit) / 20;
+export function safeDrop(limit: number, gravity = EARTH): number {
+  return (limit * limit) / (2 * gravity);
 }
 
 /** All the contacts between an egg and one other body, during one step. */
@@ -124,6 +125,15 @@ export class Eggs {
     this.time += dt;
     this.closing.clear();
     this.blows.clear();
+  }
+
+  /** Something has given this body a new speed all at once (goat.ts). To an egg that is a knock like any other. */
+  jolt(body: Body, by: Body, change: Vec): void {
+    const egg = this.byBody.get(body);
+    if (!egg) return;
+    let blows = this.blows.get(egg);
+    if (!blows) this.blows.set(egg, (blows = new Map()));
+    blows.set(by, { push: change, net: change, speed: Math.hypot(...change) });
   }
 
   /** After a physics step: add up what each egg was dealt. While `running`, too much breaks it. */

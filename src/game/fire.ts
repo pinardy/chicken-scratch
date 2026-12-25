@@ -5,10 +5,11 @@ import { dist, lerp, nearestOnPath, pathLength, turnAngle } from './geometry';
 import type { Honey } from './honey';
 import { heldTo, jointsOn, moveJoint, undoJoint } from './joints';
 import type { Pond } from './pond';
+import type { Rockets } from './rockets';
 import type { Rope, Ropes } from './rope';
 import type { Snow } from './snow';
 import { DOT_R, DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
-import type { InkChoice, PieceDef, Rect, Vec } from './types';
+import type { InkChoice, PieceDef, Vec } from './types';
 
 /**
  * Fire. The engine calls `before` and `after` around every physics step; levels with nothing on `fire` never
@@ -22,6 +23,7 @@ import type { InkChoice, PieceDef, Rect, Vec } from './types';
  *  - A piece that `burns` takes a moment to catch, burns for that long, and is gone.
  *  - Water puts out whatever gets into it. What sits dry in a boat goes on burning.
  *  - A bird that touches anything alight ends the attempt.
+ *  - Rockets are in rockets.ts. Here they are lit, and light what is in their flame.
  */
 
 /** How fast fire runs along a line (m/s), and how long any one spot of it is alight (s). */
@@ -112,11 +114,15 @@ interface Board {
   readonly ropes: Ropes | null;
   readonly honey: Honey | null;
   readonly snow: Snow | null;
-  readonly level: { water?: Rect[]; free?: boolean };
+  readonly rockets: Rockets | null;
+  readonly level: { free?: boolean };
 }
 
+/** Told of something solid in a flame, and where on it. */
+export type Found = (other: Fixture, at: Vec) => void;
+
 /** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire. */
-function birdOf(def: PieceDef): Bird | null {
+export function birdOf(def: PieceDef): Bird | null {
   if (def.shape.kind !== 'ball' || def.metal || def.fire) return null;
   const skin = def.skin ?? 'hen';
   return skin === 'hen' || skin === 'chick' || skin === 'egg' ? skin : null;
@@ -215,6 +221,37 @@ export class Fires {
   /** A snowball leaves nothing but steam. */
   melt(body: Body): void {
     this.hiss(middleOf(body), 0.4);
+  }
+
+  /** A plank has broken in two (snaps.ts), and both halves burn on. */
+  divide(plank: Body, halves: PieceInstance[]): void {
+    const was = this.byBody.get(plank);
+    if (!was) return;
+    for (const { def, body, prev } of halves) {
+      const k: Kindling = { ...was, def, body, prev };
+      this.kindling.push(k);
+      this.byBody.set(body, k);
+    }
+  }
+
+  /** Is this within `far` metres of anything that is alight, or of the top of its flames? */
+  warms(body: Body, far: number): boolean {
+    const near = (own: Body, f: Fixture, flame: number): boolean => {
+      const box = f.getAABB(0);
+      for (let g = body.getFixtureList(); g; g = g.getNext()) {
+        const { lowerBound: lo, upperBound: hi } = g.getAABB(0);
+        if (lo.x > box.upperBound.x + far || hi.x < box.lowerBound.x - far || lo.y > box.upperBound.y + far + flame || hi.y < box.lowerBound.y - far) continue;
+        if (own.isActive() && [0, flame].some((up) => gap(f, g!, up).d <= far)) return true;
+      }
+      return false;
+    };
+    return (
+      this.kindling.some((k) => {
+        if (k.litAt === null || k.body === body) return false;
+        for (let f = k.body.getFixtureList(); f; f = f.getNext()) if (near(k.body, f, flameOf(k.def))) return true;
+        return false;
+      }) || this.fuses.some(({ bits }) => bits.some((b) => b.litAt !== null && b.fixtures.some((f) => near(b.body, f, LINE_FLAME))))
+    );
   }
 
   /** Burn on from another board, of which this one is a copy. `twin` finds what stands in for a body there. */
@@ -316,7 +353,7 @@ export class Fires {
   private isWet({ body }: Kindling): boolean {
     // The pond knows what is dry inside a boat. What is nailed down isn't in one.
     if (body.isDynamic()) return this.board.pond?.isWet(body) ?? false;
-    return (this.board.level.water ?? []).some((r) => {
+    return (this.board.pond?.water ?? []).some((r) => {
       for (let f = body.getFixtureList(); f; f = f.getNext()) {
         const { lowerBound: lo, upperBound: hi } = f.getAABB(0);
         if (lo.x < r.x + r.w - DAMP && hi.x > r.x + DAMP && lo.y < r.y + r.h - DAMP && hi.y > r.y + DAMP) return true;
@@ -397,19 +434,25 @@ export class Fires {
     const caught: Array<{ shape: DrawnShape; fixture: Fixture; at: Vec }> = [];
     const popped = new Set<DrawnShape>();
 
-    const feel = (own: Body, mine: DrawnShape | null, fixture: Fixture, flame: number) =>
-      this.reach(own, fixture, flame, (other, at) => {
+    // The flame of a rocket (`jet`) is so hot that what is in it catches at once.
+    const meet = (mine: DrawnShape | null, near: (found: Found) => void, jet = false) =>
+      near((other, at) => {
         const body = other.getBody();
         this.board.snow?.heat(body);
+        this.board.rockets?.light(body);
         const bird = this.birds.get(body);
         if (bird && running) this.scorched ??= { ...bird, body, at: this.time };
         const k = this.byBody.get(body);
-        if (k && !k.forever && k.litAt === null && !k.burnt) warmed.add(k);
+        if (k && !k.forever && k.litAt === null && !k.burnt) {
+          warmed.add(k);
+          if (jet) k.warm = CATCH;
+        }
         const shape = shapes.get(body);
         if (!shape || shape === mine || shape.ink === 'ice') return;
         if (shape.ink === 'balloon') popped.add(shape);
         else caught.push({ shape, fixture: other, at });
       });
+    const feel = (own: Body, mine: DrawnShape | null, fixture: Fixture, flame: number) => meet(mine, (found) => this.reach(own, fixture, flame, found));
 
     for (const k of this.kindling) {
       if (k.litAt === null || !k.body.isActive()) continue;
@@ -418,6 +461,7 @@ export class Fires {
     for (const { shape, bits } of this.fuses) {
       for (const b of bits) if (b.litAt !== null) for (const f of b.fixtures) feel(b.body, shape, f, LINE_FLAME);
     }
+    if (this.board.rockets) meet(null, (found) => this.board.rockets!.inFlames(found), true);
 
     for (const k of this.kindling) {
       if (!warmed.has(k) || this.isWet(k)) k.warm = 0;
@@ -433,7 +477,7 @@ export class Fires {
   }
 
   /** Whatever solid thing is up against a burning fixture, or in the flames above it. `at` is where on that thing. */
-  private reach(own: Body, f: Fixture, flame: number, found: (other: Fixture, at: Vec) => void): void {
+  private reach(own: Body, f: Fixture, flame: number, found: Found): void {
     const { world } = this.board;
     const box = new AABB();
     f.getShape().computeAABB(box, own.getTransform(), 0);

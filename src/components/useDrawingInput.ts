@@ -64,8 +64,8 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
     ];
   };
 
-  const deny = (at: Vec) => {
-    overlayRef.current.deny = { at, fade: 1 };
+  const deny = (at: Vec, across = false) => {
+    overlayRef.current.deny = { at, fade: 1, across };
     sfx.deny();
   };
 
@@ -150,7 +150,7 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
       e.currentTarget.setPointerCapture(e.pointerId);
       onStart();
     } else if (game.status === 'ready' || game.status === 'running') {
-      deny(p);
+      deny(p, game.isBlockedAcross(p));
     }
   };
 
@@ -170,7 +170,7 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
       const p = toWorld(ev.clientX, ev.clientY, e.currentTarget);
       if (tap.current && dist(tap.current.at, p) > TAP_SLOP) {
         // It is a drag after all. A line still can't start on top of a shape.
-        if (!game.stroke && !game.pull) deny(tap.current.at);
+        if (!game.stroke && !game.pull) deny(tap.current.at, game.isBlockedAcross(tap.current.at));
         tap.current = null;
         overlayRef.current.rub = undefined;
       }
@@ -197,8 +197,10 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
       const power = game.slings?.aim(game.pull)?.power ?? 0;
       if (game.endPull()) sfx.twang(power);
     } else if (game.endStroke()) {
-      if (game.drawn[game.drawn.length - 1].rope?.ties.some(Boolean)) sfx.tie();
+      // The last one, or on levels with a mirror the last two.
+      if (game.drawn.slice(game.mirror ? -2 : -1).some((d) => d.rope?.ties.some(Boolean))) sfx.tie();
       else sfx.draw();
+      if (game.mirror) sfx.reflect();
     }
   };
 

@@ -37,7 +37,7 @@ export function InkPicker({ inks, picked, onPick, disabled }: Props) {
               />
               <InkSwatch ink={ink} />
               <span className="ink-pot-name" aria-hidden>
-                {label.replace(' ink', '')}
+                {label.replace(/(ing)? ink$/, '')}
               </span>
               <kbd aria-hidden>{i + 1}</kbd>
             </label>

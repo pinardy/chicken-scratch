@@ -1,6 +1,7 @@
 import { AABB, Distance, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import { dist, lerp, segmentHitsRect } from './geometry';
+import { EARTH, weightIn } from './moon';
 import { isMudGrip } from './mud';
 import type { PieceDef, Vec } from './types';
 
@@ -14,7 +15,7 @@ import type { PieceDef, Vec } from './types';
  */
 
 /** What a metre of drawn line weighs (N): its thickness times gravity. */
-const METRE = 0.16 * 10;
+const METRE = 0.16 * EARTH;
 export const DEFAULT_LOAD = 1;
 /**
  * A button feels the average push over this many steps. That is the true weight even of a lumpy wheel, which
@@ -95,11 +96,14 @@ export class Gates {
   /** How often each of these has happened, for the sounds. */
   readonly count = { press: 0, release: 0, open: 0, close: 0, shut: 0 };
   private readonly foxes: Set<Body>;
+  /** What a metre of line weighs here. */
+  private readonly metre: number;
 
   constructor(
     private readonly world: World,
     pieces: Array<{ def: PieceDef; body: Body; prev: { x: number; y: number } }>,
   ) {
+    this.metre = METRE * weightIn(world);
     this.foxes = new Set(pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     for (const { def, body } of pieces) {
       if (!def.gate) continue;
@@ -121,7 +125,7 @@ export class Gates {
       // What starts out with enough on it starts out pressed, and its gate open, instead of opening it at once.
       let mass = 0;
       for (const other of this.stackOn(body, b.up)) mass += other.getMass();
-      this.feel(b, (mass * 10) / METRE);
+      this.feel(b, (mass * EARTH) / METRE);
       b.sunk = b.down ? 1 : 0;
       b.gauge = Math.min(1, b.weight / b.load);
     }
@@ -155,7 +159,7 @@ export class Gates {
   after(dt: number, round = dt, stuck?: (button: Body, up: Vec) => number): void {
     for (const b of this.buttons) {
       const was = b.down;
-      this.feel(b, stuck ? Math.max(0, this.press(b, round) + stuck(b.body, b.up) / METRE) : this.press(b, round));
+      this.feel(b, stuck ? Math.max(0, this.press(b, round) + stuck(b.body, b.up) / this.metre) : this.press(b, round));
       if (b.down !== was) this.count[b.down ? 'press' : 'release']++;
       b.sunk = towards(b.sunk, b.down ? 1 : 0, dt / CAP_TIME);
       const full = fullness(b);
@@ -186,7 +190,7 @@ export class Gates {
       const { points, pointCount } = e.contact.getManifold();
       for (let i = 0; i < pointCount; i++) sum += points[i].normalImpulse * along;
     }
-    return sum / dt / METRE;
+    return sum / dt / this.metre;
   }
 
   private feel(b: Button, reading: number): void {
@@ -213,9 +217,10 @@ export class Gates {
 
   private slide(g: Gate, dt: number, tied: (gate: Body, body: Body) => boolean, clump: Clump): void {
     const left = (g.open ? g.length : 0) - g.out;
+    const pull = GATE_PULL * weightIn(this.world);
     // Fast enough to be steady, slow enough to stop in time.
-    const wish = Math.sign(left) * Math.min(GATE_SPEED, Math.sqrt(2 * GATE_PULL * Math.abs(left)));
-    const speed = towards(g.speed, wish, GATE_PULL * dt);
+    const wish = Math.sign(left) * Math.min(GATE_SPEED, Math.sqrt(2 * pull * Math.abs(left)));
+    const speed = towards(g.speed, wish, pull * dt);
     let step = speed * dt;
     if (step * left > 0 && Math.abs(step) > Math.abs(left)) step = left;
     const way = Math.sign(step);

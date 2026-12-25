@@ -6,6 +6,7 @@ import { paintHen } from '../game/render/hen';
 import { LivePainter } from '../game/render/live';
 import { COLORS, P, TAU, makeView, toWorldSpace } from '../game/render/theme';
 import { pullMark } from '../game/marks';
+import { reflect } from '../game/mirror';
 import { paintPullTrace } from '../game/render/sling';
 import { DOT_R } from '../game/stroke';
 import { BOARD_H } from '../game/types';
@@ -207,10 +208,14 @@ function paintTraces(ctx: CanvasRenderingContext2D, { level, inputs }: Attempt):
   for (const input of inputs) {
     if (input.type === 'shot') paintPullTrace(ctx, pullMark(level, input.pull.sling, input.pull.to));
     if (input.type !== 'shape') continue;
-    const [first] = input.points;
     ctx.beginPath();
-    if (input.length < 2 * DOT_R) ctx.arc(first[0], first[1], DOT_R, 0, TAU);
-    else for (const [x, y] of input.points) ctx.lineTo(x, y);
+    for (const line of level.mirror ? [input.points, reflect(input.points)] : [input.points]) {
+      const [first] = line;
+      if (input.length < 2 * DOT_R) {
+        ctx.moveTo(first[0] + DOT_R, first[1]);
+        ctx.arc(first[0], first[1], DOT_R, 0, TAU);
+      } else line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    }
     ctx.strokeStyle = 'rgba(58, 36, 24, 0.55)';
     ctx.lineWidth = 0.13;
     ctx.stroke();

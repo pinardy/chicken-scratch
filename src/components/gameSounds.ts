@@ -6,10 +6,14 @@ import { sfx } from '../game/sound';
 const SWEEP_GAP = 1.2;
 /** The same for the axle of a cart. */
 const AXLE_GAP = 0.8;
+/** And for the wheels of lifts. */
+const CREAK_GAP = 0.5;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
   splashes: game.pond?.splashCount,
+  ...game.flood?.count,
+  vanished: game.vanish?.count,
   splats: game.mud?.splatCount,
   crunches: game.snow?.crunches,
   clanks: game.magnets?.clankCount,
@@ -17,14 +21,25 @@ const tally = (game: Game) => ({
   turns: game.belts?.turns,
   stuck: game.honey?.count,
   ...game.mills?.count,
+  ...game.lifts?.count,
   squeaks: game.carts?.squeaks,
   ...game.snips?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
+  chinks: game.crates?.chinks,
+  shattered: game.crates?.shattered,
+  snapped: game.crates?.snapped,
+  drips: game.ice?.drips,
+  melted: game.ice?.melted,
   setOffs: game.followers?.setOffs,
   arrivals: game.followers?.arrivals,
   burrowed: game.burrows?.count,
   ...game.fires?.count,
+  fizzes: game.rockets?.count.fizzed,
+  launches: game.rockets?.count.launched,
+  bangs: game.rockets?.count.burst,
+  ...game.goats?.count,
+  ...game.crows?.count,
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
@@ -41,16 +56,22 @@ export function gameSounds(game: Game): () => void {
   let before = tally(game);
   let swept = -Infinity;
   let squeaked = -Infinity;
+  let creaked = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
 
     if (isNew('splashes')) sfx.splash(game.pond!.splashes.at(-1)!.size);
+    if (isNew('ticks')) sfx.countDown();
+    if (isNew('gurgles')) sfx.gurgle();
+    if (isNew('gulps')) sfx.gulp();
+    if (isNew('snuffed')) sfx.hiss();
     if (isNew('splats')) sfx.splat(game.mud!.splats.at(-1)!.size);
     if (isNew('crunches')) sfx.crunch();
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
 
     if (isNew('stuck')) sfx.stick();
+    if (isNew('vanished')) sfx.vanish();
     if (isNew('flags')) sfx.flag();
 
     if (isNew('press')) sfx.press();
@@ -72,12 +93,23 @@ export function gameSounds(game: Game): () => void {
       sfx.axle();
       squeaked = game.time;
     }
+    if (isNew('creaks') && game.status === 'running' && game.time - creaked >= CREAK_GAP) {
+      sfx.creak();
+      creaked = game.time;
+    }
+    // Scissors that cut its rope can be heard already.
+    if (isNew('parted') && !isNew('snipped')) sfx.part();
     if (isNew('snipped')) sfx.cut();
     else if (isNew('snaps')) sfx.snip();
     else if (isNew('quivers')) sfx.tick();
 
     if (isNew('smashed')) sfx.smash();
     else if (isNew('splits')) sfx.split();
+    if (isNew('shattered')) sfx.shatter();
+    else if (isNew('chinks')) sfx.chink();
+    if (isNew('snapped')) sfx.snapPlank();
+    if (isNew('melted')) sfx.meltedAway();
+    else if (isNew('drips')) sfx.drip();
 
     if (isNew('arrivals')) sfx.peepHome();
     else if (isNew('setOffs')) sfx.peep();
@@ -86,7 +118,16 @@ export function gameSounds(game: Game): () => void {
     if (isNew('lit')) sfx.ignite();
     else if (isNew('crackle')) sfx.crackle();
 
-    if (isNew('flights')) sfx.yelp(true);
+    if (isNew('bangs')) sfx.bang();
+    if (isNew('launches')) sfx.whoosh();
+    else if (isNew('fizzes')) sfx.fizz();
+
+    if (isNew('butts')) sfx.butt();
+    else if (isNew('grumbles')) sfx.bleat();
+    if (isNew('caws')) sfx.caw();
+    else if (isNew('grabs') || isNew('letGos')) sfx.flap();
+
+    if (isNew('flights') || isNew('bolts')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);
     else if (isNew('hops')) sfx.leap();
 

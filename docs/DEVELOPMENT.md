@@ -326,6 +326,98 @@ still while a line is drawn, and lets the player look around with two fingers, t
 - `npx tsx scripts/stages.ts <level> [tries] [stage]` tries the puzzles of a level one by one.
 - Tall levels can't be shared as a link, so the editor doesn't offer them.
 
+### Lifts
+
+A moving box with `lift: { top, to }` hangs level from a wheel at height `top` (`src/game/lifts.ts`). `to` names the lift at the other end of
+its rope, which has to name it back. As one goes down the other goes up by as much, and the heavier side sinks.
+
+- The wheels are a little stiff: less than 0.2 m of line makes no difference, and a dot is enough to tip the balance.
+- One stops at the floor, at its wheel or at anything solid, and then so does the other. Without `to` a lift stays where it is.
+- Rope and wheels are scenery. Only scissors and fire can part the rope, and then both platforms are loose boards.
+- In the editor, `src/editor/liftLinks.ts` keeps the pairs right when a lift is added, copied or taken away.
+
+### On the moon
+
+`moon: true` makes gravity a quarter of what it is on the farm (`src/game/moon.ts`), so a fall takes twice as long and ends half as fast.
+
+- What is measured in m/s goes four times as far: shots, burrows, the end of a belt. Eggs and crates take four times the drop.
+- Wind, magnets and rockets push as hard as ever, so they are four times as strong against weight.
+- A trampoline's height, a fox's hops, a button's load and what water and mud bear stay the same.
+- **Never write 10 for gravity.** Ask the world, or use `weightIn(world)` and `paceIn(world)`, which are exactly 1 on the farm.
+
+### Vanishing ink
+
+The ink `vanish` is plain ink that is gone four seconds after it was drawn, or after Let go (`src/game/vanish.ts`). The clock stands still
+while the board waits. Whatever lay on it falls, its pins come out and its knots come loose. It still counts as a shape, and gives no ink back.
+Pieces of a line that was cut or burnt all go at the time the whole line would have.
+
+The board doesn't count as settled while a line has time left, and the hints wait before every shape of such a solution.
+
+### Mirror
+
+`mirror: true` puts a mirror down the middle that copies the pen (`src/game/mirror.ts`). A shape and its reflection land together, count as one
+and cost ink once. From then on each goes its own way, so a pin or the eraser only gets the one it is used on.
+
+- The pen can't pass the mirror. Something solid in the way on either side stops both lines, but chicken wire only stops the pen.
+- **The reflection is the last entry of `game.drawn`**, with `twin` set. For what was drawn last, use `game.shapes.at(-1)`.
+
+### Goat and crow
+
+Two fixed pieces with shapes of their own (`src/game/goat.ts` and `crow.ts`, painted in `render/animals.ts`).
+
+**The goat** (`butts` in m/s, `faces`; right is the default, so leave it out)
+
+- He minds what comes close in front of him, from his feet to the top of his head. His back is a safe step.
+- He lowers his horns for 0.4 s, butts, and rests for 1 s. Things leave at 45°: a hen and anything lighter at `butts`, heavier things slower.
+- He ignores rope, whatever is pinned or stuck to the board, more than 5 hens in weight, and what is behind something solid.
+- He butts a thing once each time it comes up to him, and at most 8 times in an attempt, so that every attempt ends.
+- To an egg it is a knock like any other. He harms nobody else.
+
+**The crow** (`drops: [x, y]`)
+
+- He takes what lies still, is no longer than he is and lighter than a hen: chicks, eggs, small drawings, half a thin plank. Never a hen, nor what is held, on fire or in the water.
+- He has to see it from his perch. Solid things hide it, chicken wire doesn't. At night he sees only what is lit.
+- Metal comes first, then whatever is nearest. He takes each thing once.
+- He and his load pass through everything. He lets go at the ring, or just above if there is something in the way.
+- In a flood he flies off for good once the water is up to his perch. A goat up to his belly stays put, but butts nothing.
+
+### Fireworks
+
+A moving box with `rocket: { push, lasts }` (`src/game/rockets.ts`). Any fire that touches it lights its fuse, and 0.7 s later it flies the way
+its cap points, for `lasts` seconds. `push` is m/s² for its own weight, so whatever it carries, pushes or tows slows it down. With no more push
+than gravity it stays on the ground.
+
+- Only the flame at its tail is hot, and only while it burns. It lights hay, ink and other rockets, melts ice, and is the end of a bird.
+- Water at its tail puts out the fuse, which can be lit again, or the flame, which can't. Once spent it is a light, empty tube.
+- Nothing lights a rocket on a level without a fire.
+
+### Breakables
+
+- **Glass:** a box with `breaks` and `skin: 'glass'`. Unlike a crate it goes by speed alone, so a dot at speed breaks it.
+- **Thin planks:** `snaps` is how hard a knock they take, measured as for crates. They break where they were hit (`src/game/snaps.ts`).
+  A fixed one hangs in two from its ends, a loose one becomes two boards. The halves are new pieces, `<id>~1` and `<id>~2`, which no condition
+  can name. The plank itself is `broken`.
+- **Ice:** a slippery block with `melts`, the seconds it lasts within half a metre of something burning (`src/game/melt.ts`). It really gets
+  smaller, and then it is `melted`. A lamp gives no warmth.
+
+### High water
+
+`flood: { to, speed, after }` lets water rise over the whole width, `after` seconds from the first shape, until it is `to` metres deep
+(`src/game/flood.ts`). It is the pond's own water with a surface that moves, and it swallows the ponds.
+
+- A hen, chick or egg that is all the way under for two seconds is lost, without the level having to say so. In a boat they stay dry as long as
+  part of it is above the water.
+- Fires and lamps go out for good, foxes run off, and buttons don't feel it.
+- The board isn't settled until the water has stopped.
+
+### Stamps
+
+On a level with `stamps`, a list of up to eight ready-made shapes, nothing can be drawn. Each can be put on the board once
+(`src/game/stamps.ts`, `useStamps.ts` and `StampTray.tsx`). In a solution, `stamp('hook', x, y, turn)` from `src/game/solutions/shapes.ts` makes
+the line. From then on it is a drawn shape in the level's ink.
+
+`drawShape` takes any line that is one of the stamps left, to within 6 cm, and turns down everything else. `inkLimit` means nothing here.
+
 ### At night
 
 On a level with `dark: true` only what is near a light can be seen well. A light is a box with `lamp`, how far it reaches in metres, or
@@ -357,6 +449,14 @@ hub shows comes from the small `best.ts` files, which don't load the engine.
 - **Ink golf** (`src/fair/golf/`): two courses of nine holes, ordinary levels with a `hole` number. What counts is the metres of ink on the board
   when the hen is in her nest. Undo and restart give the ink back but cost half a metre, and no hole costs more than twice its par. The pars and
   the names for scores are in `score.ts`, the rounds under way in `book.ts`.
+
+- **Two players** (`src/fair/duo/`): two pens, Clover and Berry, take turns on one device. The board stands still until somebody lets go.
+  `duoGame.ts` is an `Attempt` in which each hand has its own ink, its own amount of it, and its own chicken wire. Whose turn it is, and what may
+  be done in it, is in `turns.ts`.
+  - *Side by side* (`togetherBoards.ts`): each pen can only do its own part, and both have to draw before they let go.
+  - *Hen against fox* (`versusBoards.ts`, `match.ts`): the fox draws first, with less ink, and the hen last. Every board is played twice, the
+    second time mirrored with the sides changed, and the first to win 3 rounds has the match. The fox can't draw above the nest, as a lid on it
+    would win every round. `tests/duoBot.ts` plays both sides at random, to check that neither has it in the bag.
 
 ### Daily puzzle
 
@@ -418,7 +518,8 @@ Player-made levels are under `chicken-scratch.my-levels.v1`, and the last level 
 setting. Less movement is under `chicken-scratch.motion.v1`, and follows the device until it is set. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 The days of the daily puzzle are under `chicken-scratch.daily.v1`, and the free play yard under `chicken-scratch.free.v1`. The booths of the
-fairground keep their records under `chicken-scratch.chain.v1`, `chicken-scratch.climb.v1` and `chicken-scratch.golf.v1`.
+fairground keep their records under `chicken-scratch.chain.v1`, `chicken-scratch.climb.v1`,
+`chicken-scratch.golf.v1` and `chicken-scratch.duo.v1`.
 
 ## Project layout
 
@@ -433,9 +534,11 @@ src/
     geometry.ts  pure line and point maths
     levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
     chapters/    levels for each mechanic: inks, yard, pins, thrift (ink limit), mix (ink choice), eggs, pond,
-                 rope, magnets, gates, crates, burrows, honey, belts, mills, fire, chicks, eraser, sling, snips, snow, cart, seasons, tall, barnyard (all mixed), night, bossesA and bossesB
+                 rope, magnets, gates, crates, burrows, honey, belts, mills, fire, chicks, eraser, sling, snips, snow, cart, seasons, tall, lifts, moon, vanish, mirror, rockets, glass, animals, flood, stamps,
+                 barnyard (all mixed), night, bossesA and bossesB
     inks.ts      how each special ink behaves
     inkPot.ts    the ink limit
+    lifts.ts, moon.ts, vanish.ts, mirror.ts, rockets.ts, snaps.ts, melt.ts, flood.ts, stamps.ts, goat.ts, crow.ts  one file per mechanic, too
     yard.ts      fans, trampolines and the fox
     eggs.ts      what breaks an egg
     pond.ts      floating and sinking
@@ -497,6 +600,7 @@ src/
     InkChip.tsx          label for a level's special ink
     InkPicker.tsx        buttons to choose an ink
     InkGauge.tsx         how much ink is left
+    StampTray.tsx, useStamps.ts  ready-made shapes, and holding one over the board
     Eraser.tsx           the eraser's button and count
     Tall.tsx, useLookAround.ts  looking around on a tall board, and going back to a flag
     useNoteSpot.ts       keeps the opening note off the pieces
@@ -598,10 +702,14 @@ at `y = 0`.
   lose: [{ type: 'touch', a: 'ball', b: 'floor' }],           // optional: any ends the attempt
   lost: 'The ball hit the floor.',                            // optional: message for that case
   noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
-  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope | honey
+  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope | honey | vanish
   inks: ['normal', 'ice'],                                    // optional, instead of ink: the player picks
   inkLimit: 6,                                                // optional: metres of line for the attempt
   water: [{ x: 0, y: 0, w: 10, h: 5 }],                       // optional: ponds
+  flood: { to: 6, speed: 0.5, after: 4 },                     // optional: water that rises
+  stamps: ['pole', 'dot'],                                    // optional: ready-made shapes instead of drawing
+  mirror: true,                                               // optional: a mirror down the middle
+  moon: true,                                                 // optional: a quarter of the weight
   pins: 1,                                                    // optional: how many pins the player has
   erasers: 1,                                                 // optional, not with pins: how many shapes may be rubbed out
   par: { time: 8, shapes: 1 },
@@ -611,13 +719,13 @@ at `y = 0`.
 Piece shapes: `ball`, `box`, `poly`, `cup` (gets a `<id>.inside` zone for free), `plank` (beam with
 optional end lips) and `star` (a touch target, drawn as a kernel of corn, that shapes pass through).
 
-Skins decide how a piece looks: `hen`, `chick` and `egg` for balls, `basket` for cups, `hay` for boxes,
+Skins decide how a piece looks: `hen`, `chick` and `egg` for balls, `basket` for cups, `hay` and `glass` for boxes,
 `plank` for moving wood, `timber` for wood fixed to the board. Each has a sensible default, and every
 skin is painted inside the collision shape, so the outline you see is exactly what collides. Add `pivot: [x, y]` to pin
 a piece so it can only rotate, e.g. a seesaw.
 
 Conditions: `touch` (piece vs piece, `floor`, `leftWall`, `rightWall`), `inZone`, `above`, `below`,
-`tilted`, `broken` (a crate), `burning`, `burnt`, `lit`, `fled` (a fox), and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
+`tilted`, `broken` (a crate, a pane or a thin plank), `melted`, `burning`, `burnt`, `lit`, `fled` (a fox), and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
 
 Then add a solution to `src/game/solutions/` (`pins` lists where to tap), which the hints show as well, and run `npm test`. If you don't have one yet,
 `npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is
