@@ -449,6 +449,13 @@ html[data-motion='less'] .stall {
   transform: rotate(-0.5deg) translateY(-3px);
 }
 
+/* The fairground lies under the two of them. */
+.sign-pair .fair-sign {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 24rem);
+}
+
 /* On a phone there is room for the names only, over their pictures. */
 @media (max-width: 40rem) {
   .sign-pair .workshop-sign {
@@ -456,6 +463,12 @@ html[data-motion='less'] .stall {
     justify-content: center;
     gap: 0.1rem;
     padding: 0.4rem 1.2rem 0.5rem;
+  }
+
+  .sign-pair .fair-sign {
+    flex-direction: row;
+    gap: 0.6rem;
+    width: auto;
   }
 
   .sign-pair .workshop-icon {

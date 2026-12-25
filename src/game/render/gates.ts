@@ -3,7 +3,7 @@ import type { Button, Gate } from '../gates';
 import { pathLength, simplify } from '../geometry';
 import { INK_CHOICES } from '../inks';
 import { DOT_INK } from '../stroke';
-import { BOARD_H, BOARD_W, type Vec } from '../types';
+import { BOARD_W, type Vec } from '../types';
 import { COLORS, P, SH } from './theme';
 
 /**
@@ -47,7 +47,7 @@ export function paintGates(ctx: CanvasRenderingContext2D, game: Game, pose: Pose
   const all = game.gates;
   if (!all) return;
   for (const g of all.gates) paintTrack(ctx, g);
-  for (const g of all.gates) paintRope(ctx, g, placeOf(game, g, pose));
+  for (const g of all.gates) paintRope(ctx, g, placeOf(game, g, pose), game.height);
   for (const pass of ['shadow', 'body'] as const) {
     for (const g of all.gates) at(ctx, placeOf(game, g, pose), pass, () => paintGate(ctx, g, pass));
     for (const b of all.buttons) {
@@ -108,7 +108,7 @@ function paintTrack(ctx: CanvasRenderingContext2D, g: Gate): void {
 }
 
 /** The wheel hangs just past the far end of the track, or as near to there as the board allows. */
-function pulleyAt(g: Gate): Vec {
+function pulleyAt(g: Gate, height: number): Vec {
   if (g.def.shape.kind !== 'box') return g.to;
   const { w, h } = g.def.shape;
   const a = ((g.def.angle ?? 0) * Math.PI) / 180;
@@ -118,14 +118,14 @@ function pulleyAt(g: Gate): Vec {
   const keep = PULLEY_R + 0.06;
   return [
     Math.min(BOARD_W - keep, Math.max(keep, g.to[0] + g.dir[0] * reach)),
-    Math.min(BOARD_H - keep, Math.max(keep, g.to[1] + g.dir[1] * reach)),
+    Math.min(height - keep, Math.max(keep, g.to[1] + g.dir[1] * reach)),
   ];
 }
 
-function paintRope(ctx: CanvasRenderingContext2D, g: Gate, now: Pose): void {
+function paintRope(ctx: CanvasRenderingContext2D, g: Gate, now: Pose, height: number): void {
   if (g.length === 0) return;
   const { color } = SIGNS[g.sign % SIGNS.length];
-  const wheel = pulleyAt(g);
+  const wheel = pulleyAt(g, height);
   const line = (a: Vec, b: Vec, sag: number, taut: boolean) => {
     ctx.beginPath();
     ctx.moveTo(a[0], a[1]);

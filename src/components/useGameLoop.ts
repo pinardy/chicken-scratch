@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Camera } from '../game/camera';
 import { subscribeOutfit } from '../game/flock';
 import { lessMotion, subscribeMotion } from '../game/motion';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
-import { BOARD_ASPECT, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
+import { BOARD_ASPECT, FLOOR_BAND, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import { canHurry, hurry } from '../game/speed';
-import type { Result, Status } from '../game/types';
+import { BOARD_H, type Result, type Status } from '../game/types';
 import type { Attempt } from '../game/undo';
 import { spentWriter } from './Bonus';
 import { gameSounds } from './gameSounds';
@@ -82,6 +83,17 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     const mat = matRef.current!;
     const live = liveRef.current!;
     let painter: LivePainter | null = null;
+    let scale = 1;
+    const camera = game.height > BOARD_H ? new Camera(game.height) : null;
+    camera?.snap(game);
+    /** Put the part of the board on screen that the camera looks at. */
+    const look = () => {
+      if (!camera) return;
+      // In whole pixels, or the backdrop would shimmer as it goes by.
+      const low = Math.round(camera.low * scale) / scale;
+      overlayRef.current.low = low;
+      mat.style.transform = `translateY(${(100 * low) / (game.height + FLOOR_BAND)}%)`;
+    };
     let dirty = true;
     let cssWidth = 0;
 
@@ -91,8 +103,13 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       cssWidth = w;
       board.style.width = `${w}px`;
       board.style.height = `${w / BOARD_ASPECT}px`;
-      const view = makeView(w, Math.min(window.devicePixelRatio || 1, MAX_DPR));
-      paintStatic(mat, game, view);
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      const view = makeView(w, dpr);
+      scale = view.scale;
+      // The backdrop is painted whole, stands on the floor and is moved along behind what is on the live layer.
+      paintStatic(mat, game, makeView(w, dpr, game.height));
+      mat.style.cssText = camera ? `top: auto; height: ${(100 * (game.height + FLOOR_BAND)) / (BOARD_H + FLOOR_BAND)}%` : '';
+      look();
       painter = new LivePainter(live, view);
       boardRect.current = null;
       dirty = true;
@@ -107,6 +124,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     // What is there to help with drawing outlives the attempt, but a replay has no use for it.
     const { ghost, hint } = overlayRef.current;
     overlayRef.current = game.playback ? { clock: 0 } : { clock: 0, ghost, hint };
+    look();
     const unsubscribeMotion = subscribeMotion(() => {
       reduceMotion = lessMotion();
       // At zero the painters show things at rest.
@@ -151,6 +169,11 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       const deny = overlay.deny;
       const fading = Boolean(deny && deny.fade > 0);
       if (deny) deny.fade = Math.max(0, deny.fade - dt * 2.2);
+
+      if (camera?.follow(game, dt)) {
+        look();
+        dirty = true;
+      }
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && game.restless;

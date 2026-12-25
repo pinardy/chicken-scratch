@@ -19,6 +19,9 @@ import { SOLUTIONS } from './solutions';
 const FIRST_LINK =
   'Ae-G0gkLRG93biB5b3UgZ28KZAEDAbgXrALQD_AuBgYAwgOoFMgzBAAD4BKkDcgB8C7SBgYDAQIFBYYBDU1pbmQgdGhlIGZveC4BAfAuAKAfiCce';
 
+/** Boards taller than the screen are for built-in levels only. */
+const LINKABLE = LEVELS.filter((l) => !l.tall);
+
 /** Small seeded generator, so a failure can be repeated. */
 function dice(seed: number) {
   let a = seed;
@@ -45,8 +48,8 @@ function canonical(l: LevelDef): LevelDef {
   };
   // Left out of the format on purpose: `chapter` and `difficulty` file a built-in level in the barn, and
   // `guide` and `pinGuide` are the drawn-on lessons of the two tutorial levels. The editor has none of them.
-  // `bonus` challenges are for built-in levels only.
-  const { chapter: _c, guide: _g, pinGuide: _p, bonus: _b, ...rest } = l;
+  // `bonus` challenges and `boss` are for built-in levels only.
+  const { chapter: _c, guide: _g, pinGuide: _p, bonus: _b, boss: _d, ...rest } = l;
   return {
     ...rest,
     id: 'my:0',
@@ -83,7 +86,7 @@ function survive(level: LevelDef, seconds: number): void {
 }
 
 describe('link format', () => {
-  it.each(LEVELS.map((l) => [l.id, l] as const))('carries %s, and it still plays the same', (id, level) => {
+  it.each(LINKABLE.map((l) => [l.id, l] as const))('carries %s, and it still plays the same', (id, level) => {
     const plain = canonical(level);
     const back = opened(encodeLevel(plain));
     expect(back).toEqual(plain);
@@ -127,12 +130,12 @@ describe('link format', () => {
   });
 
   it('keeps typical links short enough for any chat app', () => {
-    const sizes = LEVELS.map((l) => encodeLevel(canonical(l)).length).sort((a, b) => a - b);
+    const sizes = LINKABLE.map((l) => encodeLevel(canonical(l)).length).sort((a, b) => a - b);
     expect(sizes[Math.floor(sizes.length / 2)]).toBeLessThan(400);
     expect(sizes.at(-1)!).toBeLessThan(700);
     expect(encodeLevel(starter(1)).length).toBeLessThan(90);
     // A trailing "-" or "_" would be left out of the link by some of them.
-    for (const l of LEVELS) expect(encodeLevel(canonical(l))).toMatch(/^[\w-]*[a-z]$/);
+    for (const l of LINKABLE) expect(encodeLevel(canonical(l))).toMatch(/^[\w-]*[a-z]$/);
   });
 
   it('fits the biggest level there can be', () => {
@@ -182,15 +185,36 @@ describe('link format', () => {
     }
     expect(decodeLevel(seal([1, 2, 3], 2))).toEqual({ ok: false, why: 'newer' });
     // No title, no hold..., no pieces, no goals, and then a flag from the future.
-    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x01]))).toEqual({ ok: false, why: 'newer' });
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x04]))).toEqual({ ok: false, why: 'newer' });
     // The same without it is readable, but there is no way to win.
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]))).toEqual({ ok: false, why: 'damaged' });
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]), { draft: true }).ok).toBe(true);
   });
 
+  it('carries slingshots, scissors, snow, carts, lamps and the night', () => {
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      pieces: [
+        { id: 'p0', shape: { kind: 'box', w: 1.4, h: 1.6 }, x: 1.5, y: 0.8, fixed: true, sling: 12.5 },
+        { id: 'p1', shape: { kind: 'box', w: 1.8, h: 0.8 }, x: 4, y: 6, angle: 90, fixed: true, snips: { every: 2, first: 0.5 } },
+        { id: 'p2', shape: { kind: 'ball', r: 0.3 }, x: 5, y: 9, density: 0.5, skin: 'snow' },
+        { id: 'p3', shape: { kind: 'cart', w: 2.4, h: 1.5 }, x: 7, y: 0.75, density: 0.5 },
+        { id: 'p4', shape: { kind: 'box', w: 0.5, h: 0.7 }, x: 8, y: 0.35, density: 0.6, lamp: 3 },
+        { id: 'p5', shape: { kind: 'box', w: 3, h: 0.3 }, x: 5, y: 8, fixed: true, coat: 'snow' },
+        { id: 'p6', shape: { kind: 'fox', w: 2.4 }, x: 3, y: 0.8, fixed: true, patrol: { to: 5, speed: 1 }, cunning: true, nerve: 3 },
+        { id: 'p7', shape: { kind: 'ball', r: 0.45 }, x: 7, y: 2, skin: 'hen' },
+      ],
+      mud: [{ x: 2, y: 0, w: 3, h: 0.5 }],
+      dark: true,
+      season: 'winter',
+      win: [{ type: 'fled', a: 'p6' }, { type: 'lit', a: 'p7' }, { type: 'inZone', a: 'p7', zone: 'p3.inside' }],
+    };
+    expect(opened(encodeLevel(level))).toEqual(level);
+  });
+
   it('shrugs off random and mangled bytes, and whatever does open is safe to play', () => {
     const { int, of } = dice(20260);
-    const bodies = LEVELS.map((l) => [...Buffer.from(encodeLevel(canonical(l)).slice(0, -1), 'base64url')].slice(3));
+    const bodies = LINKABLE.map((l) => [...Buffer.from(encodeLevel(canonical(l)).slice(0, -1), 'base64url')].slice(3));
     let good = 0;
     for (let i = 0; i < 12000; i++) {
       let body: number[];

@@ -193,6 +193,10 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   belt: MOST.belts,
   mill: MOST.mills,
   fire: MOST.fires,
+  sling: MOST.slings,
+  snips: MOST.snips,
+  cart: MOST.carts,
+  lantern: MOST.lamps,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -388,6 +392,9 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
       shape = { ...s, points: s.points.map(([x, y]): Vec => [cx + (x - cx) * kx, cy + (y - cy) * ky]) };
       break;
     }
+    case 'cart':
+      shape = { ...s, w: lim(size.w ?? s.w, NUM.cartW), h: lim(size.h ?? s.h, NUM.cartH) };
+      break;
     case 'cup':
       shape = { ...s, w: lim(size.w ?? s.w, NUM.cupW), h: lim(size.h ?? s.h, NUM.cupH) };
       break;

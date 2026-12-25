@@ -35,6 +35,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       body.createFixture({ shape: new CircleShape(s.r), ...mat });
       break;
     case 'box':
+    case 'cart':
       body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
       break;
     case 'poly':

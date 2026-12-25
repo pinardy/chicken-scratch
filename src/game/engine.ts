@@ -122,6 +122,8 @@ export interface PieceInstance {
  */
 export class Game {
   readonly level: LevelDef;
+  /** How tall the board is, in metres. */
+  readonly height: number;
   readonly world: World;
   readonly pieces: PieceInstance[] = [];
   readonly drawn: DrawnShape[] = [];
@@ -189,6 +191,7 @@ export class Game {
 
   constructor(level: LevelDef) {
     this.level = level;
+    this.height = level.tall ?? BOARD_H;
     this.world = new World({ gravity: new Vec2(0, -10) });
     this.buildBounds();
     for (const def of level.pieces) this.addPiece(def);
@@ -229,8 +232,10 @@ export class Game {
       this.byId.set(id, b);
     };
     mk('floor', BOARD_W, 1, BOARD_W / 2, -1);
-    mk('leftWall', 1, 40, -1, 38);
-    mk('rightWall', 1, 40, BOARD_W + 1, 38);
+    // They go on far above the board, for whatever is thrown up there.
+    const more = (this.height - BOARD_H) / 2;
+    mk('leftWall', 1, 40 + more, -1, 38 + more);
+    mk('rightWall', 1, 40 + more, BOARD_W + 1, 38 + more);
   }
 
   private addPiece(def: PieceDef): void {
@@ -279,7 +284,7 @@ export class Game {
   /** Start a line at p. Returns false if p is inside something or in a no-draw area, or the ink has run out. */
   beginStroke(p: Vec): boolean {
     if (this.status === 'won' || this.status === 'lost') return false;
-    const q = clampToBoard(p, HALF);
+    const q = clampToBoard(p, HALF, this.height);
     const holds = this.clingy(this.picked);
     // Rope and honey can be started right on top of what they are to hold on to.
     if (!(holds ? !this.inNoDraw(q) && holds.begin(q) : this.pointClear(q))) return false;
@@ -294,7 +299,7 @@ export class Game {
   /** Extend the current line towards p. Lines can't pass through objects or no-draw areas. */
   extendStroke(p: Vec): void {
     if (!this.stroke || this.level.dots) return;
-    const wanted = clampToBoard(p, HALF);
+    const wanted = clampToBoard(p, HALF, this.height);
     const holds = this.clingy(this.strokeInk);
     if (holds?.waiting) {
       const start = holds.leave(wanted);
@@ -681,10 +686,10 @@ export class Game {
    */
   private releaseDrifters(): void {
     for (const d of this.drawn) {
-      if (d.gone || INK_CHOICES[d.ink].gravityScale > 0 || d.body.getPosition().y < BOARD_H) continue;
+      if (d.gone || INK_CHOICES[d.ink].gravityScale > 0 || d.body.getPosition().y < this.height) continue;
       let low = Infinity;
       for (let f = d.body.getFixtureList(); f; f = f.getNext()) low = Math.min(low, f.getAABB(0).lowerBound.y);
-      if (low < BOARD_H + DRIFT_MARGIN) continue;
+      if (low < this.height + DRIFT_MARGIN) continue;
       d.gone = true;
       d.body.setActive(false);
       d.body.setAwake(false);

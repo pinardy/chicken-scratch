@@ -21,7 +21,7 @@ const PIN_NEAR = 0.3;
  * ink is solid; this is neither. It never moves, so each part is painted once and then copied, like drawn shapes.
  */
 export class GhostPainter {
-  private readonly pictures = new WeakMap<Mark, { canvas: HTMLCanvasElement; x: number; y: number }>();
+  private readonly pictures = new WeakMap<Mark, { canvas: HTMLCanvasElement; x: number; top: number }>();
 
   constructor(private readonly view: View) {}
 
@@ -30,8 +30,8 @@ export class GhostPainter {
     const done = game.drawn.length;
     ctx.save();
     for (let i = ghost.length - 1; i >= done; i--) {
-      const { canvas, x, y } = this.pictureOf(ghost[i]);
-      ctx.setTransform(1, 0, 0, 1, x, y);
+      const { canvas, x, top } = this.pictureOf(ghost[i]);
+      ctx.setTransform(1, 0, 0, 1, x, this.pixelsTo(top));
       ctx.globalAlpha = i === done ? NEXT : LATER;
       ctx.drawImage(canvas, 0, 0);
     }
@@ -53,7 +53,12 @@ export class GhostPainter {
     ctx.globalAlpha = 1;
   }
 
-  private pictureOf(mark: Mark): { canvas: HTMLCanvasElement; x: number; y: number } {
+  /** From the top of the canvas down to that height, in whole pixels, so that copying doesn't blur. */
+  private pixelsTo(top: number): number {
+    return Math.floor(this.view.top * this.view.scale - top * this.view.scale);
+  }
+
+  private pictureOf(mark: Mark): { canvas: HTMLCanvasElement; x: number; top: number } {
     let picture = this.pictures.get(mark);
     if (picture) return picture;
     const { view } = this;
@@ -61,7 +66,6 @@ export class GhostPainter {
     const pad = 0.35;
     const xs = points.map((p) => p[0]);
     const ys = points.map((p) => p[1]);
-    // Whole pixels, so that copying it doesn't blur it.
     const x = Math.floor((Math.min(...xs) - pad) * view.scale);
     const top = Math.max(...ys) + pad;
     const canvas = document.createElement('canvas');
@@ -70,8 +74,7 @@ export class GhostPainter {
     canvas.height = Math.ceil((top - Math.min(...ys) + pad) * view.scale);
     toWorldSpace(ctx, view);
     const { f } = ctx.getTransform();
-    const y = Math.floor(f - top * view.scale);
-    ctx.setTransform(view.scale, 0, 0, -view.scale, -x, f - y);
+    ctx.setTransform(view.scale, 0, 0, -view.scale, -x, f - this.pixelsTo(top));
 
     const { edge, fill, shine } = inkLook(ink);
     trace(ctx, points, edge, STROKE_W + 0.02);
@@ -91,7 +94,7 @@ export class GhostPainter {
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     for (const at of pins) hollowPin(ctx, at);
-    picture = { canvas, x, y };
+    picture = { canvas, x, top };
     this.pictures.set(mark, picture);
     return picture;
   }

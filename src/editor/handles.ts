@@ -44,6 +44,11 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   belt: ['w', 'turn'],
   mill: ['size', 'turn'],
   fire: ['w', 'turn'],
+  sling: ['turn'],
+  snips: ['w', 'turn'],
+  snowball: ['size'],
+  cart: ['w', 'h'],
+  lantern: ['turn'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */

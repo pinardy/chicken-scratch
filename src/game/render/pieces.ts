@@ -93,6 +93,11 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
     case 'timber':
       edge = paintTimber(ctx, def);
       break;
+    case 'snow':
+      ctx.fillStyle = '#f4f8fb';
+      ctx.fill();
+      edge = '#a9bccb';
+      break;
   }
   ctx.restore();
   piecePath(ctx, def);
@@ -276,6 +281,7 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
       ctx.arc(0, 0, s.r, 0, Math.PI * 2);
       break;
     case 'box':
+    case 'cart':
       ctx.rect(-s.w / 2, -s.h / 2, s.w, s.h);
       break;
     case 'poly':

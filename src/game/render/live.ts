@@ -74,6 +74,7 @@ export class LivePainter {
 
   paint(game: Game, overlay: Overlay): void {
     const { ctx, view } = this;
+    if (overlay.low !== undefined) view.top = BOARD_H + overlay.low;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
@@ -322,9 +323,9 @@ export class LivePainter {
     const hp = game.holdProgress;
     if (hp > 0 && game.level.hold >= 0.5) {
       ctx.fillStyle = 'rgba(43, 26, 18, 0.45)';
-      ctx.fillRect(0, BOARD_H - 0.18, BOARD_W, 0.18);
+      ctx.fillRect(0, this.view.top - 0.18, BOARD_W, 0.18);
       ctx.fillStyle = COLORS.mark;
-      ctx.fillRect(0, BOARD_H - 0.18, BOARD_W * hp, 0.18);
+      ctx.fillRect(0, this.view.top - 0.18, BOARD_W * hp, 0.18);
     }
   }
 

@@ -54,6 +54,9 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.fires?.isBurnt(body));
     }
+    case 'lit':
+    case 'fled':
+      return false;
   }
 }
 

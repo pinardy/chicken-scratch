@@ -1,4 +1,4 @@
-import type { Boundary, Cond, InkChoice, InkId, LevelDef, PieceDef, Rect, ShapeDef, Skin, Vec, ZoneDef } from '../game/types';
+import type { Boundary, Cond, InkChoice, InkId, LevelDef, PieceDef, Rect, Season, ShapeDef, Skin, Vec, ZoneDef } from '../game/types';
 import { defaultGoal, defaultLost } from './goals';
 import { NUM, type Num } from './limits';
 import { cleanLevel, levelId, sceneOf } from './validate';
@@ -28,11 +28,13 @@ export const MAX_CODE = 8000;
 const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
   (Object.keys(numbers) as T[]).sort((a, b) => numbers[a] - numbers[b]);
 
-const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7 });
-const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6 });
+const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8 });
+const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7 });
 const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5 });
 /** "Not" has no number: it is a flag on the others. */
-const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7 });
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9 });
+const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
+const SEASONS = numbered<Season>({ spring: 0, summer: 1, autumn: 2, winter: 3 });
 /** Things a condition can mention besides pieces. Pieces are numbered after these. */
 const NAMED = ['drawn', 'floor', 'leftWall', 'rightWall'];
 
@@ -83,7 +85,8 @@ class Reader {
 
   uint(): number {
     let n = 0;
-    for (let i = 0; i < 5; i++) {
+    // Seven of them are as much as a number can hold exactly.
+    for (let i = 0; i < 7; i++) {
       if (this.at >= this.bytes.length) throw new RangeError('ran out');
       const b = this.bytes[this.at++];
       n += (b % 128) * 128 ** i;
@@ -182,6 +185,9 @@ function writeShape(w: Writer, s: ShapeDef): void {
     case 'mill':
       w.num(s.r, NUM.millR);
       return w.num(s.sails, NUM.sails);
+    case 'cart':
+      w.num(s.w, NUM.cartW);
+      return w.num(s.h, NUM.cartH);
   }
 }
 
@@ -236,6 +242,18 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
     [p.fire, () => {}],
     [p.burns, () => w.num(p.burns!, NUM.burns)],
     [p.follows, () => w.num(p.follows!, NUM.follows)],
+    [p.cunning, () => {}],
+    [p.nerve, () => w.num(p.nerve!, NUM.nerve)],
+    [p.sling, () => w.num(p.sling!, NUM.sling)],
+    [
+      p.snips,
+      () => {
+        w.num(p.snips!.every, NUM.snips);
+        w.num(p.snips!.first ?? p.snips!.every, NUM.snips);
+      },
+    ],
+    [p.coat, () => w.uint(COATS.indexOf(p.coat!))],
+    [p.lamp, () => w.num(p.lamp!, NUM.lamp)],
   ]);
 }
 
@@ -275,6 +293,8 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     case 'broken':
     case 'burning':
     case 'burnt':
+    case 'lit':
+    case 'fled':
       return;
   }
 }
@@ -309,6 +329,9 @@ export function encodeLevel(level: LevelDef): string {
     [(level.lost ?? '') !== defaultLost(level), () => w.text(level.lost ?? '')],
     [level.intro, () => w.text(level.intro!)],
     [level.erasers !== undefined, () => w.num(level.erasers!, NUM.erasers)],
+    [level.mud?.length, () => each(level.mud!, (r) => writeArea(w, r))],
+    [level.dark, () => {}],
+    [level.season, () => w.uint(SEASONS.indexOf(level.season!))],
   ]);
   return seal(w.bytes);
 }
@@ -336,6 +359,8 @@ function readShape(r: Reader): ShapeDef {
       return { kind, w: r.num(NUM.foxW) };
     case 'mill':
       return { kind, r: r.num(NUM.millR), sails: r.num(NUM.sails) };
+    case 'cart':
+      return { kind, w: r.num(NUM.cartW), h: r.num(NUM.cartH) };
   }
 }
 
@@ -380,6 +405,12 @@ function readPiece(r: Reader, i: number): PieceDef {
     () => (p.fire = true),
     () => (p.burns = r.num(NUM.burns)),
     () => (p.follows = r.num(NUM.follows)),
+    () => (p.cunning = true),
+    () => (p.nerve = r.num(NUM.nerve)),
+    () => (p.sling = r.num(NUM.sling)),
+    () => (p.snips = { every: r.num(NUM.snips), first: r.num(NUM.snips) }),
+    () => (p.coat = r.pick(COATS)),
+    () => (p.lamp = r.num(NUM.lamp)),
   ]);
   return p;
 }
@@ -416,6 +447,8 @@ function readCond(r: Reader): Cond {
     case 'broken':
     case 'burning':
     case 'burnt':
+    case 'lit':
+    case 'fled':
       c = { type, a };
       break;
     default:
@@ -459,6 +492,9 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
     },
     () => (level.intro = r.text()),
     () => (level.erasers = r.num(NUM.erasers)),
+    () => (level.mud = r.many(() => readArea(r))),
+    () => (level.dark = true),
+    () => (level.season = r.pick(SEASONS)),
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };

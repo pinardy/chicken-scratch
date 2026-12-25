@@ -16,6 +16,15 @@ import { MILL_LEVELS } from './chapters/mills';
 import { FIRE_LEVELS } from './chapters/fire';
 import { CHICK_LEVELS } from './chapters/chicks';
 import { ERASER_LEVELS } from './chapters/eraser';
+import { SLING_LEVELS } from './chapters/sling';
+import { SNIPS_LEVELS } from './chapters/snips';
+import { SNOW_LEVELS } from './chapters/snow';
+import { CART_LEVELS } from './chapters/cart';
+import { SEASON_LEVELS } from './chapters/seasons';
+import { TALL_LEVELS } from './chapters/tall';
+import { NIGHT_LEVELS } from './chapters/night';
+import { BOSSES_A } from './chapters/bossesA';
+import { BOSSES_B } from './chapters/bossesB';
 import { BARNYARD_LEVELS } from './chapters/barnyard';
 import { withBonus } from './bonuses';
 import { DRAWN, type ChapterId, type Difficulty, type LevelDef } from './types';
@@ -574,29 +583,40 @@ const CLASSIC_LEVELS: LevelDef[] = [
   },
 ];
 
+const BOSSES = [...BOSSES_A, ...BOSSES_B];
+/** The older chapters have their last level in a file of its own. */
+const withBoss = (levels: LevelDef[]) => [...levels, ...BOSSES.filter((b) => b.chapter === levels[0]?.chapter)];
+
 /** Every level in play order. The classic tiers come first, so their numbers never change; chapters follow. */
 export const LEVELS: LevelDef[] = [
-  ...CLASSIC_LEVELS,
-  ...INK_LEVELS,
-  ...YARD_LEVELS,
-  ...PIN_LEVELS,
-  ...THRIFT_LEVELS,
-  ...MIX_LEVELS,
-  ...EGG_LEVELS,
-  ...POND_LEVELS,
-  ...ROPE_LEVELS,
-  ...MAGNET_LEVELS,
-  ...GATE_LEVELS,
-  ...CRATE_LEVELS,
-  ...BURROW_LEVELS,
-  ...HONEY_LEVELS,
-  ...BELT_LEVELS,
-  ...MILL_LEVELS,
-  ...FIRE_LEVELS,
-  ...CHICK_LEVELS,
-  ...ERASER_LEVELS,
-  ...BARNYARD_LEVELS,
-].map(withBonus);
+  CLASSIC_LEVELS,
+  INK_LEVELS,
+  YARD_LEVELS,
+  PIN_LEVELS,
+  THRIFT_LEVELS,
+  MIX_LEVELS,
+  EGG_LEVELS,
+  POND_LEVELS,
+  ROPE_LEVELS,
+  MAGNET_LEVELS,
+  GATE_LEVELS,
+  CRATE_LEVELS,
+  BURROW_LEVELS,
+  HONEY_LEVELS,
+  BELT_LEVELS,
+  MILL_LEVELS,
+  FIRE_LEVELS,
+  CHICK_LEVELS,
+  ERASER_LEVELS,
+  SLING_LEVELS,
+  SNIPS_LEVELS,
+  SNOW_LEVELS,
+  CART_LEVELS,
+  SEASON_LEVELS,
+  TALL_LEVELS,
+  BARNYARD_LEVELS,
+  NIGHT_LEVELS,
+].flatMap(withBoss).map(withBonus);
 
 /** The tiers in play order, with the line shown under each heading in the barn. */
 export const DIFFICULTIES: Array<{ id: Difficulty; label: string; blurb: string }> = [
@@ -626,7 +646,14 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'fire', label: 'Fire', blurb: 'It eats hay and ink alike. Keep the birds well away.' },
   { id: 'chicks', label: 'Little followers', blurb: 'Where the hen goes, the chicks go.' },
   { id: 'eraser', label: 'Eraser', blurb: 'What you have drawn, you can rub out again.' },
+  { id: 'sling', label: 'Slingshot', blurb: 'Pull back, take aim and let go.' },
+  { id: 'snips', label: 'Scissors', blurb: 'Snip, snap. Get your line past the blades in time, or let them have it.' },
+  { id: 'snow', label: 'Mud and snow', blurb: 'Mud slows you down, and a snowball only gets bigger.' },
+  { id: 'cart', label: 'House on wheels', blurb: 'Load it, push it, and mind the hill.' },
+  { id: 'seasons', label: 'Four seasons', blurb: 'Once round the year on the farm.' },
+  { id: 'tall', label: 'Contraptions', blurb: 'Too tall for the screen. One thing leads to another, all the way.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
+  { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];
 
 export type SectionId = Difficulty | ChapterId;

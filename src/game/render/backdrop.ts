@@ -1,5 +1,5 @@
 import type { Game, Pose } from '../engine';
-import { BOARD_H, BOARD_W } from '../types';
+import { BOARD_W } from '../types';
 import { paintBurrows } from './burrow';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
@@ -36,7 +36,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const ctx = canvas.getContext('2d', { alpha: false })!;
   toWorldSpace(ctx, view);
   const level = game.level;
-  paintFarm(ctx, hash(level.id));
+  paintFarm(ctx, hash(level.id), game.height);
   if (level.water) paintPondBack(ctx, level.water);
 
   if (game.magnets) paintField(ctx, game.magnets.magnets);
@@ -104,15 +104,15 @@ function seeded(seed: number): () => number {
 }
 
 /** The farmyard: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
-function paintFarm(ctx: CanvasRenderingContext2D, seed: number): void {
+function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number): void {
   const rnd = seeded(seed);
 
-  const sky = ctx.createLinearGradient(0, BOARD_H, 0, 0);
+  const sky = ctx.createLinearGradient(0, height, 0, 0);
   sky.addColorStop(0, FARM.skyTop);
   sky.addColorStop(0.72, FARM.skyMid);
   sky.addColorStop(1, FARM.skyLow);
   ctx.fillStyle = sky;
-  ctx.fillRect(0, -FLOOR_BAND, BOARD_W, BOARD_H + FLOOR_BAND);
+  ctx.fillRect(0, -FLOOR_BAND, BOARD_W, height + FLOOR_BAND);
 
   // Sun with a soft halo.
   const sx = 1.4 + rnd() * 7.2;

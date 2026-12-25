@@ -51,7 +51,7 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
     const r = (boardRect.current ??= el.getBoundingClientRect());
     return [
       ((clientX - r.left) / r.width) * BOARD_W,
-      BOARD_H - ((clientY - r.top) / r.height) * (BOARD_H + FLOOR_BAND),
+      BOARD_H + (overlayRef.current.low ?? 0) - ((clientY - r.top) / r.height) * (BOARD_H + FLOOR_BAND),
     ];
   };
 

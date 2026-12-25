@@ -173,3 +173,13 @@ export const ToysIcon = () => (
     <path d="M18 19c0 7 9 9 12 3" fill="none" stroke="#a87c16" strokeWidth="2.6" />
   </svg>
 );
+
+export const FairIcon = () => (
+  <svg className="workshop-icon" viewBox="0 0 60 60" aria-hidden strokeLinejoin="round" strokeLinecap="round">
+    <path d="M12 28v26M48 28v26" stroke="#5a3421" strokeWidth="4" />
+    <path d="M10 40h40v14H10z" fill="#c98f4c" stroke="#5a3421" strokeWidth="3" />
+    <path d="M6 26 14 9h32l8 17z" fill="#fff4dc" stroke="#5a3421" strokeWidth="3" />
+    <path d="M6 26 14 9h7l-5 17zM25.5 26 27.5 9h6l2 17zM44 26 39.5 9H46l8 17z" fill="#b5392c" />
+    <path d="M6 26a4.8 4.8 0 0 0 9.6 0 4.8 4.8 0 0 0 9.6 0 4.8 4.8 0 0 0 9.6 0 4.8 4.8 0 0 0 9.6 0 4.8 4.8 0 0 0 9.6 0z" fill="#f0c24f" stroke="#5a3421" strokeWidth="2.6" />
+  </svg>
+);

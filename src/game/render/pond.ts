@@ -1,6 +1,6 @@
 import type { Game, Pose } from '../engine';
 import { clipToRect, type Splash } from '../pond';
-import { BOARD_H, BOARD_W, type Rect, type Vec } from '../types';
+import { BOARD_W, type Rect, type Vec } from '../types';
 import { trace } from './theme';
 
 /**
@@ -107,7 +107,7 @@ export function paintPondFront(ctx: CanvasRenderingContext2D, game: Game, clock:
   // Water stays out of the dry rooms, so whoever is in the boat doesn't look drowned.
   for (const hull of dryRooms(game, pose)) {
     ctx.beginPath();
-    ctx.rect(-1, -1, BOARD_W + 2, BOARD_H + 2);
+    ctx.rect(-1, -1, BOARD_W + 2, game.height + 2);
     trace(ctx, hull);
     ctx.clip('evenodd');
   }
