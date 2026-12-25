@@ -1,6 +1,7 @@
 import { CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { DEG, dist, lerp, pathLength } from './geometry';
+import { SLING_BITS } from './sling';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -12,6 +13,7 @@ import type { PieceDef, Vec } from './types';
  *  - It is only so strong: at the tip of a sail it lifts as much as LIFTS metres of line weigh. Whatever is too
  *    heavy, or wedged between a sail and something fixed, holds it up, and it goes on once that is out of the way.
  *  - Sails are solid to everything, the floor and shelves included. A line drawn while they turn keeps out of them.
+ *    Only a slingshot they go behind. It is all thin bits, and grinding against every one of them takes far too long to work out.
  *
  * So it is a motor and not something moved by hand, as a gate is: that would have to push things through a shelf
  * or stop at the slightest touch, and nothing could ever jam it.
@@ -174,7 +176,7 @@ export function sailsOf(def: PieceDef): Vec[][] {
 /** Give a mill its body. It can turn, however fixed the piece says it is: what it is nailed down by is the hub. */
 export function shapeMill(body: Body, def: PieceDef): void {
   if (def.shape.kind !== 'mill') return;
-  const mat = { density: SAIL_DENSITY, friction: def.friction ?? 0.5, restitution: def.bounce ?? 0.05 };
+  const mat = { density: SAIL_DENSITY, friction: def.friction ?? 0.5, restitution: def.bounce ?? 0.05, filterMaskBits: 0xffff & ~SLING_BITS };
   body.setDynamic();
   body.setGravityScale(0);
   body.setSleepingAllowed(false);

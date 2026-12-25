@@ -4,7 +4,7 @@ import type { Bonus, LevelDef, Result } from '../game/types';
 import { BonusCard } from './Bonus';
 import { HenPicture, useOutfit, withItem } from './Hen';
 import { UndoIcon } from './editor/icons';
-import { RestartIcon, Star } from './icons';
+import { FlagIcon, RestartIcon, Star } from './icons';
 
 interface LostProps {
   message: string;
@@ -12,22 +12,33 @@ interface LostProps {
   onUndo: () => void;
   /** What undo takes back. */
   undoLabel: string;
+  /** Back to the last flag, if there is one up. */
+  onFlag?: () => void;
+  /** Ink golf: what either of them costs. */
+  price?: string;
 }
 
 /** Shown over the board when an attempt fails. */
-export function LostSheet({ message, onRestart, onUndo, undoLabel }: LostProps) {
+export function LostSheet({ message, onRestart, onUndo, undoLabel, onFlag, price }: LostProps) {
   return (
     <div className="sheet" role="alertdialog" aria-label="Attempt over">
       <h2>{message}</h2>
+      {price && <p className="sheet-price">Either way it costs you {price}.</p>}
       <div className="sheet-actions">
         <button className="btn" onClick={onRestart}>
           <RestartIcon />
           Restart
         </button>
-        <button className="btn btn-primary" onClick={onUndo} autoFocus>
+        <button className={`btn${onFlag ? '' : ' btn-primary'}`} onClick={onUndo} autoFocus={!onFlag}>
           <UndoIcon />
           {undoLabel}
         </button>
+        {onFlag && (
+          <button className="btn btn-primary" onClick={onFlag} autoFocus>
+            <FlagIcon />
+            Go on from the last flag
+          </button>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 /**
  * Robustness check: replay each scripted solution with the whole shape nudged by a few
  * centimetres, the way a hand would. A solution that only works to the millimetre means
- * the level is a matter of luck, and should be retuned. Rub-outs come up to 0.3 s early or late as well.
+ * the level is a matter of luck, and should be retuned. Pulls on a slingshot end as much
+ * beside the mark. Rub-outs come up to 0.3 s early or late as well.
  *   npx tsx scripts/robust.ts [--bonus] [levelId ...]
  * With --bonus it does the same for each level's extra challenge, which has to be met to count.
  */
@@ -33,6 +34,7 @@ for (const level of LEVELS) {
       ...s,
       points: s.points.map(nudge),
       pins: s.pins?.map(nudge),
+      pull: s.pull && { ...s.pull, to: nudge(s.pull.to) },
       rub: s.rub === undefined ? undefined : Math.max(0, s.rub + (rnd() - 0.5) * 2 * TIMING),
     }));
     const { game } = replay(level, script, 14);

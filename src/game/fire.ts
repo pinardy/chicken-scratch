@@ -1,10 +1,12 @@
 import { AABB, BoxShape, CircleShape, Distance, Vec2 } from 'planck';
-import type { Body, Fixture, Joint, World } from 'planck';
+import type { Body, Fixture, World } from 'planck';
 import type { DrawnShape, Pin, PieceInstance, Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength, turnAngle } from './geometry';
 import type { Honey } from './honey';
+import { heldTo, jointsOn, moveJoint, undoJoint } from './joints';
 import type { Pond } from './pond';
 import type { Rope, Ropes } from './rope';
+import type { Snow } from './snow';
 import { DOT_R, DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
 
@@ -109,6 +111,7 @@ interface Board {
   readonly pond: Pond | null;
   readonly ropes: Ropes | null;
   readonly honey: Honey | null;
+  readonly snow: Snow | null;
   readonly level: { water?: Rect[]; free?: boolean };
 }
 
@@ -207,6 +210,11 @@ export class Fires {
   /** All she leaves behind is a little smoke. */
   singe(bird: Body): void {
     this.puff(middleOf(bird), 'smoke', 0.6);
+  }
+
+  /** A snowball leaves nothing but steam. */
+  melt(body: Body): void {
+    this.hiss(middleOf(body), 0.4);
   }
 
   /** Burn on from another board, of which this one is a copy. `twin` finds what stands in for a body there. */
@@ -334,16 +342,27 @@ export class Fires {
     }
     for (const f of this.fuses) {
       const done = f.bits.filter((b) => b.litAt !== null && !b.burnt && this.time - b.litAt >= SPOT_BURN - 1e-9);
-      if (done.length === 0) continue;
-      for (const b of done) {
-        b.burnt = true;
-        b.litAt = null;
-      }
-      if (f.shape.rope) this.shortenRope(f, done);
-      else this.shorten(f);
-      f.bits = f.bits.filter((b) => !b.burnt);
-      if (f.bits.length === 0) f.shape.gone = true;
+      if (done.length) this.toAsh(f, done);
     }
+  }
+
+  private toAsh(f: Fuse, done: Bit[]): void {
+    for (const b of done) {
+      b.burnt = true;
+      b.litAt = null;
+    }
+    if (f.shape.rope) this.shortenRope(f, done);
+    else this.shorten(f);
+    f.bits = f.bits.filter((b) => !b.burnt);
+    if (f.bits.length === 0) f.shape.gone = true;
+  }
+
+  /** Scissors close on a line that is or has been alight (snips.ts). What is between the blades crumbles away. False if nothing is. */
+  snip(shape: DrawnShape, between: (body: Body, points: Vec[]) => boolean): boolean {
+    const f = this.byShape.get(shape);
+    const done = f?.bits.filter((b) => between(b.body, b.points)) ?? [];
+    if (done.length) this.toAsh(f!, done);
+    return done.length > 0;
   }
 
   /** Fire goes from each bit of a line to the next. */
@@ -381,6 +400,7 @@ export class Fires {
     const feel = (own: Body, mine: DrawnShape | null, fixture: Fixture, flame: number) =>
       this.reach(own, fixture, flame, (other, at) => {
         const body = other.getBody();
+        this.board.snow?.heat(body);
         const bird = this.birds.get(body);
         if (bird && running) this.scorched ??= { ...bird, body, at: this.time };
         const k = this.byBody.get(body);
@@ -506,7 +526,7 @@ export class Fires {
       }
       const { body } = part;
       const runs = runsOf(part.bits, f.seam);
-      const joints = this.jointsOf(part);
+      const joints = heldTo(this.board, body).map(({ joint, at }) => ({ joint, bit: nearestBit(at, part.bits) }));
       const all = part.bits;
       // The longest run stays where it is. The others move to bodies of their own, with the same frame, so that
       // every point of the line keeps its place in it.
@@ -520,8 +540,8 @@ export class Fires {
         return bit.burnt ? null : bit.body;
       });
       for (const { joint, bit } of joints) {
-        if (bit.burnt) this.undo(joint, body);
-        else if (bit.body !== body) this.move(joint, body, bit.body);
+        if (bit.burnt) undoJoint(this.board, joint, body);
+        else if (bit.body !== body) moveJoint(this.board, joint, body, bit.body);
       }
       for (const b of [body, ...fresh.map((p) => p.body)]) {
         if (!this.board.pins.some((p) => p.joint.getBodyB() === b)) b.setAngularDamping(DRAWN_DAMPING);
@@ -572,7 +592,7 @@ export class Fires {
     const ropes = this.board.ropes!;
     for (const b of done) {
       this.board.honey?.free(b.body);
-      for (const j of jointsOn(b.body)) this.undo(j, b.body);
+      for (const j of jointsOn(b.body)) undoJoint(this.board, j, b.body);
       f.ropes = f.ropes.flatMap((r) => (r.links.some((l) => l.body === b.body) ? ropes.cut(r, b.body) : [r]));
       this.board.pond?.reshape(b.body, [], HALF);
       takeAway(b.body);
@@ -585,47 +605,6 @@ export class Fires {
     shape.points = [middle.a, middle.b];
     shape.ropes = f.ropes;
     shape.links = f.ropes.flatMap((r) => r.links.map((l) => l.body));
-  }
-
-  // --------------------------------------------------------------- joints
-
-  /** Everything that is pinned or tied to a line, with the bit of it that it is fixed to. Honey sees to its own (see Honey.split). */
-  private jointsOf({ body, bits }: Part): Array<{ joint: Joint; bit: Bit }> {
-    return jointsOn(body).flatMap((joint) => {
-      if (this.board.honey?.owns(joint)) return [];
-      // A finger that is pulling at it (free play) loses its hold.
-      if (joint.getType() === 'mouse-joint') {
-        this.board.world.destroyJoint(joint);
-        return [];
-      }
-      const w = joint.getBodyA() === body ? joint.getAnchorA() : joint.getAnchorB();
-      const l = body.getLocalPoint(w);
-      return { joint, bit: nearestBit([l.x, l.y], bits) };
-    });
-  }
-
-  /** What was fixed to a burnt bit comes loose. */
-  private undo(joint: Joint, body: Body): void {
-    const { pins, ropes, world } = this.board;
-    for (const other of [joint.getBodyA(), joint.getBodyB()]) other.setAwake(true);
-    // A pin that has nothing to hold falls out, and can be used again.
-    const pin = pins.findIndex((p) => p.joint === joint);
-    if (pin >= 0) pins.splice(pin, 1);
-    ropes?.retie(joint, body, null);
-    world.destroyJoint(joint);
-  }
-
-  /** The rest goes along with the bit it is fixed to. */
-  private move(joint: Joint, from: Body, to: Body): void {
-    const { pins, ropes, world } = this.board;
-    const def = (joint as unknown as { _serialize(): Record<string, unknown> })._serialize();
-    if (def.bodyA === from) def.bodyA = to;
-    else def.bodyB = to;
-    const moved = world.createJoint(new (joint.constructor as new (def: unknown) => Joint)(def))!;
-    const pin = pins.find((p) => p.joint === joint);
-    if (pin) pin.joint = moved;
-    ropes?.retie(joint, from, to);
-    world.destroyJoint(joint);
   }
 }
 
@@ -652,7 +631,7 @@ function copyPose(body: Body, out: Pose): void {
 }
 
 /** Off the board, for good. Whatever leant on it, lay on it or was tied to it is on its own now. */
-function takeAway(body: Body): void {
+export function takeAway(body: Body): void {
   for (let e = body.getContactList(); e; e = e.next ?? null) e.other?.setAwake(true);
   for (let j = body.getJointList(); j; j = j.next ?? null) j.other?.setAwake(true);
   body.setActive(false);
@@ -662,12 +641,6 @@ function takeAway(body: Body): void {
 function fixturesOf(body: Body): Fixture[] {
   const all: Fixture[] = [];
   for (let f = body.getFixtureList(); f; f = f.getNext()) all.push(f);
-  return all;
-}
-
-function jointsOn(body: Body): Joint[] {
-  const all: Joint[] = [];
-  for (let j = body.getJointList(); j; j = j.next ?? null) if (j.joint) all.push(j.joint);
   return all;
 }
 

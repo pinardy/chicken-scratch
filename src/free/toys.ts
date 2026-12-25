@@ -80,7 +80,7 @@ export function resized(p: PieceDef, way: 1 | -1): PieceDef {
   const k = STEP_UP ** way;
   const w = (b.x1 - b.x0) * k;
   // Flat things get longer, not thicker.
-  const h = ['cup', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet ? (b.y1 - b.y0) * k : undefined;
+  const h = ['cup', 'cart', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet || p.sling ? (b.y1 - b.y0) * k : undefined;
   const n = resize(p, { w, h });
   // From the middle, but standing where it stood.
   return onBoard(p.pivot ? n : shift(n, p.x, n.shape.kind === 'ball' || n.shape.kind === 'fox' ? n.y : p.y + (h ? (localBox(n.shape).y1 - b.y1) : 0)));

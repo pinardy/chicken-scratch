@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { isCircle } from './bonus';
+import { WHEEL_ON_BELT, isWheel } from './carts';
 import { isFollower } from './followers';
 import { isHeld, type Button, type Gates } from './gates';
 import type { PieceDef, Vec } from './types';
@@ -97,6 +98,7 @@ export class Belts {
       if (this.rides(belt.body === a ? b : a)) contact.setFriction(0);
       else {
         contact.resetFriction();
+        if (isWheel(contact.getFixtureA()) || isWheel(contact.getFixtureB())) contact.setFriction(WHEEL_ON_BELT);
         // Clockwise is the same sign whichever side of the contact the belt is on.
         contact.setTangentSpeed(belt.speed);
       }
@@ -106,6 +108,7 @@ export class Belts {
   addDrawn(body: Body, points: Vec[]): void {
     const far = points.map(([x, y]) => Math.hypot(x, y));
     if (points.length < 2 || (isCircle(points) && Math.min(...far) > ROUND * Math.max(...far))) this.round.add(body);
+    else this.round.delete(body);
   }
 
   /** For a free play board that takes over from another: belts that are still there run on as they did. `twin` has the new body for an old one. */

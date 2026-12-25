@@ -17,8 +17,9 @@ const GAP = 0.15;
 /**
  * Where the top edge of a note goes that lies across the middle of the board: as high up as it can without covering any
  * of the pieces, or where it covers the least of them if there is no such place.
+ * `low` is how far up the board the bottom of the screen is.
  */
-export function clearTop(game: Game, centre: number, { top, w, h }: Note): number {
+export function clearTop(game: Game, centre: number, { top, w, h }: Note, low = 0): number {
   const boxes = game.pieces.filter(({ body }) => body.isActive()).flatMap(({ body }) => {
     const out = [];
     for (let f = body.getFixtureList(); f; f = f.getNext()) out.push(f.getAABB(0));
@@ -30,9 +31,9 @@ export function clearTop(game: Game, centre: number, { top, w, h }: Note): numbe
       const down = Math.min(b.y, y + GAP) - Math.max(a.y, y - h - GAP);
       return sum + Math.max(0, across) * Math.max(0, down);
     }, 0);
-  let best = Math.min(top, BOARD_H);
+  let best = Math.min(top, BOARD_H + low);
   let least = covers(best);
-  for (let y = best - STEP; least > 0 && y - h > LOWEST; y -= STEP) {
+  for (let y = best - STEP; least > 0 && y - h > LOWEST + low; y -= STEP) {
     const c = covers(y);
     if (c < least) [best, least] = [y, c];
   }

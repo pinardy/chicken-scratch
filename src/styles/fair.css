@@ -1,0 +1,90 @@
+/* -------------------------------------------------------------- fairground */
+
+/* The hub between the booths. Each booth's own screen has a file of its own. It borrows the barn's page (.select). */
+
+.fair {
+  max-width: 58rem;
+}
+
+.fair .wordmark {
+  margin: 0.25rem 0 1.4rem;
+  font-size: clamp(2rem, 9vw, 3.25rem);
+  text-align: center;
+}
+
+/* It takes focus when the screen opens, to be read out; it isn't a control, so it shows no ring. */
+.fair .wordmark:focus {
+  outline: none;
+}
+
+.booths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.4rem 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.booth {
+  --stripe: var(--barn);
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  height: 100%;
+  padding: 0 1rem 1rem;
+  border: 0;
+  border-radius: 5px;
+  background-color: var(--wood);
+  background-image: repeating-linear-gradient(180deg, transparent 0 1.6rem, rgba(107, 67, 31, 0.22) 1.6rem calc(1.6rem + 2px));
+  color: var(--dark);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 0 0 2px var(--wood-edge),
+    3px 4px 0 rgba(43, 26, 18, 0.35);
+  transition: transform 120ms ease;
+}
+
+.booth:hover {
+  transform: translateY(-3px);
+}
+
+.booth-climb {
+  --stripe: #2f6f8f;
+}
+
+.booth-golf {
+  --stripe: #3f7a3a;
+}
+
+/* Striped cloth with a scalloped hem, a little wider than the stall. */
+.booth-awning {
+  height: 3.5rem;
+  margin: 0 -1.35rem 0.5rem;
+  background: repeating-linear-gradient(90deg, var(--stripe) 0 1.5rem, #fff4dc 1.5rem 3rem);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 0.75rem) no-repeat,
+    radial-gradient(circle at 50% 0, #000 0.74rem, transparent 0.76rem) 0 100% / 1.5rem 0.75rem repeat-x;
+}
+
+.booth strong {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.booth-best {
+  align-self: end;
+  margin-top: 0.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-motion='less'] .booth {
+  transition: none;
+}

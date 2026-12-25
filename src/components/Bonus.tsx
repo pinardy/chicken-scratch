@@ -28,12 +28,13 @@ export function BonusLine({ bonus, feather, state, spentRef }: LineProps) {
   );
 }
 
-/** Keeps the ink readout in step, straight to the DOM like the clock. Call the result every frame. */
+/** Keeps the ink readout in step, straight to the DOM like the clock. Call the result every frame. Ink golf adds something to it, up to a limit. */
 export function spentWriter(el: HTMLElement | null, game: Game): () => void {
   if (!el) return () => {};
   let shown = '';
   return () => {
-    const spent = `${game.inkSpent.toFixed(1)} m`;
+    const { plus = 0, most = Infinity } = el.dataset;
+    const spent = `${Math.min(Number(most), game.inkSpent + Number(plus)).toFixed(1)} m`;
     if (spent !== shown) el.textContent = shown = spent;
   };
 }

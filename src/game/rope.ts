@@ -401,6 +401,32 @@ export class Ropes {
     return left;
   }
 
+  /**
+   * Scissors have gone through it at a bend (snips.ts): the one ahead of link `i`. Nothing of it is lost. Before the first link
+   * or after the last there is only a knot, and that comes undone.
+   */
+  part(rope: Rope, i: number): Rope[] {
+    const { links, ties } = rope;
+    const [a, b] = [links[i - 1]?.body ?? ties[0]?.body, links[i]?.body ?? ties[1]?.body];
+    for (let j = a && b ? a.getJointList() : null; j; j = j.next ?? null) {
+      if (j.other !== b || j.joint!.getType() !== 'revolute-joint') continue;
+      this.world.destroyJoint(j.joint!);
+      break;
+    }
+    for (const body of [a, b]) body?.setAwake(true);
+    if (i === 0 || i === links.length) {
+      ties[i ? 1 : 0] = null;
+      return [rope];
+    }
+    const idle = () => ({ time: 0, from: new Map() });
+    const halves: Rope[] = [
+      { links: links.slice(0, i), ties: [ties[0], null], idle: idle() },
+      { links: links.slice(i), ties: [null, ties[1]], idle: idle() },
+    ];
+    this.ropes.splice(this.ropes.indexOf(rope), 1, ...halves);
+    return halves;
+  }
+
   /** What a rope is tied to by this joint has come apart: the knot goes along to another body, or comes undone. */
   retie(joint: Joint, from: Body, to: Body | null): void {
     const l = from.getLocalPoint(joint.getBodyA() === from ? joint.getAnchorA() : joint.getAnchorB());

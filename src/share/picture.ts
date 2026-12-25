@@ -1,10 +1,14 @@
+import { Camera } from '../game/camera';
 import { currentOutfit } from '../game/flock';
 import { paintStatic } from '../game/render/backdrop';
 import { FEATHER_BLUE, FEATHER_SHAPE, STAR_SHAPE } from '../game/render/confetti';
 import { paintHen } from '../game/render/hen';
 import { LivePainter } from '../game/render/live';
 import { COLORS, P, TAU, makeView, toWorldSpace } from '../game/render/theme';
+import { pullMark } from '../game/marks';
+import { paintPullTrace } from '../game/render/sling';
 import { DOT_R } from '../game/stroke';
+import { BOARD_H } from '../game/types';
 import { Attempt } from '../game/undo';
 import { ADDRESS, fitTitle, plain, shapesText, timeText, type Win } from './words';
 
@@ -168,13 +172,18 @@ function paintBoard(ctx: CanvasRenderingContext2D, game: Attempt): number {
   const crop = Math.round(CROP * view.scale);
   const h = view.height - crop;
   const { x, y, w } = BOARD;
+  // Of a board that is taller than that, the part where the hen is.
+  const camera = new Camera(game.height);
+  camera.snap(game);
+  const low = game.level.tall ? camera.low : undefined;
+  const whole = makeView(BOARD.w, 1, game.height);
   const mat = document.createElement('canvas');
   const live = document.createElement('canvas');
-  paintStatic(mat, game, view);
+  paintStatic(mat, game, whole);
   const under = mat.getContext('2d')!;
-  toWorldSpace(under, view);
+  toWorldSpace(under, whole);
   paintTraces(under, game);
-  new LivePainter(live, view).paint(game, { clock: 0 });
+  new LivePainter(live, view).paint(game, { clock: 0, low });
 
   ctx.save();
   const r = 88;
@@ -186,14 +195,17 @@ function paintBoard(ctx: CanvasRenderingContext2D, game: Attempt): number {
   ctx.restore();
 
   cutOut(ctx, () => paperPath(ctx, x - 10, y - 10, w + 20, h + 20, 0.9), P.timber, 8);
-  for (const layer of [mat, live]) ctx.drawImage(layer, 0, crop, w, h, x, y, w, h);
+  const down = (game.height - BOARD_H - (low ?? 0)) * view.scale;
+  ctx.drawImage(mat, 0, down + crop, w, h, x, y, w, h);
+  ctx.drawImage(live, 0, crop, w, h, x, y, w, h);
   return y + h + 10;
 }
 
-/** Where each shape was drawn, as a faint dashed line: by the time the level is won it may have ended up anywhere. */
-function paintTraces(ctx: CanvasRenderingContext2D, { inputs }: Attempt): void {
+/** Where each shape was drawn and how far a slingshot was pulled, as a faint dashed line: by the time the level is won it may have ended up anywhere. */
+function paintTraces(ctx: CanvasRenderingContext2D, { level, inputs }: Attempt): void {
   ctx.setLineDash([0.18, 0.2]);
   for (const input of inputs) {
+    if (input.type === 'shot') paintPullTrace(ctx, pullMark(level, input.pull.sling, input.pull.to));
     if (input.type !== 'shape') continue;
     const [first] = input.points;
     ctx.beginPath();

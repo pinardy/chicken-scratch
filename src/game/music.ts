@@ -27,6 +27,13 @@ export function setMusicOn(value: boolean): void {
   else stop();
 }
 
+let drums = false;
+
+/** Drums under the tune, for the levels that call for them. */
+export function setDrums(on: boolean): void {
+  drums = on;
+}
+
 let playing: { out: GainNode; timer: number } | null = null;
 
 /** Call once at startup. Music begins with the player's first tap, click or key press. */
@@ -87,6 +94,7 @@ export function duckMusic(): void {
 /** Queue everything that starts on one step. */
 function playStep(ctx: BaseAudioContext, out: AudioNode, step: number, at: number): void {
   const t = at + (step % 2 === 1 ? STEP * SWING : 0);
+  if (drums && DRUM_BEAT[step % DRUM_BEAT.length]) drum(ctx, out, t, DRUM_BEAT[step % DRUM_BEAT.length]);
   notesAt(step).forEach((n, i) => {
     switch (n.voice) {
       case 'pluck':
@@ -167,6 +175,22 @@ function shaker(ctx: BaseAudioContext, out: AudioNode, t: number): void {
     }
   });
   playSample(ctx, out, buffer, t, 0.05);
+}
+
+/** How hard each step of two bars is hit: a march, with a roll into the next. */
+const DRUM_BEAT = [1, 0, 0, 0.5, 0.8, 0, 0.45, 0, 1, 0, 0, 0.5, 0.8, 0.45, 0.6, 0.75];
+
+/** A big soft drum: a low note that drops as it dies. */
+function drum(ctx: BaseAudioContext, out: AudioNode, t: number, hard: number): void {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.frequency.setValueAtTime(150, t);
+  osc.frequency.exponentialRampToValueAtTime(58, t + 0.12);
+  gain.gain.setValueAtTime(0.34 * hard, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+  osc.connect(gain).connect(out);
+  osc.start(t);
+  osc.stop(t + 0.28);
 }
 
 function tone(ctx: BaseAudioContext, out: AudioNode, type: OscillatorType, n: Note, t: number, level: number, attack: number) {

@@ -32,6 +32,14 @@ export const WireIcon = () => (
   </svg>
 );
 
+export const MudIcon = () => (
+  <svg viewBox="0 0 44 44" aria-hidden fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6 18q9-3 16 0t16 0v18H6z" fill="#6b4729" stroke="#2f1d12" strokeWidth="2.2" />
+    <path d="M6 18q9-3 16 0t16 0v5q-3 6-6 0t-6 1-6 0-7 1-7-1z" fill="#94693f" stroke="#2f1d12" strokeWidth="1.6" />
+    <path d="M13 17a4 4 0 0 1 8 0M27 18a3 3 0 0 1 6 0" fill="#a87c50" stroke="#2f1d12" strokeWidth="1.8" />
+  </svg>
+);
+
 export const PondIcon = () => (
   <svg viewBox="0 0 44 44" aria-hidden fill="none" strokeLinecap="round">
     <path d="M6 17c4-3 7 3 11 0s7 3 11 0 6 2 10 0v18H6z" fill="#5fb0da" stroke="#23648c" strokeWidth="2.2" />

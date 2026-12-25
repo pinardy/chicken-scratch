@@ -10,13 +10,14 @@ export type Vec = [number, number];
  *  - hen, chick: for `ball` (a round bird that rolls)
  *  - egg: for `ball`; give it `fragile` so that it can break
  *  - basket: for `cup`
+ *  - snow: for `ball` (a snowball, which grows as it rolls over snow)
  *  - hay: for `box` (a bale)
  *  - plank: light wood, for things that move
  *  - timber: dark wood nailed to the board, the default for fixed pieces
  * Fans, trampolines, foxes, magnets, metal things, buttons, gates and crates are dressed by what they do,
  * and ignore `skin`.
  */
-export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber';
+export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber' | 'snow';
 
 export type ShapeDef =
   | { kind: 'ball'; r: number }
@@ -31,7 +32,9 @@ export type ShapeDef =
   /** The fox, w long and 0.66 w tall. If a hen or chick touches him the attempt is over; no `lose` needed. */
   | { kind: 'fox'; w: number }
   /** A windmill: this many sails (2 to 6) of length r on a hub. Give it `turn`. It is always nailed to the board by the hub. */
-  | { kind: 'mill'; r: number; sails: number };
+  | { kind: 'mill'; r: number; sails: number }
+  /** A hen house on two wheels, w long and h tall with its wheels, open at the top. Its inside is the zone `<id>.inside`, as with a cup. */
+  | { kind: 'cart'; w: number; h: number };
 
 export interface PieceDef {
   id: string;
@@ -108,6 +111,24 @@ export interface PieceDef {
   follows?: number;
   /** Fox only: pace between his starting x and this one. Speed is in m/s. */
   patrol?: { to: number; speed?: number };
+  /** Fox only, with `patrol`: when something is in his way he doesn't just turn round, but looks for another way. */
+  cunning?: boolean;
+  /** Fox only: a big one, who runs off for good once he has been hit hard this many times. Until then he is as dangerous as any. */
+  nerve?: number;
+  /**
+   * Makes a fixed box a slingshot. Whatever lies in its pouch flies off when the player pulls back and lets go, this many m/s
+   * fast at the most.
+   */
+  sling?: number;
+  /**
+   * Makes a fixed box a pair of scissors, as long as the box and opening along its +x. They snap shut every `every` seconds, for
+   * the first time after `first` (left out: after `every`), and cut any drawn line or rope that is between the blades.
+   */
+  snips?: { every: number; first?: number };
+  /** On a fixed box or poly: `ice` makes it slippery, `snow` lets snowballs grow on it. */
+  coat?: 'ice' | 'snow';
+  /** Gives light this many metres around on `dark` levels. For a box: a lantern. */
+  lamp?: number;
   /** Fox only: which way he faces when he stands still. */
   faces?: 'left' | 'right';
 }
@@ -144,13 +165,19 @@ export type Cond =
   | { type: 'burning'; a: string }
   /** The piece `a` has burnt away. As with `broken`, nothing else is ever true of it from then on. */
   | { type: 'burnt'; a: string }
+  /** `a` is in the light of a lamp or a fire. */
+  | { type: 'lit'; a: Target }
+  /** The big fox `a` has lost his nerve and run off. */
+  | { type: 'fled'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'barnyard';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'barnyard' | 'night';
+
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
 export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey';
@@ -206,6 +233,18 @@ export interface LevelDef {
   noDraw?: Rect[];
   /** Ponds (corner-based: x, y = bottom-left). The surface is the top edge. Lines can be drawn through water. */
   water?: Rect[];
+  /** Mud (corner-based: x, y = bottom-left). It slows down whatever moves through it. Lines can be drawn through mud. */
+  mud?: Rect[];
+  /** It is night: only what is near a lamp or a fire can be made out. */
+  dark?: boolean;
+  /** The scenery and the weather. Only for show. Leave out for the usual summer's day. */
+  season?: Season;
+  /** How tall the board is, in metres, if that is more than BOARD_H. Then only part of it is on screen (see camera.ts). Never in a link. */
+  tall?: number;
+  /** Areas (corner-based) to get the hen to on the way. After a loss the player can go on from the last one. For `tall` levels. */
+  checkpoints?: Rect[];
+  /** The last level of a chapter, and more of a challenge than the rest. Never in a link. */
+  boss?: boolean;
   /** All must be true at once... */
   win: Cond[];
   /** ...for this many seconds. */
@@ -229,6 +268,8 @@ export interface LevelDef {
   erasers?: number;
   /** Every shape is a dot, however far the pointer goes. For the daily puzzle only: never in a link. */
   dots?: boolean;
+  /** Ink golf only: which hole of its course this is. It gives the ground a coat of turf and the nest a flag. Never in a link. */
+  hole?: number;
   /** Free play: nothing to win or lose, whatever `win` says. Never in a link. */
   free?: boolean;
   /** An extra challenge. Built-in levels only: the editor doesn't offer it and links don't carry it. */

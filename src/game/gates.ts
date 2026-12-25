@@ -1,6 +1,7 @@
 import { AABB, Distance, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import { dist, lerp, segmentHitsRect } from './geometry';
+import { isMudGrip } from './mud';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -303,7 +304,7 @@ const towards = (v: number, to: number, by: number): number => (v < to ? Math.mi
 
 /** Pinned to the board, by its own pivot or by the player: there is no lifting it. */
 export function isHeld(body: Body): boolean {
-  for (let j = body.getJointList(); j; j = j.next ?? null) if (j.other && !j.other.isDynamic()) return true;
+  for (let j = body.getJointList(); j; j = j.next ?? null) if (j.other && !j.other.isDynamic() && !isMudGrip(j.joint!)) return true;
   return false;
 }
 

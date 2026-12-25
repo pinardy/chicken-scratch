@@ -146,7 +146,7 @@ function write(key: string, value: unknown): void {
   }
 }
 
-/** The chapters there were before the game began to remember what had been earned. */
+/** The chapters there were before the game began to remember what had been earned. Their bosses came later. */
 const FIRST_CHAPTERS: unknown[] = [undefined, 'inks', 'yard', 'pins'];
 
 /**
@@ -156,7 +156,7 @@ const FIRST_CHAPTERS: unknown[] = [undefined, 'inks', 'yard', 'pins'];
  */
 function keptFrom(saved: unknown, p: Progress): Set<unknown> {
   if (Array.isArray(saved)) return new Set(saved);
-  const then = LEVELS.filter((l) => FIRST_CHAPTERS.includes(l.chapter));
+  const then = LEVELS.filter((l) => FIRST_CHAPTERS.includes(l.chapter) && !l.boss);
   const had = totalStars(p, then);
   return new Set(ITEMS.filter((i) => i.stars !== 0 && had >= starsNeeded(i, then)).map((i) => i.id));
 }

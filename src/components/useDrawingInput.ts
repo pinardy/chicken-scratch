@@ -15,6 +15,11 @@ const TOUCH_WIPE = 0.8;
 const MOUSE_WIPE = 0.4;
 const WIPE = 0.2;
 
+/** A press on a loaded slingshot reaches at least this far, in pixels: it is a target of 44 px. */
+const THUMB = 22;
+/** The bands creak this many times on the way to full stretch. */
+const CREAKS = 8;
+
 /** A press that will pin or unpin a shape, or rub one out, unless it turns into a drag. */
 interface Tap {
   at: Vec;
@@ -36,7 +41,7 @@ interface Options {
 
 /**
  * Turns pointer events on the board into strokes, and taps on ink into pins or, on levels with an eraser, into
- * rubbing that shape out. A tap only counts when the finger lifts close to where it came down, so that a line
+ * rubbing that shape out. A press on the pouch of a loaded slingshot takes hold of that instead, and letting go shoots. A tap only counts when the finger lifts close to where it came down, so that a line
  * begun too near a shape does it no harm.
  * Spread the result onto the live canvas.
  */
@@ -46,12 +51,16 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
   /** Where the eraser is on its way across the board, until it has met a shape. */
   const wipe = useRef<Vec | null>(null);
 
+  /** Where a slingshot was taken hold of, until the pointer has gone far enough for that to be a pull. */
+  const held = useRef<Vec | null>(null);
+  const creak = useRef(0);
+
   const toWorld = (clientX: number, clientY: number, el: HTMLElement): Vec => {
     // Measuring layout on every pointer event is wasteful; the rect only changes on resize or scroll.
     const r = (boardRect.current ??= el.getBoundingClientRect());
     return [
       ((clientX - r.left) / r.width) * BOARD_W,
-      BOARD_H - ((clientY - r.top) / r.height) * (BOARD_H + FLOOR_BAND),
+      BOARD_H + (overlayRef.current.low ?? 0) - ((clientY - r.top) / r.height) * (BOARD_H + FLOOR_BAND),
     ];
   };
 
@@ -89,6 +98,17 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
     wipe.current = p;
   };
 
+  /** Pull the slingshot in hand back to p. It has no need of the board to be there: the pointer can go past its edge. */
+  const pullTo = (p: Vec) => {
+    if (!game.pull) return;
+    if (held.current && dist(held.current, p) <= TAP_SLOP) return;
+    held.current = null;
+    game.pull = { ...game.pull, to: p };
+    const now = Math.floor((game.slings?.aim(game.pull)?.power ?? 0) * CREAKS);
+    if (now > creak.current) sfx.stretch(now / CREAKS);
+    creak.current = now;
+  };
+
   const commitTap = ({ at, aim, rub }: Tap) => {
     if (rub) rubOut(rub);
     if (!aim) return;
@@ -116,8 +136,11 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
     const rub = game.aimRub(p, reach) ?? undefined;
     tap.current = aim || rub ? { at: p, aim, rub } : null;
     overlayRef.current.rub = rub && { at: p, reach, shape: rub };
-    // Close to a shape it could be a tap or a line, so begin the line and let the release decide.
-    const drawing = game.beginStroke(p);
+    // A slingshot comes first. Then, close to a shape it could be a tap or a line, so begin the line and let the release decide.
+    const pulling = game.beginPull(p, mouse ? 0 : (THUMB * BOARD_W) / boardRect.current!.width);
+    held.current = pulling ? p : null;
+    creak.current = 0;
+    const drawing = pulling || game.beginStroke(p);
     if (!drawing && aim && game.status === 'running') {
       // A direct hit on a shape in motion can't be a line. Pin it now, before it gets away.
       tap.current = null;
@@ -132,6 +155,10 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (drawingPointer.current === null && e.pointerType === 'mouse' && game.slings) {
+      const cursor = !erasing && game.slings.gripAt(toWorld(e.clientX, e.clientY, e.currentTarget)) >= 0 ? 'grab' : '';
+      if (e.currentTarget.style.cursor !== cursor) e.currentTarget.style.cursor = cursor;
+    }
     if (drawingPointer.current === null && e.pointerType !== 'touch' && game.eraser) {
       show(toWorld(e.clientX, e.clientY, e.currentTarget), erasing ? MOUSE_WIPE : MOUSE_REACH);
     }
@@ -143,12 +170,13 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
       const p = toWorld(ev.clientX, ev.clientY, e.currentTarget);
       if (tap.current && dist(tap.current.at, p) > TAP_SLOP) {
         // It is a drag after all. A line still can't start on top of a shape.
-        if (!game.stroke) deny(tap.current.at);
+        if (!game.stroke && !game.pull) deny(tap.current.at);
         tap.current = null;
         overlayRef.current.rub = undefined;
       }
       wipeTo(p);
       game.extendStroke(p);
+      pullTo(p);
     }
   };
 
@@ -165,6 +193,9 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
     else if (tapped) {
       game.cancelStroke();
       commitTap(tapped);
+    } else if (game.pull) {
+      const power = game.slings?.aim(game.pull)?.power ?? 0;
+      if (game.endPull()) sfx.twang(power);
     } else if (game.endStroke()) {
       if (game.drawn[game.drawn.length - 1].rope?.ties.some(Boolean)) sfx.tie();
       else sfx.draw();

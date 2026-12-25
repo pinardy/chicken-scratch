@@ -1,0 +1,275 @@
+/* ------------------------------------------------------- chain reaction */
+
+/* The play screen (play.css) of the chain reaction booth, with a count that runs. Loaded with the booth. */
+
+.chain-score {
+  min-width: 6.5rem;
+}
+
+.chain-score dd:first-of-type {
+  transform-origin: left center;
+}
+
+.chain .stat-best .medal {
+  flex: none;
+  margin-right: 0.25rem;
+}
+
+/* ---- what each thing was worth, where it happened */
+
+.chain-floats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chain-floats span {
+  position: absolute;
+  color: #fff6e3;
+  /* Bigger further down the chain, where there is more to be had. */
+  font-size: calc(0.95rem + 0.07rem * var(--n));
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  -webkit-text-stroke: 0.28em var(--dark);
+  transform: translate(-50%, -50%);
+  animation: chain-float 1.1s both ease-out;
+}
+
+@keyframes chain-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -70%) scale(1.1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -190%);
+  }
+}
+
+html[data-motion='less'] .chain-floats span {
+  animation: none;
+}
+
+/* ---- the longest chain, from one thing to the next */
+
+.chain-trace {
+  pointer-events: none;
+}
+
+.chain-trace path {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+}
+
+.chain-trace .chain-trace-edge {
+  stroke: var(--dark);
+  stroke-width: 0.24;
+}
+
+.chain-trace circle {
+  fill: var(--mark);
+  stroke: var(--dark);
+  stroke-width: 0.07;
+}
+
+.chain-trace text {
+  fill: var(--dark);
+  font-size: 0.4px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.chain-after {
+  position: absolute;
+  inset: auto 0 1rem;
+  display: flex;
+  justify-content: center;
+}
+
+.chain-after .btn {
+  border-color: var(--dark);
+  background: var(--ink);
+  color: var(--dark);
+  box-shadow: 3px 3px 0 var(--cut-shadow);
+}
+
+/* ---- medals */
+
+.medal circle {
+  stroke: var(--dark);
+  stroke-width: 1.4;
+}
+
+.medal-ribbon {
+  fill: var(--signal);
+  stroke: var(--dark);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.medal-bar {
+  stroke: var(--dark);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.medal-1 circle {
+  fill: #cf8a4e;
+}
+
+.medal-2 circle {
+  fill: #d3d8d6;
+}
+
+.medal-3 circle {
+  fill: var(--mark);
+}
+
+.medal-none {
+  opacity: 0.38;
+}
+
+.medal-none :is(circle, .medal-ribbon) {
+  fill: none;
+  stroke-dasharray: 2 1.6;
+}
+
+/* ---- the card at the end */
+
+.chain-card {
+  top: 50%;
+}
+
+.chain-card .btn {
+  padding-inline: 0.8rem;
+  white-space: nowrap;
+}
+
+.chain-card h2 {
+  font-size: 2.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chain-card p {
+  margin: 0.2rem 0 0;
+  text-wrap: balance;
+}
+
+.chain-card .chain-best {
+  font-weight: 700;
+}
+
+.chain-medals {
+  display: flex;
+  justify-content: center;
+  gap: 1.4rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chain-medals li {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.chain-medals .won {
+  font-weight: 700;
+}
+
+.chain-look {
+  margin: 0.9rem 0 0.6rem;
+}
+
+@container board (max-height: 30rem) {
+  .chain-card h2 {
+    font-size: 2rem;
+  }
+
+  .chain-card .chain-medals {
+    margin-top: 0.45rem;
+  }
+
+  .chain-look {
+    margin: 0.5rem 0 0.4rem;
+  }
+}
+
+/* ---- the sheet with the boards */
+
+.chain-boards .scene[aria-current] {
+  background: rgba(43, 26, 18, 0.12);
+  box-shadow: inset 0 0 0 2px var(--dark);
+}
+
+.chain-boards-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 1.2rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.chain-surprise {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1.5px dashed rgba(43, 26, 18, 0.35);
+}
+
+.chain-surprise p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.chain-surprise label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.chain-surprise input {
+  width: 4.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 1.5px solid rgba(43, 26, 18, 0.5);
+  border-radius: 6px;
+  background: #fffaf0;
+  color: var(--dark);
+  /* Any smaller and phones zoom in on it. */
+  font: 600 1rem var(--font);
+}
+
+.chain-surprise [aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chain-last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chain-last .btn {
+  font-variant-numeric: tabular-nums;
+}

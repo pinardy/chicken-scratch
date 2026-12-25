@@ -1,0 +1,136 @@
+/* --------------------------------------- boards taller than the screen */
+
+/* Up, down, and back to the last flag. */
+.tall-controls {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.tall-controls .btn {
+  min-width: 2.75rem;
+}
+
+.tall-controls .btn[aria-disabled='true'] {
+  border-color: rgba(247, 243, 230, 0.15);
+  background: none;
+  color: rgba(255, 246, 227, 0.4);
+  cursor: default;
+}
+
+/* Two fingers on the board move the view, and a wheel over it doesn't scroll the page. */
+.play-tall .board {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+/* Landscape: a row of their own, last, so that nothing else has to make way. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  .play-tall .panel {
+    grid-template-areas: 'bar' 'goal' 'stats' 'actions' 'look';
+  }
+
+  .play-tall .panel:has(.ink-chip) {
+    grid-template-areas: 'bar' 'goal' 'ink' 'stats' 'actions' 'look';
+  }
+
+  .play-tall .panel:has(.ink-pots) {
+    grid-template-areas: 'bar' 'goal' 'pots' 'ink' 'stats' 'actions' 'look';
+  }
+
+  .tall-controls {
+    grid-area: look;
+    margin-top: -0.7rem;
+  }
+
+  .tall-controls .btn {
+    flex: 1;
+    padding: 0 0.5rem;
+  }
+}
+
+/* Low windows and phones on their side have no height left for that row, so they stand in for "Best". */
+@media (min-width: 52rem) and (min-aspect-ratio: 1/1) and (max-height: 47rem), (min-aspect-ratio: 3/2) and (max-height: 47rem) {
+  .play-tall .panel {
+    grid-template-areas: 'bar' 'goal' 'stats' 'actions';
+  }
+
+  .play-tall .panel:has(.ink-chip) {
+    grid-template-areas: 'bar' 'goal' 'ink' 'stats' 'actions';
+  }
+
+  .play-tall .panel:has(.ink-pots) {
+    grid-template-areas: 'bar' 'goal' 'pots' 'ink' 'stats' 'actions';
+  }
+
+  .tall-controls {
+    grid-area: stats;
+    align-self: center;
+    justify-self: end;
+    margin-top: 0;
+  }
+
+  .tall-controls .btn {
+    flex: none;
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .tall-controls .btn-label,
+  .play-tall .stat-best {
+    display: none;
+  }
+}
+
+/* Portrait: in place of "Best" as well, just under the board and by the right thumb. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .tall-controls {
+    grid-area: stats;
+    align-self: center;
+    justify-self: end;
+    gap: 0.3rem;
+  }
+
+  .tall-controls .btn {
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .tall-controls .btn-label,
+  .play-tall .stat-best {
+    display: none;
+  }
+
+  .play-tall .stats {
+    justify-content: start;
+    gap: 0.9rem;
+    min-height: 2.75rem;
+  }
+}
+
+/* With inks to pick from as well, that row is full on shorter phones, so the pots get one of their own. */
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 3/2) and (not ((min-width: 52rem) and (min-aspect-ratio: 1/1))), (max-width: 22rem) and (max-aspect-ratio: 1/2) {
+  .play-tall:has(.ink-pots) {
+    grid-template-rows: auto auto minmax(0, calc((100vw - 1rem) * 1.445)) auto auto;
+    grid-template-areas:
+      'bar actions'
+      'goal goal'
+      'stage stage'
+      'pots pots'
+      'stats stats';
+  }
+
+  .play-tall .ink-pots {
+    grid-area: pots;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 21.9rem) {
+  .play-tall .stats {
+    gap: 0.4rem;
+  }
+
+  .play-tall .stats dd.par {
+    font-size: 0.6875rem;
+  }
+}

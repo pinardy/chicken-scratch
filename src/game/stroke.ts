@@ -46,10 +46,15 @@ export function buildDot(world: World, at: Vec, ink: InkChoice): Solid {
 
 export function buildLine(world: World, line: Vec[], ink: InkChoice): Solid {
   const { friction, restitution } = INK_CHOICES[ink];
-  const mat = { friction, restitution };
   const c = centroid(line);
   const body = solidAt(world, c, ink);
   const points = line.map(([x, y]) => [x - c[0], y - c[1]] as Vec);
+  shapeLine(body, points, { friction, restitution });
+  return { body, points };
+}
+
+/** Give a body the outline and the weight of a line. `points` are in its own frame. */
+export function shapeLine(body: Body, points: Vec[], mat: { friction: number; restitution: number }): void {
   const segments: Fixture[] = [];
   for (let i = 0; i < points.length; i++) {
     const a = points[i];
@@ -76,7 +81,6 @@ export function buildLine(world: World, line: Vec[], ink: InkChoice): Solid {
   }
   for (const f of segments) f.setDensity(1);
   body.resetMassData();
-  return { body, points };
 }
 
 /** A drawn body once more, in another world: as heavy, in the same place, moving the same way. */

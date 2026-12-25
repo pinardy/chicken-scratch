@@ -108,6 +108,13 @@ export const sfx = {
     note(400, 0.08, 0.1, 'triangle', 0.12, 620);
     buzz(8);
   },
+  /** A flag goes up its pole: two quick steps and a bright one. */
+  flag(): void {
+    note(523.25, 0, 0.1, 'triangle', 0.14);
+    note(659.25, 0.1, 0.1, 'triangle', 0.14);
+    note(1046.5, 0.2, 0.28, 'triangle', 0.16);
+    buzz([10, 30, 10]);
+  },
   /** Honey takes hold: a soft, wet smack. */
   stick(): void {
     note(210, 0, 0.13, 'sine', 0.16, 95);
@@ -137,6 +144,16 @@ export const sfx = {
   splash(size: number): void {
     note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
     note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
+  },
+  /** Something goes into the mud: like a splash, but lower and shorter, with a smack to it. `size` is 0..1. */
+  splat(size: number): void {
+    hush(0, 0.12, 520, 0.12 + 0.16 * size, 0.7);
+    note(170, 0.01, 0.16, 'sine', 0.06 + 0.08 * size, 60);
+  },
+  /** A snowball rolls on and gets bigger: a short crunch underneath it. */
+  crunch(): void {
+    hush(0, 0.09, 2300, 0.05, 1.2);
+    hush(0.05, 0.08, 1700, 0.04, 1.2);
   },
   /** Metal reaches a magnet: a soft clank, two notes that don't quite agree. `size` is 0..1. */
   clank(size: number): void {
@@ -187,6 +204,28 @@ export const sfx = {
     note(130, 0, 0.3, 'triangle', 0.07, 92);
     note(205, 0.04, 0.24, 'triangle', 0.03, 150);
   },
+  /** An axle that could do with a drop of oil: two thin squeaks, up and down, barely there. */
+  axle(): void {
+    note(1240, 0, 0.09, 'triangle', 0.014, 1480);
+    note(1390, 0.12, 0.07, 'triangle', 0.01, 1180);
+  },
+  /** Scissors are about to snap: two tiny ticks, for those who listen for them. */
+  tick(): void {
+    note(1900, 0, 0.025, 'triangle', 0.02, 1500);
+    note(1900, 0.14, 0.025, 'triangle', 0.02, 1500);
+  },
+  /** They close on nothing: blade over blade, not loud, as it goes on and on. */
+  snip(): void {
+    hush(0, 0.07, 5200, 0.07, 1.2, 0.03);
+    note(2600, 0.055, 0.035, 'triangle', 0.028, 1900);
+  },
+  /** They cut a line: a crisp snip, and the snap of what was in between. */
+  cut(): void {
+    hush(0, 0.09, 4300, 0.2, 1, 0.045);
+    note(2300, 0.07, 0.05, 'triangle', 0.09, 1300);
+    note(620, 0.075, 0.09, 'triangle', 0.1, 250);
+    buzz(12);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];
@@ -199,6 +238,13 @@ export const sfx = {
   feather(): void {
     const drift = [2093, 1760, 1975.53, 1567.98, 2637.02];
     drift.forEach((f, i) => note(f, 0.55 + i * 0.09, 0.22, 'sine', 0.06));
+  },
+  /** Something else has been set off in a chain reaction: higher the further down the chain it is, from 1 to 10. */
+  link(n: number): void {
+    // A scale without a wrong note in it, as they come in any order and on top of each other.
+    const freq = 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(10, n) - 1] / 12);
+    note(freq, 0, 0.14, 'triangle', 0.08);
+    note(freq * 2, 0.02, 0.09, 'sine', 0.025);
   },
   /** An egg took a knock that left a mark. */
   chip(): void {
@@ -275,6 +321,42 @@ export const sfx = {
     note(520, 0.12, 0.08, 'square', 0.05, 760);
     note(640, 0.24, 0.16, 'square', 0.05, 380);
     buzz([12, 30, 20]);
+  },
+  /** The hen on the endless climb takes off again: a light boing, heard so often that it has to be a small one. */
+  hop(): void {
+    note(250, 0, 0.13, 'sine', 0.055, 430);
+  },
+  /** And off a trampoline: a big one. */
+  spring(): void {
+    note(190, 0, 0.34, 'sine', 0.15, 760);
+    note(380, 0.03, 0.26, 'triangle', 0.05, 1180);
+    buzz(12);
+  },
+  /** The bands of a slingshot being pulled: a creak that gets higher. `far` is 0..1. */
+  stretch(far: number): void {
+    note(120 + 130 * far, 0, 0.05, 'sawtooth', 0.018, 150 + 170 * far);
+    hush(0, 0.05, 900 + 900 * far, 0.05, 3);
+    buzz(4);
+  },
+  /** And let go: a twang, and something going past fast. */
+  twang(power: number): void {
+    note(190 + 90 * power, 0, 0.3, 'triangle', 0.13 + 0.08 * power, 95);
+    note(382 + 180 * power, 0.01, 0.16, 'square', 0.022, 190);
+    hush(0.02, 0.24, 1500 + 1400 * power, 0.07 + 0.09 * power, 0.8);
+    buzz([14, 20, 8]);
+  },
+  /** The fox hops over something: a light spring upwards. */
+  leap(): void {
+    note(260, 0, 0.14, 'sine', 0.09, 620);
+    hush(0.02, 0.12, 900, 0.05, 0.8);
+  },
+  /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
+  yelp(last: boolean): void {
+    note(130, 0, 0.16, 'triangle', 0.2, 45);
+    note(620, 0.05, 0.1, 'sawtooth', 0.05, 1050);
+    note(1050, 0.15, 0.16, 'sawtooth', 0.045, 480);
+    if (last) [0.36, 0.5, 0.62, 0.72].forEach((at, i) => note(900 - i * 90, at, 0.09, 'sawtooth', 0.04 - i * 0.007, 560 - i * 60));
+    buzz(last ? [30, 30, 20, 30, 12] : [30, 20, 12]);
   },
   lose(): void {
     if (isSoundOn()) duckMusic();

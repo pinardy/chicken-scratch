@@ -1,3 +1,4 @@
+import { cartPlan } from '../carts';
 import type { PieceDef, Vec } from '../types';
 import { P, TAU } from './theme';
 
@@ -78,7 +79,11 @@ export function paintTag(ctx: Ctx, def: PieceDef): void {
   if (shape.kind === 'box' || shape.kind === 'plank') room = Math.min(shape.w, shape.h);
   else if (shape.kind === 'ball') room = shape.r * 1.6;
   else if (shape.kind === 'cup') [at, room] = [[0, -shape.h / 2 + shape.t / 2], shape.t];
-  else if (shape.kind === 'poly') at = shape.points.reduce(([x, y], p) => [x + p[0] / shape.points.length, y + p[1] / shape.points.length], [0, 0]);
+  else if (shape.kind === 'cart') {
+    // In the middle of the bed, between the wheels.
+    const [[, low], , [, high]] = cartPlan(shape).parts[0];
+    [at, room] = [[0, (low + high) / 2], (high - low) * 1.2];
+  } else if (shape.kind === 'poly') at = shape.points.reduce(([x, y], p) => [x + p[0] / shape.points.length, y + p[1] / shape.points.length], [0, 0]);
   const r = Math.min(0.23, room * 0.42);
   ctx.save();
   ctx.translate(...at);

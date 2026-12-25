@@ -9,18 +9,18 @@ import { cleanLevel, levelId } from './validate';
 /**
  * Every change the editor can make to a level, as plain functions from one level to the next.
  *
- * Things on the board are named by a short text: a piece by its id, areas as `zone:0`, `wire:0` or
- * `pond:0`, and the height line of a goal or a "lose if" rule as `win:0` or `lose:0`.
+ * Things on the board are named by a short text: a piece by its id, areas as `zone:0`, `wire:0`,
+ * `pond:0` or `mud:0`, and the height line of a goal or a "lose if" rule as `win:0` or `lose:0`.
  */
 export type Sel = string;
 
-type AreaKind = 'zone' | 'wire' | 'pond';
+type AreaKind = 'zone' | 'wire' | 'pond' | 'mud';
 export type Item =
   | { type: 'piece'; def: PieceDef }
   | { type: AreaKind; i: number; rect: Rect }
   | { type: 'line'; list: 'win' | 'lose'; i: number; y: number };
 
-const AREA = { wire: 'noDraw', pond: 'water' } as const;
+const AREA = { wire: 'noDraw', pond: 'water', mud: 'mud' } as const;
 
 export function itemAt(level: LevelDef, sel: Sel | null): Item | null {
   if (!sel) return null;
@@ -32,7 +32,7 @@ export function itemAt(level: LevelDef, sel: Sel | null): Item | null {
     const z = level.zones?.[i];
     return z ? { type: 'zone', i, rect: { x: z.x - z.w / 2, y: z.y - z.h / 2, w: z.w, h: z.h } } : null;
   }
-  if (kind === 'wire' || kind === 'pond') {
+  if (kind === 'wire' || kind === 'pond' || kind === 'mud') {
     const rect = level[AREA[kind]]?.[i];
     return rect ? { type: kind, i, rect } : null;
   }
@@ -52,6 +52,7 @@ export function allItems(level: LevelDef): Sel[] {
     ),
     ...(level.zones ?? []).map((_, i) => `zone:${i}`),
     ...(level.water ?? []).map((_, i) => `pond:${i}`),
+    ...(level.mud ?? []).map((_, i) => `mud:${i}`),
     ...(level.noDraw ?? []).map((_, i) => `wire:${i}`),
   ];
 }
@@ -135,7 +136,7 @@ function freshId(level: LevelDef, prefix: string): string {
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'crate', 'button', 'gate']);
+const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -193,12 +194,17 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   belt: MOST.belts,
   mill: MOST.mills,
   fire: MOST.fires,
+  sling: MOST.slings,
+  snips: MOST.snips,
+  cart: MOST.carts,
+  lantern: MOST.lamps,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
   if (kind === 'zone') return (level.zones?.length ?? 0) >= MOST.zones;
   if (kind === 'wire') return (level.noDraw?.length ?? 0) >= MOST.wire;
   if (kind === 'pond') return (level.water?.length ?? 0) >= MOST.water;
+  if (kind === 'mud') return (level.mud?.length ?? 0) >= MOST.mud;
   if (level.pieces.length >= MOST.pieces) return true;
   const alike = level.pieces.filter((p) => kindOf(p) === kind).length;
   return alike >= (MOST_OF[kind] ?? Infinity);
@@ -218,17 +224,19 @@ export function addRegion(level: LevelDef, kind: Region): { level: LevelDef; sel
   const key = AREA[kind];
   const list = level[key] ?? [];
   const n = list.length;
-  const rect = kind === 'pond' ? { x: 3 + (n % 2), y: 0, w: 4, h: 1.5 } : { x: 6 - (n % 3), y: n % 3, w: 4, h: 5 };
+  const rect = kind === 'pond' || kind === 'mud' ? { x: 3 + (n % 2), y: 0, w: 4, h: 1.5 } : { x: 6 - (n % 3), y: n % 3, w: 4, h: 5 };
   return { level: { ...level, [key]: [...list, rect] }, sel: `${kind}:${n}` };
 }
 
-/** Drop the goals that mention things no longer there, or that are about burning what no longer can. */
+/** Drop the goals that mention things no longer there, or that are about burning what no longer can, or scaring off a fox who no longer minds. */
 function pruneGoals(level: LevelDef): LevelDef {
   const known = new Set(['drawn', 'leftWall', 'rightWall', ...(level.zones ?? []).map((z) => z.id)]);
   for (const p of level.pieces) known.add(p.id).add(`${p.id}.inside`);
   const cold = new Set(level.pieces.filter((p) => !p.burns && !p.fire).map((p) => p.id));
   const burns = (c: Cond): boolean => (c.type === 'not' ? burns(c.cond) : c.type === 'burning' || c.type === 'burnt');
-  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c)));
+  const bold = new Set(level.pieces.filter((p) => !p.nerve).map((p) => p.id));
+  const routs = (c: Cond): boolean => (c.type === 'not' ? routs(c.cond) : c.type === 'fled');
+  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c))) && !(routs(c) && bold.has(subjectOf(c)));
   const out = { ...level, win: level.win.filter(alive) };
   const lose = level.lose?.filter(alive);
   if (lose?.length) out.lose = lose;
@@ -388,6 +396,9 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
       shape = { ...s, points: s.points.map(([x, y]): Vec => [cx + (x - cx) * kx, cy + (y - cy) * ky]) };
       break;
     }
+    case 'cart':
+      shape = { ...s, w: lim(size.w ?? s.w, NUM.cartW), h: lim(size.h ?? s.h, NUM.cartH) };
+      break;
     case 'cup':
       shape = { ...s, w: lim(size.w ?? s.w, NUM.cupW), h: lim(size.h ?? s.h, NUM.cupH) };
       break;

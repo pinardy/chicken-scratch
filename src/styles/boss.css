@@ -1,0 +1,151 @@
+/* -------------------------------------------------------------- bosses */
+
+.fox-coat {
+  fill: #e2752a;
+  stroke: #2b1a12;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.fox-cheek {
+  fill: #fff4dc;
+}
+
+.fox-line {
+  fill: none;
+  stroke: #2b1a12;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.fox-nose {
+  fill: #2b1a12;
+}
+
+/* A wooden tag with a notch in either end. */
+.boss-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.75rem 0.1rem 0.6rem;
+  background: #2b1a12;
+  color: #ffe9b8;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.4rem) 50%, 100% 100%, 0 100%, 0.4rem 50%);
+}
+
+.boss-tag .fox-coat {
+  stroke: none;
+}
+
+/* In the barn it is nailed across the door, under two little flags of bunting. */
+.stall-boss .boss-tag {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 0.25rem;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-2deg);
+}
+
+.stall-boss .stall-door::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 0.75rem;
+  background: conic-gradient(from -28deg at 50% 100%, #f0c24f 0 56deg, transparent 0) 0 0 / 0.95rem 100%;
+  transform: scaleY(-1);
+}
+
+/* On the level it hangs from the corner of the sign. */
+.sign:has(> .boss-tag) {
+  position: relative;
+}
+
+.sign > .boss-tag {
+  position: absolute;
+  z-index: 1;
+  top: -0.7rem;
+  left: 0.4rem;
+  transform: rotate(-3deg);
+}
+
+/* Over the board, for as long as it takes to read it. It never catches a tap. */
+.boss-plaque {
+  position: absolute;
+  /* Over the opening note, which is still there afterwards. */
+  z-index: 3;
+  left: 50%;
+  top: 30%;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  width: max-content;
+  max-width: 82%;
+  padding: 0.7rem 1.8rem 0.9rem;
+  border-radius: 6px;
+  background-color: #cf9558;
+  background-image: repeating-linear-gradient(180deg, transparent 0 1.1rem, rgba(107, 67, 31, 0.22) 1.1rem calc(1.1rem + 2px));
+  color: var(--dark);
+  text-align: center;
+  text-wrap: balance;
+  box-shadow:
+    inset 0 0 0 3px #8a5a2b,
+    5px 6px 0 var(--cut-shadow);
+  transform: translateX(-50%) rotate(-1.5deg);
+  visibility: hidden;
+  pointer-events: none;
+  animation: boss-in 2.1s ease-out;
+}
+
+.boss-plaque > span {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.boss-plaque > strong {
+  font-size: clamp(1.4rem, 7vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+@keyframes boss-in {
+  0% {
+    visibility: visible;
+    transform: translate(-50%, -110%) rotate(5deg);
+    opacity: 0;
+  }
+  14% {
+    transform: translate(-50%, 6%) rotate(-3.5deg);
+    opacity: 1;
+  }
+  22%,
+  80% {
+    transform: translateX(-50%) rotate(-1.5deg);
+    opacity: 1;
+  }
+  100% {
+    visibility: visible;
+    transform: translate(-50%, -30%) rotate(-1.5deg);
+    opacity: 0;
+  }
+}
+
+/* No swinging: it is there, and then it isn't. */
+html[data-motion='less'] .boss-plaque {
+  animation: boss-still 1.8s steps(1, end);
+}
+
+@keyframes boss-still {
+  0%,
+  99% {
+    visibility: visible;
+    opacity: 1;
+  }
+}

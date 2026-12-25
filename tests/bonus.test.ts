@@ -57,7 +57,7 @@ describe('the challenge of each level', () => {
     for (let run = 0; run < 4; run++) {
       const [dx, dy] = [(rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.12];
       const nudge = ([x, y]: Vec): Vec => [x + dx + (rnd() - 0.5) * 0.03, y + dy + (rnd() - 0.5) * 0.03];
-      const script = BONUS_SOLUTIONS[id].map((s) => ({ ...s, points: s.points.map(nudge), pins: s.pins?.map(nudge) }));
+      const script = BONUS_SOLUTIONS[id].map((s) => ({ ...s, points: s.points.map(nudge), pins: s.pins?.map(nudge), pull: s.pull && { ...s.pull, to: nudge(s.pull.to) } }));
       if (replay(level, script, 14).game.bonusMet) met++;
     }
     expect(met).toBeGreaterThanOrEqual(2);

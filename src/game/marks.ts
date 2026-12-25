@@ -1,6 +1,7 @@
 import { dist, lerp, nearestOnPath, pathLength, simplify } from './geometry';
+import { pouchAt } from './sling';
 import { inkCost } from './stroke';
-import type { InkChoice, Vec } from './types';
+import type { InkChoice, LevelDef, Vec } from './types';
 import type { Attempt } from './undo';
 
 /** A shape that is only shown on the board, not in it: what was drawn last time, or what a hint suggests. */
@@ -12,6 +13,8 @@ export interface Mark {
   pins: Vec[];
   /** Not a place to draw but a shape to rub out, by its number among those drawn. There are no points then. */
   rub?: number;
+  /** Not a place to draw but a slingshot to pull back, from its pouch to there. There are no points then either. */
+  pull?: { from: Vec; to: Vec };
 }
 
 /** About a pixel on a phone. Marks are for looking at, so the samples of a shaky hand can go. */
@@ -21,14 +24,24 @@ const DOT = 0.1;
 /** A pin further from the line than this went in after the shape had moved, and says nothing about where to draw it. */
 const PINNED = 0.12;
 
-/** The shapes of an attempt, where they were drawn and not where they ended up. */
-export function marksOf({ inputs, drawn, pins }: Attempt): Mark[] {
+/** The mark for pulling the slingshot with that number. */
+export function pullMark(level: LevelDef, sling: number, to: Vec): Mark {
+  const def = level.pieces.filter((p) => p.sling)[sling];
+  return { points: [], ink: 'normal', pins: [], pull: { from: def ? pouchAt(def) : to, to } };
+}
+
+/** The shapes of an attempt, where they were drawn and not where they ended up, and its pulls on slingshots. */
+export function marksOf({ level, inputs, shapes, pins }: Attempt): Mark[] {
+  let i = -1;
   return inputs
-    .filter((input) => input.type === 'shape')
-    .map(({ points: line, ink }, i) => {
+    .filter((input) => input.type === 'shape' || input.type === 'shot')
+    .map((input) => {
+      if (input.type === 'shot') return pullMark(level, input.pull.sling, input.pull.to);
+      i++;
+      const { points: line, ink } = input;
       const smooth = simplify(line, SMOOTH);
       const points = pathLength(smooth) < DOT ? [smooth[0]] : smooth;
-      const at = pins.filter((pin) => pin.shape === drawn[i]).map((pin) => pin.at);
+      const at = pins.filter((pin) => pin.shape === shapes[i]).map((pin) => pin.at);
       return { points, ink, pins: at.filter((p) => dist(p, nearestOnPath(p, points)) < PINNED) };
     });
 }
@@ -40,19 +53,24 @@ export function marksOf({ inputs, drawn, pins }: Attempt): Mark[] {
 
 /** The ghost for a fresh start. A try with nothing in it isn't one, so then the earlier ghost stays. */
 export function ghostAfterRestart(ghost: readonly Mark[], given: Attempt): readonly Mark[] {
-  return given.drawn.length ? marksOf(given) : ghost;
+  const marks = marksOf(given);
+  return marks.length ? marks : ghost;
 }
 
 /** The ghost once the last thing in `given` has been undone: what was just taken back, and then what was still to follow. */
 export function ghostAfterUndo(ghost: readonly Mark[], given: Attempt): readonly Mark[] {
-  return [...marksOf(given), ...ghost.slice(given.drawn.length)];
+  const marks = marksOf(given);
+  return [...marks, ...ghost.slice(marks.length)];
 }
 
+/** How far apart two pulls on a slingshot can end and still send things much the same way (metres). */
+const SAME_PULL = 0.4;
 /** Two marks no part of which is further apart than this are in the same place. */
 const SLACK = 0.9;
 
 /** Whether the two are much the same: in the same ink and place, and about as heavy. */
 export function alike(a: Mark, b: Mark): boolean {
+  if (a.pull || b.pull) return Boolean(a.pull && b.pull) && dist(a.pull!.from, b.pull!.from) < 0.01 && dist(a.pull!.to, b.pull!.to) < SAME_PULL;
   const strays = (from: Vec[], to: Vec[]) => dense(from).some((p) => dist(p, nearestOnPath(p, to)) > SLACK);
   const ratio = inkCost(a.points) / inkCost(b.points);
   return a.ink === b.ink && ratio > 0.5 && ratio < 2 && !strays(a.points, b.points) && !strays(b.points, a.points);

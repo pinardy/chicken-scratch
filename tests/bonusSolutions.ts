@@ -1,4 +1,4 @@
-import { loop, zigzag, type ScriptedShape } from './shapes';
+import { loop, pull, zigzag, type ScriptedShape } from './shapes';
 
 /** One script per level that wins it with its extra challenge met (src/game/bonuses.ts), by level id. */
 export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -216,6 +216,13 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'mill-gap': [{ at: 0, points: [[2.84, 11.9], [3.36, 12.19]] }],
   'mill-through': [{ at: 0, points: loop(5.1, 6.6, 0.45) }, { at: 1, points: loop(0.5, 12, 0.3) }],
   'mill-tilt': [{ at: 0, points: [[5, 3.6], [2.57, 3.29], [0.12, 1.8]] }],
+  // ---- scissors
+  'snips-above': [{ at: 0, points: [[2.9, 7.55], [3.7, 7.3], [4.9, 5.5], [6.9, 5.45]] }],
+  'snips-split': [{ at: 0, points: [[2.1, 5.3], [7.9, 5.3]] }],
+  'snips-bale': [{ at: 0, points: [[7.92, 11.8], [7.7, 8.1]] }],
+  'snips-fine': [{ at: 0, points: [[0.3, 3.7]] }, { at: 1.2, points: [[0.4, 5.6], [5.25, 5.6]] }],
+  'snips-strings': [{ at: 0, points: [[4.46, 11.8], [1.53, 9.02]] }],
+  'snips-madness': [{ at: 0, ink: 'rope', points: [[6.2, 12.5], [6.2, 11.05]] }, { at: 2, ink: 'normal', points: [[7.7, 5.4], [9.62, 5.4]] }],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],
@@ -254,5 +261,191 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'fire-lift-off': [
     { at: 0, points: [[0.45, 2.9], [0.75, 2.45]] },
     { at: 0.5, ink: 'rope', points: [[4.75, 6.75], [8, 7.1]] },
+  ],
+
+  // ---- four seasons
+  'season-splashdown': [{ at: 0, points: [[3.1, 6.1], [5.6, 5.15]] }],
+  // It stands on end for a moment, and then falls over the ditch.
+  'season-roll': [{ at: 0, points: [[2.6, 2.7], [3.2, 5.8]] }],
+  'season-soft-touch': [{ at: 0, points: [[4.6, 6.3], [6.8, 2.4]] }],
+  'season-bottoms-up': [{ at: 0, points: [[4.9, 1], [4.9, 4.8]] }],
+  'season-kite': [{ at: 0, points: [[2.6, 4.1], [7.4, 4.7]] }],
+  'season-deep-end': [{ at: 0, points: loop(2.4, 2.6, 0.9) }],
+  'season-combine': [{ at: 0, points: [[1, 5.8], [2.6, 3.4], [1.4, 3.4]] }],
+  'season-hayloft': [{ at: 0, points: loop(1.6, 9.8, 0.6) }],
+  // A ring that is stuck in the gap by the wall.
+  'season-carpet': [{ at: 0, points: loop(6.6, 7.3, 1.1, 24) }],
+  'season-curling': [{ at: 0, points: [[0.4, 8.1], [2.8, 7]] }],
+  'season-ski-lift': [{ at: 0, points: [[3.5, 3.1], [3.5, 8.45], [5.7, 8.45], [5.9, 7.25]] }],
+  'season-boss': [
+    { at: 0, points: [[1.2, 4.9], [1.2, 3.4], [4, 3.4], [4, 4.9]] },
+    { at: 4.5, points: zigzag(0.4, 1.3, 12.6, 13.1, 3) },
+  ],
+
+  // ---- house on wheels
+  'cart-push-off': [{ at: 0, points: [[4.7, 5.3], [3.6, 9]] }],
+  'cart-no-brakes': [{ at: 0, points: [[3.7, 4], [3.7, 9]] }],
+  'cart-engine': [{ at: 0, points: [[5.25, 2.5], [7.55, 2.5]] }, { at: 1.8, points: loop(2.2, 4.2, 0.6) }],
+  'cart-handbrake': [{ at: 0, points: [[3.8, 4.2], [2.85, 4.25]], rub: 5 }],
+  'cart-counterweight': [{ at: 0, points: [[2, 7], [7.7, 0.8]] }],
+  'cart-moving-day': [
+    { at: 0, points: [[4, 8], [3.1, 8], [3.1, 8.4], [4, 8]], rub: 5.6 },
+    { at: 1, points: [[5.35, 7.2], [7.6, 6.95]] },
+  ],
+  'night-light': [0, 0.3, 0.6].map((at) => ({ at, points: [[3.62, 7.6]] })),
+  'night-tunnel': [{ at: 0, points: [[3.3, 7.5], [4.3, 8.5]] }],
+  'night-close': [{ at: 0, ink: 'normal', points: [[7.4, 0.2], [8.6, 0.2], [8.6, 1.2]] }],
+  'night-hush': [{ at: 0, points: [[3.6, 8], [6.9, 3], [6.4, 0.2]] }],
+  'night-hold': [{ at: 0, points: [[5.2, 5.9], [6, 5]] }],
+  'night-slow': [{ at: 0, points: [[3.6, 4.4], [3, 5], [2.4, 4.2], [2.6, 5.4], [5, 5.4], [5.6, 4]] }],
+  'night-lighthouse': [{ at: 0, points: [[5, 0.85], [4.2, 1.7], [4.85, 2.4]] }],
+  'night-darkest': [
+    { at: 0, points: [[4.2, 4.1], [2.9, 5.9]] },
+    { at: 0.4, points: [[2.1, 4.4], [2.75, 5.7]] },
+    { at: 0.8, points: [[4.4, 9.2], [6.8, 7.9]] },
+  ],
+
+  // ---- slingshot
+  'sling-take-flight': [pull(1.75, 1.78)],
+  'sling-ammo': [{ at: 0, points: [[2.4, 3.8]] }, pull(0.93, 1.48)],
+  'sling-catch': [{ at: 0, points: [[2.87, 4.1], [4.25, 3.85]] }, pull(4.25, 1.65)],
+  'sling-bank': [{ at: 0, points: [[6.45, 9.5], [6.45, 3.25]], pins: [[6.45, 9.4]] }, pull(1.98, 0.67)],
+  'sling-relay': [pull(1.87, 1.03), pull(8.65, 3.1, 1)],
+  'sling-castle': [
+    { at: 0, points: [[0.63, 11.6], [1.13, 11.6]] },
+    pull(0.7, 10, 1),
+    pull(1.15, 1.05),
+  ],
+
+  // ---- mud and snow
+  'snow-effect': [{ at: 0, points: [[1.75, 10.66], [3.1, 10.64]] }],
+  'snow-mudlark': [{ at: 0, points: [[3, 3.2], [6.2, 3.2]] }],
+  'snow-slim': [{ at: 0, points: [[1.7, 9.05], [7.6, 7.65], [7.9, 8]] }],
+  'snow-mudbath': [{ at: 0, points: [[1.4, 9.6], [4.2, 9.12]] }],
+  'snow-thaw': [{ at: 0, points: [[8.55, 8.95], [6.4, 8.1], [6, 8.5], [5.7, 8.85]] }],
+  'snow-avalanche': [
+    { at: 0, points: [[5.2, 11.35], [7.2, 11.35]] },
+    { at: 0, points: [[5.1, 2.45], [7.6, 2.45]] },
+  ],
+  // ---- taller than the screen
+  'tall-way-down': [
+    { at: 0, points: [[2.8, 25.2], [8.6, 24.4]] },
+    { flag: 1, at: 2, points: zigzag(2.4, 3.6, 20.2, 21.4, 6) },
+    { flag: 2, at: 2, points: zigzag(1.5, 2.2, 15, 18, 10) },
+  ],
+  'tall-rise-and-shine': [
+    { at: 0, points: loop(7.6, 5.6, 0.5) },
+    { flag: 1, at: 1.5, points: [[5.8, 13.3], [2, 13]] },
+    { flag: 2, at: 3, points: [[9.7, 20.1], [6.2, 19.45]] },
+  ],
+  'tall-here-we-go-again': [
+    { at: 0, points: loop(7.6, 17.9, 0.8) },
+    { at: 4, points: [[3.4, 27.6], [6.5, 27.15]] },
+    { flag: 2, at: 2, points: [[7.4, 7.8], [6.6, 11.2]] },
+  ],
+  'tall-rube-goldbird': [
+    { at: 0, points: [[2.3, 35.75], [5.7, 34.8]] },
+    { at: 0.1, points: [[3.5, 23.35], [6.9, 22.35]] },
+    { flag: 1, at: 0.6, points: zigzag(8.5, 9.5, 25.6, 26.8, 6) },
+    { at: 0.3, points: zigzag(2.8, 4.2, 16.6, 18.4, 9) },
+    { flag: 2, at: 0.1, points: [[0.3, 6.4], [0.4, 4.9], [3, 4.9], [3.1, 6.4]] },
+    { flag: 3, at: 0.8, points: [[6.8, 5.6], [9.2, 5.6]] },
+  ],
+  'tall-high-places': [
+    { at: 0, ink: 'balloon', points: zigzag(0.65, 1.85, 0.4, 2, 7) },
+    { flag: 1, at: 2, ink: 'ice', points: [[4.75, 5.75], [7.8, 5.5]] },
+    { flag: 1, at: 3, ink: 'ice', points: zigzag(2.9, 4.1, 12.1, 14, 7) },
+    { flag: 2, at: 2, ink: 'rope', points: [[9.1, 8.6], [9.1, 4.38]] },
+    { flag: 2, at: 3, ink: 'ice', points: zigzag(4.9, 6.3, 0.8, 1.8, 5) },
+  ],
+  'tall-clucktower': [
+    { at: 0, points: [[2.4, 5.12], [6.6, 4.4]] },
+    { flag: 1, at: 1, points: loop(6, 18, 0.4) },
+    { flag: 2, at: 1, points: [[3.2, 25.7], [6.6, 24.5]] },
+    { flag: 2, at: 2, points: zigzag(7.5, 8.5, 20.6, 21.4, 4) },
+    { flag: 3, at: 2, points: [[3.75, 30.3], [1.2, 29.75]] },
+    { flag: 3, at: 3, points: zigzag(5.4, 6.4, 27.5, 28.1, 4) },
+  ],
+
+  // ---- bosses, from Crates to Barnyard
+  'crate-fort': [
+    { at: 0, points: zigzag(4.3, 5.7, 11, 12.5, 3) },
+    { at: 3, points: [[8.35, 9.8], [8.35, 13]] },
+  ],
+  'burrow-warren': [
+    { at: 0, points: [[2.55, 10.5], [4.45, 10.45]] },
+    { at: 0.5, points: [[2.35, 6.8], [5.5, 6.45]] },
+  ],
+  'honey-train': [
+    { at: 0, points: [[1.65, 11.35], [2.25, 11.1]] },
+    { at: 0.2, points: [[2.8, 10.95], [3.4, 10.7]] },
+    { at: 3, points: [[0.5, 5], [1.5, 5]] },
+  ],
+  'belt-factory': [
+    { at: 0, points: [[4.8, 5], [4.8, 7.7]] },
+    { at: 0.1, points: [[5.05, 5], [5.05, 7.7]] },
+    { at: 1.5, points: [[4.1, 8.25], [2.1, 7.5]] },
+  ],
+  'mill-big-wheel': [
+    { at: 0, ink: 'rope', points: [[0.45, 5.5], [0.7, 6.9]] },
+    { at: 1.5, ink: 'normal', points: [[9.6, 5.4], [7.9, 5.4]] },
+  ],
+  'fire-round-the-houses': [
+    { at: 0, ink: 'ice', points: [[1.5, 5.8], [2.2, 6.7], [5, 8.2], [7.8, 6.7], [8.5, 5.8]] },
+    { at: 0.5, ink: 'normal', points: [[1.4, 6.2], [2.1, 7.15], [5, 8.65], [7.9, 7.15], [8.5, 6.3]] },
+  ],
+  'chick-brood': [
+    { at: 0, points: [[2.65, 1], [4.15, 1]] },
+    { at: 1.5, points: [[8.9, 7.5], [8.9, 9.3]] },
+  ],
+  'eraser-avalanche': [
+    { at: 0, points: [[4.45, 10.9], [7.15, 10.9]], rub: 6.8 },
+    { at: 0.2, points: [[7.75, 7.65], [4.2, 6.9]], rub: 5.6 },
+  ],
+  'barnyard-nine-yards': [
+    { at: 0, points: [[2.7, 7], [4, 7], [2.7, 7.1]] },
+    { at: 0.4, points: [[7, 11.05], [6.45, 10.95], [6.1, 10.6], [3.4, 10.6]] },
+  ],
+  // An arch on two legs, for her to roll over.
+  'ink-circus': [
+    { at: 0, ink: 'ice', points: [[3, 0.2], [3, 4], [6.2, 3.3], [6.2, 0.2]] },
+    { at: 0, ink: 'ice', points: [[2.95, 8.8], [9.7, 7.45]] },
+    { at: 0, ink: 'balloon', points: zigzag(7.5, 8.5, 8.4, 9.6, 6) },
+  ],
+  // The first one bounces, and he meets it twice.
+  'yard-foxtrot': [
+    { at: 0, points: zigzag(4.15, 5.25, 8.5, 9.4, 11) },
+    { at: 4.4, points: zigzag(4.65, 5.75, 8.5, 9.4, 11) },
+  ],
+  'pin-barnstorming': [{ at: 0, points: [[4.8, 7.25], ...loop(2.1, 9.7, 0.8), ...loop(2.1, 9.7, 0.6)], pins: [[4.8, 7.25]] }],
+  // The bale takes the longest to come down, so that goes first.
+  'thrift-robber': [
+    { at: 0, points: [[4.2, 9.2], [4.5, 9.2]] },
+    { at: 1, points: [[0.18, 8.5], [0.68, 8]] },
+    { at: 3.5, points: [[9.82, 7.8], [9.32, 7.3]] },
+  ],
+  'mix-obstacle-course': [
+    { at: 0, ink: 'normal', points: [[3.17, 10.43], [5.5, 9.85]] },
+    { at: 0, ink: 'balloon', points: zigzag(6.05, 6.95, 9.65, 9.9, 3) },
+    { at: 0, ink: 'bouncy', points: [[7.6, 0.28], [9.7, 1.48], [9.7, 0.9]] },
+  ],
+  'egg-humpty': [
+    { at: 0, points: [[2.9, 6.8], [7, 6.2]] },
+    { at: 0, points: [[9.75, 5.8], [9.5, 5.1], [8.9, 4.5], [3.9, 3.25]] },
+  ],
+  // She only ever leans on one side of it.
+  'pond-ark': [{ at: 0, points: [[1.3, 3.9], [1.3, 3.4], [8.7, 3.4], [8.7, 6]] }],
+  'rope-swing': [
+    { at: 0, points: [[0.95, 4.1], [3.7, 4.46]] },
+    { at: 0, points: [[9.05, 4.1], [6.3, 4.46]] },
+  ],
+  'magnet-heavy-metal': [
+    { at: 0, points: [[1.8, 0.18], [4.6, 1.4]] },
+    { at: 0, points: [[1.74, 5.2], [4.2, 5.68]] },
+  ],
+  'gates-castle': [
+    { at: 0, points: zigzag(0.5, 1.3, 1, 1.6, 4) },
+    { at: 0.5, points: loop(2.6, 2.6, 0.6) },
+    { at: 1.2, points: [[7.4, 1.6], [7.4, 3.2], [9, 3.2], [9, 1.6]] },
   ],
 };

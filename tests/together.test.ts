@@ -77,6 +77,16 @@ it('settles with a belt, a mill and a hen who is up against a wall', () => {
   expect(g.body('mill')!.getAngularVelocity()).toBeGreaterThan(0.5);
 });
 
+it('turns the sails of a mill behind a slingshot, which still holds what lies in it', () => {
+  const mill: PieceDef = { id: 'mill', shape: { kind: 'mill', r: 1.5, sails: 4 }, x: 4, y: 7, fixed: true, turn: 60 };
+  const g = board([mill, box('sling', 4.8, 7, 1.1, 1.6, { fixed: true, sling: 10 }), box('far', 8, 5, 1.1, 1.6, { fixed: true, sling: 10 }), { id: 'stone', shape: { kind: 'ball', r: 0.2 }, x: 8, y: 6.3 }]);
+  g.drawShape([[1, 0.2], [2, 0.2]]);
+  run(g, 5);
+  expect(g.mills!.count.jams).toBe(0);
+  expect(g.body('mill')!.getAngle()).toBeCloseTo((5 * Math.PI) / 3, 0);
+  expect(y(g, 'stone')).toBeGreaterThan(5);
+});
+
 it.each([1, 2, 3, 4, 5, 6])('survives everything at once, and the same way every time: %i', (seed) => {
   expect(tumble(seed, 6)).toBe(tumble(seed, 6));
 });

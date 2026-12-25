@@ -3,6 +3,7 @@ import { dist, nearestOnPath, pathLength } from '../geometry';
 import { scribbled, type Mark } from '../marks';
 import { DOT_R, STROKE_W } from '../stroke';
 import type { Vec } from '../types';
+import { paintPullGhost, paintPullHint } from './sling';
 import { P, TAU, inkLook, strokeMark, toWorldSpace, type View } from './theme';
 
 /** Shapes that are shown without being there: the ghost of the last try, and the outlines of hints. */
@@ -21,21 +22,25 @@ const PIN_NEAR = 0.3;
  * ink is solid; this is neither. It never moves, so each part is painted once and then copied, like drawn shapes.
  */
 export class GhostPainter {
-  private readonly pictures = new WeakMap<Mark, { canvas: HTMLCanvasElement; x: number; y: number }>();
+  private readonly pictures = new WeakMap<Mark, { canvas: HTMLCanvasElement; x: number; top: number }>();
 
   constructor(private readonly view: View) {}
 
   paint(ctx: CanvasRenderingContext2D, game: Game, ghost: readonly Mark[] = []): void {
     if (game.status !== 'ready' && game.status !== 'running') return;
-    const done = game.drawn.length;
-    ctx.save();
+    const done = game.shapes.length + (game.slings?.count ?? 0);
     for (let i = ghost.length - 1; i >= done; i--) {
-      const { canvas, x, y } = this.pictureOf(ghost[i]);
-      ctx.setTransform(1, 0, 0, 1, x, y);
+      if (ghost[i].pull) {
+        paintPullGhost(ctx, ghost[i], i === done ? NEXT : LATER);
+        continue;
+      }
+      const { canvas, x, top } = this.pictureOf(ghost[i], Boolean(game.level.dark));
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, x, this.pixelsTo(top));
       ctx.globalAlpha = i === done ? NEXT : LATER;
       ctx.drawImage(canvas, 0, 0);
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   /** Over the shapes: once they are up again and held still, the pins they had last time that are not in yet. */
@@ -53,7 +58,12 @@ export class GhostPainter {
     ctx.globalAlpha = 1;
   }
 
-  private pictureOf(mark: Mark): { canvas: HTMLCanvasElement; x: number; y: number } {
+  /** From the top of the canvas down to that height, in whole pixels, so that copying doesn't blur. */
+  private pixelsTo(top: number): number {
+    return Math.floor(this.view.top * this.view.scale - top * this.view.scale);
+  }
+
+  private pictureOf(mark: Mark, dark: boolean): { canvas: HTMLCanvasElement; x: number; top: number } {
     let picture = this.pictures.get(mark);
     if (picture) return picture;
     const { view } = this;
@@ -61,7 +71,6 @@ export class GhostPainter {
     const pad = 0.35;
     const xs = points.map((p) => p[0]);
     const ys = points.map((p) => p[1]);
-    // Whole pixels, so that copying it doesn't blur it.
     const x = Math.floor((Math.min(...xs) - pad) * view.scale);
     const top = Math.max(...ys) + pad;
     const canvas = document.createElement('canvas');
@@ -70,11 +79,11 @@ export class GhostPainter {
     canvas.height = Math.ceil((top - Math.min(...ys) + pad) * view.scale);
     toWorldSpace(ctx, view);
     const { f } = ctx.getTransform();
-    const y = Math.floor(f - top * view.scale);
-    ctx.setTransform(view.scale, 0, 0, -view.scale, -x, f - y);
+    ctx.setTransform(view.scale, 0, 0, -view.scale, -x, f - this.pixelsTo(top));
 
     const { edge, fill, shine } = inkLook(ink);
-    trace(ctx, points, edge, STROKE_W + 0.02);
+    // A dark rim is lost at night.
+    trace(ctx, points, dark ? fill : edge, STROKE_W + 0.02);
     ctx.globalCompositeOperation = 'destination-out';
     trace(ctx, points, '#000', STROKE_W + 0.02 - 2 * RIM);
     ctx.globalCompositeOperation = 'destination-over';
@@ -91,7 +100,7 @@ export class GhostPainter {
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     for (const at of pins) hollowPin(ctx, at);
-    picture = { canvas, x, y };
+    picture = { canvas, x, top };
     this.pictures.set(mark, picture);
     return picture;
   }
@@ -123,8 +132,10 @@ function hollowPin(ctx: CanvasRenderingContext2D, [x, y]: Vec): void {
 }
 
 /** Where a shape of a known solution goes, dashed like the guide on the first level, and rings where its pins go. */
-export function paintHint(ctx: CanvasRenderingContext2D, game: Game, { points, ink, pins }: Mark): void {
+export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark): void {
   if (game.status !== 'ready' && game.status !== 'running') return;
+  if (mark.pull) return paintPullHint(ctx, mark);
+  const { points, ink, pins } = mark;
   const { edge, fill } = inkLook(ink);
   ctx.save();
   if (points.length > 1) {

@@ -52,6 +52,7 @@ export function paintMarks(canvas: HTMLCanvasElement, view: View, { level, sel, 
     } else if (item.type === 'piece') {
       outline(ctx, item.def);
       if (item.def.spring) paintBounce(ctx, item.def);
+      if (item.def.lamp) paintReach(ctx, item.def, item.def.lamp);
     } else {
       const { x, y, w, h } = item.rect;
       ctx.rect(x, y, w, h);
@@ -126,6 +127,12 @@ function outline(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   ];
   corners.map((c) => toBoard(def, c)).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
+}
+
+/** How far its light goes. */
+function paintReach(ctx: CanvasRenderingContext2D, { x, y }: PieceDef, reach: number): void {
+  ctx.moveTo(x + reach, y);
+  ctx.arc(x, y, reach, 0, Math.PI * 2);
 }
 
 /** How high the first bounce goes. */

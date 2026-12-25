@@ -1,0 +1,138 @@
+/* -------------------------------------------------------- endless climb */
+
+/* A booth of the fairground, laid out like a level (play.css) but without a sign: the board needs that room. */
+
+.climb .bar-level {
+  font-size: 1.125rem;
+}
+
+/* The sky hangs there in strips, which move along with the view. */
+.climb-sky {
+  overflow: hidden;
+  background: #b9e3f3;
+}
+
+.climb-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.climb-paused {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.2rem;
+  border: 0;
+  background: rgba(6, 26, 21, 0.62);
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.climb-paused strong {
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+
+.climb-paused:focus-visible {
+  outline-offset: -6px;
+}
+
+.climb-over h2 {
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.climb-record {
+  display: inline-block;
+  margin-bottom: 0.4rem;
+  padding: 0.1rem 0.8rem;
+  border-radius: 999px;
+  background: var(--mark);
+  font-weight: 700;
+}
+
+.climb-over dl {
+  display: flex;
+  justify-content: center;
+  gap: 1.75rem;
+  margin: 0.8rem 0 1.1rem;
+}
+
+.climb-over dt {
+  font-size: 0.8125rem;
+  color: #6e5648;
+}
+
+.climb-over dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  /* Without a sign there is no row for one. */
+  .climb.play {
+    grid-template-rows: auto minmax(0, calc((100vw - 1rem) * 1.445 + 1.15rem)) auto;
+    grid-template-areas:
+      'bar actions'
+      'stage stage'
+      'stats stats';
+    align-content: start;
+  }
+
+  .climb.play:has(.ink-gauge) .stage {
+    margin-block: var(--gauge) 0;
+  }
+
+  .climb.play:has(.ink-gauge) .stats {
+    margin-top: 0.3rem;
+  }
+}
+
+/* Tall phones: buttons within reach of the thumb, as in the levels. */
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .climb.play {
+    grid-template-rows: auto minmax(0, calc((100vw - 1rem) * 1.445 + 1.15rem)) auto auto;
+    grid-template-areas:
+      'bar bar'
+      'stage stage'
+      'stats stats'
+      'actions actions';
+    align-content: space-between;
+  }
+}
+
+/* A board on its side is a small one, so the card on it is too. */
+@container board (max-height: 30rem) {
+  .climb-over h2 {
+    font-size: 2.25rem;
+  }
+
+  .climb-over {
+    width: 92%;
+    padding-inline: 0.6rem;
+  }
+
+  .climb-over dl {
+    margin: 0.4rem 0 0.7rem;
+  }
+
+  .climb-over .btn {
+    padding: 0 0.75rem;
+  }
+}
+
+/* The big red one is for the button of a level that starts it all; here it would push the rest aside. */
+.climb .actions .play-icon {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}

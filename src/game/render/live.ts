@@ -4,20 +4,28 @@ import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
+import { paintCartBacks, paintCarts } from './cart';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
 import { paintRubMark, paintRubbing } from './eraser';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
+import { paintNerves } from './fox';
 import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
+import { NightPainter } from './night';
+import { paintMudFront } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
+import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
-import { paintYard } from './yard';
+import { WeatherPainter } from './weather';
+import { paintScraps, paintSnips } from './snips';
+import { paintFlags, paintMap } from './tall';
+import { paintFox, paintYard } from './yard';
 
 /**
  * Rendering is split into two stacked canvases so that a frame only pays for what moved:
@@ -43,6 +51,8 @@ interface Sprite {
   y: number;
   w: number;
   h: number;
+  /** The line it is a picture of. Scissors can leave a shape with another one. */
+  of: Vec[];
 }
 
 /** Paints the moving parts of the board. One instance per canvas size. */
@@ -51,6 +61,9 @@ export class LivePainter {
   private readonly sprites = new WeakMap<DrawnShape, Sprite>();
   private readonly pose: Pose = { x: 0, y: 0, a: 0 };
   private readonly ghost: GhostPainter;
+  private readonly weather = new WeatherPainter();
+  /** On dark levels only. */
+  private night?: NightPainter;
   /**
    * The line being drawn accumulates on its own canvas: each pointer move adds one
    * segment instead of re-stroking the whole line, so a long scribble stays as cheap
@@ -74,41 +87,64 @@ export class LivePainter {
 
   paint(game: Game, overlay: Overlay): void {
     const { ctx, view } = this;
+    if (overlay.low !== undefined) view.top = BOARD_H + overlay.low;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
+    this.weather.paint(ctx, game, overlay.clock === 0, view.top);
     paintPondAir(ctx, game, this.pose);
+    if (game.flags) paintFlags(ctx, game.flags, overlay.clock === 0);
     paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
+    paintCartBacks(ctx, game, this.pose);
+    paintForks(ctx, game, overlay.clock === 0);
+    paintSnips(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
+    paintCarts(ctx, game, this.pose);
     this.paintEggs(game, overlay);
     this.paintPivots(game);
     this.paintStars(game);
     // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
-    const guided = !overlay.hint && this.paintGuide(game, overlay);
-    if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
+    const guides = () => {
+      const guided = !overlay.hint && this.paintGuide(game, overlay);
+      if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
+    };
+    if (!game.level.dark) guides();
     paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
+    paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
     paintFlames(ctx, game, overlay.clock, this.pose);
     paintSinged(ctx, game, overlay.clock, this.pose);
+    paintScraps(ctx, game, overlay.clock === 0);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
+    paintMudFront(ctx, game);
+    if (game.level.dark) {
+      (this.night ??= new NightPainter(view)).paint(ctx, game, overlay, (dark) => {
+        paintRubMark(dark, game, overlay, this.pose);
+        this.paintShapes(game, dark);
+      }, (dark) => this.paintStars(game, dark));
+      guides();
+    }
+    paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
+    paintAim(ctx, game);
     this.paintStroke(game);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
+    if (overlay.low !== undefined && game.level.tall) paintMap(ctx, game, overlay.low);
   }
 
   /** Moving pieces: all shadows first, so nothing casts onto its neighbour's face. */
@@ -116,8 +152,8 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body)) continue;
-        drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
+        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body) || game.snow?.isMelted(piece.body)) continue;
+        drawPiece(ctx, game.snow?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
       }
     }
   }
@@ -158,8 +194,7 @@ export class LivePainter {
   }
 
   /** Stars, drawn as kernels of corn that light up when touched. */
-  private paintStars(game: Game): void {
-    const { ctx } = this;
+  private paintStars(game: Game, ctx = this.ctx): void {
     for (const { def, body } of game.pieces) {
       if (def.shape.kind !== 'star') continue;
       const p = body.getPosition();
@@ -197,7 +232,7 @@ export class LivePainter {
   private paintGuide(game: Game, overlay: Overlay): boolean {
     const { ctx } = this;
     if (!game.level.guide || game.status !== 'ready' || game.drawn.length > 0) return false;
-    if (!game.stroke) {
+    if (!game.stroke && !game.pull) {
       ctx.save();
       ctx.setLineDash([0.22, 0.2]);
       ctx.lineDashOffset = -overlay.clock * 0.6;
@@ -210,8 +245,7 @@ export class LivePainter {
   }
 
   /** Drawn shapes, from cached sprites. */
-  private paintShapes(game: Game): void {
-    const { ctx } = this;
+  private paintShapes(game: Game, ctx = this.ctx): void {
     const shadow = game.level.pins && game.status === 'ready' ? SH_HELD : SH;
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
@@ -322,9 +356,9 @@ export class LivePainter {
     const hp = game.holdProgress;
     if (hp > 0 && game.level.hold >= 0.5) {
       ctx.fillStyle = 'rgba(43, 26, 18, 0.45)';
-      ctx.fillRect(0, BOARD_H - 0.18, BOARD_W, 0.18);
+      ctx.fillRect(0, this.view.top - 0.18, BOARD_W, 0.18);
       ctx.fillStyle = COLORS.mark;
-      ctx.fillRect(0, BOARD_H - 0.18, BOARD_W * hp, 0.18);
+      ctx.fillRect(0, this.view.top - 0.18, BOARD_W * hp, 0.18);
     }
   }
 
@@ -382,7 +416,7 @@ export class LivePainter {
 
   private spriteFor(d: DrawnShape): Sprite {
     let sp = this.sprites.get(d);
-    if (sp) return sp;
+    if (sp && sp.of === d.points) return sp;
     const pad = Math.max(STROKE_W / 2, DOT_R) + 2 / this.view.scale;
     let minX = Infinity;
     let minY = Infinity;
@@ -415,7 +449,7 @@ export class LivePainter {
       }
       return c;
     };
-    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s };
+    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points };
     this.sprites.set(d, sp);
     return sp;
   }

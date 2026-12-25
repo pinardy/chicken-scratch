@@ -4,21 +4,29 @@ import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { Burrows } from './burrows';
+import { isIcy } from './coat';
+import { Carts, isCart } from './carts';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
 import { Eraser } from './eraser';
 import { Followers, isFollower } from './followers';
 import { Fires } from './fire';
+import { Flags } from './flags';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
+import { shuns } from './lights';
 import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
+import { Mud } from './mud';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
+import { Slings, type Pull } from './sling';
+import { Snips } from './snips';
+import { Snow, isSnowball } from './snow';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -83,6 +91,8 @@ export interface DrawnShape {
   gone?: boolean;
   /** It is gone because the player rubbed it out. */
   rubbed?: boolean;
+  /** Not something the player drew: scissors have cut it off another shape. It lives its own life from then on, but doesn't count (see `Game.shapes`). */
+  half?: boolean;
 }
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
@@ -122,6 +132,8 @@ export interface PieceInstance {
  */
 export class Game {
   readonly level: LevelDef;
+  /** How tall the board is, in metres. */
+  readonly height: number;
   readonly world: World;
   readonly pieces: PieceInstance[] = [];
   readonly drawn: DrawnShape[] = [];
@@ -142,6 +154,9 @@ export class Game {
   /** True while the pointer is somewhere the line can't follow. */
   strokeBlocked = false;
 
+  /** The slingshot that is being pulled back right now, and how far. Only for show, until it is let go. */
+  pull: Pull | null = null;
+
   /** 0..1: how far the current frame sits between the last two physics steps. */
   alpha = 1;
   /** Seconds the board has been completely still while an attempt is running. */
@@ -153,6 +168,10 @@ export class Game {
   readonly yard: Yard | null;
   /** The water, on levels that have some. */
   readonly pond: Pond | null;
+  /** The mud, on levels that have some. */
+  readonly mud: Mud | null;
+  /** Snowballs, on levels that have them. */
+  readonly snow: Snow | null;
   /** Breakable pieces, on levels that have them. */
   readonly eggs: Eggs | null;
   /** Magnets, on levels that have them. */
@@ -169,14 +188,22 @@ export class Game {
   readonly followers: Followers | null;
   /** Holes that lead to each other, on levels that have them. */
   readonly burrows: Burrows | null;
+  /** The wheels of hen houses, on levels that have them. */
+  readonly carts: Carts | null;
   /** Windmills, on levels that have them. */
   readonly mills: Mills | null;
+  /** Scissors, on levels that have them. */
+  readonly snips: Snips | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
   /** Honey ink, on levels that offer it. */
   readonly honey: Honey | null;
+  /** Slingshots, on levels that have them. */
+  readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
   readonly eraser: Eraser | null;
+  /** Checkpoints, on levels that have them. */
+  readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
   readonly bonus: BonusTracker | null;
 
@@ -189,6 +216,7 @@ export class Game {
 
   constructor(level: LevelDef) {
     this.level = level;
+    this.height = level.tall ?? BOARD_H;
     this.world = new World({ gravity: new Vec2(0, -10) });
     this.buildBounds();
     for (const def of level.pieces) this.addPiece(def);
@@ -198,25 +226,39 @@ export class Game {
     this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
+    if (level.dark && this.yard) this.yard.shuns = (nose, dir) => shuns(this, nose, dir);
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
+    this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => isMill(p.def)).map((p) => p.body))) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
     this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
+    if (this.gates) this.yard?.look();
     this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
     // After the belts: their legs add to what a belt does.
     this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
+    this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
     this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
+    for (const p of this.pieces) if (isIcy(p.def)) this.honey?.know(p.body, 'ice');
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
+    this.slings = level.pieces.some((p) => p.sling) ? new Slings(this.world, this.pieces, (body) => (this.honey ? this.honey.clump(body) : [body])) : null;
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
+    this.snow = level.pieces.some(isSnowball)
+      ? new Snow(this.pieces, (body, r) => {
+          this.pond?.resize(body, r);
+          this.burrows?.resized(body);
+        }, level.free)
+      : null;
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
+    this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
+    this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
@@ -229,8 +271,10 @@ export class Game {
       this.byId.set(id, b);
     };
     mk('floor', BOARD_W, 1, BOARD_W / 2, -1);
-    mk('leftWall', 1, 40, -1, 38);
-    mk('rightWall', 1, 40, BOARD_W + 1, 38);
+    // They go on far above the board, for whatever is thrown up there.
+    const more = (this.height - BOARD_H) / 2;
+    mk('leftWall', 1, 40 + more, -1, 38 + more);
+    mk('rightWall', 1, 40 + more, BOARD_W + 1, 38 + more);
   }
 
   private addPiece(def: PieceDef): void {
@@ -251,6 +295,11 @@ export class Game {
       const spring = springOf(a, da?.ink, b, db?.ink);
       if (spring !== undefined) contact.setRestitution(spring);
     });
+  }
+
+  /** The shapes the player has drawn, in order. What scissors have cut off them is in `drawn` as well. */
+  get shapes(): readonly DrawnShape[] {
+    return this.snips ? this.drawn.filter((d) => !d.half) : this.drawn;
   }
 
   // ----------------------------------------------------------------- inks
@@ -279,7 +328,9 @@ export class Game {
   /** Start a line at p. Returns false if p is inside something or in a no-draw area, or the ink has run out. */
   beginStroke(p: Vec): boolean {
     if (this.status === 'won' || this.status === 'lost') return false;
-    const q = clampToBoard(p, HALF);
+    const q = clampToBoard(p, HALF, this.height);
+    // There a press takes hold of the slingshot.
+    if (this.slings && this.slings.gripAt(q) >= 0) return false;
     const holds = this.clingy(this.picked);
     // Rope and honey can be started right on top of what they are to hold on to.
     if (!(holds ? !this.inNoDraw(q) && holds.begin(q) : this.pointClear(q))) return false;
@@ -294,7 +345,7 @@ export class Game {
   /** Extend the current line towards p. Lines can't pass through objects or no-draw areas. */
   extendStroke(p: Vec): void {
     if (!this.stroke || this.level.dots) return;
-    const wanted = clampToBoard(p, HALF);
+    const wanted = clampToBoard(p, HALF, this.height);
     const holds = this.clingy(this.strokeInk);
     if (holds?.waiting) {
       const start = holds.leave(wanted);
@@ -339,10 +390,11 @@ export class Game {
     }
   }
 
-  /** Give up on the line in progress. Its ink goes back in the pot. */
+  /** Give up on the line in progress, or the pull. Its ink goes back in the pot. */
   cancelStroke(): void {
     this.clingy(this.strokeInk)?.cancel();
     this.stroke = null;
+    this.pull = null;
     this.pot?.refund();
     this.strokeBlocked = false;
     this.blockedAt = null;
@@ -437,6 +489,11 @@ export class Game {
     return this.endStroke() && clean;
   }
 
+  /** Whether a line has to stop at this. */
+  protected blocksInk(f: Fixture): boolean {
+    return !f.isSensor();
+  }
+
   private pointClear(p: Vec): boolean {
     if (this.inNoDraw(p)) return false;
     let clear = true;
@@ -444,7 +501,7 @@ export class Game {
     this.world.queryAABB(
       new AABB(new Vec2(p[0] - HALF, p[1] - HALF), new Vec2(p[0] + HALF, p[1] + HALF)),
       (f: Fixture) => {
-        if (f.isSensor()) return true;
+        if (!this.blocksInk(f)) return true;
         for (const q of probes) {
           if (f.testPoint(new Vec2(q[0], q[1]))) {
             clear = false;
@@ -473,7 +530,7 @@ export class Game {
       const p2 = new Vec2(b[0] + ox + ux * HALF, b[1] + oy + uy * HALF);
       let hit = false;
       this.world.rayCast(p1, p2, (f: Fixture) => {
-        if (f.isSensor()) return -1;
+        if (!this.blocksInk(f)) return -1;
         hit = true;
         return 0;
       });
@@ -586,6 +643,32 @@ export class Game {
     return aim ? this.togglePin(aim) : 'missed';
   }
 
+  // ------------------------------------------------------------- slingshots
+
+  /** Take hold of the loaded pouch at p, if there is one within reach. */
+  beginPull(p: Vec, reach?: number): boolean {
+    if (!this.slings || this.status === 'won' || this.status === 'lost') return false;
+    const sling = this.slings.gripAt(p, reach);
+    if (sling < 0) return false;
+    this.pull = { sling, to: this.slings.slings[sling].at };
+    return true;
+  }
+
+  /** Let go of the pouch that is being pulled. False if that comes to nothing: too short a pull, or an empty pouch. */
+  endPull(): boolean {
+    const { pull } = this;
+    this.pull = null;
+    return pull !== null && this.shoot(pull);
+  }
+
+  /** Pull back and let go, all in one. Like a first shape, it sets everything going, on levels with pins as well. */
+  shoot(pull: Pull): boolean {
+    if (this.status === 'won' || this.status === 'lost' || !this.slings?.shoot(pull)) return false;
+    this.settledFor = 0;
+    this.status = 'running';
+    return true;
+  }
+
   // --------------------------------------------------------------- eraser
 
   /** Find the drawn shape that a tap at p would rub out, if there is one within reach. */
@@ -633,6 +716,7 @@ export class Game {
     // Sails change what the wind gets to, and keep things that touch them awake.
     this.yard?.before(STEP, this.status === 'running', !this.mills && !this.isMoving());
     this.pond?.before(STEP, !this.mills && !this.isMoving());
+    this.mud?.before(STEP);
     this.magnets?.before(STEP);
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
@@ -650,12 +734,17 @@ export class Game {
     this.yard?.after(clump);
     this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf)]);
     this.followers?.after(STEP);
+    this.carts?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
+    this.slings?.after(STEP);
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
+    this.snips?.after(this.status === 'running');
+    this.snow?.after(STEP, (body) => this.fires?.melt(body));
+    this.flags?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
@@ -681,10 +770,10 @@ export class Game {
    */
   private releaseDrifters(): void {
     for (const d of this.drawn) {
-      if (d.gone || INK_CHOICES[d.ink].gravityScale > 0 || d.body.getPosition().y < BOARD_H) continue;
+      if (d.gone || INK_CHOICES[d.ink].gravityScale > 0 || d.body.getPosition().y < this.height) continue;
       let low = Infinity;
       for (let f = d.body.getFixtureList(); f; f = f.getNext()) low = Math.min(low, f.getAABB(0).lowerBound.y);
-      if (low < BOARD_H + DRIFT_MARGIN) continue;
+      if (low < this.height + DRIFT_MARGIN) continue;
       d.gone = true;
       d.body.setActive(false);
       d.body.setAwake(false);
@@ -693,12 +782,12 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return Boolean(this.yard?.patrolled || this.mills);
+    return Boolean(this.yard?.patrolled || this.mills || this.snips);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy);
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || (this.status === 'running' && this.snips?.busy));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
@@ -720,6 +809,11 @@ export class Game {
     out.x = item.prev.x + (p.x - item.prev.x) * t;
     out.y = item.prev.y + (p.y - item.prev.y) * t;
     out.a = item.prev.a + (a - item.prev.a) * t;
+    const off = this.slings?.seenOff(item.body, this.pull, STEP * (1 - t));
+    if (off) {
+      out.x += off[0];
+      out.y += off[1];
+    }
     return out;
   }
 
@@ -758,10 +852,10 @@ export class Game {
 
   result(): Result {
     const underTime = this.time <= this.level.par.time;
-    const underShapes = this.drawn.length <= this.level.par.shapes;
+    const underShapes = this.shapes.length <= this.level.par.shapes;
     return {
       time: this.time,
-      shapes: this.drawn.length,
+      shapes: this.shapes.length,
       underTime,
       underShapes,
       stars: (1 + (underTime ? 1 : 0) + (underShapes ? 1 : 0)) as 1 | 2 | 3,

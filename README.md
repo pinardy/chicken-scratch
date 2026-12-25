@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **149 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, and a Barnyard chapter that mixes them. Every row is open from the start
+- 🧩 **149 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -33,9 +33,18 @@ A draw-to-solve physics puzzle game with chickens.
 - 🔥 **Fire and hay:** ink burns like a fuse, hay goes up in smoke, and water puts it all out
 - 🐥 **Little followers:** where the hen goes, the chicks go
 - 🧽 **Eraser:** rub out a shape at just the right moment
+- 🎯 **Slingshot:** pull back, aim and let fly
+- ✂️ **Scissors:** they snap shut on the beat, so mind your lines
+- ⛄ **Mud and snow:** cross the mud, and roll a snowball until it is big enough
+- 🛞 **House on wheels:** push it, tow it or let it roll, with the hens inside
+- 🌙 **At night:** bring some light, because foxes keep out of it
+- 🍂 **Four seasons:** blossom, sunshine, falling leaves and slippery ice
+- 🗼 **Contraptions:** boards taller than the screen, with flags to go on from
+- 🦊 **Boss levels:** a tough one at the end of every chapter, some with a big, clever fox
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
 - 📅 **Daily puzzle:** a familiar level with a twist every day, and a streak to keep up
 - 🛝 **Free play:** a yard full of toys, and nothing to solve
+- 🎪 **Fairground:** set off the longest chain reaction, climb as high as you can, or play a round of golf
 - 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear
 - 🔨 **Level editor:** build your own levels and send them to friends as a link

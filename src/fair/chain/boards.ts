@@ -1,0 +1,106 @@
+import type { LevelDef } from '../../game/types';
+import {
+  belt, bucket, burrow, button, chick, corn, crate, dominoes, egg, fire, fox, gate, hay, hen, iron, magnet, makeBoard, mill, peg, plankOn, post, queue, shelf,
+  slope, stairs, straws, trampoline, weight,
+} from './kit';
+
+/** The boards of the chain reaction booth, smallest first. Nothing on any of them moves before the line lands. */
+export const CHAIN_BOARDS: LevelDef[] = [
+  makeBoard(
+    'knock',
+    { title: 'Knock knock', metres: 3, intro: 'Draw one line. Whatever it sets off scores, and what that sets off scores more.' },
+    shelf(3.3, 9, 6.2), dominoes(1, 5.1, 6, 9, 1.4), hen(5.95, 9),
+    shelf(7.6, 5.2, 4.8), button(7.6, 5.2, 'gate', 1, 1.8), egg(9.3, 5.2),
+    slope([0, 4.4], [2.9, 3.5]), queue([0, 4.4], [2.9, 3.5], 1.5, [iron(0, 0, 0.4)]), gate('gate', 1.63, 4.55, 0.25, 1, [1.63, 5.8]),
+    dominoes(3.7, 7.6, 6, 0, 1.4), crate(8.6, 0),
+  ),
+  makeBoard(
+    'breakfast',
+    { title: 'Breakfast time', metres: 3 },
+    [3, 4, 5, 6].flatMap((n, row) => Array.from({ length: n }, (_, i) => peg(5 + (i - (n - 1) / 2) * 1.5, 12 - row * 1.75, row % 2 ? 'egg' : 'hen'))).flat(),
+    trampoline(2.4, 0, 2.6, 5, -8), trampoline(7.6, 0, 2.6, 5, 8), crate(5, 0, 1.2, 4), corn(1, 4), corn(9, 4), corn(5, 4),
+  ),
+  makeBoard(
+    'bounce',
+    { title: 'Bounce house', metres: 4, ink: 'bouncy' },
+    trampoline(1.6, 0, 2.6, 8, -10), trampoline(5, 0, 2.2, 6), trampoline(8.4, 0, 2.6, 8, 10),
+    shelf(1.6, 10, 2.6), hen(0.8, 10), hen(1.7, 10), chick(2.5, 10),
+    shelf(8.4, 10, 2.6), hen(9.2, 10), iron(8.3, 10), chick(7.5, 10),
+    shelf(5, 7, 2), crate(4.5, 7, 0.9), crate(5.5, 7, 0.9), hen(4.5, 7.9), hen(5.5, 7.9),
+    shelf(1, 5, 1.6), egg(0.6, 5), egg(1.4, 5), shelf(9, 5, 1.6), egg(8.6, 5), egg(9.4, 5),
+    corn(3.3, 8.6), corn(6.7, 8.6), corn(5, 12.4), corn(3.3, 4.4), corn(6.7, 4.4),
+  ),
+  makeBoard(
+    'balloons',
+    { title: 'Up and away', metres: 7, ink: 'balloon', noDraw: [{ x: 0, y: 4.2, w: 10, h: 9.8 }] },
+    fox(2, 0, { patrol: { to: 8, speed: 1.6 } }),
+    plankOn(2.2, 5, 2.6), hen(1.6, 5.2), egg(2.8, 5.2), plankOn(7.8, 5, 2.6), hen(8.4, 5.2), egg(7.2, 5.2),
+    plankOn(5, 7.6, 3.2), crate(4.1, 7.8, 0.8), crate(5.9, 7.8, 0.8), hen(5, 7.8), chick(4.1, 8.6), chick(5.9, 8.6),
+    plankOn(1.8, 10, 2.4), iron(1.4, 10.2), egg(2.4, 10.2), plankOn(8.2, 10, 2.4), iron(8.6, 10.2), egg(7.6, 10.2),
+    corn(5, 11.6), corn(0.7, 2.6), corn(9.3, 2.6),
+  ),
+  makeBoard(
+    'burrows',
+    { title: 'Rabbit holes', metres: 3 },
+    shelf(2, 11.6, 3.6), hen(0.8, 11.6), hen(1.7, 11.6), iron(2.6, 11.6), chick(3.4, 11.6),
+    burrow('a', 4.8, 0.6, 'b'), burrow('b', 9.4, 9.3, 'a', 90), burrow('c', 1.4, 0.6, 'd'), burrow('d', 0.6, 6.4, 'c', -90),
+    burrow('e', 8.4, 0.6, 'f'), burrow('f', 6.4, 4.4, 'e'),
+    shelf(7, 8.2, 2.8), dominoes(6, 8.1, 4, 8.2, 1.2), shelf(2.9, 5, 2.4), crate(2.3, 5, 0.9), egg(3.2, 5), egg(3.8, 5),
+    shelf(8.9, 5.4, 1.8), crate(8.6, 5.4, 0.8), hen(9.4, 5.4), chick(8.6, 6.2), peg(2, 8.6, 'egg'), peg(3.4, 8.6, 'hen'), corn(7.6, 11.6), corn(9.2, 3), corn(3, 2.6), corn(6.4, 6.6),
+  ),
+  makeBoard(
+    'button-up',
+    { title: 'Button up', metres: 2 },
+    shelf(8.1, 12.4, 3.4), hen(6.62, 12.4), dominoes(7.3, 8.8, 4, 12.4, 1.2), egg(9.3, 12.4),
+    shelf(5.3, 11, 2.2), post(4.3, 11, 0.8, 0.2), button(5.4, 11, 'one', 2, 1.7), corn(9.3, 10.4),
+    stairs('one', 10.3, 1), shelf(8.1, 7.9, 3.8), button(7.6, 7.9, 'two', 2, 2.6),
+    stairs('two', 6.7, -1), shelf(1.9, 4.3, 3.8), button(2.4, 4.3, 'three', 2, 2.6),
+    stairs('three', 3.1, 1), dominoes(6.4, 9.1, 5, 0, 1.2), egg(9.6, 0), corn(3, 0.8),
+  ),
+  makeBoard(
+    'hay-fever',
+    { title: 'Hay fever', metres: 3.5 },
+    fire(5, 0, 1.2), straws(0.7, 3.7, 5, 0), straws(9.3, 6.3, 5, 0),
+    shelf(1.4, 4, 2.6), hay(0.7, 4), hay(1.6, 4), hay(1.15, 4.9), hen(1.15, 5.8), shelf(8.6, 4, 2.6), hay(9.3, 4), hay(8.4, 4), hay(8.85, 4.9), hen(8.85, 5.8),
+    shelf(5, 7.6, 5), fire(5, 7.6, 0.9), hay(3.7, 7.6), hay(2.95, 8.5, 0.8), hay(2.8, 7.6), hay(6.3, 7.6), hay(7.05, 8.5, 0.8), hay(7.2, 7.6), egg(2.95, 9.3), egg(7.05, 9.3),
+    shelf(5, 11, 2.6), straws(4.2, 5.8, 3, 11, 1.1), peg(1, 10, 'hen'), peg(9, 10, 'hen'), corn(5, 5), corn(5, 13.2),
+  ),
+  makeBoard(
+    'scrap',
+    { title: 'Scrap heap', metres: 3 },
+    shelf(1.75, 10.8, 3.3), dominoes(0.5, 2.3, 4, 10.8), crate(3.02, 10.8, 0.7), iron(3.1, 11.5, 0.36),
+    shelf(8.25, 10.8, 3.3), dominoes(9.5, 7.7, 4, 10.8), crate(6.98, 10.8, 0.7), iron(6.9, 11.5, 0.36), corn(5, 13),
+    shelf(5, 7.8, 3), crate(4, 7.8, 0.9), crate(6, 7.8, 0.9), hen(4, 8.7, 0.35), hen(6, 8.7, 0.35), egg(5, 7.8),
+    magnet(0.6, 4.6, 1.3, 45), shelf(3.3, 4.6, 2.7), dominoes(4.4, 3.1, 4, 4.6, 1.2), crate(2.4, 4.6, 0.7), iron(2.3, 5.3),
+    magnet(9.4, 4.6, 1.3, 45), shelf(6.7, 4.6, 2.7), dominoes(5.6, 6.9, 4, 4.6, 1.2), crate(7.6, 4.6, 0.7), iron(7.7, 5.3),
+    shelf(1, 7.4, 1.8), bucket(0.9, 7.4), iron(0.9, 7.54, 0.28), shelf(9, 7.4, 1.8), weight(8.6, 7.4), weight(9.4, 7.4),
+    dominoes(2.4, 7.6, 7, 0, 1.2), weight(0.7, 0), egg(1.6, 0), weight(9.3, 0), egg(8.4, 0),
+  ),
+  makeBoard(
+    'mills',
+    { title: 'Mill about', metres: 4 },
+    mill(5, 6.6, 1.7, -130), mill(1.9, 3.4, 1.3, 120), mill(8.1, 3.4, 1.3, -120),
+    shelf(1.7, 10.4, 3.2), dominoes(0.6, 2.1, 4, 10.4, 1.3), crate(2.85, 10.4, 0.7), hen(2.95, 11.1),
+    shelf(8.3, 10.4, 3.2), dominoes(9.4, 7.9, 4, 10.4, 1.3), crate(7.15, 10.4, 0.7), hen(7.05, 11.1),
+    shelf(5, 9.4, 1.1), egg(4.75, 9.4), hen(5.35, 9.4, 0.3),
+    shelf(1.4, 6.4, 2.6), crate(0.6, 6.4, 0.9), chick(0.6, 7.3), chick(1.5, 6.4), egg(2.3, 6.4), shelf(8.6, 6.4, 2.6), crate(9.4, 6.4, 0.9), chick(9.4, 7.3), chick(8.5, 6.4), egg(7.7, 6.4),
+    belt(5, 1.2, 2.6, 2, 'belt'), button(9.2, 0, 'belt', 1, 1.2), button(0.8, 0, 'belt', 1, 1.2), corn(5, 12.4), corn(1, 12.8), corn(9, 12.8), corn(5, 3.4), dominoes(7, 8.2, 4, 0, 0.9), dominoes(3, 1.8, 4, 0, 0.9),
+  ),
+  makeBoard(
+    'farm',
+    { title: 'The whole farm', metres: 4 },
+    // The attic, and the hens behind its door.
+    shelf(6.6, 12, 6.8), dominoes(9.1, 4.3, 8, 12, 1.25), crate(3.6, 12, 0.7), hen(3.5, 12.7),
+    shelf(1.4, 9.6, 2.8), button(1.7, 9.6, 'attic', 1, 1.9),
+    slope([10, 10.4], [4.9, 9.4]), gate('attic', 6.6, 10.25, 0.22, 0.95, [6.6, 11.2]), queue([10, 10.4], [4.9, 9.4], 6.71, [hen(0, 0, 0.36), iron(0, 0, 0.36), hen(0, 0, 0.36)]),
+    corn(4, 9.2),
+    // The mill, the loft on both sides of it, and the smithy.
+    mill(3.7, 6.7, 1.2, 130), shelf(0.95, 6.6, 1.9), hay(0.5, 6.6, 0.8), egg(0.5, 7.4), chick(1.4, 6.6),
+    shelf(7.4, 7.6, 3.4), crate(6.3, 7.6, 0.8), chick(6.3, 8.4), crate(7.3, 7.6, 0.8), hen(7.3, 8.4, 0.36), dominoes(8, 8.8, 2, 7.6, 1),
+    magnet(9.4, 4.8, 1.5, 45), shelf(6.8, 4.7, 2.6), dominoes(5.8, 6.6, 3, 4.7, 1.1), crate(7.3, 4.7, 0.7), iron(7.4, 5.4, 0.3), corn(4.9, 4.4),
+    // The yard.
+    shelf(1.4, 3.8, 2.8), hay(0.6, 3.8, 0.8), egg(0.6, 4.6), hen(1.5, 3.8, 0.36), egg(2.3, 3.8),
+    burrow('in', 4.4, 0.6, 'out', 0, 1.3), burrow('out', 9.4, 2.6, 'in', 90, 1.3), corn(8, 2.7),
+    trampoline(1, 0, 1.7, 6, -10), fire(2.8, 0, 0.9), straws(5.7, 7.2, 3, 0, 1), crate(8.2, 0, 0.8), chick(8.2, 0.8), egg(9.2, 0),
+  ),
+];

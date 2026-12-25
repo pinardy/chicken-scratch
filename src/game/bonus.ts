@@ -113,6 +113,7 @@ export function bonusText(b: Bonus): string {
     case 'time':
       return `Do it within ${b.max} seconds.`;
     case 'shapes':
+      if (b.max === 0) return 'Do it without drawing a thing.';
       return b.max === 1 ? 'Do it with a single shape.' : `Use at most ${count(b.max)} shapes.`;
     case 'pins':
       return b.max === 0 ? 'Do it without any pins.' : `Use only ${count(b.max)} ${b.max === 1 ? 'pin' : 'pins'}.`;

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { REGIONS, kindOf, nameOf } from '../../editor/catalog';
 import { cap } from '../../editor/goals';
+import { NUM } from '../../editor/limits';
 import { itemAt, patch, resize, setLine, setPiece, setRect, type Item, type Sel } from '../../editor/ops';
 import { localBox } from '../../editor/shapes';
 import { henDrop } from '../../game/crates';
@@ -8,11 +9,15 @@ import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
+import { CoatField, takesCoat } from './CoatField';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
 import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
+import { FoxFields } from './FoxFields';
 import { MillFields } from './MillFields';
+import { SlingFields } from './SlingFields';
+import { SnipsFields } from './SnipsFields';
 
 interface Props {
   level: LevelDef;
@@ -35,6 +40,12 @@ const METAL_WEIGHTS = [
   { value: 1.5, label: 'Light' },
   { value: METAL_DENSITY, label: 'Normal' },
   { value: 6, label: 'Heavy' },
+];
+/** A house is all thin boards. */
+const HOUSE_WEIGHTS = [
+  { value: 0.25, label: 'Light' },
+  { value: 0.5, label: 'Normal' },
+  { value: 1.2, label: 'Heavy' },
 ];
 /** The game's own pieces weigh all sorts of things, so the nearest is shown. */
 const nearest = (d: number, among = WEIGHTS) => among.reduce((a, b) => (Math.abs(Math.log(b.value / d)) < Math.abs(Math.log(a.value / d)) ? b : a)).value;
@@ -91,6 +102,7 @@ const ABOUT = {
   zone: 'A target for one of the goals.',
   wire: 'Players can’t draw in here. Drawn shapes can still pass through.',
   pond: 'Water, up to the top edge.',
+  mud: 'Slows down whatever goes in. What is heavy sinks slowly, and long, light lines lie on top.',
 };
 
 export function titleOf(level: LevelDef, item: Item): string {
@@ -112,7 +124,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
   );
   const round = <Slider label="Size" value={w / 2} min={0.25} max={1} step={0.05} show={(v) => m(v * 2)} onChange={(r) => onChange((q) => resize(q, { w: r * 2 }), 'w')} />;
   const angle = <Turned angle={p.angle} onChange={(a) => set({ angle: a }, 'angle')} />;
-  const weights = p.metal ? METAL_WEIGHTS : WEIGHTS;
+  const weights = p.metal ? METAL_WEIGHTS : kind === 'cart' ? HOUSE_WEIGHTS : WEIGHTS;
   const weight = !p.fixed && <Choice label="Weight" options={weights} value={nearest(p.density ?? (p.metal ? METAL_DENSITY : 1), weights)} onChange={(density) => set({ density }, 'density')} />;
   const loose = (
     <Check
@@ -120,18 +132,19 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
       on={!p.fixed}
       onChange={(on) =>
         // Dark wood is nailed down and pale wood is loose, everywhere in the game.
-        set({ fixed: on ? undefined : true, ...(p.skin === 'timber' || p.skin === 'plank' ? { skin: on ? 'plank' : 'timber' } : {}) }, 'fixed')
+        set({ fixed: on ? undefined : true, coat: undefined, ...(p.skin === 'timber' || p.skin === 'plank' ? { skin: on ? 'plank' : 'timber' } : {}) }, 'fixed')
       }
     />
   );
-  const slippery = <Check label="Slippery" on={(p.friction ?? 0.5) <= SLIPPERY} onChange={(on) => set({ friction: on ? SLIPPERY : undefined }, 'friction')} />;
+  const coat = takesCoat(p) && <CoatField p={p} onChange={onChange} />;
+  const slippery = p.coat !== 'ice' && <Check label="Slippery" on={(p.friction ?? 0.5) <= SLIPPERY} onChange={(on) => set({ friction: on ? SLIPPERY : undefined }, 'friction')} />;
   const lips = s.kind === 'plank' && (
     <Check label="Raised ends" on={Boolean(s.lip)} onChange={(on) => set({ shape: { kind: 'plank', w: s.w, h: s.h, ...(on ? { lip: 0.3 } : {}) } }, 'lip')} />
   );
 
   const burns = !p.metal && (
     <>
-      <Check label="Can burn" on={Boolean(p.burns)} onChange={(on) => set({ burns: on ? 3 : undefined }, 'can burn')} />
+      <Check label="Can burn" on={Boolean(p.burns)} onChange={(on) => set({ burns: on ? 3 : undefined, ...(on ? { coat: undefined } : {}) }, 'can burn')} />
       {p.burns && <Slider label="Burns for" value={p.burns} min={0.5} max={15} step={0.5} show={seconds} onChange={(v) => set({ burns: v }, 'burns')} />}
     </>
   );
@@ -175,6 +188,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
         </>
       );
     case 'hen':
+    case 'snowball':
     case 'cannonball':
       return (
         <>
@@ -226,6 +240,17 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {burns}
         </>
       );
+    case 'cart':
+      return (
+        <>
+          <p className="field-note">It rolls down anything steeper than 3 degrees, and wind, belts and other things can push it.</p>
+          {size('Length', 'w', NUM.cartW.min, NUM.cartW.max)}
+          {size('Height', 'h', NUM.cartH.min, NUM.cartH.max)}
+          {angle}
+          {weight}
+          {burns}
+        </>
+      );
     case 'bucket':
     case 'weight':
       return (
@@ -267,11 +292,24 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
         </>
       );
     }
+    case 'lantern':
+      return (
+        <>
+          <Slider label="Lights up" value={p.lamp!} min={NUM.lamp.min} max={NUM.lamp.max} step={0.1} show={(v) => `${v.toFixed(1)} m around`} onChange={(lamp) => set({ lamp }, 'lamp')} />
+          <p className="field-note">For levels at night. A fox who paces won’t walk into the light.</p>
+          {loose}
+          {size('Width', 'w', 0.3, 2)}
+          {size('Height', 'h', 0.3, 2)}
+          {angle}
+          {weight}
+        </>
+      );
     case 'shelf':
     case 'plank':
       return (
         <>
           {loose}
+          {coat}
           {slippery}
           {lips}
           {size('Length', 'w', 0.2, 10)}
@@ -284,6 +322,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
     case 'slope':
       return (
         <>
+          {coat}
           {slippery}
           {s.kind === 'poly' && (
             <button type="button" className="btn field" onClick={() => set({ shape: { ...s, points: s.points.map(([x, y]) => [-x, y]) } }, 'flip')}>
@@ -334,8 +373,12 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {angle}
         </>
       );
+    case 'sling':
+      return <SlingFields p={p} onChange={onChange} />;
     case 'mill':
       return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
+    case 'snips':
+      return <SnipsFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (
@@ -351,7 +394,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
               set(
                 on
                   ? { fixed: undefined, faces: undefined, patrol: { to: p.x > 5 ? Math.max(w / 2, p.x - 3) : Math.min(10 - w / 2, p.x + 3) } }
-                  : { fixed: true, patrol: undefined, faces: p.patrol!.to < p.x ? 'left' : undefined },
+                  : { fixed: true, patrol: undefined, cunning: undefined, faces: p.patrol!.to < p.x ? 'left' : undefined },
                 'patrol',
               )
             }
@@ -370,6 +413,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
             />
           )}
           <Slider label="Size" value={w} min={0.8} max={3} step={0.1} show={m} onChange={(v) => onChange((q) => resize(q, { w: v }), 'w')} />
+          <FoxFields p={p} set={set} />
         </>
       );
     }

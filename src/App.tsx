@@ -4,6 +4,7 @@ import { Henhouse } from './components/Henhouse';
 import { LevelNav, LevelNews } from './components/LevelNav';
 import { LevelSelect } from './components/LevelSelect';
 import { LINK_PREFIX, type Place } from './components/editor/place';
+import type { Booth } from './components/fair/booths';
 import { countFeathers, loadFeathers, saveFeathers } from './game/feathers';
 import { keepEarned, keepFeathered, rewardFor, totalStars, type Reward } from './game/flock';
 import { LEVELS } from './game/levels';
@@ -19,6 +20,7 @@ const DailyScreen = lazy(() => import('./components/DailyScreen'));
 // Building levels is a side door that most visits never use, so it is only fetched when it is opened.
 const Workshop = lazy(() => import('./components/editor/Workshop'));
 const FreePlay = lazy(() => import('./components/free/FreePlay'));
+const Fairground = lazy(() => import('./components/fair/Fairground'));
 
 /** History entries carry the open screen, so the browser/Android back button returns to the level list. */
 interface NavState {
@@ -29,6 +31,8 @@ interface NavState {
   /** Somewhere among the player's own levels, or a level someone sent them. */
   workshop?: Place;
   free?: boolean;
+  /** On the fairground: between the booths, or at one of them. */
+  fair?: 'hub' | Booth;
 }
 
 /** Where in the workshop the current history entry is, if it is there at all. A link is a fresh entry with a level in its hash. */
@@ -38,6 +42,8 @@ function workshopPlace(): Place | null {
   if (state?.workshop) return { ...state.workshop, code };
   return code !== undefined && typeof state?.level !== 'number' && !state?.henhouse && !state?.daily ? { view: 'link', code } : null;
 }
+
+const fairPlace = () => (history.state as NavState | null)?.fair ?? null;
 
 const dailyPick = (): DailyPick | null => (history.state as NavState | null)?.daily ?? null;
 
@@ -61,12 +67,13 @@ export function App() {
   const [daily, setDaily] = useState(dailyPick);
   const [workshop, setWorkshop] = useState(workshopPlace);
   const [inFree, setInFree] = useState(() => (history.state as NavState | null)?.free === true);
+  const [fair, setFair] = useState(fairPlace);
   const [reward, setReward] = useState<Reward | null>(null);
   /** The latest progress, so that a solve can be compared with what came before it. */
   const latest = useRef(progress);
   const latestFeathers = useRef(feathers);
   /** Where the player was last; the level list puts focus back there. */
-  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | null>(dailyPick() && 'daily');
+  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | null>(fairPlace() ? 'fair' : dailyPick() && 'daily');
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 300));
@@ -78,6 +85,8 @@ export function App() {
       setInHenhouse(henhouse === true);
       if (henhouse) cameFrom.current = 'henhouse';
       setPlaying(typeof level === 'number' && level >= 0 && level < LEVELS.length ? level : null);
+      setFair(fairPlace);
+      if (fairPlace()) cameFrom.current = 'fair';
       setDaily(dailyPick);
       if (dailyPick()) cameFrom.current = 'daily';
       const place = workshopPlace();
@@ -132,11 +141,18 @@ export function App() {
     setInFree(true);
   }, []);
 
+  const openFair = useCallback((place: 'hub' | Booth) => {
+    cameFrom.current = 'fair';
+    navigate('push', { fair: place });
+    setFair(place);
+  }, []);
+
   const back = useCallback(() => {
     const state = history.state as NavState | null;
-    if (typeof state?.level === 'number' || state?.henhouse || state?.daily || state?.free) history.back();
+    if (typeof state?.level === 'number' || state?.henhouse || state?.daily || state?.free || state?.fair) history.back();
     else {
       setInFree(false);
+      setFair(null);
       setPlaying(null);
       setInHenhouse(false);
       setDaily(null);
@@ -186,6 +202,14 @@ export function App() {
     );
   }
 
+  if (fair) {
+    return (
+      <Suspense fallback={<main className="select" aria-busy="true" />}>
+        <Fairground place={fair} onOpen={openFair} onBack={back} />
+      </Suspense>
+    );
+  }
+
   if (playing === null && inHenhouse) {
     return <Henhouse stars={totalStars(progress)} feathers={countFeathers(feathers)} onBack={back} />;
   }
@@ -201,6 +225,7 @@ export function App() {
         onHenhouse={openHenhouse}
         onWorkshop={() => goWorkshop({ view: 'list' }, 'push')}
         onFree={openFree}
+        onFair={() => openFair('hub')}
         returnTo={cameFrom.current}
       />
     );

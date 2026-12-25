@@ -156,7 +156,7 @@ describe('pins', () => {
 
 describe('pin levels', () => {
   it.each(LEVELS.filter((l) => l.pins).map((l) => [l.id, l] as const))('%s cannot be won by its solution without the pins', (_id, level) => {
-    const bare = SOLUTIONS[level.id].map(({ at, points }) => ({ at, points }));
+    const bare = SOLUTIONS[level.id].map(({ at, points, pull }) => ({ at, points, pull }));
     expect(replay(level, bare).game.status).not.toBe('won');
   });
 });
