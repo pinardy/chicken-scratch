@@ -20,6 +20,7 @@ import './styles/paper.css';
 import './styles/settings.css';
 import './styles/level-nav.css';
 import './styles/daily.css';
+import './styles/boss.css';
 import { App } from './App';
 import { initMusic } from './game/music';
 

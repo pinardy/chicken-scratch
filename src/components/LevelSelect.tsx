@@ -6,6 +6,7 @@ import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
 import { loadLastLevel, matches, nearestTo, nextUp } from '../game/whatsLeft';
+import { BossTag } from './Boss';
 import { ChapterBar } from './ChapterBar';
 import { ContinueSign } from './ContinueSign';
 import { DailySign, type DailyPick } from './Daily';
@@ -226,18 +227,19 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                           ref={(el) => {
                             stalls.current[i] = el;
                           }}
-                          className={`stall ${state}${i === upNext?.index && !best ? ' stall-next' : ''}`}
+                          className={`stall ${state}${i === upNext?.index && !best ? ' stall-next' : ''}${level.boss ? ' stall-boss' : ''}`}
                           disabled={!open}
                           onClick={() => onPlay(i)}
                           aria-label={
                             open
-                              ? `Level ${i + 1}, ${level.title}, ${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}`
-                              : `Level ${i + 1}, ${tier.label}, locked. Solve an earlier ${tier.label} level to open it.`
+                              ? `Level ${i + 1}, ${level.title}, ${level.boss ? 'boss of ' : ''}${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}`
+                              : `Level ${i + 1}, ${level.boss ? 'boss of ' : ''}${tier.label}, locked. Solve an earlier ${tier.label} level to open it.`
                           }
                         >
                           <span className="stall-door">
                             {best && <Mascot />}
                             {!open && <LockIcon />}
+                            {level.boss && <BossTag size={15} />}
                           </span>
                           <span className="stall-num">{i + 1}</span>
                           {feather !== null && (

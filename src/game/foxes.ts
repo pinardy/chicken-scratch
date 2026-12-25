@@ -167,6 +167,17 @@ function* touching(body: Body): Generator<Body> {
   }
 }
 
+/** For screen readers. Empty if there is nothing out of the ordinary about them. */
+export const describeFoxes = (foxes: Fox[]): string =>
+  foxes
+    .filter(({ def }) => def.nerve || def.cunning)
+    .map(({ def }) => {
+      const hops = def.cunning && 'hops over whatever is no bigger than he is';
+      const runs = def.nerve && `runs off for good after ${def.nerve === 1 ? 'one hard hit' : `${def.nerve} hard hits`}`;
+      return `The ${def.nerve ? 'big' : 'cunning'} fox ${[hops, runs].filter(Boolean).join(', and ')}.`;
+    })
+    .join(' ');
+
 /** Counts the hits. Only made on levels with a fox that has `nerve`. */
 export class Nerves {
   readonly foxes: Fox[];
@@ -225,10 +236,11 @@ export class Nerves {
   }
 
   private shake(fox: Fox): void {
-    fox.scare!.shaken = true;
     const { x } = fox.body.getPosition();
     for (const b of new Set(touching(fox.body))) {
       if (fox.prey.has(b)) continue;
+      // Only now: what hit him may still be in the air when he starts, and come to rest on him later.
+      fox.scare!.shaken = true;
       const side = Math.sign(b.getWorldCenter().x - x) || -fox.dir;
       const v = b.getLinearVelocity();
       b.setLinearVelocity(new Vec2(v.x + side * SHAKE[0], Math.max(v.y, SHAKE[1])));
