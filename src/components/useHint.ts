@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { WAIT_TO_PULL, WAIT_TO_RUB, afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
+import { WAIT_TO_DRAW, WAIT_TO_PULL, WAIT_TO_RUB, afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
 import { isDaily } from '../game/daily/rows';
 import type { Camera } from '../game/camera';
 import type { Mark } from '../game/marks';
@@ -87,8 +87,8 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, s
     cameraRef.current?.show(attempt, Math.min(...ys), Math.max(...ys));
   }, [mark, attempt, overlayRef, cameraRef]);
 
-  // Rubbing out is a matter of the right moment, so that is where it all stops.
-  const due = step === 'where' && next?.type === 'rub' ? next.due : Infinity;
+  // Some things are a matter of the right moment, so that is where it all stops.
+  const due = (step === 'where' && (next?.type === 'rub' || next?.type === 'draw') && next.due) || Infinity;
   useEffect(() => {
     attempt.holdAt = due;
   }, [attempt, due]);
@@ -115,7 +115,7 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, s
       const then = afterInput(now);
       setStep(then);
       // What to do with a pin is in the board's own note already.
-      setHushed(then === 'where' && now.type !== 'rub');
+      setHushed(then === 'where' && now.type === 'pin');
     }
   }, [shapes, pins, rubs, step, plan, attempt]);
 
@@ -125,11 +125,11 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, s
     setStep(to);
     setHushed(false);
     // Nobody can study an outline and keep an eye on the hens. As after an undo, the next shape sets it all going again.
-    // Only what is on its way into a slingshot has to get there first.
-    const then = to === 'where' && attempt.status === 'running' && plan ? todo(plan, attempt).type : null;
-    // But at a flag she is only coming to rest, and she might be held just where the next line goes.
+    // Only what has its moment has to get there first, and so does what is on its way into a slingshot.
+    const now = to === 'where' && attempt.status === 'running' && plan ? todo(plan, attempt) : null;
+    // And at a flag she is only coming to rest, and might be held just where the next line goes.
     const atFlag = attempt.stops.at(-1)?.at === attempt.inputs.length;
-    if (!atFlag && (then === 'draw' || (then === 'pull' && loaded))) attempt.waiting = true;
+    if (!atFlag && ((now?.type === 'draw' && now.due === undefined) || (now?.type === 'pull' && loaded))) attempt.waiting = true;
   }, [step, known, attempt, plan, loaded]);
 
   const close = useCallback(() => setStep(null), []);
@@ -149,8 +149,8 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, s
       const placed = pointsOf(mark);
       note = {
         text:
-          next.type === 'rub' && !attempt.waiting
-            ? WAIT_TO_RUB
+          due < Infinity && !attempt.waiting
+            ? next.type === 'rub' ? WAIT_TO_RUB : WAIT_TO_DRAW
             : next.type === 'pull' && !loaded
             ? WAIT_TO_PULL
             : `${attempt.waiting ? 'Everything waits for you. ' : ''}${sayWhere(level, plan, next)}`,

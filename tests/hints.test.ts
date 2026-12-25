@@ -31,6 +31,8 @@ const untilFlag = (attempt: Attempt, { flag, at }: Planned) => {
   for (let i = 0; i < 60 * 60 && attempt.flags!.reached < flag; i++) attempt.step();
   run(attempt, at);
 };
+/** Whether some shape of the solution has to wait for its moment. */
+const timed = (l: LevelDef) => planFor(l.id).some((p) => p.wait !== undefined);
 const undo = (attempt: Attempt) => new Rewinder().undo(attempt)!;
 
 describe('the ghost of the last try', () => {
@@ -127,7 +129,7 @@ describe('hints in steps', () => {
   });
 
   // Levels with an eraser are followed in eraser.test.ts, as their hints are about the right moment as well.
-  it.each(LEVELS.filter((l) => !l.erasers).map((l) => [l.id, l] as const))('%s can be followed to the end', (id, level) => {
+  it.each(LEVELS.filter((l) => !l.erasers && !timed(l)).map((l) => [l.id, l] as const))('%s can be followed to the end', (id, level) => {
     const plan = planFor(id);
     const attempt = new Attempt(level);
     plan.forEach((shape, i) => {
@@ -145,7 +147,7 @@ describe('hints in steps', () => {
   });
 
   // The board is held while the player looks for where the next shape goes, so how long that takes doesn't matter.
-  it.each(LEVELS.filter((l) => !l.pins && !l.erasers && SOLUTIONS[l.id].length > 1).map((l) => [l.id, l] as const))(
+  it.each(LEVELS.filter((l) => !l.pins && !l.erasers && !timed(l) && SOLUTIONS[l.id].length > 1).map((l) => [l.id, l] as const))(
     '%s still works at the pace of someone asking for each step',
     (id, level) => {
       for (const pause of [0.3, 1.5, 3]) {
@@ -164,6 +166,33 @@ describe('hints in steps', () => {
       }
     },
   );
+
+  it.each(LEVELS.filter(timed).map((l) => [l.id, l] as const))('%s stops at the right moment for each next shape', (id, level) => {
+    const plan = planFor(id);
+    const attempt = new Attempt(level);
+    draw(attempt, plan[0]);
+    for (let i = 1; i < plan.length; i++) {
+      const next = todo(plan, attempt);
+      expect(next).toMatchObject({ type: 'draw', at: i, due: attempt.steps + Math.round(plan[i].wait! * 60) });
+      expect(afterInput(next)).toBe('where');
+      if (next.type === 'draw') attempt.holdAt = next.due!;
+      // However long it takes to find the place.
+      run(attempt, 20);
+      expect(attempt.waiting).toBe(true);
+      expect(todo(plan, attempt)).toEqual(next);
+      draw(attempt, plan[i]);
+    }
+    run(attempt, 20);
+    expect(attempt.status).toBe('won');
+  });
+
+  it('start over when the moment has gone by', () => {
+    const plan = planFor('yard-foxtrot');
+    const attempt = new Attempt(levelOf('yard-foxtrot'));
+    draw(attempt, plan[0]);
+    run(attempt, plan[1].wait! + 2);
+    expect(todo(plan, attempt).type).toBe('restart');
+  });
 
   it('take the shapes in any order, and give way to a restart once something else is on the board', () => {
     const plan = planFor('thrift-chicken-feed');

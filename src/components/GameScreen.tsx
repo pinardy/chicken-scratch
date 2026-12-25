@@ -14,6 +14,7 @@ import { describeSlings } from '../game/sling';
 import { describeSnips } from '../game/snips';
 import { describeMud } from '../game/mud';
 import { describeSnow } from '../game/snow';
+import { describeFoxes } from '../game/foxes';
 import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
@@ -24,6 +25,7 @@ import { BOARD_H, type InkChoice, type LevelDef, type Result } from '../game/typ
 import { Attempt } from '../game/undo';
 import { UndoIcon } from './editor/icons';
 import { BonusLine } from './Bonus';
+import { BossPlaque, BossTag } from './Boss';
 import { Confetti, useCheering } from './Confetti';
 import { EraserStat, eraserNote, useEraser } from './Eraser';
 import { FastForwardButton, useFastForward } from './FastForward';
@@ -304,6 +306,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
         {nav}
 
         <div className="sign">
+          {level.boss && <BossTag />}
           <h1 className="goal">{level.goal}</h1>
           {custom?.daily && <p className="bonus-line daily-line">Twist: {custom.daily.twist}</p>}
           {bonus && before && <BonusLine bonus={bonus} feather={feather} state={replay.playing ? null : hud.bonus} spentRef={spentRef} />}
@@ -423,6 +426,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.snips && describeSnips(game.snips),
               game.mud && describeMud(),
               game.snow && describeSnow(game.snow),
+              game.yard && describeFoxes(game.yard.foxes),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
@@ -435,6 +439,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             onContextMenu={(e) => e.preventDefault()}
           />
 
+          <BossPlaque level={level} />
           {hintNote && <HintNote note={hintNote} onClose={hint.close} />}
           {note && (
             <p ref={noteRef} className={`board-note board-note-${note.kind}`}>

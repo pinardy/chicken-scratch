@@ -23,9 +23,18 @@ describe('difficulty tiers', () => {
   const order = DIFFICULTIES.map((d) => d.id);
 
   it('has at least one level in every section', () => {
-    // TODO: the chapters that are being built. This line goes when they are.
-    const coming = ['sling', 'snips', 'snow', 'cart', 'seasons', 'tall', 'night'];
-    for (const { id } of SECTIONS.filter((x) => !coming.includes(x.id))) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
+    for (const { id } of SECTIONS) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
+  });
+
+  it('ends every chapter with its boss', () => {
+    // The classics have no chapter, and are sorted by difficulty.
+    const chapters = SECTIONS.map(({ id }) => LEVELS.filter((l) => l.chapter === id)).filter((c) => c.length);
+    expect(chapters).toHaveLength(26);
+    for (const c of chapters) expect(c.map((l) => Boolean(l.boss)), c[0].chapter).toEqual(c.map((_, i) => i === c.length - 1));
+  });
+
+  it('gives every level a title of its own', () => {
+    expect(new Set(LEVELS.map((l) => l.title)).size).toBe(LEVELS.length);
   });
 
   it('lists levels grouped by section: easiest tier first, then the chapters', () => {

@@ -285,6 +285,17 @@ export const BONUSES: Record<string, Bonus> = {
   'chick-brood': straight,
   'eraser-avalanche': ink(6.5),
   'barnyard-nine-yards': ink(6.7),
+  // ---- bosses, first half
+  'ink-circus': { type: 'without', ink: 'bouncy' },
+  'yard-foxtrot': { type: 'shapes', max: 2 },
+  'pin-barnstorming': ink(13),
+  'thrift-robber': time(10),
+  'mix-obstacle-course': ink(8.5),
+  'egg-humpty': ink(11.3),
+  'pond-ark': ink(11),
+  'rope-swing': ink(5.8),
+  'magnet-heavy-metal': ink(6),
+  'gates-castle': time(8),
 };
 
 export function withBonus(level: LevelDef): LevelDef {
