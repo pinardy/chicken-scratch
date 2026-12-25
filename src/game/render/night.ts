@@ -6,6 +6,7 @@ import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
 import { sunOf } from './backdrop';
 import { MOON_R, disc } from './dusk';
+import { paintFloodMark } from './flood';
 import { piecePath } from './pieces';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
 
@@ -113,6 +114,7 @@ export class NightPainter {
     c.globalCompositeOperation = 'source-over';
     for (const r of level.noDraw ?? []) paintNightWire(c, r);
     for (const { x, y, w, h } of level.water ?? []) line(c, [x, y + h], [x + w, y + h], N.water, 0.07);
+    if (level.flood) paintFloodMark(c, level.flood);
     for (const { x, y, w, h } of level.mud ?? []) line(c, [x, y + h], [x + w, y + h], N.mud, 0.07);
     line(c, [0, 0], [BOARD_W, 0], N.rim, 0.05);
     const goals = goalPieces(level);

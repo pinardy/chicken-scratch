@@ -41,6 +41,9 @@ const IDLE_DRAG = 3;
 /** A sleeping body is woken when the lift on it changes by more than this (N). */
 const WAKE_FORCE = 0.2;
 
+/** Something floats up along with a rising surface once this share of it is out of the water. */
+const RIDING = 0.125;
+
 /** Things that meet the water slower than this (m/s) just slip in. */
 const SPLASH_MIN = 1.2;
 /** At most one splash per body in this time (s), so something bobbing at the surface isn't a drum roll. */
@@ -70,6 +73,8 @@ interface Floater {
   /** Lift on it when it was last awake. */
   felt: number;
   wet: boolean;
+  /** How much of its outline is in the water, 0..1. */
+  under: number;
   splashed: number;
   /** Outline this step, in world coordinates. */
   world: Vec[];
@@ -81,6 +86,8 @@ export class Pond {
   /** The latest splashes, for the painter, and how many there have been, for the sound. */
   readonly splashes: Splash[] = [];
   splashCount = 0;
+  /** The water that a flood (flood.ts) has brought, and how fast it is coming up right now (m/s). A boat that is all the way under it holds no air. */
+  rising: { water: Rect; speed: number } | null = null;
 
   /** Largest outline first, so whatever could shelter a body comes before it. */
   private readonly floaters: Floater[] = [];
@@ -109,7 +116,7 @@ export class Pond {
   private add(body: Body, points: Vec[], lift: number, round: boolean, vessel = !round): void {
     const hull = convexHull(points);
     const f: Floater = {
-      body, hull, area: areaOf(hull).area, lift, round, vessel, felt: 0, wet: false, splashed: -Infinity, world: [],
+      body, hull, area: areaOf(hull).area, lift, round, vessel, felt: 0, wet: false, under: 0, splashed: -Infinity, world: [],
     };
     // What starts out in the water doesn't splash.
     this.place(f);
@@ -145,6 +152,11 @@ export class Pond {
     return this.floaters.find((o) => o.body === body)?.wet ?? false;
   }
 
+  /** How much of this is in the water, 0..1. */
+  sunk(body: Body): number {
+    return this.floaters.find((o) => o.body === body)?.under ?? 0;
+  }
+
   /** The outline a body floats by, in its own frame, if it can hold things out of the water. */
   vesselHull(body: Body): Vec[] | null {
     const f = this.floaters.find((o) => o.body === body);
@@ -174,6 +186,7 @@ export class Pond {
     let my = 0;
     let surface = 0;
     let half = 0;
+    let rise = 0;
     const count = (part: Vec[], sign: number) => {
       const m = areaOf(part);
       area += sign * m.area;
@@ -185,11 +198,13 @@ export class Pond {
       if (under.length === 0) continue;
       count(under, 1);
       surface = r.y + r.h;
+      if (r === this.rising?.water) rise = this.rising.speed;
       const xs = under.map((p) => p[0]);
       half = (Math.max(...xs) - Math.min(...xs)) / 2;
       // Whatever sits inside a boat is out of the water, and the boat is already lifted for that room.
       for (const v of this.floaters) {
         if (v === f || !v.vessel || !v.body.isActive()) continue;
+        if (r === this.rising?.water && v.world.every((p) => p[1] < surface)) continue;
         if (!f.round && this.floaters.indexOf(v) > this.floaters.indexOf(f)) break;
         const shared = clipToHull(under, v.world);
         if (shared.length > 0) count(shared, -1);
@@ -203,6 +218,7 @@ export class Pond {
 
     if (wet && !f.wet) this.splash(f, at, surface, half);
     f.wet = wet;
+    f.under = area / f.area;
 
     if (!body.isAwake()) {
       if (Math.abs(lift - f.felt) < WAKE_FORCE) return;
@@ -211,6 +227,8 @@ export class Pond {
     f.felt = lift;
     if (!wet) return;
     const v = body.getLinearVelocityFromWorldPoint(at);
+    // What floats on a surface that comes up feels no more drag than on one that stays.
+    if (rise) v.y -= rise * Math.max(0, Math.min(1, (1 - f.under) / RIDING));
     // Capped so that something big and nearly weightless is stopped by the water, never thrown back.
     const turning = body.getAngularVelocity();
     const idle = v.length() < IDLE_SPEED && Math.abs(turning) < IDLE_SPIN ? IDLE_DRAG : 1;

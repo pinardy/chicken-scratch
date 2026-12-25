@@ -9,6 +9,7 @@ import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
 import { paintRubMark, paintRubbing } from './eraser';
+import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
@@ -93,6 +94,7 @@ export class LivePainter {
     toWorldSpace(ctx, view);
 
     this.weather.paint(ctx, game, overlay.clock === 0, view.top);
+    paintFloodBack(ctx, game, Boolean(overlay.dim));
     paintPondAir(ctx, game, this.pose);
     if (game.flags) paintFlags(ctx, game.flags, overlay.clock === 0);
     paintBelts(ctx, game, overlay.clock);
@@ -135,6 +137,7 @@ export class LivePainter {
       }, (dark) => this.paintStars(game, dark));
       guides();
     }
+    paintFloodFront(ctx, game, overlay);
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);

@@ -75,13 +75,13 @@ export function dressFox(ctx: Ctx, fox: Fox): void {
 
 /** Hearts, stars and a quick way out. Over everything else, as a load on his back must not hide how he is doing. */
 export function paintNerves(ctx: Ctx, game: Game, still: boolean, pose: Pose, paintFox: (ctx: Ctx, fox: Fox) => void): void {
-  for (const fox of game.yard?.nerves?.foxes ?? []) {
+  for (const fox of [...(game.yard?.nerves?.foxes ?? []), ...(game.flood?.runaways ?? [])]) {
     const { def, body } = fox;
     if (def.shape.kind !== 'fox') continue;
     const { w } = def.shape;
     const { since, fled, left } = fox.scare!;
     if (fled) {
-      if (since < FLIGHT) paintFlight(ctx, fox, w, still, paintFox);
+      if (since < FLIGHT) paintFlight(ctx, fox, w, still, paintFox, game.flood?.deep);
       continue;
     }
     const p = game.pose(game.pieces.find((q) => q.body === body)!, pose);
@@ -139,8 +139,8 @@ function paintHearts(ctx: Ctx, x: number, y: number, left: number, of: number, s
   }
 }
 
-/** He leaps off whatever he stood on, and is out of there at the nearer side. */
-function paintFlight(ctx: Ctx, fox: Fox, w: number, still: boolean, paintFox: (ctx: Ctx, fox: Fox) => void): void {
+/** He leaps off whatever he stood on, and is out of there at the nearer side: over the water, if there is any (`ground` is how deep). */
+function paintFlight(ctx: Ctx, fox: Fox, w: number, still: boolean, paintFox: (ctx: Ctx, fox: Fox) => void, ground = 0): void {
   const { since: t } = fox.scare!;
   const { x, y } = fox.body.getPosition();
   const dir = x < 5 ? -1 : 1;
@@ -154,7 +154,7 @@ function paintFlight(ctx: Ctx, fox: Fox, w: number, still: boolean, paintFox: (c
     }
   }
   if (still) return;
-  const low = 0.33 * w;
+  const low = ground + 0.33 * w;
   const fall = y - low + 4.5 * t - 8 * t * t;
   const run = t * 5 + 3 * t * t;
   ctx.save();

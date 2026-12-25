@@ -32,7 +32,8 @@ export interface Planned extends Omit<Mark, 'rub'> {
 export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
   let ink = level.inks?.[0] ?? level.ink ?? 'normal';
   // A big fox who is still flinching, or not there yet, makes a waste of the next load.
-  const timed = level.pieces.some((p) => p.nerve);
+  // And water that is coming up waits for nobody, except that every flag begins anew.
+  const timed = (level.flood !== undefined && !level.checkpoints) || level.pieces.some((p) => p.nerve);
   return script.map((s, i) => ({
     ...(s.pull && pullMark(level, s.pull.sling ?? 0, s.pull.to)),
     points: s.points,

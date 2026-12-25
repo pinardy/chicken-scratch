@@ -10,6 +10,7 @@ const AXLE_GAP = 0.8;
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
   splashes: game.pond?.splashCount,
+  ...game.flood?.count,
   splats: game.mud?.splatCount,
   crunches: game.snow?.crunches,
   clanks: game.magnets?.clankCount,
@@ -46,6 +47,10 @@ export function gameSounds(game: Game): () => void {
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
 
     if (isNew('splashes')) sfx.splash(game.pond!.splashes.at(-1)!.size);
+    if (isNew('drips')) sfx.drip();
+    if (isNew('gurgles')) sfx.gurgle();
+    if (isNew('gulps')) sfx.gulp();
+    if (isNew('snuffed')) sfx.hiss();
     if (isNew('splats')) sfx.splat(game.mud!.splats.at(-1)!.size);
     if (isNew('crunches')) sfx.crunch();
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
@@ -86,7 +91,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('lit')) sfx.ignite();
     else if (isNew('crackle')) sfx.crackle();
 
-    if (isNew('flights')) sfx.yelp(true);
+    if (isNew('flights') || isNew('bolts')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);
     else if (isNew('hops')) sfx.leap();
 

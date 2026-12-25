@@ -3,6 +3,7 @@ import { BOARD_H, BOARD_W, type LevelDef, type Season, type Vec } from '../types
 import { paintBurrows } from './burrow';
 import { paintDusk } from './dusk';
 import { paintFlag, paintTurf } from './golf';
+import { paintFloodMark } from './flood';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
 import { paintMudBack } from './mud';
@@ -96,6 +97,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
       if (layerOf(piece.def) === 'static') drawPiece(ctx, piece.def, game.pose(piece, pose), pass);
     }
   }
+  if (level.flood) paintFloodMark(ctx, level.flood);
   if (level.hole) paintTurf(ctx, game);
 }
 

@@ -112,7 +112,7 @@ export function paintPondFront(ctx: CanvasRenderingContext2D, game: Game, clock:
     ctx.clip('evenodd');
   }
   for (const r of pond.water) {
-    const top = r.y + r.h;
+    const top = r === pond.rising?.water ? game.flood!.surface(game.alpha) : r.y + r.h;
     const n = Math.max(1, Math.round(r.w / RES));
     const crest: Vec[] = [];
     for (let i = 0; i <= n; i++) {

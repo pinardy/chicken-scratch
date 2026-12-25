@@ -40,6 +40,8 @@ interface Hud {
   bonus: 'missed' | 'done' | null;
   /** Flags that are up. */
   flags: number;
+  /** What the high water is up to. */
+  flood: 'coming' | 'rising' | 'full' | null;
 }
 
 /** The part of a tall board that is on screen: its bottom edge in metres, and whether there is more either way. */
@@ -60,6 +62,7 @@ const hudOf = (game: Attempt): Hud => ({
   waiting: game.waiting,
   bonus: game.bonus?.missed ? 'missed' : game.bonus?.done ? 'done' : null,
   flags: game.flags?.reached ?? 0,
+  flood: game.flood?.state ?? null,
 });
 
 const sameHud = (a: Hud, b: Hud) => (Object.keys(a) as Array<keyof Hud>).every((k) => a[k] === b[k]);
@@ -230,7 +233,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
       const blowing =
-        Boolean(game.yard?.winds.length || game.pond || game.fires?.flickering) &&
+        Boolean(game.yard?.winds.length || game.pond?.water.length || game.fires?.flickering) &&
         !reduceMotion &&
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
