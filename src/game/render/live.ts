@@ -1,5 +1,6 @@
 import type { DrawnShape, Game, Pose } from '../engine';
 import { dist, pathLength } from '../geometry';
+import { across, reflect } from '../mirror';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBelts } from './belts';
@@ -15,6 +16,7 @@ import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
+import { copyAcross, paintStop } from './mirror';
 import { NightPainter } from './night';
 import { paintMudFront } from './mud';
 import { drawPiece, layerOf } from './pieces';
@@ -239,6 +241,11 @@ export class LivePainter {
       ctx.globalAlpha = 0.7 + 0.3 * Math.sin(overlay.clock * 3);
       inkPath(ctx, game.level.guide);
       strokeMark(ctx, STROKE_W * 0.55, 'ink');
+      if (game.mirror) {
+        ctx.globalAlpha *= 0.55;
+        inkPath(ctx, reflect(game.level.guide));
+        strokeMark(ctx, STROKE_W * 0.4, 'ink');
+      }
       ctx.restore();
     }
     return true;
@@ -304,29 +311,23 @@ export class LivePainter {
     const { ctx } = this;
     ctx.imageSmoothingEnabled = true;
     if (game.stroke) {
-      this.paintWetInk(game.stroke, inkLook(game.strokeInk));
+      const { reflection } = game;
+      this.paintWetInk(game.stroke, inkLook(game.strokeInk), reflection !== null);
+      if (reflection) {
+        paintWetKnots(ctx, reflection.line, reflection.knots);
+        paintWetSpots(ctx, reflection.spots, game.strokeInk === 'honey' ? reflection.line : []);
+      }
       const { knots } = game;
       paintWetKnots(ctx, game.stroke, knots);
       const { stickySpots } = game;
       paintWetSpots(ctx, stickySpots, game.strokeInk === 'honey' ? game.stroke : []);
       // A rope or honey that has run into something is where it wants to be.
       const tip = game.stroke[game.stroke.length - 1];
-      if (game.strokeBlocked && !knots[1] && !stickySpots.some((s) => dist(s.line, tip) < STROKE_W)) {
-        ctx.strokeStyle = COLORS.deny;
-        ctx.lineWidth = 0.05;
-        if (game.blockedAt) {
-          // Show the gap between where the finger is and where the line had to stop.
-          ctx.setLineDash([0.12, 0.14]);
-          ctx.beginPath();
-          ctx.moveTo(tip[0], tip[1]);
-          ctx.lineTo(game.blockedAt[0], game.blockedAt[1]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-        ctx.beginPath();
-        ctx.arc(tip[0], tip[1], 0.2, 0, Math.PI * 2);
-        ctx.lineWidth = 0.06;
-        ctx.stroke();
+      const twin = game.twinBlocked ? reflection : null;
+      const end = twin ? across(tip) : tip;
+      if (game.strokeBlocked && !(twin?.knots ?? knots)[1] && !(twin?.spots ?? stickySpots).some((s) => dist(s.line, end) < STROKE_W)) {
+        // Show the gap between where the finger is and where the line had to stop.
+        paintStop(ctx, tip, game.blockedAt, twin !== null, COLORS.deny);
       }
     }
   }
@@ -335,9 +336,11 @@ export class LivePainter {
   private paintDeny(overlay: Overlay): void {
     const { ctx } = this;
     if (overlay.deny && overlay.deny.fade > 0) {
-      const [x, y] = overlay.deny.at;
+      const { at, fade } = overlay.deny;
+      const [x, y] = overlay.deny.across ? across(at) : at;
       const r = 0.22;
-      ctx.globalAlpha = overlay.deny.fade;
+      ctx.globalAlpha = fade;
+      if (overlay.deny.across) paintStop(ctx, at, null, true, COLORS.deny);
       ctx.strokeStyle = COLORS.deny;
       ctx.lineWidth = 0.08;
       ctx.beginPath();
@@ -362,7 +365,7 @@ export class LivePainter {
     }
   }
 
-  private paintWetInk(stroke: Vec[], look: InkLook): void {
+  private paintWetInk(stroke: Vec[], look: InkLook, mirrored: boolean): void {
     const { ctx, view } = this;
     const fresh = stroke !== this.wetStroke;
     // Dark edge under coloured centre (under highlight), so new segments never paint an edge over older ink.
@@ -411,6 +414,9 @@ export class LivePainter {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 0.82;
     for (const { canvas } of wet) ctx.drawImage(canvas, 0, 0);
+    // Paler until it is there.
+    ctx.globalAlpha = 0.55;
+    if (mirrored) for (const { canvas } of wet) copyAcross(ctx, canvas);
     ctx.restore();
   }
 

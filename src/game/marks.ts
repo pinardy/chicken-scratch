@@ -1,4 +1,5 @@
 import { dist, lerp, nearestOnPath, pathLength, simplify } from './geometry';
+import { pairOf, reflect } from './mirror';
 import { pouchAt } from './sling';
 import { inkCost } from './stroke';
 import type { InkChoice, LevelDef, Vec } from './types';
@@ -11,6 +12,8 @@ export interface Mark {
   ink: InkChoice;
   /** Where it is pinned. */
   pins: Vec[];
+  /** On levels with a mirror: its reflection, which nobody has to draw. */
+  twin?: Vec[];
   /** Not a place to draw but a shape to rub out, by its number among those drawn. There are no points then. */
   rub?: number;
   /** Not a place to draw but a slingshot to pull back, from its pouch to there. There are no points then either. */
@@ -31,7 +34,7 @@ export function pullMark(level: LevelDef, sling: number, to: Vec): Mark {
 }
 
 /** The shapes of an attempt, where they were drawn and not where they ended up, and its pulls on slingshots. */
-export function marksOf({ level, inputs, shapes, pins }: Attempt): Mark[] {
+export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[] {
   let i = -1;
   return inputs
     .filter((input) => input.type === 'shape' || input.type === 'shot')
@@ -41,8 +44,11 @@ export function marksOf({ level, inputs, shapes, pins }: Attempt): Mark[] {
       const { points: line, ink } = input;
       const smooth = simplify(line, SMOOTH);
       const points = pathLength(smooth) < DOT ? [smooth[0]] : smooth;
-      const at = pins.filter((pin) => pin.shape === shapes[i]).map((pin) => pin.at);
-      return { points, ink, pins: at.filter((p) => dist(p, nearestOnPath(p, points)) < PINNED) };
+      const twin = level.mirror && reflect(points);
+      const both = shapes[i] ? pairOf(shapes[i], drawn) : [];
+      const at = pins.filter((pin) => both.includes(pin.shape)).map((pin) => pin.at);
+      const near = (p: Vec) => [points, ...(twin ? [twin] : [])].some((line) => dist(p, nearestOnPath(p, line)) < PINNED);
+      return { points, ink, pins: at.filter(near), ...(twin && { twin }) };
     });
 }
 
@@ -73,7 +79,8 @@ export function alike(a: Mark, b: Mark): boolean {
   if (a.pull || b.pull) return Boolean(a.pull && b.pull) && dist(a.pull!.from, b.pull!.from) < 0.01 && dist(a.pull!.to, b.pull!.to) < SAME_PULL;
   const strays = (from: Vec[], to: Vec[]) => dense(from).some((p) => dist(p, nearestOnPath(p, to)) > SLACK);
   const ratio = inkCost(a.points) / inkCost(b.points);
-  return a.ink === b.ink && ratio > 0.5 && ratio < 2 && !strays(a.points, b.points) && !strays(b.points, a.points);
+  // In a mirror it doesn't matter on which side it was drawn.
+  return a.ink === b.ink && ratio > 0.5 && ratio < 2 && [b.points, ...(a.twin && b.twin ? [b.twin] : [])].some((line) => !strays(a.points, line) && !strays(line, a.points));
 }
 
 /** The same line with a point at least every quarter of a metre. */

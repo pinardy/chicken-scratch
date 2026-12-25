@@ -93,6 +93,10 @@ export const sfx = {
   draw(): void {
     note(520, 0, 0.09, 'triangle', 0.12, 340);
   },
+  /** And its reflection with it: a small, glassy echo. */
+  reflect(): void {
+    note(1560, 0.07, 0.16, 'sine', 0.035, 1180);
+  },
   /** Taken back: the sound of drawing, the other way round. */
   undo(): void {
     note(340, 0, 0.12, 'triangle', 0.11, 560);

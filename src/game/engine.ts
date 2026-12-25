@@ -21,6 +21,7 @@ import { INK_CHOICES, springOf } from './inks';
 import { shuns } from './lights';
 import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
+import { Mirror, across, reflect } from './mirror';
 import { Mud } from './mud';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
@@ -93,6 +94,8 @@ export interface DrawnShape {
   rubbed?: boolean;
   /** Not something the player drew: scissors have cut it off another shape. It lives its own life from then on, but doesn't count (see `Game.shapes`). */
   half?: boolean;
+  /** On levels with a mirror: this is the reflection of that shape. It doesn't count either, so it is a `half` as well. */
+  twin?: DrawnShape;
 }
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
@@ -163,6 +166,8 @@ export class Game {
   settledFor = 0;
   /** Where the pointer is while the line is blocked, so the UI can show the gap. */
   blockedAt: Vec | null = null;
+  /** The line is blocked by something that is in the way of its reflection. */
+  twinBlocked = false;
 
   /** Fans, trampolines and foxes, on levels that have them. */
   readonly yard: Yard | null;
@@ -202,6 +207,8 @@ export class Game {
   readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
   readonly eraser: Eraser | null;
+  /** The mirror down the middle, on levels that have one. */
+  readonly mirror: Mirror | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -225,6 +232,7 @@ export class Game {
     this.inks = level.inks?.length ? level.inks : [level.ink ?? 'normal'];
     this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
+    this.mirror = level.mirror ? new Mirror() : null;
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
     if (level.dark && this.yard) this.yard.shuns = (nose, dir) => shuns(this, nose, dir);
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
@@ -297,9 +305,9 @@ export class Game {
     });
   }
 
-  /** The shapes the player has drawn, in order. What scissors have cut off them is in `drawn` as well. */
+  /** The shapes the player has drawn, in order. What scissors have cut off them is in `drawn` as well, and so are reflections. */
   get shapes(): readonly DrawnShape[] {
-    return this.snips ? this.drawn.filter((d) => !d.half) : this.drawn;
+    return this.snips || this.mirror ? this.drawn.filter((d) => !d.half) : this.drawn;
   }
 
   // ----------------------------------------------------------------- inks
@@ -328,7 +336,8 @@ export class Game {
   /** Start a line at p. Returns false if p is inside something or in a no-draw area, or the ink has run out. */
   beginStroke(p: Vec): boolean {
     if (this.status === 'won' || this.status === 'lost') return false;
-    const q = clampToBoard(p, HALF, this.height);
+    const inside = clampToBoard(p, HALF, this.height);
+    const q = this.mirror?.aside(inside) ?? inside;
     // There a press takes hold of the slingshot.
     if (this.slings && this.slings.gripAt(q) >= 0) return false;
     const holds = this.clingy(this.picked);
@@ -345,7 +354,8 @@ export class Game {
   /** Extend the current line towards p. Lines can't pass through objects or no-draw areas. */
   extendStroke(p: Vec): void {
     if (!this.stroke || this.level.dots) return;
-    const wanted = clampToBoard(p, HALF, this.height);
+    const pointer = clampToBoard(p, HALF, this.height);
+    const { to: wanted, left } = this.mirror?.hold(this.stroke[this.stroke.length - 1], pointer) ?? { to: pointer, left: false };
     const holds = this.clingy(this.strokeInk);
     if (holds?.waiting) {
       const start = holds.leave(wanted);
@@ -355,7 +365,11 @@ export class Game {
     const s = this.stroke;
     this.roping?.follow(s);
     const last = s[s.length - 1];
-    if (dist(last, wanted) < MIN_STEP) return;
+    this.twinBlocked = false;
+    if (dist(last, wanted) < (wanted === pointer ? MIN_STEP : KNOT_SLACK)) {
+      if (left) [this.strokeBlocked, this.blockedAt] = [true, pointer];
+      return;
+    }
     // If the pot runs dry on the way there, the line goes exactly as far as the ink does.
     const paid = this.pot?.reach(s, wanted) ?? 1;
     const q = paid < 1 ? lerp(last, wanted, paid) : wanted;
@@ -369,13 +383,14 @@ export class Game {
       if (d > 0) s.push(q);
       this.ink += d;
       this.pot?.charge(s);
-      this.strokeBlocked = paid < 1;
-      this.blockedAt = paid < 1 ? wanted : null;
+      this.strokeBlocked = paid < 1 || left;
+      this.blockedAt = paid < 1 ? wanted : left ? pointer : null;
       return;
     }
     // Blocked: creep as close to the obstacle as we safely can.
     this.strokeBlocked = true;
     this.blockedAt = q;
+    this.twinBlocked = this.mirror !== null && this.wayFree(last, q);
     let lo = 0;
     let hi = 1;
     for (let i = 0; i < 5; i++) {
@@ -404,10 +419,11 @@ export class Game {
   endStroke(): boolean {
     const { roping } = this;
     const drawn = this.clingy(this.strokeInk)?.waiting ? null : this.stroke; // A rope that never left the piece it was begun on is no rope at all.
-    // A gate may have slid across the line while it was being drawn. A rope may touch one: it can be tied to it.
-    const past = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
-    // And so may the sail of a mill.
-    const raw = past && this.mills ? cutAtMills(past, this.mills.mills, roping ? -KNOT_SLACK : HALF) : past;
+    const uncut = drawn && this.cutShort(drawn, roping !== null);
+    // What is cut off the reflection comes off the line too.
+    const other = uncut && this.mirror && reflect(uncut);
+    const cut = other && this.cutShort(other, roping !== null);
+    const raw = cut === other ? uncut : cut && reflect(cut);
     this.stroke = null;
     this.strokeBlocked = false;
     this.blockedAt = null;
@@ -421,15 +437,41 @@ export class Game {
     const ink = this.strokeInk;
     const pts = simplify(raw, SIMPLIFY_EPS);
     const isDot = pts.length < 2 || pathLength(pts) < MIN_STEP;
+    const land = (line: Vec[]) => {
+      if (isDot) this.addSolid(buildDot(this.world, line[0], ink), DOT_R, ink);
+      else if (roping) this.addRope(roping, line, ink);
+      else this.addSolid(buildLine(this.world, line, ink), HALF, ink);
+    };
     // A rope begun on a piece has its first point right on the edge of it, so a dot of one goes at its other end.
-    if (isDot) this.addSolid(buildDot(this.world, pts[roping ? pts.length - 1 : 0], ink), DOT_R, ink);
-    else if (roping) this.addRope(roping, pts, ink);
-    else this.addSolid(buildLine(this.world, pts, ink), HALF, ink);
+    const spot = pts[roping ? pts.length - 1 : 0];
+    const line = isDot ? [this.mirror?.asideDot(spot) ?? spot] : pts;
+    land(line);
+    this.mirror?.forTwin(() => {
+      const shape = this.drawn[this.drawn.length - 1];
+      const twin = reflect(line);
+      // A rope can start right on the edge of a piece, but on the other side that may be inside of something.
+      if (roping && !isDot) {
+        const [from, to] = twin;
+        const n = Math.ceil(dist(from, to) / KNOT_SLACK);
+        for (let k = 1; k < n && !this.spotFree(twin[0]); k++) twin[0] = lerp(from, to, k / n);
+      }
+      land(twin);
+      Object.assign(this.drawn[this.drawn.length - 1], { half: true, twin: shape });
+    });
 
     this.bonus?.drew(pts, inkCost(pts), ink);
     this.settledFor = 0;
     if (this.status === 'ready' && !this.level.pins) this.status = 'running';
     return true;
+  }
+
+  /** The line without what has got in its way while it was being drawn. */
+  private cutShort(line: Vec[], roping: boolean): Vec[] | null {
+    const half = roping ? -KNOT_SLACK : HALF;
+    // A gate may have slid across it. A rope may touch one: it can be tied to it.
+    const past = this.gates ? cutAtGates(line, this.gates.gates, half) : line;
+    // And so may the sail of a mill.
+    return past && this.mills ? cutAtMills(past, this.mills.mills, half) : past;
   }
 
   /** `copied` is for a shape from another board, where it has already stuck to what it sticks to. */
@@ -463,14 +505,32 @@ export class Game {
 
   /** Where the line being drawn would stick to something, or something to it, for the painter. */
   get stickySpots(): Spot[] {
-    if (!this.honey || !this.stroke) return [];
-    const line = simplify(this.stroke, SIMPLIFY_EPS);
+    return this.stroke ? this.spotsOf(this.stroke) : [];
+  }
+
+  private spotsOf(stroke: Vec[]): Spot[] {
+    if (!this.honey) return [];
+    const line = simplify(stroke, SIMPLIFY_EPS);
     return pathLength(line) < MIN_STEP ? this.honey.preview([line[0]], DOT_R, this.strokeInk) : this.honey.preview(line, HALF, this.strokeInk);
   }
 
   /** Where the two ends of the rope being drawn would be tied on, for the painter. */
   get knots(): [Vec | null, Vec | null] {
     return this.roping?.preview(this.stroke!) ?? [null, null];
+  }
+
+  /** On levels with a mirror: the reflection of the line being drawn, and what its ends would be tied and it would stick to. */
+  get reflection(): { line: Vec[]; knots: [Vec | null, Vec | null]; spots: Spot[] } | null {
+    if (!this.mirror || !this.stroke) return null;
+    const line = reflect(this.stroke);
+    const waiting = this.clingy(this.strokeInk)?.waiting;
+    return this.mirror.forTwin(() => ({ line, knots: (!waiting && this.roping?.preview(line)) || [null, null], spots: waiting ? [] : this.spotsOf(line) }));
+  }
+
+  /** True if a line can't begin at p for the sole reason that there is something in the way of its reflection. */
+  isBlockedAcross(p: Vec): boolean {
+    const q = this.mirror?.aside(p);
+    return q !== undefined && this.spotFree(q) && !this.pointClear(q);
   }
 
   /** Convenience for tests and replays: draw a whole polyline in one go. Returns false if any part was blocked. */
@@ -495,6 +555,15 @@ export class Game {
   }
 
   private pointClear(p: Vec): boolean {
+    return this.spotFree(p) && (!this.mirror || this.mirror.forTwin(() => this.spotFree(across(p))));
+  }
+
+  private segmentClear(a: Vec, b: Vec): boolean {
+    return this.wayFree(a, b) && (!this.mirror || this.mirror.forTwin(() => this.wayFree(across(a), across(b))));
+  }
+
+  /** The same without a thought for the reflection. */
+  private spotFree(p: Vec): boolean {
     if (this.inNoDraw(p)) return false;
     let clear = true;
     const probes: Vec[] = [p, [p[0] + HALF, p[1]], [p[0] - HALF, p[1]], [p[0], p[1] + HALF], [p[0], p[1] - HALF]];
@@ -514,8 +583,8 @@ export class Game {
     return clear;
   }
 
-  private segmentClear(a: Vec, b: Vec): boolean {
-    for (const r of this.level.noDraw ?? []) if (segmentHitsRect(a, b, r)) return false;
+  private wayFree(a: Vec, b: Vec): boolean {
+    if (!this.mirror?.beyond) for (const r of this.level.noDraw ?? []) if (segmentHitsRect(a, b, r)) return false;
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     const len = Math.hypot(dx, dy);
@@ -536,11 +605,11 @@ export class Game {
       });
       if (hit) return false;
     }
-    return this.pointClear(b);
+    return this.spotFree(b);
   }
 
   private inNoDraw(p: Vec): boolean {
-    return (this.level.noDraw ?? []).some(
+    return !this.mirror?.beyond && (this.level.noDraw ?? []).some(
       (r) => p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.h,
     );
   }

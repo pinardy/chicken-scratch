@@ -296,6 +296,14 @@ export const BONUSES: Record<string, Bonus> = {
   'rope-swing': ink(5.8),
   'magnet-heavy-metal': ink(6),
   'gates-castle': time(8),
+
+  // ---- mirror
+  'mirror-double': dots,
+  'mirror-far': ink(0.7),
+  'mirror-cards': ink(2.7),
+  'mirror-pin': ink(2),
+  'mirror-sleep': circles,
+  'mirror-boss': ink(5),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

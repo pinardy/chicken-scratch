@@ -10,6 +10,7 @@ import { describeFires } from '../game/fire';
 import { describeGates } from '../game/gates';
 import { describeNight } from '../game/lights';
 import { describeMills } from '../game/mills';
+import { describeMirror } from '../game/mirror';
 import { describeSlings } from '../game/sling';
 import { describeSnips } from '../game/snips';
 import { describeMud } from '../game/mud';
@@ -421,6 +422,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),
               game.mills && describeMills(game.mills),
+              game.mirror && describeMirror(),
               level.dark && describeNight(level.pieces),
               game.slings && describeSlings(game.slings),
               game.snips && describeSnips(game.snips),

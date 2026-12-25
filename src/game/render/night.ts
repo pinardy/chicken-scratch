@@ -6,6 +6,7 @@ import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
 import { sunOf } from './backdrop';
 import { MOON_R, disc } from './dusk';
+import { paintNightMirror } from './mirror';
 import { piecePath } from './pieces';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
 
@@ -111,6 +112,7 @@ export class NightPainter {
     c.globalCompositeOperation = 'destination-out';
     disc(c, ...sunOf(level), MOON_R, '#000');
     c.globalCompositeOperation = 'source-over';
+    if (game.mirror) paintNightMirror(c, game.height);
     for (const r of level.noDraw ?? []) paintNightWire(c, r);
     for (const { x, y, w, h } of level.water ?? []) line(c, [x, y + h], [x + w, y + h], N.water, 0.07);
     for (const { x, y, w, h } of level.mud ?? []) line(c, [x, y + h], [x + w, y + h], N.mud, 0.07);

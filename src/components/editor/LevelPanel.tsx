@@ -101,6 +101,19 @@ export function LevelPanel({ level, solved, onChange }: Props) {
           : 'Tapping a drawn shape rubs it out, but it still counts as a shape. This takes the place of pins.'}
       </p>
       <Check
+        label="Mirror"
+        on={Boolean(level.mirror)}
+        onChange={(on) => {
+          const { mirror: _, ...rest } = level;
+          onChange(on ? { ...rest, mirror: true } : rest);
+        }}
+      />
+      <p className="field-note">
+        {level.mirror
+          ? 'What the player draws on one side appears on the other as well, and counts once. Lines stop at the mirror. Chicken wire only keeps out the pen: behind it a reflection can still appear.'
+          : 'Whatever is drawn appears on the other half too, the other way round.'}
+      </p>
+      <Check
         label="At night"
         on={Boolean(level.dark)}
         onChange={(on) => {
