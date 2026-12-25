@@ -14,8 +14,8 @@ const LINE = 32;
 /** A second finger that comes down before the first has drawn more than this (m) means to move the view, not to draw. */
 const NOT_YET_A_LINE = 0.6;
 
-/** Whether the keys that go up and down do something of their own there. */
-const takesArrows = (el: EventTarget | null) => el instanceof Element && el.closest('input, select, textarea, [role="radiogroup"], [contenteditable]') !== null;
+/** Whether the arrow keys do something of their own there. */
+export const takesArrows = (el: EventTarget | null) => el instanceof Element && el.closest('input, select, textarea, [role="radiogroup"], [contenteditable]') !== null;
 
 /**
  * Looking around on a board that is taller than the screen: with two fingers, the mouse wheel or the keys. `on` is

@@ -96,14 +96,11 @@ export class Gates {
   /** How often each of these has happened, for the sounds. */
   readonly count = { press: 0, release: 0, open: 0, close: 0, shut: 0 };
   private readonly foxes: Set<Body>;
-  /** What a metre of line weighs here. */
-  private readonly metre: number;
 
   constructor(
     private readonly world: World,
     pieces: Array<{ def: PieceDef; body: Body; prev: { x: number; y: number } }>,
   ) {
-    this.metre = METRE * weightIn(world);
     this.foxes = new Set(pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     for (const { def, body } of pieces) {
       if (!def.gate) continue;
@@ -137,6 +134,11 @@ export class Gates {
       const piece = pieces.find((p) => p.body === g.body)!;
       [piece.prev.x, piece.prev.y] = g.to;
     }
+  }
+
+  /** What a metre of line weighs here. On a board that is tipped, how hard it presses on something level: a button feels no difference. */
+  private get metre(): number {
+    return METRE * (-this.world.getGravity().y / EARTH);
   }
 
   /** True while a gate is on its way or a button has yet to make up its mind. */

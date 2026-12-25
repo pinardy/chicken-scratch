@@ -100,6 +100,8 @@ export interface View {
 export interface Overlay {
   /** On a board that is taller than the screen: how far up the bottom of what is on screen is, in metres (see camera.ts). */
   low?: number;
+  /** On levels where the board can be tipped: how far the whole board is turned on screen, in degrees clockwise. */
+  lean?: number;
   /** Where the player last tried to start a line somewhere they can't, with a 0..1 fade. `across` if it was the reflection that couldn't. */
   deny?: { at: Vec; fade: number; across?: boolean };
   /** Seconds since the level opened; drives the "draw here" guide animation. */

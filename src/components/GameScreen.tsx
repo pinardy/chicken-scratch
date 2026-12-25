@@ -22,6 +22,7 @@ import { describeGoats } from '../game/goat';
 import { describeSlings } from '../game/sling';
 import { describeSnips } from '../game/snips';
 import { describeStamps } from '../game/stamps';
+import { describeTilt } from '../game/tilt';
 import { describeMud } from '../game/mud';
 import { describeSnow } from '../game/snow';
 import { describeFoxes } from '../game/foxes';
@@ -51,6 +52,7 @@ import { SettingsButton } from './Settings';
 import { ShareWin } from './ShareWin';
 import { StampTray, stampNote } from './StampTray';
 import { TallControls, useFlagNote } from './Tall';
+import { TiltControls, useTilt } from './TiltControls';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
 import { useHint } from './useHint';
@@ -131,7 +133,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
-  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, boardRect, cameraRef, view, hud, result, reset } =
+  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, straightRef, boardRect, cameraRef, view, hud, result, reset } =
     useGameLoop(game, onSolved);
   /** The record to beat, as it stood when this attempt began. */
   const bestAtStart = useRef(best);
@@ -184,6 +186,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     shapes: hud.shapes + hud.shots,
     pins: hud.pins,
     rubs: hud.rubs,
+    tips: hud.tips,
     loaded: hud.loaded,
     flags: hud.flags,
     settled: hud.settled,
@@ -226,6 +229,20 @@ export default function GameScreen({ level, number, custom, best, feather = fals
 
   const lost = hud.status === 'lost';
   const over = lost || result !== null || replay.playing;
+
+  // ---- boards that can be tipped
+  const tilt = useTilt(game, {
+    over,
+    // What is held still only on account of an undo goes on, or there would be nothing to see.
+    onTouch: () => {
+      if (game.waiting && !held) letGo();
+      hint.hush();
+    },
+  });
+  useEffect(() => {
+    // A phone that is tipped turns the picture by itself.
+    straightRef.current = tilt.device.on;
+  }, [straightRef, tilt.device.on]);
 
   // ---- keyboard shortcuts
   useEffect(() => {
@@ -289,6 +306,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   let note: { kind: 'info'; text: string } | null = null;
   if (over || hintNote) note = null;
   else if (rewinding) note = { kind: 'info', text: 'Rewinding\u2026' };
+  else if (tilt.device.note) note = { kind: 'info', text: tilt.device.note };
   else if (flagNote) note = { kind: 'info', text: flagNote };
   else if (eraser.on) note = { kind: 'info', text: eraserNote(level.inkLimit) };
   else if (stampsNote !== undefined) note = stampsNote === null ? null : { kind: 'info', text: stampsNote };
@@ -336,6 +354,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           ink !== 'normal' && <InkChip ink={ink} />
         )}
 
+        <TiltControls tilt={tilt} />
         <StampTray game={game} hands={hands} ink={ink} wanted={hint.stamp} />
         {golf?.stats(spentRef)}
         {!golf && <dl className="stats">
@@ -438,6 +457,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               tall && `The board is ${game.height} metres tall, and only 14 of them are on screen. Look around with the Page Up and Page Down keys.`,
               game.flags && `There ${game.flags.flags.length === 1 ? 'is a flag' : `are ${game.flags.flags.length} flags`} on the way. If something goes wrong, you can go on from the last one that the hen got to.`,
               game.flood && describeFlood(game.flood),
+              game.tilt && describeTilt(game.tilt),
               game.gates?.gates.length && describeGates(game.gates),
               game.belts && describeBelts(game.belts),
               game.burrows && describeBurrows(game.burrows),

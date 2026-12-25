@@ -253,7 +253,7 @@ export function paintIntents(ctx: Ctx, game: Game): void {
     for (const g of game.goats?.goats ?? []) {
       // Not on the sheet with the pictures of all pieces.
       if (!g.def.fixed) continue;
-      goatDots(g, game.world.getGravity().y).forEach((at, i) => {
+      goatDots(g, game.world.getGravity().y, game.world.getGravity().x).forEach((at, i) => {
         const r = 0.085 - 0.006 * i;
         dot(ctx, at, r + 0.035, COLORS.inkEdge);
         dot(ctx, at, r, COLORS.ink);

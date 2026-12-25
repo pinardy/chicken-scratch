@@ -37,6 +37,7 @@ import { Snaps } from './snaps';
 import { Snips } from './snips';
 import { Snow, isSnowball } from './snow';
 import { Stamps, readStamp, stampLine, type StampPose } from './stamps';
+import { Tilt } from './tilt';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -239,6 +240,8 @@ export class Game {
   readonly goats: Goats | null;
   /** Crows, on levels that have them. */
   readonly crows: Crows | null;
+  /** Which way is down, on levels where the board can be tipped. */
+  readonly tilt: Tilt | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -315,6 +318,7 @@ export class Game {
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
     this.goats = level.pieces.some((p) => p.shape.kind === 'goat') ? new Goats(this) : null;
     this.crows = level.pieces.some((p) => p.shape.kind === 'crow') ? new Crows(this) : null;
+    this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -825,6 +829,15 @@ export class Game {
     return null;
   }
 
+  // -------------------------------------------------------------- tipping
+
+  /** On levels with `tilt`: have the board tipped this many degrees, right side down, or left if below 0. It sets nothing going by itself. */
+  tip(angle: number): boolean {
+    if (!this.tilt || this.status === 'won' || this.status === 'lost') return false;
+    this.tilt.aim(angle);
+    return true;
+  }
+
   // ----------------------------------------------------------- simulation
 
   /** Advance by real elapsed seconds, in fixed physics steps. */
@@ -840,7 +853,8 @@ export class Game {
 
   /** Exactly one fixed physics step (1/60 s). */
   step(): void {
-    if (this.status === 'ready') return;
+    if (this.status === 'ready') return this.tilt?.idle();
+    this.tilt?.before();
     this.vanish?.before(STEP, this.status === 'running');
     // First of all, so that nothing is seen to fly across the board from one end to the other.
     this.burrows?.before(STEP, this.pieces, this.drawn);
@@ -932,7 +946,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

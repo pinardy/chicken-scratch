@@ -2,7 +2,8 @@
  * Robustness check: replay each scripted solution with the whole shape nudged by a few
  * centimetres, the way a hand would. A solution that only works to the millimetre means
  * the level is a matter of luck, and should be retuned. Pulls on a slingshot end as much
- * beside the mark, and ready-made shapes are turned up to 5 degrees too far or not far enough. Rub-outs come up to 0.3 s early or late as well.
+ * beside the mark, and ready-made shapes are turned up to 5 degrees too far or not far enough. Rub-outs come up to 0.3 s early or late as well,
+ * and so does tipping the board, which on a phone in the hand also goes up to 2 degrees less far.
  *   npx tsx scripts/robust.ts [--bonus] [levelId ...]
  * With --bonus it does the same for each level's extra challenge, which has to be met to count.
  */
@@ -21,6 +22,8 @@ const JITTER = 0.06;
 const TIMING = 0.3;
 /** Degrees that a ready-made shape may be turned too far. The buttons turn it by 15. */
 const TURNING = 5;
+/** Degrees that the board may be tipped less far. */
+const SHY = 2;
 
 for (const level of LEVELS) {
   if (only.length && !only.includes(level.id)) continue;
@@ -38,8 +41,11 @@ for (const level of LEVELS) {
       points: turned(s.points.map(nudge), level.stamps && (rnd() - 0.5) * 2 * TURNING),
       pins: s.pins?.map(nudge),
       pull: s.pull && { ...s.pull, to: nudge(s.pull.to) },
+      ...(s.tip !== undefined && { at: s.at ? Math.max(0, s.at + (rnd() - 0.5) * 2 * TIMING) : 0, tip: s.tip - Math.sign(s.tip) * rnd() * SHY }),
       rub: s.rub === undefined ? undefined : Math.max(0, s.rub + (rnd() - 0.5) * 2 * TIMING),
     }));
+    // One that came late doesn't come after what was to follow it.
+    if (level.tilt) for (let i = script.length - 1; i > 0; i--) script[i - 1].at = Math.min(script[i - 1].at, script[i].at);
     const { game } = replay(level, script, Math.max(14, level.par.time));
     if (game.status === 'won' && (!bonus || game.bonusMet)) wins++;
   }

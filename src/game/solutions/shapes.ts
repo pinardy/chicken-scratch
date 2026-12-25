@@ -18,10 +18,15 @@ export interface ScriptedShape {
    * the pouch. `sling` says which, where there is more than one, counting from 0 in the order the level has them.
    */
   pull?: { to: Vec; sling?: number };
+  /** On levels where the board can be tipped: no shape either, but how far it is tipped from then on (see tilt.ts). 0 is level. */
+  tip?: number;
 }
 
 /** Pull the slingshot back to here and let go. */
 export const pull = (x: number, y: number, sling = 0): ScriptedShape => ({ at: 0, points: [], pull: { to: [x, y], sling } });
+
+/** Tip the board this many degrees, right side down, or left if below 0. It stays like that until the next one. */
+export const tip = (at: number, to: number): ScriptedShape => ({ at, points: [], tip: to });
 
 /** Put a ready-made shape there, turned so many degrees counter-clockwise. */
 export const stamp = (id: StampId, x: number, y: number, turn = 0, more: Partial<ScriptedShape> = {}): ScriptedShape => ({ at: 0, points: stampLine({ id, at: [x, y], turn }), ...more });

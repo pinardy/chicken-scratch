@@ -169,8 +169,9 @@ export class Rockets {
     const along = v.x * x + v.y * y;
     const across = v.x * y - v.y * x;
     const push = Math.min(def.rocket!.push, Math.max(0, (TOP_SPEED - along) / dt));
-    // The part of gravity that pulls it aside is -g * x that way.
-    const hold = this.world.getGravity().y * x - across * FINS;
+    // The part of gravity that pulls it aside is -g * x that way, if the board is level.
+    const g = this.world.getGravity();
+    const hold = g.y * x - g.x * y - across * FINS;
     const m = body.getMass();
     body.applyForce(new Vec2((x * push + y * hold) * m, (y * push - x * hold) * m), body.getWorldCenter(), true);
   }

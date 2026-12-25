@@ -162,6 +162,10 @@ export class Eggs {
         const held = blows ? this.world.getGravity().y * dt : 0;
         push[1] += held;
         net[1] += held;
+        // On a board that is tipped, part of its weight is to the side.
+        const aside = blows ? this.world.getGravity().x * dt : 0;
+        push[0] += aside;
+        net[0] += aside;
         const recent = this.recent.get(egg)!;
         recent.push({ push, net });
         if (recent.length > BLOW_STEPS) recent.shift();

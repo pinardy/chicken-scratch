@@ -363,6 +363,14 @@ export const BONUSES: Record<string, Bonus> = {
   'moon-curling': dots,
   'moon-hangtime': straight,
   'moon-landing': ink(3.8),
+
+  // ---- tilt
+  'tilt-tip': ink(2.2),
+  'tilt-maze': time(11.5),
+  'tilt-marble': dots,
+  'tilt-chick': straight,
+  'tilt-plank': { type: 'shapes', max: 1 },
+  'tilt-boss': time(14),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

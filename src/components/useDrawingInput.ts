@@ -2,6 +2,7 @@ import { useRef, type PointerEvent as ReactPointerEvent, type RefObject } from '
 import type { DrawnShape, Game, PinAim } from '../game/engine';
 import { dist, lerp } from '../game/geometry';
 import { FLOOR_BAND, type Overlay } from '../game/render/theme';
+import { pointOn } from '../game/render/tilt';
 import { sfx } from '../game/sound';
 import { BOARD_H, BOARD_W, type Vec } from '../game/types';
 
@@ -58,10 +59,8 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
   const toWorld = (clientX: number, clientY: number, el: HTMLElement): Vec => {
     // Measuring layout on every pointer event is wasteful; the rect only changes on resize or scroll.
     const r = (boardRect.current ??= el.getBoundingClientRect());
-    return [
-      ((clientX - r.left) / r.width) * BOARD_W,
-      BOARD_H + (overlayRef.current.low ?? 0) - ((clientY - r.top) / r.height) * (BOARD_H + FLOOR_BAND),
-    ];
+    const [x, y] = pointOn(r, clientX, clientY, overlayRef.current.lean);
+    return [x * BOARD_W, BOARD_H + (overlayRef.current.low ?? 0) - y * (BOARD_H + FLOOR_BAND)];
   };
 
   const deny = (at: Vec, across = false) => {

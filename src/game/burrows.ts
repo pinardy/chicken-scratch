@@ -303,7 +303,8 @@ export class Burrows {
     const share = Math.min(Math.SQRT1_2, Math.abs(v.x) / (Math.hypot(v.x, v.y) || 1));
     const along = Math.sign(v.x) * driftOf(a, b) * share * speed;
     const up = b.body.getWorldVector(new Vec2(0, 1));
-    const against = -this.world.getGravity().y * body.getGravityScale() * up.y;
+    const g = this.world.getGravity();
+    const against = -g.y * body.getGravityScale() * up.y - g.x * body.getGravityScale() * up.x;
     const enough = Math.sqrt(2 * Math.max(0, against) * Math.max(0, CLEAR - exit.low));
     const out = Math.max(LEAST, enough, Math.sqrt(1 - share * share) * speed);
 

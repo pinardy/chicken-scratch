@@ -26,6 +26,8 @@ interface Options {
   shapes: number;
   pins: number;
   rubs: number;
+  /** How often the board has been tipped. */
+  tips: number;
   /** Something lies in the pouch of a slingshot. */
   loaded: boolean;
   /** Flags that are up. */
@@ -46,7 +48,7 @@ interface Options {
 const pointsOf = (mark?: Mark): Vec[] => (mark?.pull ? [mark.pull.from, mark.pull.to] : (mark?.points ?? []));
 
 /** The hint button and what comes of it (see game/hints.ts). The outline goes to the painter by way of the overlay. */
-export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, settled, overlayRef, known, restart, toFlag, cameraRef, low }: Options) {
+export function useHint(attempt: Attempt, { shapes, pins, rubs, tips, loaded, flags, settled, overlayRef, known, restart, toFlag, cameraRef, low }: Options) {
   const { level, status } = attempt;
   const [step, setStep] = useState<Step | null>(null);
   /** The note gets out of the way when drawing starts. The outline stays until that shape has landed. */
@@ -71,7 +73,7 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, s
   const next = useMemo(
     () => (plan && step && step !== 'words' ? todo(plan, attempt) : null),
     // Drawing changes the attempt from the inside, so what tells that apart is listed too.
-    [plan, step, attempt, status, shapes, pins, rubs, flags, settled],
+    [plan, step, attempt, status, shapes, pins, rubs, tips, flags, settled],
   );
 
   const mark = useMemo<Mark | undefined>(() => {
@@ -104,20 +106,20 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, s
   }, [step, next]);
 
   // Something has been drawn or pinned, or taken back.
-  const before = useRef({ shapes, pins, rubs });
+  const before = useRef({ shapes, pins, rubs, tips });
   useEffect(() => {
     const was = before.current;
-    before.current = { shapes, pins, rubs };
+    before.current = { shapes, pins, rubs, tips };
     if (shapes < was.shapes || pins < was.pins || rubs < was.rubs) {
       if (step === 'more') setStep('where');
-    } else if (step === 'where' && plan && (shapes > was.shapes || pins > was.pins || rubs > was.rubs)) {
+    } else if (step === 'where' && plan && (shapes > was.shapes || pins > was.pins || rubs > was.rubs || tips > was.tips)) {
       const now = todo(plan, attempt);
       const then = afterInput(now);
       setStep(then);
       // What to do with a pin is in the board's own note already.
       setHushed(then === 'where' && now.type === 'pin');
     }
-  }, [shapes, pins, rubs, step, plan, attempt]);
+  }, [shapes, pins, rubs, tips, step, plan, attempt]);
 
   const ask = useCallback(() => {
     if (attempt.playback || attempt.status === 'won' || attempt.status === 'lost') return;
@@ -144,7 +146,7 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, flags, s
     const show = { label: 'Show me where', go: ask };
     if (step === 'words') note = { text: level.hint, next: known ? show : undefined };
     else if (!plan || !next) note = { text: failed ? 'That could not be fetched. Try again when you are online.' : 'One moment\u2026' };
-    else if (step === 'more') note = { text: sayMore(plan, next, last === 'rub' || last === 'shot' ? last : undefined), next: show };
+    else if (step === 'more') note = { text: sayMore(plan, next, last === 'rub' || last === 'shot' || last === 'tip' ? last : undefined), next: show };
     else {
       const placed = pointsOf(mark);
       note = {
