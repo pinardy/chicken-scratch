@@ -187,6 +187,11 @@ export const sfx = {
     note(130, 0, 0.3, 'triangle', 0.07, 92);
     note(205, 0.04, 0.24, 'triangle', 0.03, 150);
   },
+  /** An axle that could do with a drop of oil: two thin squeaks, up and down, barely there. */
+  axle(): void {
+    note(1240, 0, 0.09, 'triangle', 0.014, 1480);
+    note(1390, 0.12, 0.07, 'triangle', 0.01, 1180);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];

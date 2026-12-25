@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { REGIONS, kindOf, nameOf } from '../../editor/catalog';
 import { cap } from '../../editor/goals';
+import { NUM } from '../../editor/limits';
 import { itemAt, patch, resize, setLine, setPiece, setRect, type Item, type Sel } from '../../editor/ops';
 import { localBox } from '../../editor/shapes';
 import { henDrop } from '../../game/crates';
@@ -36,6 +37,12 @@ const METAL_WEIGHTS = [
   { value: 1.5, label: 'Light' },
   { value: METAL_DENSITY, label: 'Normal' },
   { value: 6, label: 'Heavy' },
+];
+/** A house is all thin boards. */
+const HOUSE_WEIGHTS = [
+  { value: 0.25, label: 'Light' },
+  { value: 0.5, label: 'Normal' },
+  { value: 1.2, label: 'Heavy' },
 ];
 /** The game's own pieces weigh all sorts of things, so the nearest is shown. */
 const nearest = (d: number, among = WEIGHTS) => among.reduce((a, b) => (Math.abs(Math.log(b.value / d)) < Math.abs(Math.log(a.value / d)) ? b : a)).value;
@@ -113,7 +120,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
   );
   const round = <Slider label="Size" value={w / 2} min={0.25} max={1} step={0.05} show={(v) => m(v * 2)} onChange={(r) => onChange((q) => resize(q, { w: r * 2 }), 'w')} />;
   const angle = <Turned angle={p.angle} onChange={(a) => set({ angle: a }, 'angle')} />;
-  const weights = p.metal ? METAL_WEIGHTS : WEIGHTS;
+  const weights = p.metal ? METAL_WEIGHTS : kind === 'cart' ? HOUSE_WEIGHTS : WEIGHTS;
   const weight = !p.fixed && <Choice label="Weight" options={weights} value={nearest(p.density ?? (p.metal ? METAL_DENSITY : 1), weights)} onChange={(density) => set({ density }, 'density')} />;
   const loose = (
     <Check
@@ -223,6 +230,17 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {loose}
           {size('Width', 'w', kind === 'basket' ? 0.8 : 0.3, 5)}
           {size('Height', 'h', kind === 'basket' ? 0.5 : 0.3, 5)}
+          {angle}
+          {weight}
+          {burns}
+        </>
+      );
+    case 'cart':
+      return (
+        <>
+          <p className="field-note">It rolls down anything steeper than 3 degrees, and wind, belts and other things can push it.</p>
+          {size('Length', 'w', NUM.cartW.min, NUM.cartW.max)}
+          {size('Height', 'h', NUM.cartH.min, NUM.cartH.max)}
           {angle}
           {weight}
           {burns}

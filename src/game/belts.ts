@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { isCircle } from './bonus';
+import { WHEEL_ON_BELT, isWheel } from './carts';
 import { isFollower } from './followers';
 import { isHeld, type Button, type Gates } from './gates';
 import type { PieceDef, Vec } from './types';
@@ -97,6 +98,7 @@ export class Belts {
       if (this.rides(belt.body === a ? b : a)) contact.setFriction(0);
       else {
         contact.resetFriction();
+        if (isWheel(contact.getFixtureA()) || isWheel(contact.getFixtureB())) contact.setFriction(WHEEL_ON_BELT);
         // Clockwise is the same sign whichever side of the contact the belt is on.
         contact.setTangentSpeed(belt.speed);
       }

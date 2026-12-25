@@ -38,6 +38,8 @@ const TIPPED = 60;
 
 const isStar = (p: PieceDef) => p.shape.kind === 'star';
 const isBird = (p: PieceDef) => ['hen', 'chick', 'egg'].includes(kindOf(p));
+/** Baskets, buckets and houses on wheels: what things can be put into. */
+const isRoom = (p: PieceDef) => p.shape.kind === 'cup' || p.shape.kind === 'cart';
 /** Pieces that can end up somewhere else. */
 const moves = (p: PieceDef) => !p.fixed && !isStar(p) && p.shape.kind !== 'fox';
 
@@ -146,7 +148,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
 export function objects(level: LevelDef, kind: GoalKind, subject?: string): Option[] {
   switch (kind) {
     case 'basket':
-      return level.pieces.filter((p) => p.shape.kind === 'cup' && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
+      return level.pieces.filter((p) => isRoom(p) && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
     case 'zone':
       return (level.zones ?? []).map((z, i, all) => ({ id: z.id, label: all.length > 1 ? `zone ${i + 1}` : 'the zone' }));
     case 'corn':
@@ -215,7 +217,7 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
 export function missingFor(kind: GoalKind): string {
   switch (kind) {
     case 'basket':
-      return 'Needs a basket or bucket';
+      return 'Needs a basket, bucket or house on wheels';
     case 'corn':
       return 'Needs corn';
     case 'zone':

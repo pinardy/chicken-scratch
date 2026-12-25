@@ -1,5 +1,6 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
+import { cartPlan } from './carts';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
 
 /**
@@ -242,6 +243,10 @@ function pieceOutline({ shape: s }: PieceDef): Vec[] {
       return corners(s.w, -s.h / 2, s.h / 2);
     case 'plank':
       return corners(s.w, -s.h / 2, s.h / 2 + (s.lip ?? 0));
+    case 'cart': {
+      const { r, axles, parts } = cartPlan(s);
+      return [...parts.flat(), ...axles.flatMap((at) => circle(at, r, 8))];
+    }
     default:
       return [];
   }

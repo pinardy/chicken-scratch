@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { describeBelts } from '../game/belts';
 import { describeBurrows } from '../game/burrows';
+import { describeCarts } from '../game/carts';
 import { cheerFor } from '../game/cheer';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
@@ -337,6 +338,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.gates?.gates.length && describeGates(game.gates),
               game.belts && describeBelts(game.belts),
               game.burrows && describeBurrows(game.burrows),
+              game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),
               game.mills && describeMills(game.mills),
               level.pins && 'Tap a drawn shape to pin it.',

@@ -2,6 +2,7 @@ import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck
 import type { Body, World } from 'planck';
 import { BELT_GRIP } from './belts';
 import { coatGrip } from './coat';
+import { shapeCart } from './carts';
 import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
@@ -11,7 +12,7 @@ import { foxFacing, shapeFox } from './yard';
 
 /**
  * Turn a piece definition into a physics body. `ground` is what pivoted pieces are pinned to.
- * Cups also get a zone covering their inside, named `<id>.inside`.
+ * Cups and carts also get a zone covering their inside, named `<id>.inside`.
  */
 export function buildPiece(world: World, ground: Body, def: PieceDef): { body: Body; zone?: ZoneDef } {
   let zone: ZoneDef | undefined;
@@ -35,8 +36,10 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     case 'ball':
       body.createFixture({ shape: new CircleShape(s.r), ...mat });
       break;
-    case 'box':
     case 'cart':
+      zone = shapeCart(body, def.id, s, mat);
+      break;
+    case 'box':
       body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
       break;
     case 'poly':

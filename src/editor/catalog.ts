@@ -72,7 +72,7 @@ export const CATALOG: Record<Kind, Entry> = {
   sling: { label: 'Slingshot', noun: 'slingshot', plural: 'slingshots', make: () => ({ shape: { kind: 'box', w: 1.4, h: 1.6 }, fixed: true, sling: 12 }) },
   snips: { label: 'Scissors', noun: 'scissors', plural: 'scissors', make: () => ({ shape: { kind: 'box', w: 1.8, h: 0.8 }, fixed: true, snips: { every: 2 } }) },
   snowball: { label: 'Snowball', noun: 'snowball', plural: 'snowballs', make: () => ({ shape: { kind: 'ball', r: 0.3 }, skin: 'snow', density: 0.5 }) },
-  cart: { label: 'House on wheels', noun: 'house on wheels', plural: 'houses on wheels', make: () => ({ shape: { kind: 'cart', w: 2.4, h: 1.5 }, density: 0.5 }) },
+  cart: { label: 'House on wheels', noun: 'house on wheels', plural: 'houses on wheels', make: () => ({ shape: { kind: 'cart', w: 2.4, h: 1.6 }, density: 0.5 }) },
   lantern: { label: 'Lantern', noun: 'lantern', plural: 'lanterns', make: () => ({ shape: { kind: 'box', w: 0.5, h: 0.7 }, density: 0.6, lamp: 3 }) },
 };
 

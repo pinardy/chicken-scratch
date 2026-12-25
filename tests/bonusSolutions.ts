@@ -274,4 +274,15 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[1.2, 4.9], [1.2, 3.4], [4, 3.4], [4, 4.9]] },
     { at: 4.5, points: zigzag(0.4, 1.3, 12.6, 13.1, 3) },
   ],
+
+  // ---- house on wheels
+  'cart-push-off': [{ at: 0, points: [[4.7, 5.3], [3.6, 9]] }],
+  'cart-no-brakes': [{ at: 0, points: [[3.7, 4], [3.7, 9]] }],
+  'cart-engine': [{ at: 0, points: [[5.25, 2.5], [7.55, 2.5]] }, { at: 1.8, points: loop(2.2, 4.2, 0.6) }],
+  'cart-handbrake': [{ at: 0, points: [[3.8, 4.2], [2.85, 4.25]], rub: 5 }],
+  'cart-counterweight': [{ at: 0, points: [[2, 7], [7.7, 0.8]] }],
+  'cart-moving-day': [
+    { at: 0, points: [[4, 8], [3.1, 8], [3.1, 8.4], [4, 8]], rub: 5.6 },
+    { at: 1, points: [[5.35, 7.2], [7.6, 6.95]] },
+  ],
 };
