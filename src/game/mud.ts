@@ -1,5 +1,6 @@
 import { FrictionJoint, Vec2 } from 'planck';
 import type { Body, CircleShape, Joint, PolygonShape, World } from 'planck';
+import { paceIn, weightIn } from './moon';
 import { areaOf, circle, clipToRect, convexHull } from './pond';
 import type { Rect, Vec } from './types';
 
@@ -172,12 +173,13 @@ export class Mud {
 
     const [w, h] = [x1 - x0, y1 - y0];
     const speed = v.length();
+    const [weight, pace] = [weightIn(this.world), paceIn(this.world)];
     // Which way it is headed, or would be if nothing held it. Sinking, its width counts, and going along, its depth.
     const down = v.y + this.world.getGravity().y * body.getGravityScale() * dt;
     const across = (Math.abs(v.x) * h + Math.abs(down) * w) / (Math.hypot(v.x, down) || 1);
-    joint.setMaxForce(across * (HOLD * (speed < IDLE_SPEED ? IDLE_HOLD : 1) + DRAG * speed));
+    joint.setMaxForce(across * (HOLD * weight * (speed < IDLE_SPEED * pace ? IDLE_HOLD : 1) + DRAG * pace * speed));
     const arm = Math.max(w, h) / 2;
-    joint.setMaxTorque(arm * arm * (HOLD + DRAG * arm * Math.abs(body.getAngularVelocity())));
+    joint.setMaxTorque(arm * arm * (HOLD * weight + DRAG * pace * arm * Math.abs(body.getAngularVelocity())));
   }
 
   private splat(body: Body, v: Vec2, [x0, y0, x1, y1]: number[]): void {

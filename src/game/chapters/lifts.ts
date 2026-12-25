@@ -62,7 +62,7 @@ export const LIFT_LEVELS: LevelDef[] = [
   },
   {
     id: 'lift-egg',
-    title: 'Let her down gently',
+    title: 'Going down, please',
     difficulty: 'medium',
     chapter: 'lifts',
     goal: 'Bring the egg down below the line, in one piece. No drawing behind the chicken wire.',

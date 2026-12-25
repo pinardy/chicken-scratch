@@ -2,6 +2,7 @@ import { PrismaticJoint, PulleyJoint, Vec2 } from 'planck';
 import type { Body, Joint, World } from 'planck';
 import type { Fires } from './fire';
 import { dist, nearestOnPath } from './geometry';
+import { paceIn } from './moon';
 import { HALF } from './stroke';
 import type { PieceDef, Vec } from './types';
 
@@ -184,11 +185,12 @@ export class Lifts {
   /** Ahead of a physics step: the faster they go, the harder the wheels hold back. */
   before(): void {
     const weight = -this.board.world.getGravity().y * METRE;
+    const drag = DRAG * paceIn(this.board.world);
     for (const t of this.tackles) {
       if (t.cut || !t.lifts[1] || !t.lifts.some((l) => l.body.isAwake())) continue;
       const v = Math.max(...t.lifts.map((l) => Math.abs(l.body.getLinearVelocity().y)));
       // Half of it at either wheel. In small steps, as a new value wakes them up.
-      const force = Math.round(500 * (STIFF * weight + DRAG * v + RUSH * v * v)) / 1000;
+      const force = Math.round(500 * (STIFF * weight + drag * v + RUSH * v * v)) / 1000;
       for (const j of t.joints) if (j instanceof PrismaticJoint) j.setMaxMotorForce(force);
     }
   }

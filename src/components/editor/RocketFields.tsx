@@ -7,6 +7,8 @@ import { Slider, Turned, m } from './fields';
 
 interface Props {
   p: PieceDef;
+  /** What there is on this board (m/s^2). */
+  gravity: number;
   /** `tag` names the control, so that one drag of a slider is one step to undo. */
   onChange: (change: (p: PieceDef) => PieceDef, tag: string) => void;
 }
@@ -15,10 +17,10 @@ interface Props {
 const HEN = Math.PI * 0.45 ** 2;
 
 /** What can be changed about a rocket, apart from its weight. */
-export function RocketFields({ p, onChange }: Props) {
+export function RocketFields({ p, gravity, onChange }: Props) {
   if (p.shape.kind !== 'box') return null;
   const { w, h } = p.shape;
-  const { climb, lifts } = powerOf(p);
+  const { climb, lifts } = powerOf(p, gravity);
   const hens = lifts / HEN;
   return (
     <>
@@ -28,7 +30,7 @@ export function RocketFields({ p, onChange }: Props) {
         min={NUM.rocketPush.min}
         max={NUM.rocketPush.max}
         step={1}
-        show={(v) => (v > 10 ? `${v}` : `${v}, stays down`)}
+        show={(v) => (v > gravity ? `${v}` : `${v}, stays down`)}
         onChange={(push) => onChange((q) => patch(q, { rocket: { ...q.rocket!, push } }), 'push')}
       />
       <Slider label="Burns for" value={p.rocket!.lasts} min={NUM.rocketLasts.min} max={5} step={0.1} show={seconds} onChange={(lasts) => onChange((q) => patch(q, { rocket: { ...q.rocket!, lasts } }), 'lasts')} />

@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { cartPlan } from './carts';
+import { paceIn, weightIn } from './moon';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
 
 /**
@@ -226,7 +227,7 @@ export class Pond {
     f.under = area / f.area;
 
     if (!body.isAwake()) {
-      if (Math.abs(lift - f.felt) < WAKE_FORCE) return;
+      if (Math.abs(lift - f.felt) < WAKE_FORCE * weightIn(this.world)) return;
       body.setAwake(true);
     }
     f.felt = lift;
@@ -236,10 +237,11 @@ export class Pond {
     if (rise) v.y -= rise * Math.max(0, Math.min(1, (1 - f.under) / RIDING));
     // Capped so that something big and nearly weightless is stopped by the water, never thrown back.
     const turning = body.getAngularVelocity();
-    const idle = v.length() < IDLE_SPEED && Math.abs(turning) < IDLE_SPIN ? IDLE_DRAG : 1;
-    const drag = Math.min(displaced * idle * (DRAG + FAST_DRAG * v.length()), (0.4 * body.getMass()) / dt);
+    const pace = paceIn(this.world);
+    const idle = v.length() < IDLE_SPEED * pace && Math.abs(turning) < IDLE_SPIN * pace ? IDLE_DRAG : 1;
+    const drag = Math.min(displaced * idle * (DRAG * pace + FAST_DRAG * v.length()), (0.4 * body.getMass()) / dt);
     body.applyForce(new Vec2(-v.x * drag * GLIDE, lift - v.y * drag), at, false);
-    const spin = SPIN_DRAG * idle * Math.min(1, area / f.area);
+    const spin = SPIN_DRAG * pace * idle * Math.min(1, area / f.area);
     body.applyTorque(-turning * spin * body.getInertia(), false);
   }
 

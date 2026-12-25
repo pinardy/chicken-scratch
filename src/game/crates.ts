@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
+import { EARTH } from './moon';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -95,7 +96,7 @@ interface Step {
 }
 
 /** The drop that takes a hen to this speed, in metres. */
-export const henDrop = (breaks: number): number => (breaks * breaks) / 20;
+export const henDrop = (breaks: number, gravity = EARTH): number => (breaks * breaks) / (2 * gravity);
 
 export class Crates {
   readonly crates: Crate[] = [];

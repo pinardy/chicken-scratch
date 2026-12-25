@@ -127,7 +127,7 @@ export class Snaps {
         const nail = body.getWorldPoint(new Vec2(middle[0] + n[0], middle[1] + n[1]));
         half.pivot = [nail.x, nail.y];
         // Weight times size, for a rod that is held at one end.
-        half.pivotFriction = (NAIL_DRAG * 10 * size * thick * (def.density ?? 1) * size) / Math.sqrt(3);
+        half.pivotFriction = (NAIL_DRAG * -this.board.world.getGravity().y * size * thick * (def.density ?? 1) * size) / Math.sqrt(3);
       }
       const piece = this.add(half);
       if (def.fixed) this.hang(half, piece.body);

@@ -5,7 +5,9 @@ import { NUM } from '../../editor/limits';
 import { itemAt, patch, resize, setLine, setPiece, setRect, type Item, type Sel } from '../../editor/ops';
 import { localBox } from '../../editor/shapes';
 import { henDrop } from '../../game/crates';
+import { safeDrop } from '../../game/eggs';
 import { METAL_DENSITY } from '../../game/magnets';
+import { gravityOf } from '../../game/moon';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
@@ -87,7 +89,7 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
         ) : item.type === 'piece' && item.def.lift ? (
           <LiftFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' ? (
-          <PieceFields p={item.def} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
+          <PieceFields p={item.def} gravity={gravityOf(level)} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
         ) : item.type === 'line' ? (
           <Slider label="Height" value={item.y} min={0.5} max={13.5} step={0.1} show={m} onChange={(y) => onChange(setLine(level, item.list, item.i, y), `${sel} y`)} />
         ) : (
@@ -115,7 +117,7 @@ export function titleOf(level: LevelDef, item: Item): string {
   return REGIONS[item.type].label;
 }
 
-function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: PieceDef) => PieceDef, tag: string) => void }) {
+function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; onChange: (change: (p: PieceDef) => PieceDef, tag: string) => void }) {
   const kind = kindOf(p);
   const s = p.shape;
   const b = localBox(s);
@@ -210,7 +212,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
             min={2}
             max={12}
             step={0.5}
-            show={(v) => `a ${Number(((v * v) / 20).toFixed(1))} m drop`}
+            show={(v) => `a ${Number(safeDrop(v, gravity).toFixed(1))} m drop`}
             onChange={(fragile) => set({ fragile }, 'fragile')}
           />
           {round}
@@ -220,7 +222,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
     case 'crate':
       return (
         <>
-          <Slider label="Broken by" value={p.breaks!} min={3} max={20} step={0.5} show={(v) => `a hen from ${henDrop(v).toFixed(1)} m`} onChange={(breaks) => set({ breaks }, 'breaks')} />
+          <Slider label="Broken by" value={p.breaks!} min={3} max={20} step={0.5} show={(v) => `a hen from ${henDrop(v, gravity).toFixed(1)} m`} onChange={(breaks) => set({ breaks }, 'breaks')} />
           <p className="field-note">Twice the weight needs half the drop.</p>
           {loose}
           {size('Width', 'w', 0.3, 5)}
@@ -233,7 +235,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
     case 'pane':
       return (
         <>
-          <Slider label="Broken by" value={p.breaks!} min={2} max={16} step={0.5} show={(v) => `anything from ${henDrop(v).toFixed(1)} m`} onChange={(breaks) => set({ breaks }, 'breaks')} />
+          <Slider label="Broken by" value={p.breaks!} min={2} max={16} step={0.5} show={(v) => `anything from ${henDrop(v, gravity).toFixed(1)} m`} onChange={(breaks) => set({ breaks }, 'breaks')} />
           <p className="field-note">Only speed counts. However heavy it is, nothing slower breaks it.</p>
           {loose}
           {size('Width', 'w', 0.15, 8)}
@@ -245,7 +247,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
     case 'thin':
       return (
         <>
-          <Slider label="Snapped by" value={p.snaps!} min={2} max={16} step={0.5} show={(v) => `a hen from ${henDrop(v).toFixed(1)} m`} onChange={(snaps) => set({ snaps }, 'snaps')} />
+          <Slider label="Snapped by" value={p.snaps!} min={2} max={16} step={0.5} show={(v) => `a hen from ${henDrop(v, gravity).toFixed(1)} m`} onChange={(snaps) => set({ snaps }, 'snaps')} />
           <p className="field-note">{p.fixed ? 'It breaks where it is hit, and both halves swing down from its ends.' : 'It breaks where it is hit, and falls apart.'}</p>
           {loose}
           {size('Length', 'w', 0.8, 9)}
@@ -323,7 +325,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
             min={3}
             max={40}
             step={1}
-            show={(v) => (v > 10 ? `${v}, lifts metal` : `${v}`)}
+            show={(v) => (v > gravity ? `${v}, lifts metal` : `${v}`)}
             onChange={(v) => set({ magnet: { reach, pull: side * v } }, 'pull')}
           />
           <Slider label="Reaches" value={reach} min={1} max={14} step={0.5} show={m} onChange={(v) => set({ magnet: { reach: v, pull } }, 'reach')} />
@@ -398,7 +400,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
             min={3}
             max={30}
             step={1}
-            show={(v) => (v > 10 ? `${v}, lifts a hen` : `${v}`)}
+            show={(v) => (v > gravity ? `${v}, lifts a hen` : `${v}`)}
             onChange={(push) => set({ wind: { ...p.wind!, push } }, 'push')}
           />
           <Slider label="Reaches" value={p.wind!.reach} min={1} max={14} step={0.5} show={m} onChange={(reach) => set({ wind: { ...p.wind!, reach } }, 'reach')} />
@@ -415,13 +417,13 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
         </>
       );
     case 'sling':
-      return <SlingFields p={p} onChange={onChange} />;
+      return <SlingFields p={p} gravity={gravity} onChange={onChange} />;
     case 'mill':
       return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
     case 'rocket':
       return (
         <>
-          <RocketFields p={p} onChange={onChange} />
+          <RocketFields p={p} gravity={gravity} onChange={onChange} />
           {weight}
         </>
       );

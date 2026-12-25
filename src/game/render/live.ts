@@ -1,6 +1,7 @@
 import type { DrawnShape, Game, Pose } from '../engine';
 import { dist, pathLength } from '../geometry';
 import { across, reflect } from '../mirror';
+import { gravityOf } from '../moon';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBelts } from './belts';
@@ -21,6 +22,7 @@ import { paintLifts } from './lift';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
 import { copyAcross, paintStop } from './mirror';
+import { paintAloft, paintHelmets } from './moon';
 import { NightPainter } from './night';
 import { paintMudFront } from './mud';
 import { drawPiece, layerOf } from './pieces';
@@ -126,6 +128,7 @@ export class LivePainter {
     paintStrain(ctx, game, this.pose);
     paintPanes(ctx, game, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
+    if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
     this.paintEggs(game, overlay);
     this.paintPivots(game);
@@ -173,6 +176,7 @@ export class LivePainter {
     if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
+    if (game.level.moon && !game.level.tall) paintAloft(ctx, game, this.pose);
     if (overlay.low !== undefined && game.level.tall) paintMap(ctx, game, overlay.low);
   }
 
@@ -192,7 +196,7 @@ export class LivePainter {
     const { ctx } = this;
     if (!game.eggs) return;
     for (const egg of game.eggs.eggs) {
-      if (game.status === 'ready') paintSafeDrop(ctx, egg);
+      if (game.status === 'ready') paintSafeDrop(ctx, egg, gravityOf(game.level));
       if (game.eggs.isBroken(egg.body)) continue;
       const p = game.pose(game.pieces.find((q) => q.body === egg.body)!, this.pose);
       ctx.save();

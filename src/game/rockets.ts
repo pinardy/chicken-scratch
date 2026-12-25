@@ -2,6 +2,7 @@ import { Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import type { Pose } from './engine';
 import type { Found } from './fire';
+import { EARTH, paceIn } from './moon';
 import type { Pond } from './pond';
 import type { PieceDef, Vec } from './types';
 
@@ -186,7 +187,7 @@ export class Rockets {
     r.left = 0;
     r.flame = 0;
     r.body.setAngularDamping(SPENT_STEADY);
-    r.body.setLinearDamping(SPENT_DRAG);
+    r.body.setLinearDamping(SPENT_DRAG * paceIn(this.world));
     const f = r.body.getFixtureList()!;
     f.setDensity(f.getDensity() * EMPTY);
     r.body.resetMassData();
@@ -265,14 +266,15 @@ function pointOn({ body }: Rocket, up: number, side = 0): Vec {
 }
 
 /** How high it flies by itself (m), and how much it could just about lift (kg). For the editor. */
-export function powerOf({ shape, density = 1, rocket }: PieceDef): { climb: number; lifts: number } {
-  if (!rocket || shape.kind !== 'box' || rocket.push <= 10) return { climb: 0, lifts: 0 };
-  const gain = rocket.push - 10;
+export function powerOf({ shape, density = 1, rocket }: PieceDef, gravity = EARTH): { climb: number; lifts: number } {
+  if (!rocket || shape.kind !== 'box' || rocket.push <= gravity) return { climb: 0, lifts: 0 };
+  const gain = rocket.push - gravity;
+  const drag = SPENT_DRAG * Math.sqrt(gravity / EARTH);
   const speeding = Math.min(rocket.lasts, TOP_SPEED / gain);
   const v = gain * speeding;
   // Slowed by the air it doesn't get quite as far as it would on the speed it has.
-  const coast = v / SPENT_DRAG - (10 / SPENT_DRAG ** 2) * Math.log(1 + (v * SPENT_DRAG) / 10);
-  return { climb: (v * speeding) / 2 + TOP_SPEED * (rocket.lasts - speeding) + coast, lifts: (gain / 10) * shape.w * shape.h * density };
+  const coast = v / drag - (gravity / drag ** 2) * Math.log(1 + (v * drag) / gravity);
+  return { climb: (v * speeding) / 2 + TOP_SPEED * (rocket.lasts - speeding) + coast, lifts: (gain / gravity) * shape.w * shape.h * density };
 }
 
 /** What a screen reader is told about them. */

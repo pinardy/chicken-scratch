@@ -2,6 +2,7 @@ import { AABB, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, CircleShape, Fixture, Joint, World } from 'planck';
 import type { Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
+import { paceIn, weightIn } from './moon';
 import { copyBody } from './stroke';
 import type { Vec } from './types';
 
@@ -232,8 +233,8 @@ export class Ropes {
       const body = this.world.createBody({
         type: 'dynamic',
         position: new Vec2(c[0], c[1]),
-        linearDamping: LINK_DAMPING,
-        angularDamping: LINK_SPIN_DAMPING,
+        linearDamping: LINK_DAMPING * paceIn(this.world),
+        angularDamping: LINK_SPIN_DAMPING * paceIn(this.world),
       });
       const a: Vec = [(p[0] - c[0]) * GIVE, (p[1] - c[1]) * GIVE];
       const b: Vec = [(q[0] - c[0]) * GIVE, (q[1] - c[1]) * GIVE];
@@ -288,7 +289,7 @@ export class Ropes {
           localAnchorB: new Vec2(...b.local),
           enableMotor: true,
           motorSpeed: 0,
-          maxMotorTorque: BEND_FRICTION,
+          maxMotorTorque: BEND_FRICTION * weightIn(this.world),
         }),
       );
     const head = (l: RopeLink): Tie => ({ body: l.body, local: l.a });
@@ -367,7 +368,7 @@ export class Ropes {
     if (strayed) {
       idle.time = 0;
       idle.from = new Map(bodies.map((b) => [b, [b.getPosition().x, b.getPosition().y]]));
-    } else if ((idle.time += dt) >= REST_TIME) {
+    } else if ((idle.time += dt) >= REST_TIME / paceIn(this.world)) {
       idle.time = 0;
       for (const b of bodies) b.setAwake(false);
     }
@@ -383,10 +384,11 @@ export class Ropes {
   private calm(body: Body): void {
     const v = body.getLinearVelocity();
     const spin = body.getAngularVelocity();
-    const still = v.length() < STILL_SPEED && Math.abs(spin) < STILL_SPIN ? STILL_DRAG : 0;
-    const drag = still + SWING_DRAG + IDLE_DRAG * Math.max(0, 1 - v.length() / IDLE_SPEED);
+    const pace = paceIn(this.world);
+    const still = v.length() < STILL_SPEED * pace && Math.abs(spin) < STILL_SPIN * pace ? STILL_DRAG : 0;
+    const drag = pace * (still + SWING_DRAG + IDLE_DRAG * Math.max(0, 1 - v.length() / (IDLE_SPEED * pace)));
     body.applyForceToCenter(new Vec2(-v.x * drag * body.getMass(), -v.y * drag * body.getMass()), false);
-    body.applyTorque(-spin * (still + SPIN_DRAG) * body.getInertia(), false);
+    body.applyTorque(-spin * pace * (still + SPIN_DRAG) * body.getInertia(), false);
   }
 
   /** One link has burnt away (fire.ts). What is left of the rope on either side is a rope of its own from now on. */

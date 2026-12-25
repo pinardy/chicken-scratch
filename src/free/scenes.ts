@@ -21,6 +21,8 @@ const scene = (id: string, title: string, view: number, placed: Placed[], water?
   },
 });
 
+const onTheMoon = (s: Scene): Scene => ({ ...s, level: { ...s.level, moon: true } });
+
 const shelf = (w: number): Partial<PieceDef> => ({ shape: { kind: 'box', w, h: 0.3 } });
 const mat = (w: number, spring: number, angle?: number): Partial<PieceDef> => ({ shape: { kind: 'box', w, h: 0.5 }, spring, ...(angle ? { angle } : {}) });
 
@@ -104,5 +106,18 @@ export const SCENES: Scene[] = [
     ['shelf', 4.4, 9.2, shelf(2)],
     ['cannonball', 5.1, 9.8],
   ]),
+  onTheMoon(
+    scene('moon', 'Moon base', 71, [
+      ['fan', 8.4, 0.35, { shape: { kind: 'box', w: 0.7, h: 2.4 }, angle: 90, wind: { reach: 13, push: 5 } }],
+      ['trampoline', 1.6, 0.5, mat(2.4, 8, -8)],
+      ['shelf', 4.6, 6, shelf(2.6)],
+      ['hen', 1.4, 5],
+      ['hen', 8.3, 2.4],
+      ['chick', 4.2, 6.7],
+      ['egg', 5.2, 6.7],
+      ['hay', 4.8, 0.5],
+      ['cannonball', 4.9, 11],
+    ]),
+  ),
   scene('empty', 'Empty yard', 2, []),
 ];

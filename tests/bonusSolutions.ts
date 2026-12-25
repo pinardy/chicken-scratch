@@ -539,4 +539,21 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, ink: 'honey', points: [[4.5, 7.18], [4.5, 6.95], [4.98, 6.95]] },
     { at: 0, ink: 'normal', points: [[8.85, 8.4], [8.85, 6.3]], pins: [[8.85, 8.25]] },
   ],
+  // ---- on the moon
+  'moon-featherlight': [{ at: 0, points: [[3.5, 3.3], [6.1, 2.8]] }],
+  'moon-egg': [{ at: 0, points: [[4.67, 3.89], [7, 7.55]] }],
+  'moon-cheep': [{ at: 0, points: [[2.74, 7.58], [3.71, 8.21]] }],
+  'moon-curling': [
+    { at: 0, points: [[4.84, 5]] },
+    { at: 0, points: [[4.1, 6]] },
+  ],
+  'moon-hangtime': [
+    { at: 0, points: [[4.4, 0.7], [4.75, 3]] },
+    { at: 0.3, points: [[4.3, 3.9], [6.8, 2.5]] },
+  ],
+  'moon-landing': [
+    pull(0.24, -0.42),
+    { at: 0.87, points: zigzag(6.8, 7.5, 12.5, 13.4, 5) },
+    { ...pull(2.01, -0.33, 1), at: 5.53 },
+  ],
 };

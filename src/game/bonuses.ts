@@ -347,6 +347,13 @@ export const BONUSES: Record<string, Bonus> = {
   'mirror-pin': ink(2),
   'mirror-sleep': circles,
   'mirror-boss': ink(5),
+  // ---- on the moon
+  'moon-featherlight': ink(2.8),
+  'moon-egg': time(6.5),
+  'moon-cheep': ink(1.3),
+  'moon-curling': dots,
+  'moon-hangtime': straight,
+  'moon-landing': ink(3.8),
 };
 
 export function withBonus(level: LevelDef): LevelDef {
