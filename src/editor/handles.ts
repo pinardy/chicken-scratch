@@ -47,7 +47,7 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   sling: ['turn'],
   snips: ['w', 'turn'],
   snowball: ['size'],
-  cart: ['w', 'h'],
+  cart: ['w', 'h', 'turn'],
   lantern: ['turn'],
 };
 

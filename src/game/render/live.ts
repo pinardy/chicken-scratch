@@ -4,6 +4,7 @@ import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
+import { paintCartBacks, paintCarts } from './cart';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
@@ -86,8 +87,10 @@ export class LivePainter {
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
+    paintCartBacks(ctx, game, this.pose);
     this.paintPieces(game);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
+    paintCarts(ctx, game, this.pose);
     this.paintEggs(game, overlay);
     this.paintPivots(game);
     this.paintStars(game);

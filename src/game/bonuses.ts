@@ -213,6 +213,13 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+  // ---- house on wheels
+  'cart-push-off': area('Don\u2019t draw anything to the left of the house.', 2.7, 0, 7.3, 14),
+  'cart-no-brakes': area('Draw only above the slope.', 0, 2.2, 3.8, 11.8),
+  'cart-engine': time(7.4),
+  'cart-handbrake': straight,
+  'cart-counterweight': straight,
+  'cart-moving-day': avoid('Keep your road off the ledge on the far side.', touch(DRAWN, 'far-ledge')),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

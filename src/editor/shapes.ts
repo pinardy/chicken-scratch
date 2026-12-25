@@ -1,3 +1,4 @@
+import { cartPlan } from '../game/carts';
 import { DEG } from '../game/geometry';
 import type { PieceDef, ShapeDef, Vec } from '../game/types';
 import { foxFacing, foxParts } from '../game/yard';
@@ -63,6 +64,11 @@ function localParts(def: PieceDef): Array<Vec[]> {
       return [s.points];
     case 'fox':
       return foxParts(s.w, foxFacing(def));
+    case 'cart': {
+      // Square wheels will do here.
+      const { r, axles, parts } = cartPlan(s);
+      return [...parts, ...axles.map(([x, y]) => rect(x - r, y - r, x + r, y + r))];
+    }
     default:
       return [rect(b.x0, b.y0, b.x1, b.y1)];
   }

@@ -4,6 +4,8 @@ import { sfx } from '../game/sound';
 
 /** A sail is heard at most this often (s of the game's own time), however fast the mills turn. */
 const SWEEP_GAP = 1.2;
+/** The same for the axle of a cart. */
+const AXLE_GAP = 0.8;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
@@ -13,6 +15,7 @@ const tally = (game: Game) => ({
   turns: game.belts?.turns,
   stuck: game.honey?.count,
   ...game.mills?.count,
+  squeaks: game.carts?.squeaks,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
   setOffs: game.followers?.setOffs,
@@ -30,6 +33,7 @@ const tally = (game: Game) => ({
 export function gameSounds(game: Game): () => void {
   let before = tally(game);
   let swept = -Infinity;
+  let squeaked = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -52,6 +56,11 @@ export function gameSounds(game: Game): () => void {
     else if (isNew('sweeps') && game.status === 'running' && game.time - swept >= SWEEP_GAP) {
       sfx.sweep();
       swept = game.time;
+    }
+
+    if (isNew('squeaks') && game.status === 'running' && game.time - squeaked >= AXLE_GAP) {
+      sfx.axle();
+      squeaked = game.time;
     }
 
     if (isNew('smashed')) sfx.smash();

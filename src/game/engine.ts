@@ -4,6 +4,7 @@ import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { Burrows } from './burrows';
+import { Carts, isCart } from './carts';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
@@ -171,6 +172,8 @@ export class Game {
   readonly followers: Followers | null;
   /** Holes that lead to each other, on levels that have them. */
   readonly burrows: Burrows | null;
+  /** The wheels of hen houses, on levels that have them. */
+  readonly carts: Carts | null;
   /** Windmills, on levels that have them. */
   readonly mills: Mills | null;
   /** Rope ink, on levels that offer it. */
@@ -210,6 +213,7 @@ export class Game {
     // After the belts: their legs add to what a belt does.
     this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
+    this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
     this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
@@ -655,6 +659,7 @@ export class Game {
     this.yard?.after(clump);
     this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf)]);
     this.followers?.after(STEP);
+    this.carts?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.

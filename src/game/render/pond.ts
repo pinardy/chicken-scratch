@@ -87,7 +87,7 @@ export function paintPondAir(ctx: CanvasRenderingContext2D, game: Game, pose: Po
 
 function dryRooms(game: Game, pose: Pose): Vec[][] {
   const out: Vec[][] = [];
-  const cups = game.pieces.filter((p) => p.def.shape.kind === 'cup');
+  const cups = game.pieces.filter((p) => ['cup', 'cart'].includes(p.def.shape.kind));
   for (const item of [...cups, ...game.drawn.filter((d) => !d.gone)]) {
     const hull = game.pond?.vesselHull(item.body);
     if (!hull) continue;
