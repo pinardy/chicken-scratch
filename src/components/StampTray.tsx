@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { inkLook } from '../game/render/theme';
 import { stampLine, stampName, turnText } from '../game/stamps';
 import { DOT_R, STROKE_W } from '../game/stroke';
@@ -65,9 +65,8 @@ const BackInIcon = () => (
  * Acts as the finger comes up. Some browsers leave out the click of a tap that follows close on a drag, which is just what happens here:
  * drag it there, drop it.
  */
-function useTap(act: () => void) {
+function useTap(act: () => void, dealt: RefObject<number>) {
   const down = useRef(false);
-  const done = useRef(-ECHO);
   return {
     onPointerDown: (e: ReactPointerEvent) => void (down.current = e.isPrimary && e.button === 0),
     onPointerCancel: () => void (down.current = false),
@@ -76,25 +75,26 @@ function useTap(act: () => void) {
       const on = down.current && e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom;
       down.current = false;
       if (!on) return;
-      done.current = e.timeStamp;
+      dealt.current = e.timeStamp;
       act();
     },
     // The one that belongs to that, or one from the keyboard or a screen reader.
-    onClick: (e: ReactMouseEvent) => void (e.timeStamp - done.current > ECHO && act()),
+    onClick: (e: ReactMouseEvent) => void (e.timeStamp - dealt.current > ECHO && act()),
   };
 }
 
 /** Turns a step for a click, and goes on turning for as long as it is held down. */
-function TurnButton({ way, turn, off }: { way: 1 | -1; turn: (way: 1 | -1) => void; off: boolean }) {
+function TurnButton({ way, turn, off, dealt }: { way: 1 | -1; turn: (way: 1 | -1) => void; off: boolean; dealt: RefObject<number> }) {
   const latest = useRef(turn);
   latest.current = turn;
   const timer = useRef(0);
-  const done = useRef(-ECHO);
+  const down = useRef(false);
   const stop = () => clearTimeout(timer.current);
   useEffect(() => stop, []);
   const up = (e: ReactPointerEvent) => {
     stop();
-    if (done.current === Infinity) done.current = e.timeStamp;
+    if (down.current) dealt.current = e.timeStamp;
+    down.current = false;
   };
   const again = () => {
     latest.current(way);
@@ -103,7 +103,7 @@ function TurnButton({ way, turn, off }: { way: 1 | -1; turn: (way: 1 | -1) => vo
   const onPointerDown = (e: ReactPointerEvent) => {
     if (off || !e.isPrimary || e.button !== 0) return;
     stop();
-    done.current = Infinity;
+    down.current = true;
     turn(way);
     timer.current = window.setTimeout(again, HOLD);
   };
@@ -119,7 +119,7 @@ function TurnButton({ way, turn, off }: { way: 1 | -1; turn: (way: 1 | -1) => vo
       onPointerCancel={up}
       onPointerLeave={up}
       // A press has done its work already. Keyboards and screen readers send nothing but the click.
-      onClick={(e) => e.timeStamp - done.current > ECHO && !off && turn(way)}
+      onClick={(e) => e.timeStamp - dealt.current > ECHO && !off && turn(way)}
       onContextMenu={(e) => e.preventDefault()}
     >
       <TurnIcon way={way} />
@@ -137,9 +137,9 @@ interface Props {
 
 /** The shapes there are to put in place on levels with `stamps`, and what there is to do with the one in hand. */
 export function StampTray({ game, hands, ink, wanted }: Props) {
-  const { kinds, held, fits, told, disabled, turnBy, drop, putBack, onTrayDown, onTrayClick } = hands;
-  const dropping = useTap(drop);
-  const puttingBack = useTap(putBack);
+  const { kinds, dealt, held, fits, told, disabled, turnBy, drop, putBack, onTrayDown, onTrayClick } = hands;
+  const dropping = useTap(drop, dealt);
+  const puttingBack = useTap(putBack, dealt);
   if (!kinds) return null;
   const { left, tray } = game.stamps!;
   const count = (list: readonly StampId[], id: StampId) => list.filter((k) => k === id).length;
@@ -176,12 +176,12 @@ export function StampTray({ game, hands, ink, wanted }: Props) {
         })}
       </div>
       <div className="stamp-tools" role="group" aria-label={held ? `${stampName(held.id)} in hand` : 'Nothing in hand'}>
-        <TurnButton way={1} turn={turnBy} off={!held || !turnText(held.id, 0)} />
+        <TurnButton way={1} dealt={dealt} turn={turnBy} off={!held || !turnText(held.id, 0)} />
         <button type="button" className={`btn ${fits ? 'btn-primary' : 'stamp-no-room'} stamp-drop`} aria-disabled={!fits} title="Drop it (Enter)" {...dropping}>
           <DropIcon fits={fits} />
           {fits ? 'Drop it' : 'No room'}
         </button>
-        <TurnButton way={-1} turn={turnBy} off={!held || !turnText(held.id, 0)} />
+        <TurnButton way={-1} dealt={dealt} turn={turnBy} off={!held || !turnText(held.id, 0)} />
         <button type="button" className="btn stamp-back" aria-label="Back in the tray" title="Back in the tray (Esc)" {...puttingBack}>
           <BackInIcon />
         </button>

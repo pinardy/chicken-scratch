@@ -297,6 +297,10 @@ export function useStamps(game: Attempt, { overlayRef, boardRect, liveRef, ink, 
   });
 
   // ---- from the tray to the board in one go
+  /**
+   * When a press was last dealt with, by the tray or by the buttons that take its place while there is something in hand. The click
+   * of a tap goes to whatever is under the finger by then, so what one of them has dealt with none of the others may take for its own.
+   */
   const dealt = useRef(-ECHO);
   const onTrayDown = (id: StampId, e: ReactPointerEvent<HTMLElement>) => {
     if (!e.isPrimary || e.button !== 0 || over || !game.stamps?.left.includes(id)) return;
@@ -418,6 +422,7 @@ export function useStamps(game: Attempt, { overlayRef, boardRect, liveRef, ink, 
   return {
     /** Null on levels without. */
     kinds: tray ? kinds : null,
+    dealt,
     held,
     fits,
     told,
