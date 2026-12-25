@@ -29,6 +29,7 @@ import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, t
 import { paintSplinters, paintStrain } from './thin';
 import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
+import { paintHeldStamp } from './stamp';
 import { paintFlags, paintMap } from './tall';
 import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintFox, paintYard } from './yard';
@@ -165,6 +166,7 @@ export class LivePainter {
     else this.paintPinGuide(game, overlay);
     paintAim(ctx, game);
     this.paintStroke(game);
+    if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
     if (overlay.low !== undefined && game.level.tall) paintMap(ctx, game, overlay.low);
@@ -255,7 +257,7 @@ export class LivePainter {
   private paintGuide(game: Game, overlay: Overlay): boolean {
     const { ctx } = this;
     if (!game.level.guide || game.status !== 'ready' || game.drawn.length > 0) return false;
-    if (!game.stroke && !game.pull) {
+    if (!game.stroke && !game.pull && !overlay.stamp) {
       ctx.save();
       ctx.setLineDash([0.22, 0.2]);
       ctx.lineDashOffset = -overlay.clock * 0.6;

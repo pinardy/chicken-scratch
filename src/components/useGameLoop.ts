@@ -187,6 +187,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let lastSig = '';
     let lastHint = overlayRef.current.hint;
     let lastRub = overlayRef.current.rub;
+    let lastStamp = overlayRef.current.stamp;
     let coast = 0;
     let lastLow = camera?.low ?? 0;
     let restAt = camera ? 0 : Infinity;
@@ -242,12 +243,13 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       // So does the weather (see weather.ts), which has died down by the time the board counts as settled.
       const running = Boolean(game.belts || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}`;
-      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub)) {
+      if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub || overlay.stamp !== lastStamp)) {
         painter.paint(game, overlay);
         dirty = false;
         lastSig = sig;
         lastHint = overlay.hint;
         lastRub = overlay.rub;
+        lastStamp = overlay.stamp;
         if (!moving && coast > 0) coast--;
       }
 

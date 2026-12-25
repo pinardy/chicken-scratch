@@ -1,5 +1,6 @@
 import type { DrawnShape } from '../engine';
 import type { Mark } from '../marks';
+import type { HeldStamp } from './stamp';
 import { BOARD_H, BOARD_W, type InkChoice, type InkId, type Vec } from '../types';
 
 /** Extra strip drawn under y = 0 so the floor reads as a solid edge. */
@@ -113,6 +114,8 @@ export interface Overlay {
    * becomes another shape.
    */
   rub?: { at: Vec; reach: number; shape?: DrawnShape };
+  /** The ready-made shape in hand, held over the board. Replaced, never changed. */
+  stamp?: HeldStamp;
 }
 
 /** A canvas as wide as the board that shows `tall` metres of it. */

@@ -378,7 +378,11 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
       out.flood = { to: num(f.to, NUM.floodTo), speed: num(f.speed, NUM.floodSpeed), ...(after ? { after } : {}) };
     }
     const stamps = list(r.stamps, MOST.stamps).map((s) => STAMPS.find((k) => k === s) ?? bad('unknown stamp'));
-    if (stamps.length) out.stamps = stamps;
+    if (stamps.length) {
+      out.stamps = stamps;
+      // They come ready-made, so there is no ink to run out of.
+      delete out.inkLimit;
+    }
     if (lose.length) out.lose = lose;
     const lost = cleanText(r.lost, TEXT.lost);
     if (lost) out.lost = lost;

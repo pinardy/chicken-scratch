@@ -1,4 +1,4 @@
-import { loop, pull, zigzag, type ScriptedShape } from './shapes';
+import { loop, pull, stamp, zigzag, type ScriptedShape } from './shapes';
 
 /** One script per level that wins it with its extra challenge met (src/game/bonuses.ts), by level id. */
 export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -504,4 +504,13 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[4.2, 3.6], [4.2, 0.12], [5.2, 0.12]] },
     { at: 0.5, points: [[3.02, 11.5], [3.02, 10.45], [5.76, 10.45]] },
   ],
+  // ---- stamps
+  'stamp-pole-position': [stamp('pole', 5.2, 11.7, 165)],
+  'stamp-hard-hat': [stamp('bowl', 5.9, 0.7, 165)],
+  'stamp-long-short': [stamp('stick', 4, 5.2, 15), stamp('pole', 4.3, 10.3, -15)],
+  'stamp-only-way-up': [stamp('pole', 4.57, 5.6, 24), stamp('ring', 3, 3.9)],
+  // The stick lifts as well, on end below the ring.
+  'stamp-weight-and-see': [stamp('zigzag', 2, 1.2, 0, { ink: 'normal' }), stamp('ring', 6.55, 3.3, 0, { ink: 'balloon' }), stamp('stick', 6.55, 1.4, 90, { ink: 'balloon' })],
+  // The ring first: it is on its way to the button while the rest is being put in.
+  'stamp-collection': [stamp('ring', 7.2, 4.2), stamp('pole', 5.2, 10.84, -12, { at: 2.5 }), stamp('stick', 6.3, 6.8, 9, { at: 5.5 }), stamp('bowl', 2.25, 3.6, 0, { at: 8.5 })],
 };

@@ -2,6 +2,7 @@ import { dist } from './geometry';
 import { INK_CHOICES } from './inks';
 import { alike, marksOf, pullMark, scribbled, type Mark } from './marks';
 import type { ScriptedShape } from './solutions/shapes';
+import { readStamp, turnText } from './stamps';
 import type { LevelDef, Vec } from './types';
 import { flagGoal, type Attempt } from './undo';
 
@@ -34,12 +35,14 @@ export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
   const inks = script.map((s) => (ink = s.ink ?? ink));
   // A big fox who is still flinching, or not there yet, makes a waste of the next load.
   // And water that is coming up waits for nobody, except that every flag begins anew.
-  const timed = (level.flood !== undefined && !level.checkpoints) || level.pieces.some((p) => p.nerve);
+  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.pieces.some((p) => p.nerve);
+  // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
   const brief = inks.includes('vanish');
   return script.map((s, i) => ({
     ...(s.pull && pullMark(level, s.pull.sling ?? 0, s.pull.to)),
     points: s.points,
+    stamp: level.stamps && readStamp(s.points, level.stamps)?.id,
     ink: inks[i],
     pins: s.pins ?? [],
     later: i > 0 && (s.at > script[i - 1].at || (s.flag ?? 0) > (script[i - 1].flag ?? 0)),
@@ -90,7 +93,7 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
     // In any order: three dabs can be done from right to left as well.
     const i = left.findIndex((k) => alike(plan[k], mark));
     // But what is shot needs everything that comes before it.
-    if (i < 0 || (mark.pull && i > 0)) return { type: 'restart' };
+    if (i < 0 || ((mark.pull || (mark.stamp && plan[left[i]].at > plan[left[0]].at)) && i > 0)) return { type: 'restart' };
     placed.push(...left.splice(i, 1));
   }
   if (attempt.eraser) return nextWithEraser(plan, attempt, left, placed);
@@ -184,8 +187,8 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
     case 'pin':
       return next.pins.length > 1 ? 'Tap your shape inside each ring to pin it there.' : 'Tap your shape inside the ring to pin it there.';
     case 'draw': {
-      const { points, ink, pins } = plan[next.at];
-      const draw = points.length === 1 ? 'tap inside the ring' : scribbled(points) ? 'scribble along the dashes in one go' : 'draw along the dashes';
+      const { points, ink, pins, stamp } = plan[next.at];
+      const draw = stamp ? `put the ${stamp} where the dashes are, turned the same way` : points.length === 1 ? 'tap inside the ring' : scribbled(points) ? 'scribble along the dashes in one go' : 'draw along the dashes';
       const say = level.inks && level.inks.length > 1 ? `Pick ${inkName(ink)}, then ${draw}.` : `${draw[0].toUpperCase()}${draw.slice(1)}.`;
       return pins.length ? `${say} The ${pins.length > 1 ? 'rings are' : 'ring is'} for ${pins.length > 1 ? 'pins' : 'a pin'}.` : say;
     }
@@ -206,7 +209,8 @@ export function sayMore(plan: Planned[], next: Todo, done?: 'rub' | 'shot'): str
   if (done === 'shot') return 'And off it goes. Then there is something to draw.';
   if (next.type === 'watch') return 'That one is in place. More comes after the next flag.';
   const later = next.type === 'draw' && plan[next.at].later;
-  return later ? 'That one is in place. Then, a moment later, comes another.' : 'That one is in place. There is another to draw.';
+  if (later) return 'That one is in place. Then, a moment later, comes another.';
+  return next.type === 'draw' && plan[next.at].stamp ? 'That one is in place. There is another to go.' : 'That one is in place. There is another to draw.';
 }
 
 /** The outline in words, for players who can't see it. */
@@ -217,14 +221,16 @@ export function describe(plan: Planned[], next: Todo): string {
     return `Pull the pouch from ${place(from)} back to ${place(to)}.`;
   }
   if (next.type !== 'draw' && next.type !== 'rub') return '';
-  const { points, pins } = plan[next.at];
+  const { points, pins, stamp } = plan[next.at];
+  const pose = stamp && readStamp(points, [stamp]);
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
   const span = (v: number[], unit: string) => `${num(Math.min(...v))} to ${num(Math.max(...v))} metres ${unit}`;
   const area = `from ${span(xs, 'across')} and ${span(ys, 'up')}`;
   const closed = points.length > 3 && dist(points[0], points[points.length - 1]) < 0.3;
-  const shape =
-    points.length === 1
+  const shape = pose
+    ? `The ${pose.id} at ${[place(pose.at), turnText(pose.id, pose.turn)].filter(Boolean).join(', ')}.`
+    : points.length === 1
       ? `A dot at ${place(points[0])}.`
       : scribbled(points)
         ? `A dense scribble, ${area}.`

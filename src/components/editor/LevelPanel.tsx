@@ -7,6 +7,7 @@ import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
 import { LASTS } from '../../game/vanish';
 import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
+import { StampFields } from './StampFields';
 
 interface Props {
   level: LevelDef;
@@ -67,14 +68,17 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       />
       <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
       {inks.includes('vanish') && <p className="field-note">Vanishing ink is as solid as plain ink, and gone {LASTS} seconds after it was drawn{level.pins ? ' or let go' : ''}.</p>}
-      <Check
-        label="Limited ink"
-        on={level.inkLimit !== undefined}
-        onChange={(on) => {
-          const { inkLimit: _, ...rest } = level;
-          onChange(on ? { ...rest, inkLimit: 10 } : rest);
-        }}
-      />
+      <StampFields level={level} ink={inks[0]} onChange={onChange} />
+      {!level.stamps && (
+        <Check
+          label="Limited ink"
+          on={level.inkLimit !== undefined}
+          onChange={(on) => {
+            const { inkLimit: _, ...rest } = level;
+            onChange(on ? { ...rest, inkLimit: 10 } : rest);
+          }}
+        />
+      )}
       {level.inkLimit !== undefined && (
         <Slider label="Enough for" value={level.inkLimit} min={1} max={40} step={0.5} show={(v) => `${v} m of line`} onChange={(inkLimit) => onChange({ ...level, inkLimit }, 'inkLimit')} />
       )}

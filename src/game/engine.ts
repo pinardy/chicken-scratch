@@ -31,6 +31,7 @@ import { Slings, type Pull } from './sling';
 import { Snaps } from './snaps';
 import { Snips } from './snips';
 import { Snow, isSnowball } from './snow';
+import { Stamps, readStamp, stampLine, type StampPose } from './stamps';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -219,6 +220,8 @@ export class Game {
   readonly eraser: Eraser | null;
   /** Vanishing ink, on levels that offer it. */
   readonly vanish: Vanish | null;
+  /** Ready-made shapes, on levels where those take the place of drawing. */
+  readonly stamps: Stamps | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -269,6 +272,7 @@ export class Game {
     for (const p of this.pieces) if (isSlick(p.def)) this.honey?.know(p.body, 'ice');
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
     this.slings = level.pieces.some((p) => p.sling) ? new Slings(this.world, this.pieces, (body) => (this.honey ? this.honey.clump(body) : [body])) : null;
+    this.stamps = level.stamps?.length ? new Stamps(level.stamps, this.world, this.height, level.noDraw ?? [], (f) => this.blocksInk(f)) : null;
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
     this.vanish = this.inks.includes('vanish') ? new Vanish(this) : null;
     this.snow = level.pieces.some(isSnowball)
@@ -361,7 +365,7 @@ export class Game {
 
   /** Start a line at p. Returns false if p is inside something or in a no-draw area, or the ink has run out. */
   beginStroke(p: Vec): boolean {
-    if (this.status === 'won' || this.status === 'lost') return false;
+    if (this.status === 'won' || this.status === 'lost' || this.stamps) return false;
     const q = clampToBoard(p, HALF, this.height);
     // There a press takes hold of the slingshot.
     if (this.slings && this.slings.gripAt(q) >= 0) return false;
@@ -439,13 +443,13 @@ export class Game {
     const { roping } = this;
     const drawn = this.clingy(this.strokeInk)?.waiting ? null : this.stroke; // A rope that never left the piece it was begun on is no rope at all.
     // A gate may have slid across the line while it was being drawn. A rope may touch one: it can be tied to it.
-    const past = drawn && this.gates ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
+    const past = drawn && this.gates && !this.stamps ? cutAtGates(drawn, this.gates.gates, roping ? -KNOT_SLACK : HALF) : drawn;
     // And so may the sail of a mill.
-    const raw = past && this.mills ? cutAtMills(past, this.mills.mills, roping ? -KNOT_SLACK : HALF) : past;
+    const raw = past && this.mills && !this.stamps ? cutAtMills(past, this.mills.mills, roping ? -KNOT_SLACK : HALF) : past;
     this.stroke = null;
     this.strokeBlocked = false;
     this.blockedAt = null;
-    if (!raw || raw.length === 0 || this.status === 'won' || this.status === 'lost') {
+    if (!raw || raw.length === 0 || this.status === 'won' || this.status === 'lost' || (this.stamps && !this.stamps.take(raw))) {
       this.pot?.refund();
       return false;
     }
@@ -507,8 +511,22 @@ export class Game {
     return this.roping?.preview(this.stroke!) ?? [null, null];
   }
 
+  /** Put one of the ready-made shapes on the board. False if there is no such one left, or no room for it there. */
+  placeStamp(pose: StampPose): boolean {
+    if (this.status === 'won' || this.status === 'lost' || !this.stamps?.left.includes(pose.id) || !this.stamps.fits(pose)) return false;
+    this.stroke = stampLine(pose);
+    this.strokeInk = this.picked;
+    this.ink = pathLength(this.stroke);
+    return this.endStroke();
+  }
+
   /** Convenience for tests and replays: draw a whole polyline in one go. Returns false if any part was blocked. */
   drawShape(points: Vec[]): boolean {
+    if (this.stamps) {
+      const held = readStamp(points, this.stamps.left);
+      const pose = held && this.stamps.settle(held);
+      return pose !== null && this.placeStamp(pose);
+    }
     if (!this.beginStroke(points[0])) return false;
     let clean = true;
     for (let i = 1; i < points.length; i++) {

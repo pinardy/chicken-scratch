@@ -16,6 +16,7 @@ import { describeMills } from '../game/mills';
 import { describeRockets } from '../game/rockets';
 import { describeSlings } from '../game/sling';
 import { describeSnips } from '../game/snips';
+import { describeStamps } from '../game/stamps';
 import { describeMud } from '../game/mud';
 import { describeSnow } from '../game/snow';
 import { describeFoxes } from '../game/foxes';
@@ -43,6 +44,7 @@ import { LostSheet, ResultSheet } from './ResultSheet';
 import { ReplayNote } from './ReplayNote';
 import { SettingsButton } from './Settings';
 import { ShareWin } from './ShareWin';
+import { StampTray, stampNote } from './StampTray';
 import { TallControls, useFlagNote } from './Tall';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
@@ -50,6 +52,7 @@ import { useHint } from './useHint';
 import { useLookAround } from './useLookAround';
 import { useNoteSpot } from './useNoteSpot';
 import { ownAttempt, useReplay } from './useReplay';
+import { useStamps } from './useStamps';
 import { UNDO_LABEL, useUndo } from './useUndo';
 
 /** What sets the daily puzzle apart: its date and twist, and what the win card says about the days. */
@@ -247,16 +250,21 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   }, [game, restart, undo, toFlag, onBack, onNext, result, letGo, inks, over, hint, eraser]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
+  const onStart = () => {
+    hint.hush();
+    fast.throttle.off();
+  };
   const drawing = useDrawingInput(game, {
     overlayRef,
     boardRect,
-    onStart: () => {
-      hint.hush();
-      fast.throttle.off();
-    },
+    onStart,
     erasing: eraser.on,
     onRub: eraser.rubbed,
   });
+
+  // ---- levels with ready-made shapes instead of drawing
+  const hands = useStamps(game, { overlayRef, boardRect, liveRef, ink, over, onStart });
+  const stampsNote = stampNote(game, hands, hud);
 
   const backTo = custom?.back ?? 'Levels';
   const before = bestAtStart.current;
@@ -278,6 +286,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   else if (rewinding) note = { kind: 'info', text: 'Rewinding\u2026' };
   else if (flagNote) note = { kind: 'info', text: flagNote };
   else if (eraser.on) note = { kind: 'info', text: eraserNote(level.inkLimit) };
+  else if (stampsNote !== undefined) note = stampsNote === null ? null : { kind: 'info', text: stampsNote };
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : hud.loaded ? ' or pull' : ''}\u00a0again,\u00a0or` };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft, hud.loaded) };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : level.flood ? warnOfFlood(level.flood) : 'Nothing moves until your first shape lands.') };
@@ -322,6 +331,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           ink !== 'normal' && <InkChip ink={ink} />
         )}
 
+        <StampTray game={game} hands={hands} ink={ink} wanted={hint.stamp} />
         {golf?.stats(spentRef)}
         {!golf && <dl className="stats">
           <div>
@@ -411,6 +421,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           <canvas
             ref={liveRef}
             className="board-layer board-live"
+            tabIndex={game.stamps ? 0 : undefined}
             aria-label={[
               `Game board. ${level.goal}`,
               inks.length > 1
@@ -418,7 +429,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
                 : ink !== 'normal' && `You draw with ${INK_CHOICES[ink].label.toLowerCase()}.`,
               game.vanish && `What you draw with vanishing ink is gone after ${LASTS} seconds.`,
               level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
-              'Draw with a finger or the mouse.',
+              game.stamps ? describeStamps(game.stamps) : 'Draw with a finger or the mouse.',
               tall && `The board is ${game.height} metres tall, and only 14 of them are on screen. Look around with the Page Up and Page Down keys.`,
               game.flags && `There ${game.flags.flags.length === 1 ? 'is a flag' : `are ${game.flags.flags.length} flags`} on the way. If something goes wrong, you can go on from the last one that the hen got to.`,
               game.flood && describeFlood(game.flood),
@@ -444,6 +455,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               .filter(Boolean)
               .join(' ')}
             {...drawing}
+            {...(!eraser.on && hands.board)}
             {...(replay.playing && { onPointerDown: undefined, onClick: replay.stop })}
             style={rewinding ? { pointerEvents: 'none' } : undefined}
             onContextMenu={(e) => e.preventDefault()}
