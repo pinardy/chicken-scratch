@@ -134,6 +134,7 @@ const INK_NOTES: Record<InkChoice, string> = {
   balloon: 'Balloon ink only: all you draw floats up.',
   rope: 'Rope ink only: it is floppy, and its ends tie on.',
   honey: 'Honey ink only: it sticks to what it touches.',
+  vanish: 'Vanishing ink only: what you draw is soon gone again.',
 };
 
 /** What to look out for, on the board before the first shape. */

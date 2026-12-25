@@ -185,7 +185,7 @@ describe('link format', () => {
     }
     expect(decodeLevel(seal([1, 2, 3], 2))).toEqual({ ok: false, why: 'newer' });
     // No title, no hold..., no pieces, no goals, and then a flag from the future.
-    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x04]))).toEqual({ ok: false, why: 'newer' });
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x40]))).toEqual({ ok: false, why: 'newer' });
     // The same without it is readable, but there is no way to win.
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]))).toEqual({ ok: false, why: 'damaged' });
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]), { draft: true }).ok).toBe(true);
@@ -210,6 +210,31 @@ describe('link format', () => {
       win: [{ type: 'fled', a: 'p6' }, { type: 'lit', a: 'p7' }, { type: 'inZone', a: 'p7', zone: 'p3.inside' }],
     };
     expect(opened(encodeLevel(level))).toEqual(level);
+  });
+
+  it('carries lifts, rockets, things that break, animals, floods, stamps, mirrors and the moon', () => {
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      pieces: [
+        { id: 'p0', shape: { kind: 'box', w: 2, h: 0.25 }, x: 2, y: 4, density: 0.5, lift: { top: 11, to: 'p1' } },
+        { id: 'p1', shape: { kind: 'box', w: 2, h: 0.25 }, x: 7, y: 6, lift: { top: 12, to: 'p0' } },
+        { id: 'p2', shape: { kind: 'box', w: 0.4, h: 1.1 }, x: 5, y: 0.55, density: 0.6, rocket: { push: 25, lasts: 1.5 } },
+        { id: 'p3', shape: { kind: 'box', w: 0.2, h: 2 }, x: 8, y: 1, fixed: true, skin: 'glass', breaks: 4 },
+        { id: 'p4', shape: { kind: 'box', w: 3, h: 0.15 }, x: 5, y: 8, fixed: true, skin: 'plank', snaps: 5 },
+        { id: 'p5', shape: { kind: 'box', w: 1, h: 1 }, x: 9, y: 9, density: 0.9, melts: 3 },
+        { id: 'p6', shape: { kind: 'goat', w: 1.6 }, x: 3, y: 0.68, fixed: true, butts: 8, faces: 'left' },
+        { id: 'p7', shape: { kind: 'crow', w: 1 }, x: 8, y: 11, fixed: true, drops: [2, 9] },
+      ],
+      ink: 'vanish',
+      moon: true,
+      mirror: true,
+      flood: { to: 9, speed: 0.25, after: 4 },
+      stamps: ['stick', 'bowl', 'stick'],
+      win: [{ type: 'broken', a: 'p3' }, { type: 'broken', a: 'p4' }, { type: 'melted', a: 'p5' }],
+    };
+    expect(opened(encodeLevel(level))).toEqual(level);
+    // A rope with nothing on its other end is no use to anyone.
+    expect(cleanLevel({ ...level, pieces: level.pieces.map((p) => (p.id === 'p1' ? { ...p, lift: { top: 12 } } : p)) })).toBeNull();
   });
 
   it('shrugs off random and mangled bytes, and whatever does open is safe to play', () => {

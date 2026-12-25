@@ -1,4 +1,5 @@
 import { isBeltPiece } from '../belts';
+import { animalHeight } from '../animals';
 import { isIcy } from '../coat';
 import { isCart } from '../carts';
 import type { Pose } from '../engine';
@@ -104,6 +105,11 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
       break;
     case 'timber':
       edge = paintTimber(ctx, def);
+      break;
+    case 'glass':
+      ctx.fillStyle = 'rgba(214, 240, 246, 0.6)';
+      ctx.fill();
+      edge = '#5f8f9c';
       break;
     case 'snow':
       edge = paintSnowball(ctx, birdRadius(def), pose.a);
@@ -293,6 +299,10 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
       break;
     case 'box':
       ctx.rect(-s.w / 2, -s.h / 2, s.w, s.h);
+      break;
+    case 'goat':
+    case 'crow':
+      ctx.rect(-s.w / 2, -animalHeight(s) / 2, s.w, animalHeight(s));
       break;
     case 'cart':
       cartPath(ctx, def);

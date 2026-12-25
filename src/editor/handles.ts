@@ -49,6 +49,13 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   snowball: ['size'],
   cart: ['w', 'h', 'turn'],
   lantern: ['reach', 'turn'],
+  lift: ['w'],
+  rocket: ['h', 'turn'],
+  pane: ['w', 'h', 'turn'],
+  thin: ['w', 'turn'],
+  iceblock: ['w', 'h', 'turn'],
+  goat: ['size'],
+  crow: ['size'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */

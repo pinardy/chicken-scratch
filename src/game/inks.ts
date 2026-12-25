@@ -47,6 +47,8 @@ const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
   },
   // How it bends and ties is in rope.ts.
   rope: { label: 'Rope ink', blurb: 'floppy; its ends tie on', friction: 0.5, restitution: 0, gravityScale: 1, damping: 0 },
+  // How long it lasts is in vanish.ts.
+  vanish: { label: 'Vanishing ink', blurb: 'gone again in a moment', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
   // How it holds on is in honey.ts.
   honey: { label: 'Honey ink', blurb: 'sticks to what it touches', friction: 1, restitution: 0, gravityScale: 1, damping: 0 },
 };
