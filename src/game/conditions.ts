@@ -63,9 +63,6 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.circuits?.isLive(body));
     }
-    // TODO: these are being built.
-    case 'eaten':
-      return false;
     case 'struck': {
       const body = game.body(c.a);
       return Boolean(body && game.storm?.wasStruck(body));
@@ -73,6 +70,10 @@ export function holds(c: Cond, game: Game): boolean {
     case 'hatched': {
       const body = game.body(c.a);
       return Boolean(body && game.hatching?.isOut(body));
+    }
+    case 'eaten': {
+      const body = game.body(c.a);
+      return Boolean(body && game.pigs?.isEaten(body));
     }
     case 'melted': {
       const body = game.body(c.a);
@@ -91,6 +92,6 @@ function targets(name: string, game: Game): Body[] {
   const body = game.body(name);
   if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
   // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes, for melted snow and ice, for a plank that has snapped, and for a fox who has run off.
-  const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body);
+  const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body) || game.pigs?.isEaten(body);
   return gone ? [] : [body];
 }

@@ -521,6 +521,39 @@ export const sfx = {
     hush(0, 0.75, 2 * f, 0.09, 14, 0.3);
     hush(0, 0.75, 3 * f, 0.04, 14, 0.3);
   },
+  /** The earth trembles before the mole comes: a low grumble that swells. */
+  tremble(): void {
+    [0, 0.12, 0.24, 0.36, 0.48].forEach((at, i) => note(66 + 4 * i, at, 0.11, 'triangle', 0.05 + 0.02 * i, 54));
+    hush(0, 0.6, 240, 0.09, 0.8, 0.5);
+  },
+  /** Up he comes, with a puff of earth, and a boing if there was something on top of him. */
+  moleUp(heaves: boolean): void {
+    hush(0, 0.12, 700, 0.14, 0.8);
+    note(210, 0, 0.16, 'triangle', heaves ? 0.2 : 0.08, heaves ? 620 : 420);
+    if (heaves) buzz([16, 20, 8]);
+  },
+  /** He bumps his head on something he can't lift. */
+  moleBonk(): void {
+    note(150, 0, 0.14, 'triangle', 0.22, 80);
+    note(480, 0.1, 0.12, 'triangle', 0.05, 330);
+    buzz(14);
+  },
+  /** The pig has smelled corn: two grunts through the nose. */
+  oink(): void {
+    [0, 0.17].forEach((at, i) => {
+      note(150 + 30 * i, at, 0.12, 'sawtooth', 0.05, 95 + 25 * i);
+      hush(at, 0.11, 620, 0.06, 1.8, 0.02);
+    });
+  },
+  /** He has his snout in it. */
+  munch(): void {
+    [0, 0.14, 0.28, 0.42].forEach((at, i) => hush(at, 0.07, 1500 - 180 * (i % 2), 0.11, 1.3, 0.01));
+  },
+  /** That was good. */
+  snort(): void {
+    note(190, 0, 0.2, 'sawtooth', 0.045, 110);
+    hush(0, 0.2, 480, 0.07, 1.6, 0.05);
+  },
   /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
   yelp(last: boolean): void {
     note(130, 0, 0.16, 'triangle', 0.2, 45);

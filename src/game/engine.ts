@@ -30,8 +30,10 @@ import { Magnets } from './magnets';
 import { Ice } from './melt';
 import { Mills, cutAtMills, isMill } from './mills';
 import { Mirror, across, reflect } from './mirror';
+import { Moles } from './mole';
 import { gravityOf } from './moon';
 import { Mud } from './mud';
+import { Pigs } from './pig';
 import { Pond } from './pond';
 import { Rockets } from './rockets';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
@@ -254,6 +256,10 @@ export class Game {
   readonly storm: Storm | null;
   /** Bee hives, on levels that have them. */
   readonly bees: Bees | null;
+  /** Moles, on levels that have them. */
+  readonly moles: Moles | null;
+  /** Pigs, on levels that have them. */
+  readonly pigs: Pigs | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -336,6 +342,8 @@ export class Game {
     if (this.circuits) this.yard?.look();
     this.hatching = level.pieces.some(hatches) ? new Hatching(this) : null;
     this.bees = level.pieces.some((p) => p.bees) ? new Bees(this) : null;
+    this.moles = level.pieces.some((p) => p.mole) ? new Moles(this) : null;
+    this.pigs = level.pieces.some((p) => p.shape.kind === 'pig') ? new Pigs(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -883,6 +891,7 @@ export class Game {
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
     this.followers?.before(STEP);
+    this.pigs?.before(STEP, this.status === 'running');
     this.honey?.before();
     this.fires?.before(STEP);
     this.ropes?.before(STEP, clump);
@@ -905,6 +914,8 @@ export class Game {
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
     this.slings?.after(STEP);
     this.goats?.after(STEP, this.status === 'running');
+    this.moles?.after(this.status === 'running');
+    this.pigs?.after(STEP);
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy || this.rockets?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
@@ -924,7 +935,7 @@ export class Game {
     this.bonus?.step(this);
     if (this.level.free) return;
 
-    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.flood?.drowned || this.level.lose?.some((c) => this.check(c))) {
+    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.flood?.drowned || this.pigs?.robbed || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
@@ -954,12 +965,12 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return Boolean(this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.snips || this.storm);
+    return Boolean(this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.snips || this.storm || this.moles);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.pigs?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
@@ -1002,6 +1013,7 @@ export class Game {
     if (singed && (!lost || lose?.length)) return `That was too hot for the ${singed.bird}.`;
     const under = this.flood?.drowned;
     if (under && (!lost || lose?.length)) return `The ${under.bird} went under.`;
+    if (this.pigs?.robbed && (!lost || lose?.length)) return 'The pig ate the corn.';
     return lost ?? 'That attempt is over.';
   }
 

@@ -331,6 +331,14 @@ export const BONUSES: Record<string, Bonus> = {
   'animals-both': ink(2.4),
   'animals-goat': ink(4.2),
 
+  // ---- mole and pig
+  'mole-hill': ink(1.8),
+  'pig-fence': circles,
+  'mole-lid': straight,
+  'pig-button': avoid('Keep your drawing off the ground by the corn.', touch(DRAWN, 'right')),
+  'pig-back': straight,
+  'pig-fly': { type: 'shapes', max: 2 },
+
   // ---- bosses, first half
   'ink-circus': { type: 'without', ink: 'bouncy' },
   'yard-foxtrot': { type: 'shapes', max: 2 },
