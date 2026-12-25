@@ -276,6 +276,16 @@ export const sfx = {
     note(640, 0.24, 0.16, 'square', 0.05, 380);
     buzz([12, 30, 20]);
   },
+  /** The hen on the endless climb takes off again: a light boing, heard so often that it has to be a small one. */
+  hop(): void {
+    note(250, 0, 0.13, 'sine', 0.055, 430);
+  },
+  /** And off a trampoline: a big one. */
+  spring(): void {
+    note(190, 0, 0.34, 'sine', 0.15, 760);
+    note(380, 0.03, 0.26, 'triangle', 0.05, 1180);
+    buzz(12);
+  },
   lose(): void {
     if (isSoundOn()) duckMusic();
     note(220, 0, 0.3, 'sawtooth', 0.06, 110);

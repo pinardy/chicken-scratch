@@ -444,6 +444,11 @@ export class Game {
     return this.endStroke() && clean;
   }
 
+  /** Whether a line has to stop at this. */
+  protected blocksInk(f: Fixture): boolean {
+    return !f.isSensor();
+  }
+
   private pointClear(p: Vec): boolean {
     if (this.inNoDraw(p)) return false;
     let clear = true;
@@ -451,7 +456,7 @@ export class Game {
     this.world.queryAABB(
       new AABB(new Vec2(p[0] - HALF, p[1] - HALF), new Vec2(p[0] + HALF, p[1] + HALF)),
       (f: Fixture) => {
-        if (f.isSensor()) return true;
+        if (!this.blocksInk(f)) return true;
         for (const q of probes) {
           if (f.testPoint(new Vec2(q[0], q[1]))) {
             clear = false;
@@ -480,7 +485,7 @@ export class Game {
       const p2 = new Vec2(b[0] + ox + ux * HALF, b[1] + oy + uy * HALF);
       let hit = false;
       this.world.rayCast(p1, p2, (f: Fixture) => {
-        if (f.isSensor()) return -1;
+        if (!this.blocksInk(f)) return -1;
         hit = true;
         return 0;
       });
