@@ -316,7 +316,7 @@ function meets(f: Fox, gate: Body): boolean {
   return near > 0 && near < w / 2 + 0.03 && box.lowerBound.y < y + 0.33 * w && box.upperBound.y > y - 0.33 * w;
 }
 
-function makeWind(def: PieceDef, body: Body, reach: number, s: { w: number; h: number }): Wind {
+export function makeWind(def: PieceDef, body: Body, reach: number, s: { w: number; h: number }): Wind {
   const d = body.getWorldVector(new Vec2(1, 0));
   const n = Math.max(1, Math.round(s.h / RAY_GAP));
   const from: Vec[] = [];

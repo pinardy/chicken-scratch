@@ -78,6 +78,11 @@ export class InkPot {
     this.pending = 0;
   }
 
+  /** Some more ink is poured in, up to what the pot holds. No level does this, but the endless climb does. */
+  refill(metres: number): void {
+    this.spent = Math.max(0, this.spent - metres);
+  }
+
   /** The line was given up, so its ink goes back in the pot. */
   refund(): void {
     this.pending = 0;
