@@ -681,4 +681,13 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     tip(4, -20),
     tip(7.4, 20),
   ],
+  'grow-small-fry': [{ at: 0, points: [[2.56, 5.6], [2.86, 8.2], [4.6, 7.8]] }],
+  'grow-stretch': [{ at: 0, points: [[3.5, 6.7], [6.3, 6.7]] }],
+  'grow-hay': [{ at: 0, points: [[6.95, 8.9], [6.95, 12.5]] }],
+  'grow-cosy': [{ at: 0, points: [[4.8, 5.75], [6.6, 6.25], [6.7, 8]] }],
+  'grow-jack': [{ at: 0, points: [[0.9, 0.2], [0.9, 1.75], [2.25, 1.6], [2.25, 0.2], [0.9, 0.2]] }],
+  'grow-boss': [
+    { at: 0, points: [[7.25, 10.6], [5.6, 9.98]] },
+    { at: 9, points: zigzag(1.5, 1.95, 10.75, 11.1, 4) },
+  ],
 };

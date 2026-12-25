@@ -30,6 +30,7 @@ import { describeSnips } from '../game/snips';
 import { describeStamps } from '../game/stamps';
 import { describeTilt } from '../game/tilt';
 import { describeMud } from '../game/mud';
+import { describeMushrooms } from '../game/mushrooms';
 import { describeSnow } from '../game/snow';
 import { describeFoxes } from '../game/foxes';
 import { INK_CHOICES } from '../game/inks';
@@ -493,6 +494,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.belts && describeBelts(game.belts),
               game.circuits && describeCircuits(level.pieces),
               game.burrows && describeBurrows(game.burrows),
+              game.mushrooms && describeMushrooms(game.mushrooms),
               game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),
               game.hatching && describeHatching(game.hatching),

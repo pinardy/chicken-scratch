@@ -7,6 +7,7 @@ import { dist, lerp, nearestOnPath, pathLength } from './geometry';
 import type { Honey } from './honey';
 import { heldTo, moveJoint, undoJoint } from './joints';
 import type { Lifts } from './lifts';
+import type { Mushrooms } from './mushrooms';
 import type { Pond } from './pond';
 import type { Rope, Ropes } from './rope';
 import { DRAWN_DAMPING, HALF, STROKE_W, bodiesOf, shapeLine } from './stroke';
@@ -81,6 +82,7 @@ interface Board {
   readonly honey: Honey | null;
   readonly fires: Fires | null;
   readonly lifts: Lifts | null;
+  readonly mushrooms: Mushrooms | null;
 }
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 1.8, h: 0.8 });
@@ -274,6 +276,7 @@ export class Snips {
       x.setAngularVelocity(was.spin);
       x.setAwake(true);
       if (x !== body) board.honey?.know(x, ink);
+      if (x !== body) board.mushrooms?.parted(body, x);
       board.pond?.reshape(x, bits[i], HALF, ink);
       board.belts?.addDrawn(x, bits[i]);
     });

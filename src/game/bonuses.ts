@@ -415,6 +415,13 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+  // ---- mushrooms
+  'grow-small-fry': avoid('Don\u2019t touch the shelf with anything you draw.', touch(DRAWN, 'shelf')),
+  'grow-stretch': area('Draw only above the mushrooms.', 0, 6.45, 10, 7.55),
+  'grow-hay': straight,
+  'grow-cosy': avoid('Don\u2019t let a hen touch the tall post.', ['h1', 'h2', 'h3'].map((h) => touch(h, 'post'))),
+  'grow-jack': area('Draw only in the left half of the mushrooms.', 0, 0, 2.3, 14),
+  'grow-boss': ink(3.7),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

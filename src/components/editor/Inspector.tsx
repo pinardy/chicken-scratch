@@ -22,6 +22,7 @@ import { FoxFields } from './FoxFields';
 import { LiftFields } from './LiftFields';
 import { HiveFields } from './HiveFields';
 import { MillFields } from './MillFields';
+import { MushroomFields } from './MushroomFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
@@ -457,6 +458,15 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
         <>
           <p className="field-note">For levels with a thunderstorm. It takes any strike without harm, as long as it is the highest thing on the board.</p>
           {size('Height', 'h', 0.5, 12)}
+          {angle}
+        </>
+      );
+    case 'mushroom':
+      return (
+        <>
+          <MushroomFields p={p} onChange={onChange} />
+          {size('Width', 'w', 0.4, 6)}
+          {size('Height', 'h', 0.4, 6)}
           {angle}
         </>
       );

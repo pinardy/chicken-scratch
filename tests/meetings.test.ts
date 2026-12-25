@@ -64,3 +64,37 @@ describe('an upside-down zone', () => {
     expect(game.body('hen')!.getPosition().x).toBeLessThan(4.8);
   });
 });
+
+describe('mushrooms', () => {
+  const patch = (x: number, y: number, mushroom: 'shrink' | 'grow'): PieceDef => ({ id: 'patch', shape: { kind: 'box', w: 1.6, h: 1 }, x, y, fixed: true, mushroom });
+  const radius = (game: Game, id: string) => game.body(id)!.getFixtureList()!.getShape().getRadius();
+
+  it('shrink an egg, and a small chick hatches', () => {
+    const fire: PieceDef = { id: 'fire', shape: { kind: 'box', w: 0.6, h: 0.4 }, x: 3.8, y: 0.2, fixed: true, fire: true };
+    const egg: PieceDef = { id: 'egg', shape: { kind: 'ball', r: 0.35 }, x: 5, y: 1.6, skin: 'egg', hatches: 1 };
+    const game = play([patch(5, 0.5, 'shrink'), fire, egg], {}, 4);
+    expect(game.hatching!.count.hatched).toBe(1);
+    expect(radius(game, 'egg')).toBeLessThan(0.2);
+  });
+
+  it('are nothing for lightning to strike', () => {
+    const game = play([patch(5, 12, 'grow'), { id: 'post', shape: { kind: 'box', w: 0.4, h: 3 }, x: 2, y: 1.5, fixed: true }], { storm: { every: 2 } }, 3);
+    expect(game.check({ type: 'struck', a: 'post' })).toBe(true);
+  });
+
+  it('leave a thing falling up where it did', () => {
+    const upside = [{ x: 3, y: 0, w: 4, h: 8 }];
+    const ceiling: PieceDef = { id: 'ceiling', shape: { kind: 'box', w: 4, h: 0.3 }, x: 5, y: 6, fixed: true };
+    const game = play([ceiling, patch(5, 3, 'grow'), hen(5, 1)], { upside }, 5);
+    expect(radius(game, 'hen')).toBeCloseTo(0.9, 2);
+    expect(game.body('hen')!.getPosition().y).toBeCloseTo(6 - 0.15 - 0.9, 1);
+  });
+
+  it('are something to tip things into', () => {
+    const game = board([patch(8, 0.5, 'shrink'), hen(5)], { tilt: 20 });
+    game.tip(20);
+    game.drawShape([[0.3, 0.1], [0.5, 0.1]]);
+    for (let i = 0; i < 180; i++) game.step();
+    expect(radius(game, 'hen')).toBeCloseTo(0.225, 2);
+  });
+});

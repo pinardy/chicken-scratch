@@ -27,7 +27,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
   const s = def.shape;
   const isStar = s.kind === 'star';
   const body = world.createBody({
-    type: (s.kind === 'fox' && def.patrol) || def.gate ? 'kinematic' : def.fixed || isStar || s.kind === 'fox' ? 'static' : 'dynamic',
+    type: (s.kind === 'fox' && def.patrol) || def.gate ? 'kinematic' : def.fixed || isStar || def.mushroom || s.kind === 'fox' ? 'static' : 'dynamic',
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
     bullet: s.kind === 'ball',
@@ -60,7 +60,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       else if (def.snips) shapeSnips(body, def, mat);
       else if (def.mole) shapeMound(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
-      else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
+      else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat, isSensor: Boolean(def.mushroom) });
       break;
     case 'poly':
       body.createFixture({ shape: new PolygonShape(s.points.map(([x, y]) => new Vec2(x, y))), ...mat });

@@ -4,6 +4,7 @@ import type { DrawnShape, Pin, PieceInstance, Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength, turnAngle } from './geometry';
 import type { Honey } from './honey';
 import { heldTo, jointsOn, moveJoint, undoJoint } from './joints';
+import type { Mushrooms } from './mushrooms';
 import type { Pond } from './pond';
 import type { Rockets } from './rockets';
 import type { Rope, Ropes } from './rope';
@@ -116,6 +117,7 @@ interface Board {
   readonly honey: Honey | null;
   readonly snow: Snow | null;
   readonly rockets: Rockets | null;
+  readonly mushrooms: Mushrooms | null;
   readonly level: { free?: boolean };
 }
 
@@ -251,6 +253,24 @@ export class Fires {
     const shape = this.board.drawn.find((d) => !d.gone && bodiesOf(d).includes(body));
     if (shape?.ink === 'balloon') this.pop(shape);
     else if (shape && shape.ink !== 'ice' && shape.ink !== 'copper') this.kindle(shape, fixture, at);
+  }
+
+  /** A piece has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    const k = this.byBody.get(body);
+    if (k) k.def = def;
+    const bird = this.birds.get(body);
+    if (bird) bird.def = def;
+  }
+
+  /** So has a line, or what is left of it on this body: `to` is where a spot on it is now. Returns its outline, if fire has been at it. */
+  stretched(shape: DrawnShape, body: Body, to: (p: Vec) => Vec, times: number): Vec[] | undefined {
+    const bits = this.byShape.get(shape)?.bits.filter((b) => b.body === body);
+    for (const b of bits ?? []) {
+      b.points = b.points.map(to);
+      b.length *= times;
+    }
+    return bits?.length ? outline(bits) : undefined;
   }
 
   /** Is this within `far` metres of anything that is alight, or of the top of its flames? */
@@ -641,6 +661,7 @@ export class Fires {
       b.fixtures = b.fixtures.map((f) => body.createFixture({ shape: f.getShape(), density: 0, ...materialOf(f) }));
     }
     this.board.honey?.know(body, ink);
+    this.board.mushrooms?.parted(from, body);
     run.flatMap((b) => b.fixtures).forEach((f, i) => f.setDensity(old[i].getDensity()));
     body.resetMassData();
     body.setLinearVelocity(from.getLinearVelocityFromWorldPoint(body.getWorldCenter()));
