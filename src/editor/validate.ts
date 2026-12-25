@@ -205,7 +205,11 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   }
   if (mushroom) out.mushroom = mushroom;
   if (rod) out.rod = true;
-  if (oneway) out.oneway = true;
+  // As a thick one, it could swallow things whole.
+  if (oneway && shape.kind === 'box') {
+    out.oneway = true;
+    out.shape = { ...shape, h: Math.min(0.5, Math.max(0.15, shape.h)) };
+  }
   if (sling) out.sling = sling;
   if (snips) {
     const every = num(snips.every, NUM.snips);

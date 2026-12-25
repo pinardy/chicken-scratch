@@ -568,7 +568,8 @@ function isHeld(body: Body): boolean {
 /** Whether there is anything under him to push off from. */
 function isOnFeet({ body }: Pig): boolean {
   for (let e = body.getContactList(); e; e = e.next ?? null) {
-    if (!e.contact.isTouching()) continue;
+    // What lets him through, such as a one-way platform, holds nobody up.
+    if (!e.contact.isTouching() || !e.contact.isEnabled()) continue;
     const n = e.contact.getWorldManifold(null)?.normal;
     // Points from A to B.
     if (n && n.y * (e.contact.getFixtureA().getBody() === body ? -1 : 1) > 0.45) return true;

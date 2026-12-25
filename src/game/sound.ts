@@ -318,6 +318,15 @@ export const sfx = {
     note(740, 0.09, 0.16, 'triangle', 0.022, 722);
     note(1130, 0.095, 0.12, 'sine', 0.014, 1110);
   },
+  /** A tooth of a turnstile's wheel slips past its catch: a dry wooden click. */
+  ratchet(): void {
+    note(1050, 0, 0.03, 'triangle', 0.045, 520);
+    hush(0, 0.025, 2600, 0.03, 1.2, 0.004);
+  },
+  /** Something has got through a one-way platform: its laths fall shut again. */
+  slipThrough(): void {
+    [0, 0.05, 0.09].forEach((at, i) => note(420 - i * 70, at, 0.05, 'triangle', 0.04 - i * 0.01, 260));
+  },
   /** Its rope gives way: a dull twang. */
   part(): void {
     note(420, 0, 0.16, 'triangle', 0.09, 140);

@@ -422,6 +422,13 @@ export const BONUSES: Record<string, Bonus> = {
   'grow-cosy': avoid('Don\u2019t let a hen touch the tall post.', ['h1', 'h2', 'h3'].map((h) => touch(h, 'post'))),
   'grow-jack': area('Draw only in the left half of the mushrooms.', 0, 0, 2.3, 14),
   'grow-boss': ink(3.7),
+  // ---- one-way platforms and turnstiles
+  'oneway-upstairs': circles,
+  'oneway-good-turn': straight,
+  'oneway-high-spirits': time(5),
+  'oneway-winch': ink(18),
+  'oneway-lift-under': straight,
+  'oneway-ticket': circles,
 };
 
 export function withBonus(level: LevelDef): LevelDef {

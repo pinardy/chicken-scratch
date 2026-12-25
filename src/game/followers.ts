@@ -281,6 +281,8 @@ export class Followers {
 
   /** What is under its feet gets to work like a belt. */
   private tread(contact: Contact): void {
+    // It is on its way through that.
+    if (!contact.isEnabled()) return;
     const a = contact.getFixtureA().getBody();
     const b = contact.getFixtureB().getBody();
     const fa = this.followers.find((f) => f.body === a);

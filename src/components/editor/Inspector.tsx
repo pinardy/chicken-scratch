@@ -23,6 +23,7 @@ import { LiftFields } from './LiftFields';
 import { HiveFields } from './HiveFields';
 import { MillFields } from './MillFields';
 import { MushroomFields } from './MushroomFields';
+import { OnewayFields, TurnstileFields } from './OnewayFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
@@ -446,6 +447,10 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <SlingFields p={p} gravity={gravity} onChange={onChange} />;
     case 'mill':
       return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
+    case 'oneway':
+      return <OnewayFields p={p} onChange={onChange} />;
+    case 'turnstile':
+      return <TurnstileFields p={p} onChange={onChange} />;
     case 'rocket':
       return (
         <>

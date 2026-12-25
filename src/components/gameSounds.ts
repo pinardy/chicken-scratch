@@ -8,6 +8,8 @@ const SWEEP_GAP = 1.2;
 const AXLE_GAP = 0.8;
 /** And for the wheels of lifts. */
 const CREAK_GAP = 0.5;
+/** And for things that slip through a one-way platform: a rope does so link by link. */
+const SLIP_GAP = 0.3;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
@@ -23,6 +25,8 @@ const tally = (game: Game) => ({
   stuck: game.honey?.count,
   ...game.mills?.count,
   ...game.lifts?.count,
+  ...game.turnstiles?.count,
+  ...game.oneways?.count,
   squeaks: game.carts?.squeaks,
   ...game.snips?.count,
   ...game.storm?.count,
@@ -65,6 +69,7 @@ export function gameSounds(game: Game): () => void {
   let swept = -Infinity;
   let squeaked = -Infinity;
   let creaked = -Infinity;
+  let slipped = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -111,6 +116,11 @@ export function gameSounds(game: Game): () => void {
     if (isNew('creaks') && game.status === 'running' && game.time - creaked >= CREAK_GAP) {
       sfx.creak();
       creaked = game.time;
+    }
+    if (isNew('clicks') && game.status === 'running') sfx.ratchet();
+    if (isNew('passed') && game.status === 'running' && game.time - slipped >= SLIP_GAP) {
+      sfx.slipThrough();
+      slipped = game.time;
     }
     // Scissors that cut its rope can be heard already.
     if (isNew('parted') && !isNew('snipped')) sfx.part();

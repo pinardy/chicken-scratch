@@ -98,3 +98,76 @@ describe('mushrooms', () => {
     expect(radius(game, 'hen')).toBeCloseTo(0.225, 2);
   });
 });
+
+describe('a one-way platform', () => {
+  const way = (x: number, y: number, w = 4, angle = 0): PieceDef => ({ id: 'way', shape: { kind: 'box', w, h: 0.2 }, x, y, angle, fixed: true, oneway: true });
+  const y = (game: Game, id: string) => game.body(id)!.getPosition().y;
+
+  it('lets the mole throw a hen up through it, and catches her', () => {
+    const mole: PieceDef = { id: 'mole', shape: { kind: 'box', w: 1.8, h: 0.6 }, x: 5, y: 0.3, fixed: true, mole: { every: 1, kick: 11 } };
+    const game = play([mole, way(5, 4), hen(5, 1)], {}, 6);
+    expect(game.oneways!.count.passed).toBe(1);
+    expect(y(game, 'hen')).toBeCloseTo(4.1 + 0.45, 1);
+  });
+
+  it('is ground for a pig, and lets one through who comes from the wrong side', () => {
+    const pig = (at: number): PieceDef => ({ id: 'pig', shape: { kind: 'pig', w: 1.4 }, x: 3.4, y: at, density: 1, trots: 2 });
+    const corn = (at: number): PieceDef => ({ id: 'corn', shape: { kind: 'star', r: 0.4 }, x: 6.6, y: at });
+    const over = play([way(5, 3, 6), pig(3.6), corn(3.6)], {}, 5);
+    expect(over.body('pig')!.getPosition().x).toBeGreaterThan(5);
+    expect(y(over, 'pig')).toBeGreaterThan(3.1);
+    const through = play([way(5, 3, 6, 180), pig(3.7), corn(3.6)], {}, 3);
+    expect(y(through, 'pig')).toBeLessThan(1);
+  });
+
+  it('lets things fall up through it, and is a floor to those who fall up from the other side', () => {
+    const upside = [{ x: 2, y: 0, w: 6, h: 9 }];
+    const ceiling: PieceDef = { id: 'ceiling', shape: { kind: 'box', w: 4, h: 0.3 }, x: 5, y: 7, fixed: true };
+    expect(y(play([ceiling, way(5, 4), hen(5, 1)], { upside }, 4), 'hen')).toBeCloseTo(7 - 0.15 - 0.45, 1);
+    expect(y(play([ceiling, way(5, 4, 4, 180), hen(5, 1)], { upside }, 4), 'hen')).toBeCloseTo(4 - 0.1 - 0.45, 1);
+  });
+
+  it.each(['shrink', 'grow'] as const)('comes out all right when mushrooms %s what is on its way through', (mushroom) => {
+    const patch: PieceDef = { id: 'patch', shape: { kind: 'box', w: 1.2, h: 0.8 }, x: 6.2, y: 5, fixed: true, mushroom };
+    const game = play([way(5, 5, 4, 180), patch, hen(5.2, 7)], {}, 5);
+    expect(game.mushrooms!.count.shrunk + game.mushrooms!.count.swelled).toBe(1);
+    const r = mushroom === 'grow' ? 0.9 : 0.225;
+    expect(y(game, 'hen')).toBeCloseTo(r, 1);
+  });
+
+  it('is a floor for a chick who has hatched on it', () => {
+    const fire: PieceDef = { id: 'fire', shape: { kind: 'box', w: 0.8, h: 0.4 }, x: 3.8, y: 5.3, fixed: true, fire: true };
+    const egg: PieceDef = { id: 'egg', shape: { kind: 'ball', r: 0.35 }, x: 5, y: 5.45, skin: 'egg', hatches: 1 };
+    const game = play([way(5, 5), fire, egg, hen(6.4, 5.55)], {}, 5);
+    expect(game.hatching!.count.hatched).toBe(1);
+    expect(y(game, 'egg')).toBeGreaterThan(5.1);
+  });
+});
+
+describe('a turnstile', () => {
+  const wheel = (x: number, y: number): PieceDef => ({ id: 'wheel', shape: { kind: 'mill', r: 1.6, sails: 4 }, x, y, ratchet: 'right' });
+
+  it('stays put while the board is tipped, and in an upside-down zone', () => {
+    const game = board([wheel(5, 6)], { tilt: 20, upside: [{ x: 5, y: 3, w: 4, h: 6 }] });
+    game.tip(20);
+    game.drawShape([[0.3, 0.1], [0.5, 0.1]]);
+    for (let i = 0; i < 180; i++) game.step();
+    expect(game.turnstiles!.turnstiles[0].turned).toBeLessThan(0.02);
+  });
+
+  it('is turned by a hen who falls up against it, but only its own way', () => {
+    const upside = [{ x: 0, y: 0, w: 10, h: 12 }];
+    const turned = (x: number) => play([wheel(5, 6), hen(x, 2)], { upside }, 3).turnstiles!.turnstiles[0].turned;
+    // Clockwise: up on the left, down on the right.
+    expect(turned(4)).toBeGreaterThan(0.3);
+    expect(turned(6)).toBeLessThan(0.05);
+  });
+
+  it('is pushed round by bees chasing a hen', () => {
+    const hive: PieceDef = { id: 'hive', shape: { kind: 'box', w: 0.9, h: 1.1 }, x: 1, y: 0.55, fixed: true, bees: 5 };
+    const knock: PieceDef = { id: 'ball', shape: { kind: 'ball', r: 0.3 }, x: 1, y: 3, metal: true };
+    const game = play([hive, knock, { ...wheel(6.5, 1.9), ratchet: 'left' }, hen(3.4)], {}, 6);
+    expect(game.bees!.count.swarms).toBe(1);
+    expect(game.turnstiles!.turnstiles[0].turned).toBeGreaterThan(0.2);
+  });
+});

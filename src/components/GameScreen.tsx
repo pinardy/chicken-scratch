@@ -18,6 +18,8 @@ import { describeNight } from '../game/lights';
 import { describeIce } from '../game/melt';
 import { describeLifts } from '../game/lifts';
 import { describeMills } from '../game/mills';
+import { describeOneways } from '../game/oneway';
+import { describeTurnstiles } from '../game/turnstile';
 import { describeRockets } from '../game/rockets';
 import { describeMirror } from '../game/mirror';
 import { describeMoles } from '../game/mole';
@@ -502,6 +504,8 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.crates && describeBreakables(game.crates),
               game.ice && describeIce(game.ice),
               game.mills && describeMills(game.mills),
+              game.turnstiles && describeTurnstiles(game.turnstiles),
+              game.oneways && describeOneways(level.pieces),
               game.mirror && describeMirror(),
               game.lifts && describeLifts(game.lifts),
               level.dark && describeNight(level.pieces),
