@@ -1,6 +1,6 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
-import { animalHeight } from './animals';
+import { shapeAnimal } from './animals';
 import { BELT_GRIP } from './belts';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
@@ -8,7 +8,9 @@ import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
+import { paceIn, weightIn } from './moon';
 import { shapeSling } from './sling';
+import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
@@ -28,7 +30,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     bullet: s.kind === 'ball',
     fixedRotation: isFollower(def),
     // Iron rolls to a stop sooner than a hen does, as it may well have been flung there by a magnet.
-    angularDamping: s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : 0.25,
+    angularDamping: (s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : 0.25) * paceIn(world),
   });
   const mat = {
     density: def.density ?? (def.metal ? METAL_DENSITY : 1),
@@ -41,7 +43,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'goat':
     case 'crow':
-      body.createFixture({ shape: new BoxShape(s.w / 2, animalHeight(s) / 2), ...mat });
+      shapeAnimal(body, def, mat);
       break;
     case 'cart':
       zone = shapeCart(body, def.id, s, mat);
@@ -49,6 +51,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     case 'box':
       if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);
+      else if (def.half) shapeHalf(body, def, mat);
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
       break;
     case 'poly':
@@ -100,16 +103,19 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     world.createJoint(
       new RevoluteJoint(
         {
+          // Halves of a plank swing down to the floor. Seesaws are made to go through it.
+          collideConnected: Boolean(def.half),
           enableLimit: limit !== undefined,
           lowerAngle: (-(limit ?? 0) - start) * DEG,
           upperAngle: ((limit ?? 0) - start) * DEG,
           enableMotor: true,
           motorSpeed: 0,
-          maxMotorTorque: def.pivotFriction ?? 0.2,
+          maxMotorTorque: (def.pivotFriction ?? 0.2) * weightIn(world),
         },
         ground,
         body,
-        new Vec2(def.pivot[0], def.pivot[1]),
+        // Half a plank turns on its nail, also if it has been turned or stretched in free play since.
+        def.half ? body.getWorldPoint(new Vec2(...nailOf(def))) : new Vec2(def.pivot[0], def.pivot[1]),
       ),
     );
   }

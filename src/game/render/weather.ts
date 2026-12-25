@@ -63,8 +63,8 @@ export class WeatherPainter {
 
   /** `still` is for people who prefer less movement. `top` is what is at the top edge of the canvas, in metres. */
   paint(ctx: CanvasRenderingContext2D, game: Game, still: boolean, top: number): void {
-    const { season, water } = game.level;
-    if (!season) return;
+    const { season, water, moon } = game.level;
+    if (!season || moon) return;
     const passed = Math.min(0.1, Math.max(0, game.time - this.last));
     this.last = game.time;
     if (!still) air += passed * Math.min(1, game.time / RISE) * Math.max(0, 1 - game.settledFor / CALM);

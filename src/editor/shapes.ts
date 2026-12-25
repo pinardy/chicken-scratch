@@ -1,4 +1,4 @@
-import { animalHeight } from '../game/animals';
+import { animalHeight, animalParts } from '../game/animals';
 import { cartPlan } from '../game/carts';
 import { DEG } from '../game/geometry';
 import type { PieceDef, ShapeDef, Vec } from '../game/types';
@@ -68,6 +68,9 @@ function localParts(def: PieceDef): Array<Vec[]> {
       return [s.points];
     case 'fox':
       return foxParts(s.w, foxFacing(def));
+    case 'goat':
+    case 'crow':
+      return animalParts(def);
     case 'cart': {
       // Square wheels will do here.
       const { r, axles, parts } = cartPlan(s);

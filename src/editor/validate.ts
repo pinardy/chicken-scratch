@@ -193,7 +193,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const solid = !nailed && !isFox && shape.kind !== 'star';
   if (r.fire === true && solid && !out.fragile && !breaks && (isBox || shape.kind === 'ball')) out.fire = true;
   // Birds get singed instead, and iron doesn't mind.
-  const burns = solid && !out.fire && !out.metal && shape.kind !== 'ball' ? maybe(r.burns, NUM.burns) : undefined;
+  const burns = solid && !out.fire && !out.metal && out.skin !== 'glass' && shape.kind !== 'ball' ? maybe(r.burns, NUM.burns) : undefined;
   if (burns) out.burns = burns;
   const follows = solid && !fixed && !swings && !out.fire && !out.metal && shape.kind === 'ball' && skin === 'chick' ? maybe(r.follows, NUM.follows) : undefined;
   if (follows) out.follows = follows;
@@ -204,13 +204,15 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (lamp) out.lamp = lamp;
   const bare = isBox && solid && !out.fire && !burns && !breaks && !out.fragile && !out.metal && !out.coat && !lamp;
   const lift = bare && !fixed && !swings && r.lift !== undefined ? record(r.lift) : undefined;
-  // Who hangs on the other end is looked up once every piece is known.
+  // It hangs level. Who is on the other end is looked up once every piece is known.
+  if (lift) delete out.angle;
   if (lift) out.lift = { top: num(lift.top, NUM.y), ...(typeof lift.to === 'string' ? { to: lift.to } : {}) };
   const rocket = bare && !fixed && !swings && !lift && r.rocket !== undefined ? record(r.rocket) : undefined;
   if (rocket) out.rocket = { push: num(rocket.push, NUM.rocketPush), lasts: num(rocket.lasts, NUM.rocketLasts) };
   const melts = bare && !lift && !rocket ? maybe(r.melts, NUM.melts) : undefined;
   if (melts) out.melts = melts;
-  const snaps = bare && !lift && !rocket && !melts ? maybe(r.snaps, NUM.snaps) : undefined;
+  // It can burn as well, unlike the others.
+  const snaps = (bare || (burns && isBox && !breaks && !out.fragile)) && !lift && !rocket && !melts ? maybe(r.snaps, NUM.snaps) : undefined;
   if (snaps) out.snaps = snaps;
   if (isGoat) {
     out.butts = maybe(r.butts, NUM.butts) ?? 8;
@@ -271,7 +273,7 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
       return { type: 'melted', a: pieces.find((p) => p.id === r.a && p.melts)?.id ?? bad('no such ice') };
     case 'burning':
     case 'burnt':
-      return { type: r.type, a: pieces.find((p) => p.id === r.a && (p.burns || (p.fire && r.type === 'burning')))?.id ?? bad('nothing that burns') };
+      return { type: r.type, a: pieces.find((p) => p.id === r.a && (p.burns || ((p.fire || p.rocket) && r.type === 'burning')))?.id ?? bad('nothing that burns') };
     case 'lit':
       return { type: 'lit', a: target(r.a) };
     case 'fled':
@@ -377,7 +379,11 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
       out.flood = { to: num(f.to, NUM.floodTo), speed: num(f.speed, NUM.floodSpeed), ...(after ? { after } : {}) };
     }
     const stamps = list(r.stamps, MOST.stamps).map((s) => STAMPS.find((k) => k === s) ?? bad('unknown stamp'));
-    if (stamps.length) out.stamps = stamps;
+    if (stamps.length) {
+      out.stamps = stamps;
+      // They come ready-made, so there is no ink to run out of.
+      delete out.inkLimit;
+    }
     if (lose.length) out.lose = lose;
     const lost = cleanText(r.lost, TEXT.lost);
     if (lost) out.lost = lost;

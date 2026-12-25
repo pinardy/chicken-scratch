@@ -1,4 +1,4 @@
-import { BURST_TIME, SPLIT_AT, type Crate, type Crates } from '../crates';
+import { BURST_TIME, SPLIT_AT, isCrate, type Crate, type Crates } from '../crates';
 import type { Game, Pose } from '../engine';
 import type { PieceDef } from '../types';
 import { paintTag } from './flame';
@@ -35,7 +35,7 @@ export function paintCrates(ctx: Ctx, game: Game, pose: Pose): void {
   if (!game.crates) return;
   for (const pass of ['shadow', 'body'] as const) {
     for (const crate of game.crates.crates) {
-      if (crate.brokenAt !== null || game.fires?.isBurnt(crate.body)) continue;
+      if (!isCrate(crate.def) || crate.brokenAt !== null || game.fires?.isBurnt(crate.body)) continue;
       const p = game.pose(game.pieces.find((q) => q.body === crate.body)!, pose);
       ctx.save();
       if (pass === 'shadow') ctx.translate(SH[0], SH[1]);
@@ -239,7 +239,7 @@ const chance = (i: number, k: number): number => {
  */
 export function paintBursts(ctx: Ctx, { crates, time }: Crates, still: boolean): void {
   for (const crate of crates) {
-    if (crate.brokenAt === null) continue;
+    if (!isCrate(crate.def) || crate.brokenAt === null) continue;
     const age = time - crate.brokenAt;
     if (age >= BURST_TIME) continue;
     const t = still ? 0.07 : age;

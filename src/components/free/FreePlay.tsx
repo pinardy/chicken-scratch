@@ -8,7 +8,7 @@ import { newId, saveLevel } from '../../editor/store';
 import { FreeGame } from '../../free/freeGame';
 import { SCENES } from '../../free/scenes';
 import { loadBoard, saveBoard } from '../../free/store';
-import { canTurn, dropIn, noRoomFor, putIn, resized, surprise, turned } from '../../free/toys';
+import { canTurn, dropIn, inwards, noRoomFor, putIn, resized, surprise, turned } from '../../free/toys';
 import type { DrawnShape } from '../../game/engine';
 import { INK_CHOICES, INK_IDS } from '../../game/inks';
 import { FLOOR_BAND } from '../../game/render/theme';
@@ -43,8 +43,8 @@ interface Props {
   onLevel: (id: string) => void;
 }
 
-/** What is in the hand and off the board. */
-type InHand = { piece: PieceDef; level: LevelDef; at: Vec } | { board: FreeGame; shape: DrawnShape; at: Vec };
+/** What is in the hand and off the board. A `fresh` piece came straight from the box. */
+type InHand = { piece: PieceDef; level: LevelDef; at: Vec; fresh?: boolean } | { board: FreeGame; shape: DrawnShape; at: Vec };
 
 interface Grab {
   pointer: number;
@@ -227,6 +227,13 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     setSpoken(`${CATALOG[kind].label} added.`);
   };
 
+  /** There and back, with everything as it is. */
+  const toTheMoon = () => {
+    const now = live.current.board();
+    act(live.current.changed({ now, next: { ...now, moon: now.moon ? undefined : true } }));
+    say(now.moon ? 'Back on the farm. Everything has its weight again.' : 'On the moon everything falls slowly.');
+  };
+
   const water = () => {
     const now = live.current.board();
     const on = Boolean(now.water?.length);
@@ -375,7 +382,8 @@ export default function FreePlay({ onBack, onLevel }: Props) {
       sfx.unpin();
       setSel(null);
     } else if ('piece' in hand) {
-      const p = shift(hand.piece, ...keepOnBoard(hand.piece, ...hand.at));
+      const put = shift(hand.piece, ...keepOnBoard(hand.piece, ...hand.at));
+      const p = hand.fresh ? inwards(put) : put;
       next = board.changed({ now, next: { ...now, pieces: [...now.pieces, p] } });
       sfx.draw();
     } else {
@@ -487,7 +495,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     if (grab.current) return false;
     boardRect.current = null;
     const now = live.current.board();
-    const made = putIn(now, kind, toWorld(e));
+    const made = putIn(now, kind, toWorld(e), live.current.setup.level);
     const piece = made?.level.pieces.find((p) => p.id === made.id);
     if (!made || !piece) {
       sfx.deny();
@@ -502,7 +510,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const above = e.pointerType === 'mouse' ? 0 : 0.9;
     const at = toWorld(e);
     const def = shift(piece, at[0], at[1] + above);
-    grab.current = { pointer: e.pointerId, sel: piece.id, screen: at, from: at, at, slack: 0, moved: true, pulled: false, hand: { piece: def, level: made.level, at: [def.x, def.y] } };
+    grab.current = { pointer: e.pointerId, sel: piece.id, screen: at, from: at, at, slack: 0, moved: true, pulled: false, hand: { piece: def, level: made.level, at: [def.x, def.y], fresh: true } };
     return true;
   };
   const onDrop = (e: PointerEvent<HTMLElement>, commit: boolean) => {
@@ -568,7 +576,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
   /** On the board, Tab goes from thing to thing, and off the end of the list to the next control. */
   const onBoardKey = (e: ReactKeyboardEvent) => {
     if (e.key !== 'Tab') return;
-    const all = [...game.board().pieces.map((p) => p.id), ...[...game.lineOf.values()].map((l) => l.id)];
+    const all = [...game.board().pieces.map((p) => p.id), ...[...game.lineOf].flatMap(([d, l]) => (d.gone ? [] : l.id))];
     const i = sel ? all.indexOf(sel) + (e.shiftKey ? -1 : 1) : e.shiftKey ? -1 : 0;
     if (i < 0 || i >= all.length) return;
     e.preventDefault();
@@ -671,9 +679,11 @@ export default function FreePlay({ onBack, onLevel }: Props) {
           board={liveRef}
           lines={hud.shapes > 0}
           pieces={now.pieces.length > 0}
+          moon={Boolean(now.moon)}
           onScene={open}
           onSurprise={() => open(surprise())}
           onWipe={wipe}
+          onMoon={toTheMoon}
           onLevel={makeLevel}
           onClose={() => setBoards(false)}
         />

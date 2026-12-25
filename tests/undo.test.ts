@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
+import { stampLine } from '../src/game/stamps';
 import type { LevelDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder, lastInput } from '../src/game/undo';
 import { act as follow, isDue, replay, rubDue } from './replay';
@@ -81,9 +82,11 @@ function play(first: Attempt, script: ScriptedShape[], meddle: (g: Attempt, step
   return g;
 }
 
-/** Drop a dot wherever there is room for one. */
+/** Drop a dot wherever there is room for one, or one of the ready-made shapes that are left. */
 function strayDot(g: Attempt): boolean {
-  for (let y = 13; y > 0; y -= 1.7) for (let x = 0.4; x < 10; x += 0.7) if (g.drawShape([[x, y]])) return true;
+  const [id] = g.stamps?.left ?? [];
+  if (g.stamps && !id) return false;
+  for (let y = 13; y > 0; y -= 1.7) for (let x = 0.4; x < 10; x += 0.7) if (g.drawShape(id ? stampLine({ id, at: [x, y], turn: 0 }) : [[x, y]])) return true;
   return false;
 }
 
@@ -119,7 +122,8 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('undo on %s', (id, level) =
       back.waiting = false;
       return back;
     });
-    if (level.inkLimit === undefined) expect(undone).toBe(moments.length);
+    if (level.stamps) expect(undone).toBeGreaterThan(0);
+    else if (level.inkLimit === undefined) expect(undone).toBe(moments.length);
     expectSame(stateOf(game), stateOf(reference), 'the end');
     expect(game.status).toBe('won');
     expect(game.result().stars).toBe(3);

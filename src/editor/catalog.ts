@@ -82,12 +82,12 @@ export const CATALOG: Record<Kind, Entry> = {
   cart: { label: 'House on wheels', noun: 'house on wheels', plural: 'houses on wheels', make: () => ({ shape: { kind: 'cart', w: 2.4, h: 1.6 }, density: 0.5 }) },
   lantern: { label: 'Lantern', noun: 'lantern', plural: 'lanterns', make: () => ({ shape: { kind: 'box', w: 0.5, h: 0.7 }, density: 0.6, lamp: 3 }) },
   lift: { label: 'Lift', noun: 'lift', plural: 'lifts', make: () => ({ shape: { kind: 'box', w: 2, h: 0.25 }, density: 0.5, lift: { top: 11 } }) },
-  rocket: { label: 'Rocket', noun: 'rocket', plural: 'rockets', make: () => ({ shape: { kind: 'box', w: 0.4, h: 1.1 }, density: 0.6, rocket: { push: 25, lasts: 1.5 } }) },
+  rocket: { label: 'Rocket', noun: 'rocket', plural: 'rockets', make: () => ({ shape: { kind: 'box', w: 0.5, h: 1.2 }, density: 1, rocket: { push: 25, lasts: 1 } }) },
   pane: { label: 'Glass pane', noun: 'pane', plural: 'panes', make: () => ({ shape: { kind: 'box', w: 0.2, h: 2 }, skin: 'glass', fixed: true, breaks: 4 }) },
   thin: { label: 'Thin plank', noun: 'thin plank', plural: 'thin planks', make: () => ({ shape: { kind: 'box', w: 3, h: 0.15 }, skin: 'plank', fixed: true, snaps: 5 }) },
   iceblock: { label: 'Ice block', noun: 'block of ice', plural: 'blocks of ice', make: () => ({ shape: { kind: 'box', w: 1, h: 1 }, density: 0.9, melts: 3 }) },
   goat: { label: 'Goat', noun: 'goat', plural: 'goats', make: () => ({ shape: { kind: 'goat', w: 1.6 }, fixed: true, butts: 8, faces: 'left' }) },
-  crow: { label: 'Crow', noun: 'crow', plural: 'crows', make: () => ({ shape: { kind: 'crow', w: 1 }, fixed: true, drops: [0, 3] }) },
+  crow: { label: 'Crow', noun: 'crow', plural: 'crows', make: () => ({ shape: { kind: 'crow', w: 1 }, fixed: true, drops: [2.5, -2] }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];

@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
+import { EARTH } from './moon';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -20,6 +21,12 @@ import type { PieceDef, Vec } from './types';
  *
  * Breaking one takes something out of whatever did it: half its speed if it only just managed, and less and
  * less the harder it hit. It goes on through with the rest, and can break the next crate with that.
+ *
+ * Two more things break here:
+ *  - A thin plank (`snaps`) by the very same rules. What becomes of it is in snaps.ts.
+ *  - A pane of glass (`breaks` and skin `glass`), where only speed counts: whatever hits it straight on faster than its `breaks`
+ *    shatters it, down to a single dot, and nothing slower ever does, however heavy. It only feels what touches it, so
+ *    something laid over it shields it. Springy things count for half here too.
  */
 
 /** Weight of a full-size hen, which is what `breaks` is measured with. */
@@ -52,6 +59,10 @@ export interface Crate {
   brokenAt: number | null;
 }
 
+export const isGlass = (def: PieceDef): boolean => def.breaks !== undefined && def.skin === 'glass';
+/** Boards nailed together: neither a pane nor a thin plank. */
+export const isCrate = (def: PieceDef): boolean => def.breaks !== undefined && def.skin !== 'glass';
+
 /** All the contact between two bodies during one step, as one of them felt it. */
 interface Link {
   /** The other one. */
@@ -60,10 +71,15 @@ interface Link {
   push: Vec;
   /** That times how fast they were closing. */
   work: number;
+  /** How fast they were closing, where that was fastest. */
+  speed: number;
   at: Vec;
+  /** The middle of all the places where they touch, times how hard they pushed there, and that push. */
+  sum: Vec;
+  given: number;
 }
 
-interface Motion {
+export interface Motion {
   v: Vec;
   spin: number;
 }
@@ -73,12 +89,14 @@ interface Step {
   links: Map<Body, Link[]>;
   /** How things were moving just before they touched anything. */
   was: Map<Body, Motion>;
-  /** Work done on each crate. */
+  /** Work done on each crate. On a pane, how fast the fastest thing was. */
   work: Map<Crate, number>;
+  /** For thin planks: where that was, times the work, as x, y and work. */
+  spots: Map<Crate, [number, number, number]>;
 }
 
 /** The drop that takes a hen to this speed, in metres. */
-export const henDrop = (breaks: number): number => (breaks * breaks) / 20;
+export const henDrop = (breaks: number, gravity = EARTH): number => (breaks * breaks) / (2 * gravity);
 
 export class Crates {
   readonly crates: Crate[] = [];
@@ -87,6 +105,10 @@ export class Crates {
   /** How many times a crate has been visibly damaged, and how many have been smashed, for the sounds. */
   splits = 0;
   smashed = 0;
+  /** The same for glass, and how many planks have snapped. */
+  chinks = 0;
+  shattered = 0;
+  snapped = 0;
 
   private readonly byBody = new Map<Body, Crate>();
   private readonly springs: Set<Body>;
@@ -94,10 +116,16 @@ export class Crates {
   /** The last few steps, latest first. */
   private readonly recent: Step[] = [];
 
-  constructor(world: World, pieces: Array<{ def: PieceDef; body: Body }>) {
+  constructor(
+    world: World,
+    pieces: Array<{ def: PieceDef; body: Body }>,
+    /** Told when a thin plank has left the board: where on it that was, and how it would have moved on. */
+    private readonly onSnap: (plank: Crate, at: Vec, motion: Motion) => void = () => {},
+  ) {
     for (const { def, body } of pieces) {
-      if (def.breaks === undefined) continue;
-      const crate: Crate = { def, body, limit: def.breaks, worst: 0, scar: [0, 0], shove: [0, 0], brokenAt: null };
+      const limit = def.breaks ?? def.snaps;
+      if (limit === undefined) continue;
+      const crate: Crate = { def, body, limit, worst: 0, scar: [0, 0], shove: [0, 0], brokenAt: null };
       this.crates.push(crate);
       this.byBody.set(body, crate);
     }
@@ -119,37 +147,45 @@ export class Crates {
   before(dt: number): void {
     this.time += dt;
     this.closing.clear();
-    this.recent.unshift({ links: new Map(), was: new Map(), work: new Map() });
+    this.recent.unshift({ links: new Map(), was: new Map(), work: new Map(), spots: new Map() });
     if (this.recent.length > BLOW_STEPS) this.recent.pop();
   }
 
   /** After a physics step: smash whatever was hit too hard. */
   after(): void {
-    const { links, work } = this.recent[0];
+    const { links, work, spots } = this.recent[0];
     const direct = (c: Crate) => (links.get(c.body) ?? []).reduce((sum, l) => sum + l.work, 0);
     // Those that were hit themselves go first: one that breaks doesn't pass the blow on.
     const whole = this.crates.filter((c) => c.brokenAt === null && links.has(c.body)).sort((a, b) => direct(b) - direct(a));
     const freed = new Map<Body, { was: Motion; keep: number }>();
+    const snapped: Array<() => void> = [];
     for (const crate of whole) {
       let felt = 0;
       let hit: Link | null = null;
       let most = 0;
+      const glass = isGlass(crate.def);
       for (const l of links.get(crate.body)!) {
-        const w = l.work + this.through(l.to, crate.body, l.push, [crate.body]);
-        felt += w;
+        const w = glass ? l.speed : l.work + this.through(l.to, crate.body, l.push, [crate.body]);
+        felt = glass ? Math.max(felt, w) : felt + w;
         if (w > most) [most, hit] = [w, l];
+        if (crate.def.snaps === undefined || !(w > 0) || !(l.given > 0)) continue;
+        const [x, y, all] = spots.get(crate) ?? [0, 0, 0];
+        spots.set(crate, [x + (w * l.sum[0]) / l.given, y + (w * l.sum[1]) / l.given, all + w]);
       }
       if (!hit) continue;
       work.set(crate, felt);
       const total = this.recent.reduce((sum, s) => sum + (s.work.get(crate) ?? 0), 0);
-      const share = Math.sqrt(total / HEN) / crate.limit;
+      const share = (glass ? felt : Math.sqrt(total / HEN)) / crate.limit;
       if (share <= crate.worst) continue;
       const at = crate.body.getLocalPoint(new Vec2(hit.at[0], hit.at[1]));
       crate.scar = [at.x, at.y];
       crate.shove = unit(hit.push);
-      if (SPLIT_AT.some((s) => crate.worst < s && share >= s) && share <= 1) this.splits++;
+      if (SPLIT_AT.some((s) => crate.worst < s && share >= s) && share <= 1) this[glass ? 'chinks' : 'splits']++;
       crate.worst = share;
-      if (share > 1) this.smash(crate, Math.sqrt(1 - TOLL / share ** 2), freed);
+      if (share <= 1) continue;
+      const keep = Math.sqrt(1 - TOLL / share ** 2);
+      const first = this.smash(crate, keep, freed);
+      if (crate.def.snaps !== undefined) snapped.push(() => this.onSnap(crate, this.spotOn(crate), motionAfter(crate.body, first.was.get(crate.body), keep)));
     }
     // The engine stopped everything dead against a crate that turned out not to be there. Give back what is left.
     for (const [body, { was, keep }] of freed) {
@@ -159,6 +195,19 @@ export class Crates {
       body.setLinearVelocity(new Vec2(v.x + keep * (was.v[0] - v.x), v.y + keep * (was.v[1] - v.y)));
       body.setAngularVelocity(spin + keep * (was.spin - spin));
     }
+    for (const part of snapped) part();
+  }
+
+  /** Where the blow came down on a thin plank, all in all, in its own frame. */
+  private spotOn(crate: Crate): Vec {
+    let [x, y, all] = [0, 0, 0];
+    for (const { spots } of this.recent) {
+      const s = spots.get(crate);
+      if (s) [x, y, all] = [x + s[0], y + s[1], all + s[2]];
+    }
+    if (all === 0) return crate.scar;
+    const l = crate.body.getLocalPoint(new Vec2(x / all, y / all));
+    return [l.x, l.y];
   }
 
   /** The share of the blows on `body` that it passes on to `next`, which it gave no more momentum than `push`. */
@@ -179,8 +228,8 @@ export class Crates {
     return given > 0 ? work * Math.min(1, Math.hypot(...push) / given) : 0;
   }
 
-  /** The crate leaves the board. Everything it was holding back goes on with `keep` of the speed it came with. */
-  private smash(crate: Crate, keep: number, freed: Map<Body, { was: Motion; keep: number }>): void {
+  /** The crate leaves the board. Everything it was holding back goes on with `keep` of the speed it came with. Returns the step that began it. */
+  private smash(crate: Crate, keep: number, freed: Map<Body, { was: Motion; keep: number }>): Step {
     const { body } = crate;
     // From when this blow began, which may be a step or two ago.
     let first = this.recent.length - 1;
@@ -201,9 +250,10 @@ export class Crates {
     // And whatever is tied to it.
     for (let j = body.getJointList(); j; j = j.next ?? null) j.other?.setAwake(true);
     crate.brokenAt = this.time;
-    this.smashed++;
+    this[isGlass(crate.def) ? 'shattered' : isCrate(crate.def) ? 'smashed' : 'snapped']++;
     body.setActive(false);
     body.setAwake(false);
+    return this.recent[first];
   }
 
   private onTouch(contact: Contact): void {
@@ -230,12 +280,36 @@ export class Crates {
       let mine = this.recent[0].links.get(me);
       if (!mine) this.recent[0].links.set(me, (mine = []));
       let link = mine.find((l) => l.to === to);
-      if (!link) mine.push((link = { to, push: [0, 0], work: 0, at: [k.at.x, k.at.y] }));
+      if (!link) mine.push((link = { to, push: [0, 0], work: 0, speed: 0, at: [k.at.x, k.at.y], sum: [0, 0], given: 0 }));
       link.push[0] += k.normal.x * push * side;
       link.push[1] += k.normal.y * push * side;
       link.work += work;
+      if (push > 0) link.speed = Math.max(link.speed, k.speed);
+      link.sum[0] += k.mid.x * push;
+      link.sum[1] += k.mid.y * push;
+      link.given += push;
     }
   }
+}
+
+/** What a screen reader is told about glass and thin planks. */
+export function describeBreakables({ crates }: Crates): string {
+  const [panes, planks] = [crates.filter((c) => isGlass(c.def)).length, crates.filter((c) => c.def.snaps !== undefined).length];
+  const many = (n: number, one: string, more: string) => (n === 1 ? `There is ${one} on the board.` : `There are ${n} ${more} on the board.`);
+  return [
+    panes > 0 && `${many(panes, 'a pane of glass', 'panes of glass')} Anything that hits it fast enough shatters it, however light it is.`,
+    planks > 0 && `${many(planks, 'a thin plank', 'thin planks')} A hard knock breaks it in two at that spot, and what is nailed down swings from its ends.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** How a body goes on that has been held up: with `keep` of what it had before. */
+function motionAfter(body: Body, was: Motion | undefined, keep: number): Motion {
+  const v = body.getLinearVelocity();
+  const spin = body.getAngularVelocity();
+  if (!was) return { v: [v.x, v.y], spin };
+  return { v: [v.x + keep * (was.v[0] - v.x), v.y + keep * (was.v[1] - v.y)], spin: spin + keep * (was.spin - spin) };
 }
 
 function unit([x, y]: Vec): Vec {

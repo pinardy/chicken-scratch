@@ -1,6 +1,7 @@
-import type { DrawnShape, PinAim, PinResult } from './engine';
+import type { DrawnShape, Game, PinAim, PinResult } from './engine';
 import { dist, lerp, pathLength } from './geometry';
 import type { Pull } from './sling';
+import type { StampPose } from './stamps';
 import type { Vec } from './types';
 import { Attempt, type Input, type Undoable } from './undo';
 
@@ -122,14 +123,15 @@ export class Playback extends Attempt {
   }
 
   /** Move the pen on by a step's worth. */
-  private draw({ points, ink, cost }: ShapeInput): void {
+  private draw({ points, ink, cost, stamp }: ShapeInput): void {
     if (this.pen === 0) {
       this.stroke = [points[0]];
       this.strokeInk = ink;
       this.nib = 1;
     }
     this.pen++;
-    const done = this.calm ? 1 : Math.min(1, this.pen / penTime(points));
+    // A ready-made shape is held there whole for a moment.
+    const done = this.calm || stamp ? 1 : Math.min(1, this.pen / penTime(points));
     if (this.pot) this.pot.pending = cost * done;
     const line = this.stroke!;
     let go = pathLength(points) * done - pathLength(line);
@@ -160,6 +162,10 @@ export class Playback extends Attempt {
   // ------------------------------------------------- nothing gets through
 
   override beginStroke(): boolean {
+    return false;
+  }
+
+  override placeStamp(_: StampPose): boolean {
     return false;
   }
 
@@ -206,5 +212,10 @@ export class Playback extends Attempt {
   /** The knots show when the rope does. */
   override get knots(): [Vec | null, Vec | null] {
     return [null, null];
+  }
+
+  override get reflection(): Game['reflection'] {
+    const now = super.reflection;
+    return now && { ...now, knots: this.knots };
   }
 }

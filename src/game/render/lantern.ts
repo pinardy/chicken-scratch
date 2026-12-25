@@ -55,3 +55,25 @@ export function paintLantern(ctx: CanvasRenderingContext2D, def: PieceDef): stri
   ctx.stroke();
   return L.brassDark;
 }
+
+/** Over a lantern that the water has put out: the glass gone dark. */
+export function snuff(ctx: CanvasRenderingContext2D, def: PieceDef): void {
+  if (def.shape.kind !== 'box') return;
+  const { w, h } = def.shape;
+  const [gw, gh] = [w * 0.76, h * 0.54];
+  ctx.beginPath();
+  ctx.roundRect(-gw / 2, -h * 0.33, gw, gh, Math.min(gw, gh) * 0.22);
+  ctx.fillStyle = '#3f5564';
+  ctx.fill();
+  ctx.strokeStyle = L.brassDark;
+  ctx.lineWidth = 0.035;
+  ctx.stroke();
+  // What is left of the wick, and a glint.
+  ctx.beginPath();
+  ctx.moveTo(0, -h * 0.28);
+  ctx.lineTo(0, -h * 0.17);
+  ctx.moveTo(-gw * 0.28, h * 0.02);
+  ctx.lineTo(-gw * 0.12, h * 0.13);
+  ctx.strokeStyle = '#a9c3d0';
+  ctx.stroke();
+}

@@ -59,6 +59,7 @@ function canonical(l: LevelDef): LevelDef {
       id: name(p.id),
       ...(p.button?.opens ? { button: { ...p.button, opens: name(p.button.opens) } } : {}),
       ...(p.burrow?.to ? { burrow: { to: name(p.burrow.to) } } : {}),
+      ...(p.lift?.to ? { lift: { ...p.lift, to: name(p.lift.to) } } : {}),
     })),
     ...(l.zones ? { zones: l.zones.map((z) => ({ ...z, id: name(z.id) })) } : {}),
     win: l.win.map(cond),
@@ -482,8 +483,8 @@ describe('editing', () => {
       level = finish(level, made.level);
       const p = level.pieces.at(-1)!;
       expect(kindOf(p), k).toBe(k);
-      // Pivots and the far end of a gate's track move along to where the piece is put.
-      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined, gate: undefined })));
+      // Pivots, the far end of a gate's track and a crow's ring move along to where the piece is put.
+      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined, gate: undefined, drops: undefined })));
       const b = boundsOf(p);
       expect(b.x0 >= -0.001 && b.x1 <= 10.001 && b.y0 >= -0.001 && b.y1 <= 14.001, k).toBe(true);
     }

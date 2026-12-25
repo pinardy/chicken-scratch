@@ -1,5 +1,6 @@
 import { AABB, Rot, Transform, Vec2, testOverlap } from 'planck';
 import type { Body, CircleShape, Fixture, PolygonShape, World } from 'planck';
+import { paceIn } from './moon';
 import { isMudGrip } from './mud';
 import type { PieceDef, Vec } from './types';
 
@@ -249,7 +250,7 @@ export class Burrows {
 
   /** Something has come to the hole. Does it go in? */
   private greet(body: Body, b: Burrow, spot: Spot, v: number): Visit {
-    const back = this.cameOut.get(body) === b && v > -SLOW;
+    const back = this.cameOut.get(body) === b && v > -SLOW * paceIn(this.world);
     if (!b.to || back || (!this.free && (b.passes.get(body) ?? 0) >= MOST)) return { state: 'shut' };
     return this.exitOf(body, b, spot) ? { state: 'open' } : { state: 'shut', full: true };
   }

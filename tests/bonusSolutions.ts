@@ -1,4 +1,4 @@
-import { loop, pull, zigzag, type ScriptedShape } from './shapes';
+import { loop, pull, stamp, zigzag, type ScriptedShape } from './shapes';
 
 /** One script per level that wins it with its extra challenge met (src/game/bonuses.ts), by level id. */
 export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -366,6 +366,17 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { flag: 3, at: 2, points: [[3.75, 30.3], [1.2, 29.75]] },
     { flag: 3, at: 3, points: zigzag(5.4, 6.4, 27.5, 28.1, 4) },
   ],
+  // ---- high water
+  'flood-rising-damp': [{ at: 0, points: [[2.6, 2.2], [2.6, 0.3], [6.6, 0.3], [6.6, 2.2], [6.6, 1.8], [2.6, 1.8]] }],
+  'flood-cold-feet': [{ at: 0, points: [[0.4, 8]] }, { at: 4.8, points: [[0.5, 6], [2, 5.6]] }],
+  'flood-step-up': [{ at: 0, points: [[0.3, 0.3], [4.1, 0.3], [4.1, 2], [0.3, 2], [0.3, 0.3]] }],
+  'flood-egg-timer': [{ at: 0, points: [[5.5, 0.7], [5.5, 0.3], [7.6, 0.3], [7.6, 0.7]] }],
+  'flood-night-boat': [{ at: 0, ink: 'ice', points: [[3.6, 1], [3.6, 0.4], [7.6, 0.4], [7.6, 1.4]] }],
+  'flood-high-water': [
+    { at: 0, points: [[3.9, 1], [3.9, 0.4], [6.1, 0.4], [6.1, 1]] },
+    { flag: 1, at: 1, points: zigzag(0.5, 1.5, 15.4, 16, 3) },
+    { flag: 2, at: 1, points: [[8.6, 20], [6, 20]] },
+  ],
 
   // ---- bosses, from Crates to Barnyard
   'crate-fort': [
@@ -429,6 +440,22 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, ink: 'balloon', points: zigzag(6.05, 6.95, 9.65, 9.9, 3) },
     { at: 0, ink: 'bouncy', points: [[7.6, 0.28], [9.7, 1.48], [9.7, 0.9]] },
   ],
+  'lift-weight': [
+    { at: 0, points: [[5.9, 8.75], [8.2, 8.75]] },
+    { at: 0, points: [[6.3, 9.05], [8.6, 9.05]] },
+  ],
+  'lift-load': [{ at: 0, points: loop(1, 5.28, 0.17) }],
+  'lift-step': [{ at: 0, points: [[7.8, 10.1], [9.6, 10.18], [7.8, 10.26], [9.0, 10.34]] }],
+  'lift-egg': [{ at: 0, points: [[1.9, 2.2], [3.3, 2.28], [2.52, 2.36]] }],
+  'lift-chain': [
+    { at: 0, points: [[3.3, 7.1], [4.4, 7.2], [3.3, 7.3], [4.4, 7.4], [3.3, 7.5], [4.4, 7.6], [3.3, 7.7], [4.4, 7.8], [3.3, 7.9], [4.4, 8.0], [3.3, 8.1], [3.8, 8.2]] },
+    { at: 2, points: [[2.1, 7.85], [5.7, 7.5]] },
+  ],
+  'lift-grand': [
+    { at: 0, points: [[5.8, 6.5], [6.6, 6.5]] },
+    { at: 0, points: [...zigzag(2.8, 4.4, 7.45, 7.8, 5), [3.3, 7.87]] },
+    { at: 0.8, points: [[2.7, 8.93], [5, 8.69]] },
+  ],
   'egg-humpty': [
     { at: 0, points: [[2.9, 6.8], [7, 6.2]] },
     { at: 0, points: [[9.75, 5.8], [9.5, 5.1], [8.9, 4.5], [3.9, 3.25]] },
@@ -447,5 +474,102 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: zigzag(0.5, 1.3, 1, 1.6, 4) },
     { at: 0.5, points: loop(2.6, 2.6, 0.6) },
     { at: 1.2, points: [[7.4, 1.6], [7.4, 3.2], [9, 3.2], [9, 1.6]] },
+  ],
+  'rocket-fuse': [
+    { at: 0, points: loop(3.05, 1.25, 1.12) },
+    { at: 0, points: loop(5.45, 1.25, 1.12) },
+  ],
+  'rocket-cannon': [{ at: 0, points: zigzag(0.8, 2.3, 3.1, 6, 9) }],
+  'rocket-corner': [{ at: 0, points: [[1.45, 1.95], [2.85, 4.3]], pins: [[1.75, 2.45], [2.6, 3.88]] }],
+  'rocket-hoist': [
+    { at: 0, ink: 'rope', points: [[4.75, 0.5], [2.8, 0.5]] },
+    { at: 0.6, ink: 'normal', points: [[8.3, 0.7], [7.8, 0.2], [5.65, 0.2]] },
+  ],
+  'rocket-relay': [
+    { at: 0, points: [[3, 5.1], [7, 4]] },
+    { at: 0.3, points: [[1, 0.9], [1.82, 0.27]] },
+  ],
+  'rocket-finale': [
+    { at: 0, points: [[2.9, 5.7], [3.6, 5.7], [6.2, 4.78]] },
+    { at: 0.8, points: [[5, 2.6], [4.9, 3.4], [4.7, 2.4], [4.35, 2.3], [4.3, 0.8], [3.8, 0.2], [2.85, 0.2]] },
+  ],
+  // ---- Vanishing ink
+  'vanish-wait': [{ at: 0, points: [[4.95, 7.78], [6.8, 7.78]] }],
+  'vanish-after-you': [{ at: 0, points: [[4.65, 7.5], [6.2, 7.15]] }],
+  'vanish-return': [{ at: 0, points: [[0.2, 6.6], [3, 6.6]] }],
+  'vanish-door': [{ at: 0, points: loop(7, 4.85, 0.6) }],
+  // The lines may all go in at once, as long as there is time for the egg to land in between.
+  'vanish-steps': [
+    { at: 0, ink: 'vanish', points: [[3.7, 8.7], [6.3, 8.7]] },
+    { at: 0.8, ink: 'vanish', points: [[3.7, 7.5], [6.3, 7.5]] },
+    { at: 1.7, ink: 'vanish', points: [[3.7, 6.3], [6.3, 6.3]] },
+    { at: 2.4, ink: 'normal', points: [[3.7, 5.1], [6.3, 5.1]] },
+  ],
+  'vanish-houdini': [
+    { at: 0, ink: 'vanish', points: [[4.7, 11.62], [6.1, 11.32]] },
+    { at: 0.5, ink: 'normal', points: [[3.05, 4.05], [5.95, 4.05]] },
+    { at: 3, ink: 'vanish', points: [[5.5, 8.2], [3.4, 7.72]] },
+  ],
+  'glass-houses': [{ at: 0, points: [[3.6, 12.8]] }],
+  'glass-snap-decision': [{ at: 0, points: loop(1.6, 12.5, 0.35) }],
+  'glass-let-down': [{ at: 0, points: [[2.1, 0.25], [5.5, 0.25], [5.5, 0.7]] }],
+  'glass-hard-landing': [{ at: 0, points: [[2, 4.75], [5.6, 4.5]] }],
+  // What it lacks in weight it makes up for in height.
+  'glass-slippery-customer': [{ at: 0, points: [...loop(0.7, 12.8, 0.45), ...loop(0.7, 12.8, 0.3)] }],
+  'glass-menagerie': [
+    { at: 0, points: [[4.2, 3.6], [4.2, 0.12], [5.2, 0.12]] },
+    { at: 0.5, points: [[3.02, 11.5], [3.02, 10.45], [5.76, 10.45]] },
+  ],
+  // ---- stamps
+  'stamp-pole-position': [stamp('pole', 5.2, 11.7, 165)],
+  'stamp-hard-hat': [stamp('bowl', 5.9, 0.7, 165)],
+  'stamp-long-short': [stamp('stick', 4, 5.2, 15), stamp('pole', 4.3, 10.3, -15)],
+  'stamp-only-way-up': [stamp('pole', 4.57, 5.6, 24), stamp('ring', 3, 3.9)],
+  // The stick lifts as well, on end below the ring.
+  'stamp-weight-and-see': [stamp('zigzag', 2, 1.2, 0, { ink: 'normal' }), stamp('ring', 6.55, 3.3, 0, { ink: 'balloon' }), stamp('stick', 6.55, 1.4, 90, { ink: 'balloon' })],
+  // The ring first: it is on its way to the button while the rest is being put in.
+  'stamp-collection': [stamp('ring', 7.2, 4.2), stamp('pole', 5.2, 10.84, -12, { at: 2.5 }), stamp('stick', 6.3, 6.8, 9, { at: 5.5 }), stamp('bowl', 2.25, 3.6, 0, { at: 8.5 })],
+  'mirror-double': [{ at: 0, points: [[2.07, 10.5]] }],
+  'mirror-far': [{ at: 0, points: [[0.5, 2.5], [1.1, 2.5]] }],
+  'mirror-cards': [{ at: 0, points: [[3.55, 0.15], [4.9, 2.3]] }],
+  'mirror-pin': [{ at: 0, points: [[2.35, 7.95], [4.2, 7.75]], pins: [[3.8, 7.79]] }],
+  'mirror-sleep': [{ at: 0, points: loop(1.2, 9.5, 0.8) }],
+  'mirror-boss': [
+    { at: 0, points: [[3.1, 7.18], [4.98, 7.18]] },
+    { at: 0, ink: 'honey', points: [[4.5, 7.18], [4.5, 6.95], [4.98, 6.95]] },
+    { at: 0, ink: 'normal', points: [[8.85, 8.4], [8.85, 6.3]], pins: [[8.85, 8.25]] },
+  ],
+  // ---- on the moon
+  'moon-featherlight': [{ at: 0, points: [[3.5, 3.3], [6.1, 2.8]] }],
+  'moon-egg': [{ at: 0, points: [[4.67, 3.89], [7, 7.55]] }],
+  'moon-cheep': [{ at: 0, points: [[2.74, 7.58], [3.71, 8.21]] }],
+  'moon-curling': [
+    { at: 0, points: [[4.84, 5]] },
+    { at: 0, points: [[4.1, 6]] },
+  ],
+  'moon-hangtime': [
+    { at: 0, points: [[4.4, 0.7], [4.75, 3]] },
+    { at: 0.3, points: [[4.3, 3.9], [6.8, 2.5]] },
+  ],
+  'moon-landing': [
+    pull(0.24, -0.42),
+    { at: 0.87, points: zigzag(6.8, 7.5, 12.5, 13.4, 5) },
+    { ...pull(2.01, -0.33, 1), at: 5.53 },
+  ],
+  // ---- goat and crow
+  // A table that stands in the gap.
+  'goat-butt': [{ at: 0, points: [[3.55, 0.25], [3.55, 3.25], [4.55, 3.35], [4.55, 0.25]] }],
+  'crow-flies': [{ at: 0, points: [[5, 3], [5.54, 3]] }],
+  'goat-gunner': [{ at: 0, points: [[2, 2.6], [3.2, 2.6]] }],
+  // A hat over his eyes.
+  'crow-view': [{ at: 0, points: [[0.4, 6.7], [0.4, 7.7], [2.2, 7.7], [2.2, 6.7]] }],
+  // She bounces off it, straight into the basket.
+  'animals-both': [
+    { at: 0, points: [[4.6, 5], [5.3, 5]] },
+    { at: 0, points: [[9.3, 5.4], [9.8, 6.85]] },
+  ],
+  'animals-goat': [
+    { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
+    { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
   ],
 };

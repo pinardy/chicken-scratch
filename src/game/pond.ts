@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { cartPlan } from './carts';
+import { paceIn, weightIn } from './moon';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
 
 /**
@@ -41,6 +42,9 @@ const IDLE_DRAG = 3;
 /** A sleeping body is woken when the lift on it changes by more than this (N). */
 const WAKE_FORCE = 0.2;
 
+/** Something floats up along with a rising surface once this share of it is out of the water. */
+const RIDING = 0.125;
+
 /** Things that meet the water slower than this (m/s) just slip in. */
 const SPLASH_MIN = 1.2;
 /** At most one splash per body in this time (s), so something bobbing at the surface isn't a drum roll. */
@@ -70,6 +74,8 @@ interface Floater {
   /** Lift on it when it was last awake. */
   felt: number;
   wet: boolean;
+  /** How much of its outline is in the water, 0..1. */
+  under: number;
   splashed: number;
   /** Outline this step, in world coordinates. */
   world: Vec[];
@@ -81,6 +87,8 @@ export class Pond {
   /** The latest splashes, for the painter, and how many there have been, for the sound. */
   readonly splashes: Splash[] = [];
   splashCount = 0;
+  /** The water that a flood (flood.ts) has brought, and how fast it is coming up right now (m/s). A boat that is all the way under it holds no air. */
+  rising: { water: Rect; speed: number } | null = null;
 
   /** Largest outline first, so whatever could shelter a body comes before it. */
   private readonly floaters: Floater[] = [];
@@ -98,6 +106,11 @@ export class Pond {
     }
   }
 
+  /** So does what is left of a plank (snaps.ts). */
+  join(def: PieceDef, body: Body): void {
+    this.add(body, pieceOutline(def), 1, false);
+  }
+
   /** A drawn shape joins in. `points` is its line, in the body's frame. */
   addDrawn(body: Body, points: Vec[], halfWidth: number, ink?: InkChoice): void {
     const round = points.length === 1;
@@ -109,7 +122,7 @@ export class Pond {
   private add(body: Body, points: Vec[], lift: number, round: boolean, vessel = !round): void {
     const hull = convexHull(points);
     const f: Floater = {
-      body, hull, area: areaOf(hull).area, lift, round, vessel, felt: 0, wet: false, splashed: -Infinity, world: [],
+      body, hull, area: areaOf(hull).area, lift, round, vessel, felt: 0, wet: false, under: 0, splashed: -Infinity, world: [],
     };
     // What starts out in the water doesn't splash.
     this.place(f);
@@ -129,12 +142,12 @@ export class Pond {
     if (points.length) this.addDrawn(body, points, halfWidth, ink);
   }
 
-  /** A ball has another size than it had (snow.ts), and floats by that. */
-  resize(body: Body, r: number): void {
+  /** A ball or a block of ice has another size than it had (snow.ts, melt.ts), and floats by that. */
+  resize(body: Body, r: number | Vec[]): void {
     const f = this.floaters.find((o) => o.body === body);
     if (!f) return;
     this.floaters.splice(this.floaters.indexOf(f), 1);
-    f.hull = ballOutline(r);
+    f.hull = typeof r === 'number' ? ballOutline(r) : convexHull(r);
     f.area = areaOf(f.hull).area;
     this.place(f);
     this.insert(f);
@@ -143,6 +156,11 @@ export class Pond {
   /** Is this in the water, and not dry inside a boat? */
   isWet(body: Body): boolean {
     return this.floaters.find((o) => o.body === body)?.wet ?? false;
+  }
+
+  /** How much of this is in the water, 0..1. */
+  sunk(body: Body): number {
+    return this.floaters.find((o) => o.body === body)?.under ?? 0;
   }
 
   /** The outline a body floats by, in its own frame, if it can hold things out of the water. */
@@ -174,6 +192,7 @@ export class Pond {
     let my = 0;
     let surface = 0;
     let half = 0;
+    let rise = 0;
     const count = (part: Vec[], sign: number) => {
       const m = areaOf(part);
       area += sign * m.area;
@@ -185,11 +204,13 @@ export class Pond {
       if (under.length === 0) continue;
       count(under, 1);
       surface = r.y + r.h;
+      if (r === this.rising?.water) rise = this.rising.speed;
       const xs = under.map((p) => p[0]);
       half = (Math.max(...xs) - Math.min(...xs)) / 2;
       // Whatever sits inside a boat is out of the water, and the boat is already lifted for that room.
       for (const v of this.floaters) {
         if (v === f || !v.vessel || !v.body.isActive()) continue;
+        if (r === this.rising?.water && v.world.every((p) => p[1] < surface)) continue;
         if (!f.round && this.floaters.indexOf(v) > this.floaters.indexOf(f)) break;
         const shared = clipToHull(under, v.world);
         if (shared.length > 0) count(shared, -1);
@@ -203,20 +224,24 @@ export class Pond {
 
     if (wet && !f.wet) this.splash(f, at, surface, half);
     f.wet = wet;
+    f.under = area / f.area;
 
     if (!body.isAwake()) {
-      if (Math.abs(lift - f.felt) < WAKE_FORCE) return;
+      if (Math.abs(lift - f.felt) < WAKE_FORCE * weightIn(this.world)) return;
       body.setAwake(true);
     }
     f.felt = lift;
     if (!wet) return;
     const v = body.getLinearVelocityFromWorldPoint(at);
+    // What floats on a surface that comes up feels no more drag than on one that stays.
+    if (rise) v.y -= rise * Math.max(0, Math.min(1, (1 - f.under) / RIDING));
     // Capped so that something big and nearly weightless is stopped by the water, never thrown back.
     const turning = body.getAngularVelocity();
-    const idle = v.length() < IDLE_SPEED && Math.abs(turning) < IDLE_SPIN ? IDLE_DRAG : 1;
-    const drag = Math.min(displaced * idle * (DRAG + FAST_DRAG * v.length()), (0.4 * body.getMass()) / dt);
+    const pace = paceIn(this.world);
+    const idle = v.length() < IDLE_SPEED * pace && Math.abs(turning) < IDLE_SPIN * pace ? IDLE_DRAG : 1;
+    const drag = Math.min(displaced * idle * (DRAG * pace + FAST_DRAG * v.length()), (0.4 * body.getMass()) / dt);
     body.applyForce(new Vec2(-v.x * drag * GLIDE, lift - v.y * drag), at, false);
-    const spin = SPIN_DRAG * idle * Math.min(1, area / f.area);
+    const spin = SPIN_DRAG * pace * idle * Math.min(1, area / f.area);
     body.applyTorque(-turning * spin * body.getInertia(), false);
   }
 

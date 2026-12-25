@@ -1,0 +1,156 @@
+import { Vec2 } from 'planck';
+import type { Body, PolygonShape, RevoluteJoint } from 'planck';
+import { DEG } from './geometry';
+import { takeAway } from './fire';
+import { isMudGrip } from './mud';
+import type { PieceDef, Vec } from './types';
+
+/**
+ * Blocks of ice. The engine calls `after` following every physics step; levels without one never create an Ice.
+ *
+ * The rules, so that a player can plan around them:
+ *  - It is as slippery as ice ink, all round. Nothing sticks to it, though a rope can be tied to it.
+ *  - Within WARM metres of anything that is alight it melts: a campfire, burning hay, a line that burns, or the flames above any of
+ *    them, and what comes out of a rocket. How many there are makes no difference, and nor does what is in between. A lantern gives light, but no warmth.
+ *  - It gets smaller and lighter as it goes, by the same on all sides, until it is SMALLEST as thick as it was. After `melts`
+ *    seconds in the warmth, all told, it is gone. Out of the warmth it stays as it is, but it never shrinks out of it: that
+ *    goes by where its sides were at first.
+ *  - It shrinks towards the side it stands on. So what lies on top comes down with it, gently, until there is nothing left to hold it.
+ *  - It floats, and water does it no harm.
+ */
+
+export const WARM = 0.5;
+/** Share of its shorter side that is left at the very end. */
+const SMALLEST = 0.4;
+/** What it has lost of its width, and of its height, after this much of its time. */
+const lossAfter = (share: number, { w, h }: { w: number; h: number }): number => (1 - SMALLEST) * share * Math.min(w, h);
+/** It drips this often (s), as far as anybody can hear. */
+const DRIP = 0.55;
+/** How long the splash of the last of it can be seen (s). */
+export const PUDDLE_TIME = 0.7;
+
+export interface Block {
+  /** At its full size. */
+  def: PieceDef;
+  body: Body;
+  /** `def` at the size it is now. A new object whenever that changes. */
+  now: PieceDef;
+  /** How long it has been in the warmth (s). */
+  thawed: number;
+  /** It is melting right now. */
+  melting: boolean;
+  /** `Ice.time` when the last of it went. */
+  goneAt: number | null;
+}
+
+export class Ice {
+  readonly blocks: Block[] = [];
+  /** Seconds of simulation, which runs on after the attempt is over. */
+  time = 0;
+  /** How often there was a drip to be heard, and how many blocks are gone, for the sounds. */
+  drips = 0;
+  melted = 0;
+
+  private readonly byBody = new Map<Body, Block>();
+
+  constructor(
+    pieces: Array<{ def: PieceDef; body: Body }>,
+    /** Told when one has changed size: its new outline, and what share of its width and height it was a moment ago that is. */
+    private readonly resized: (body: Body, outline: Vec[], share: Vec) => void,
+  ) {
+    for (const { def, body } of pieces) {
+      if (!def.melts || def.shape.kind !== 'box') continue;
+      const block: Block = { def, body, now: def, thawed: 0, melting: false, goneAt: null };
+      this.blocks.push(block);
+      this.byBody.set(body, block);
+    }
+  }
+
+  /** The piece at the size it has by now, if this is a block of ice. */
+  asItIs(body: Body): PieceDef | undefined {
+    return this.byBody.get(body)?.now;
+  }
+
+  /** Has it melted away? It is off the board then, and nothing else is true of it. */
+  isMelted(body: Body): boolean {
+    return (this.byBody.get(body)?.goneAt ?? null) !== null;
+  }
+
+  /** True while one is melting, so the board has not settled yet. */
+  get melting(): boolean {
+    return this.blocks.some((b) => b.melting);
+  }
+
+  /** True while there are drops in the air. */
+  get splashing(): boolean {
+    return this.blocks.some((b) => b.goneAt !== null && this.time - b.goneAt < PUDDLE_TIME);
+  }
+
+  /** For a free play board that takes over from another. A block comes with the size it has got to by then (see FreeGame.board). */
+  adopt(from: unknown, _twin: unknown, heir: (body: Body) => Body | undefined): void {
+    const old = from as Ice;
+    this.time = old.time;
+    this.drips = old.drips;
+    this.melted = old.melted;
+    for (const was of old.blocks) {
+      const body = heir(was.body);
+      const b = body && this.byBody.get(body);
+      if (!b || b.def.shape.kind !== 'box' || was.thawed === 0) continue;
+      const share = was.thawed / was.def.melts!;
+      const { w, h } = b.def.shape;
+      const less = lossAfter(share, { w, h }) / (1 - lossAfter(share, { w: 1, h: 1 }));
+      b.thawed = share * b.def.melts!;
+      b.def = { ...b.def, shape: { kind: 'box', w: w + less, h: h + less } };
+    }
+  }
+
+  after(dt: number, isWarm: (body: Body, far: number) => boolean): void {
+    this.time += dt;
+    for (const b of this.blocks) {
+      b.melting = b.body.isActive() && isWarm(b.body, WARM + (b.def.shape.kind === 'box' ? lossAfter(b.thawed / b.def.melts!, b.def.shape) / 2 : 0));
+      if (!b.melting) continue;
+      const before = b.thawed;
+      b.thawed += dt;
+      if (Math.floor(b.thawed / DRIP) > Math.floor(before / DRIP)) this.drips++;
+      if (b.thawed < b.def.melts! - 1e-9) this.shrink(b);
+      else {
+        b.melting = false;
+        b.goneAt = this.time;
+        this.melted++;
+        takeAway(b.body);
+      }
+    }
+  }
+
+  private shrink(b: Block): void {
+    const { body, def } = b;
+    if (def.shape.kind !== 'box' || b.now.shape.kind !== 'box') return;
+    const less = lossAfter(b.thawed / def.melts!, def.shape);
+    const [w, h] = [def.shape.w - less, def.shape.h - less];
+    const share: Vec = [w / b.now.shape.w, h / b.now.shape.h];
+    const angle = body.getAngle();
+    // How far below its middle its lowest corner is. That is where it goes on standing.
+    const deep = (was: { w: number; h: number }) => (Math.abs(Math.sin(angle)) * was.w + Math.abs(Math.cos(angle)) * was.h) / 2;
+    const { x, y } = body.getPosition();
+    const place = new Vec2(x, y - deep(b.now.shape) + deep({ w, h }));
+    b.now = { ...def, shape: { kind: 'box', w, h }, x: place.x, y: place.y, angle: angle / DEG };
+    // The one shape it is made of. The engine reads its corners afresh every time, and only has to be told about the weight.
+    for (const v of (body.getFixtureList()!.getShape() as PolygonShape).m_vertices) v.set((Math.sign(v.x) * w) / 2, (Math.sign(v.y) * h) / 2);
+    for (let j = body.getJointList(); j; j = j.next ?? null) {
+      const joint = j.joint as RevoluteJoint;
+      if (isMudGrip(joint) || joint.getType() !== ('revolute-joint' as string)) continue;
+      const anchor = joint.getBodyA() === body ? joint.getLocalAnchorA() : joint.getLocalAnchorB();
+      anchor.set(anchor.x * share[0], anchor.y * share[1]);
+    }
+    body.setTransform(place, angle);
+    body.resetMassData();
+    if (body.isDynamic()) body.setAwake(true);
+    for (let e = body.getContactList(); e; e = e.next ?? null) e.other?.setAwake(true);
+    this.resized(body, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], share);
+  }
+}
+
+/** What a screen reader is told about them. */
+export function describeIce({ blocks }: Ice): string {
+  return `${blocks.length === 1 ? 'There is a block of ice on the board. It is slippery, and melts' : `There are ${blocks.length} blocks of ice on the board. They are slippery, and melt`} close to a fire.`;
+}

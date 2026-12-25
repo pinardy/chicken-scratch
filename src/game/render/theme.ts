@@ -1,5 +1,6 @@
 import type { DrawnShape } from '../engine';
 import type { Mark } from '../marks';
+import type { HeldStamp } from './stamp';
 import { BOARD_H, BOARD_W, type InkChoice, type InkId, type Vec } from '../types';
 
 /** Extra strip drawn under y = 0 so the floor reads as a solid edge. */
@@ -43,7 +44,7 @@ export const INK_LOOKS: Record<InkId, InkLook> = {
   balloon: { edge: '#3b1f66', fill: '#8f5bd0', shine: { color: '#eadcff', width: 0.045, dash: [0.12, 0.42] } },
   rope: { edge: '#6b4a22', fill: '#e0b56c', shine: { color: '#a87a3a', width: 0.05, dash: [0.05, 0.12] } },
   honey: { edge: '#7a4305', fill: '#f2a51f', shine: { color: '#ffe08a', width: 0.05, dash: [0.22, 0.3] } },
-  vanish: { edge: '#1f5c50', fill: '#8fd6b8', shine: { color: '#e2fff4', width: 0.05, dash: [0.02, 0.16] } },
+  vanish: { edge: '#1f5c50', fill: '#8fd6b8', shine: { color: '#1f5c50', width: 0.035, dash: [0, 0.3] } },
 };
 
 export function inkLook(ink: InkChoice = 'normal'): InkLook {
@@ -98,8 +99,8 @@ export interface View {
 export interface Overlay {
   /** On a board that is taller than the screen: how far up the bottom of what is on screen is, in metres (see camera.ts). */
   low?: number;
-  /** Where the player last tried to start a line somewhere they can't, with a 0..1 fade. */
-  deny?: { at: Vec; fade: number };
+  /** Where the player last tried to start a line somewhere they can't, with a 0..1 fade. `across` if it was the reflection that couldn't. */
+  deny?: { at: Vec; fade: number; across?: boolean };
   /** Seconds since the level opened; drives the "draw here" guide animation. */
   clock: number;
   /** On a dark level: only just dark, so that it can be worked on. For the editor. */
@@ -113,6 +114,8 @@ export interface Overlay {
    * becomes another shape.
    */
   rub?: { at: Vec; reach: number; shape?: DrawnShape };
+  /** The ready-made shape in hand, held over the board. Replaced, never changed. */
+  stamp?: HeldStamp;
 }
 
 /** A canvas as wide as the board that shows `tall` metres of it. */

@@ -1,6 +1,8 @@
 import type { Body } from 'planck';
 import type { DrawnShape, PieceInstance, Pose } from './engine';
 import type { Fires } from './fire';
+import type { Flood } from './flood';
+import type { Rockets } from './rockets';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -9,6 +11,7 @@ import type { PieceDef, Vec } from './types';
  *
  * The rules, kept to what a player can guess:
  *  - A lantern lights a round patch as wide as its `lamp`, wherever it goes. So does anything that is on fire.
+ *  - Only a flood puts a lantern out (flood.ts).
  *  - Light goes through things. What can be seen of it on the board is all there is to know.
  *  - Something is `lit` if its middle is in the light.
  *  - A fox who paces won't go on towards a light once it reaches his nose: he turns round. So he stays out of it, and
@@ -31,6 +34,8 @@ interface Board {
   readonly pieces: PieceInstance[];
   readonly drawn: DrawnShape[];
   readonly fires: Fires | null;
+  readonly rockets?: Rockets | null;
+  readonly flood: Flood | null;
 }
 
 /** How far a burning piece gives light: a bigger fire, a bigger patch. */
@@ -39,14 +44,15 @@ export function fireLight({ shape }: PieceDef): number {
   return 1.8 + Math.min(1.6, size);
 }
 
-export function lightsOf({ pieces, fires }: Board): Light[] {
+export function lightsOf({ pieces, fires, rockets, flood }: Board): Light[] {
   const lights: Light[] = [];
   const add = (body: Body, prev: Pose, reach: number, fire: boolean) => {
     const { x, y } = body.getPosition();
     lights.push({ at: [x, y], reach, item: { body, prev }, fire });
   };
-  for (const { def, body, prev } of pieces) if (def.lamp && body.isActive()) add(body, prev, def.lamp, false);
+  for (const { def, body, prev } of pieces) if (def.lamp && body.isActive() && !flood?.isOut(body)) add(body, prev, def.lamp, false);
   for (const k of fires?.kindling ?? []) if (fires!.isBurning(k.body)) add(k.body, k.prev, fireLight(k.def), true);
+  for (const r of rockets?.rockets ?? []) if (r.flying && r.body.isActive()) add(r.body, r.prev, fireLight(r.def), true);
   for (const f of fires?.fuses ?? []) {
     for (const b of f.bits) {
       if (b.litAt === null) continue;

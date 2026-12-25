@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/engine';
 import { DIFFICULTIES, LEVELS, SECTIONS, sectionOf } from '../src/game/levels';
+import { onBoard, stampLine } from '../src/game/stamps';
 import { isUnlocked } from '../src/game/storage';
-import type { Vec } from '../src/game/types';
+import type { LevelDef, StampId, Vec } from '../src/game/types';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
 
@@ -23,15 +24,13 @@ describe('difficulty tiers', () => {
   const order = DIFFICULTIES.map((d) => d.id);
 
   it('has at least one level in every section', () => {
-    // TODO: the chapters that are being built. This line goes when they are.
-    const coming = ['lifts', 'moon', 'vanish', 'mirror', 'rockets', 'glass', 'animals', 'flood', 'stamps'];
-    for (const { id } of SECTIONS.filter((x) => !coming.includes(x.id))) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
+    for (const { id } of SECTIONS) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
   });
 
   it('ends every chapter with its boss', () => {
     // The classics have no chapter, and are sorted by difficulty.
     const chapters = SECTIONS.map(({ id }) => LEVELS.filter((l) => l.chapter === id)).filter((c) => c.length);
-    expect(chapters.length).toBeGreaterThanOrEqual(26);
+    expect(chapters.length).toBe(35);
     for (const c of chapters) expect(c.map((l) => Boolean(l.boss)), c[0].chapter).toEqual(c.map((_, i) => i === c.length - 1));
   });
 
@@ -63,6 +62,13 @@ describe('difficulty tiers', () => {
   });
 });
 
+/** One of the ready-made shapes as low down and as far to the side as there is room for it. */
+function inACorner(level: LevelDef, id: StampId): Vec[] {
+  const { stamps } = new Game(level);
+  const spots = Array.from({ length: 28 }, (_, k) => [0, 90].flatMap((turn) => [0.3, 9.7, 0.8, 9.2, 1.4, 8.6].map((x) => onBoard({ id, turn, at: [x, k / 2] }, 14)))).flat();
+  return stampLine(spots.find((pose) => stamps!.fits(pose))!);
+}
+
 describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, level) => {
   it('is solved by its scripted solution, for three stars', () => {
     const { game, drawable } = replay(level, SOLUTIONS[level.id]);
@@ -74,6 +80,15 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, level) =>
   it('does not solve itself', () => {
     // A single dot dropped out of the way starts the clock but should never win. Where chicken wire
     // covers the corner, the nearest open spot along the top will do, or failing that the first one anywhere.
+    if (level.stamps) {
+      // Nor should any of the shapes there are, lying in a corner.
+      for (const id of new Set(level.stamps)) {
+        const { game } = replay(level, [{ at: 0, points: inACorner(level, id) }], 12);
+        expect(game.time, id).toBeGreaterThan(0);
+        expect(game.status, id).not.toBe('won');
+      }
+      return;
+    }
     const row = (y: number) => Array.from({ length: 48 }, (_, i): Vec => [0.3 + i * 0.2, y]);
     const spots = [...row(13), [0.3, 0.3] as Vec, ...Array.from({ length: 12 }, (_, i) => row(12 - i)).flat()];
     const corner = spots.find((p) => new Game(level).beginStroke(p))!;

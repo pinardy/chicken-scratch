@@ -306,3 +306,8 @@
     margin-top: 0.3rem;
   }
 }
+
+/* All seven inks: the longest name still fits on its pot. */
+.play .ink-pots:has(.ink-pot:nth-child(7)) .ink-pot {
+  font-size: 0.6875rem;
+}
