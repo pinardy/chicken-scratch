@@ -157,6 +157,7 @@ export const BONUSES: Record<string, Bonus> = {
   'belt-change': area('Draw only above the upper belt.', 0, 7.3, 10, 6.7),
   'belt-bus': offTheFloor,
   'belt-tow': ink(7.5),
+
   // ---- little followers
   'chick-mind-the-gap': ink(4),
   'chick-stay': also('Get it to the hen all the same.', touch('chick', 'hen')),
@@ -164,6 +165,7 @@ export const BONUSES: Record<string, Bonus> = {
   'chick-plank': circles,
   'chick-sitting': ink(2.2),
   'chick-change-of-heart': time(8.6),
+
   // ---- honey
   'honey-stay': avoid('Don\u2019t touch the roof with anything you draw.', touch(DRAWN, 'roof')),
   'honey-flypaper': avoid('Don\u2019t touch the right wall with anything you draw.', touch(DRAWN, 'rightWall')),
@@ -171,6 +173,7 @@ export const BONUSES: Record<string, Bonus> = {
   'honey-express': dots,
   'honey-shelf-life': ink(2.5),
   'honey-beeloon': avoid('Don\u2019t touch the beam with anything you draw.', touch(DRAWN, 'beam')),
+
   // ---- eraser
   'eraser-halfway': ink(2.3),
   'eraser-plug': circles,
@@ -178,6 +181,7 @@ export const BONUSES: Record<string, Bonus> = {
   'eraser-balloon': ink(4.2),
   'eraser-lift': straight,
   'eraser-swing': also('Bounce her in off the wall.', touch('hen', 'rightWall')),
+
   // ---- windmills
   'mill-run': dots,
   'mill-spoke': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
@@ -185,6 +189,7 @@ export const BONUSES: Record<string, Bonus> = {
   'mill-gap': straight,
   'mill-through': circles,
   'mill-tilt': offTheFloor,
+
   // ---- scissors
   'snips-above': avoid('Don\u2019t touch the small ledge with anything drawn.', touch(DRAWN, 'landing')),
   'snips-split': ink(6),
@@ -213,6 +218,7 @@ export const BONUSES: Record<string, Bonus> = {
   'burrow-vacancy': circles,
   'burrow-egg': ink(6.5),
   'burrow-drop': ink(1.6),
+
   // ---- fire
   'fire-beacon': area('Draw only above the beacon.', 0, 1.5, 10, 12.5),
   'fire-tin-roof': dots,
@@ -220,6 +226,7 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+
   // ---- four seasons
   'season-splashdown': ink(3),
   'season-roll': straight,
@@ -233,6 +240,7 @@ export const BONUSES: Record<string, Bonus> = {
   'season-curling': straight,
   'season-ski-lift': ink(9.3),
   'season-boss': ink(10),
+
   // ---- house on wheels
   'cart-push-off': area('Don\u2019t draw anything to the left of the house.', 2.7, 0, 7.3, 14),
   'cart-no-brakes': area('Draw only above the slope.', 0, 2.2, 3.8, 11.8),
@@ -290,12 +298,14 @@ export const BONUSES: Record<string, Bonus> = {
   'flood-egg-timer': ink(3),
   'flood-night-boat': ink(6),
   'flood-high-water': ink(11),
+
   // ---- Vanishing ink
   'vanish-wait': ink(1.95),
   'vanish-after-you': ink(1.7),
   'vanish-return': straight,
   'vanish-door': circles,
   'vanish-steps': time(11),
+
   // ---- glass, thin planks and ice
   'glass-houses': dots,
   'glass-snap-decision': circles,
@@ -315,6 +325,7 @@ export const BONUSES: Record<string, Bonus> = {
   'eraser-avalanche': ink(6.5),
   'vanish-houdini': ink(6.6),
   'barnyard-nine-yards': ink(6.7),
+
   // ---- stamps
   'stamp-pole-position': avoid('Don\u2019t let the hen touch the lower ledge.', touch('hen', 'ledge')),
   'stamp-hard-hat': also('Send the cannonball to the right wall.', touch('shot', 'rightWall')),
@@ -331,14 +342,6 @@ export const BONUSES: Record<string, Bonus> = {
   'animals-both': ink(2.4),
   'animals-goat': ink(4.2),
 
-  // ---- mole and pig
-  'mole-hill': ink(1.8),
-  'pig-fence': circles,
-  'mole-lid': straight,
-  'pig-button': avoid('Keep your drawing off the ground by the corn.', touch(DRAWN, 'right')),
-  'pig-back': straight,
-  'pig-fly': { type: 'shapes', max: 2 },
-
   // ---- bosses, first half
   'ink-circus': { type: 'without', ink: 'bouncy' },
   'yard-foxtrot': { type: 'shapes', max: 2 },
@@ -350,6 +353,7 @@ export const BONUSES: Record<string, Bonus> = {
   'rope-swing': ink(5.8),
   'magnet-heavy-metal': ink(6),
   'gates-castle': time(8),
+
   // ---- rockets
   'rocket-fuse': circles,
   'rocket-cannon': time(3.6),
@@ -357,6 +361,7 @@ export const BONUSES: Record<string, Bonus> = {
   'rocket-hoist': ink(5),
   'rocket-relay': ink(5.3),
   'rocket-finale': { type: 'shapes', max: 2 },
+
   // ---- mirror
   'mirror-double': dots,
   'mirror-far': ink(0.7),
@@ -364,6 +369,7 @@ export const BONUSES: Record<string, Bonus> = {
   'mirror-pin': ink(2),
   'mirror-sleep': circles,
   'mirror-boss': ink(5),
+
   // ---- on the moon
   'moon-featherlight': ink(2.8),
   'moon-egg': time(6.5),
@@ -371,13 +377,6 @@ export const BONUSES: Record<string, Bonus> = {
   'moon-curling': dots,
   'moon-hangtime': straight,
   'moon-landing': ink(3.8),
-  // ---- thunderstorm
-  'storm-heads-down': ink(1.2),
-  'storm-fuse': avoid('Don\u2019t lean anything on the tall post.', touch(DRAWN, 'tall')),
-  'storm-pulley': ink(2),
-  'storm-umbrella': ink(2.5),
-  'storm-foxfire': dots,
-  'storm-thunder-cluck': ink(6),
 
   // ---- circuits
   'circuits-bright-idea': ink(4.5),
@@ -386,20 +385,15 @@ export const BONUSES: Record<string, Bonus> = {
   'circuits-high-and-dry': avoid('Don\u2019t touch the bank with anything you draw.', touch(DRAWN, 'bank')),
   'circuits-crane': time(6),
   'circuits-boss': ink(8.5),
-  // ---- hatching eggs
-  'hatch-toasty': ink(0.6),
-  'hatch-sitting': ink(3.15),
-  'hatch-service': ink(2.8),
-  'hatch-coddled': { type: 'without', ink: 'ice' },
-  'hatch-stairway': ink(2.9),
-  'hatch-boss': straight,
-  // ---- bees
-  'bees-line': dots,
-  'bees-back': ink(2.2),
-  'bees-rewind': time(10),
-  'bees-trap': offTheFloor,
-  'bees-switch': time(7.5),
-  'bees-sting': time(14.8),
+
+  // ---- thunderstorm
+  'storm-heads-down': ink(1.2),
+  'storm-fuse': avoid('Don\u2019t lean anything on the tall post.', touch(DRAWN, 'tall')),
+  'storm-pulley': ink(2),
+  'storm-umbrella': ink(2.5),
+  'storm-foxfire': dots,
+  'storm-thunder-cluck': ink(6),
+
   // ---- upside down
   'flip-upstairs': area('Draw only in the bottom two metres.', 0, 0, 10, 2),
   'flip-thin-air': time(3.8),
@@ -408,13 +402,6 @@ export const BONUSES: Record<string, Bonus> = {
   'flip-shove': area('Draw only above the walls.', 0, 8.7, 10, 5.3),
   'flip-cake': straight,
 
-  // ---- tilt
-  'tilt-tip': ink(2.2),
-  'tilt-maze': time(11.5),
-  'tilt-marble': dots,
-  'tilt-chick': straight,
-  'tilt-plank': { type: 'shapes', max: 1 },
-  'tilt-boss': time(14),
   // ---- mushrooms
   'grow-small-fry': avoid('Don\u2019t touch the shelf with anything you draw.', touch(DRAWN, 'shelf')),
   'grow-stretch': area('Draw only above the mushrooms.', 0, 6.45, 10, 7.55),
@@ -422,6 +409,7 @@ export const BONUSES: Record<string, Bonus> = {
   'grow-cosy': avoid('Don\u2019t let a hen touch the tall post.', ['h1', 'h2', 'h3'].map((h) => touch(h, 'post'))),
   'grow-jack': area('Draw only in the left half of the mushrooms.', 0, 0, 2.3, 14),
   'grow-boss': ink(3.7),
+
   // ---- one-way platforms and turnstiles
   'oneway-upstairs': circles,
   'oneway-good-turn': straight,
@@ -429,6 +417,38 @@ export const BONUSES: Record<string, Bonus> = {
   'oneway-winch': ink(18),
   'oneway-lift-under': straight,
   'oneway-ticket': circles,
+
+  // ---- hatching eggs
+  'hatch-toasty': ink(0.6),
+  'hatch-sitting': ink(3.15),
+  'hatch-service': ink(2.8),
+  'hatch-coddled': { type: 'without', ink: 'ice' },
+  'hatch-stairway': ink(2.9),
+  'hatch-boss': straight,
+
+  // ---- bees
+  'bees-line': dots,
+  'bees-back': ink(2.2),
+  'bees-rewind': time(10),
+  'bees-trap': offTheFloor,
+  'bees-switch': time(7.5),
+  'bees-sting': time(14.8),
+
+  // ---- mole and pig
+  'mole-hill': ink(1.8),
+  'pig-fence': circles,
+  'mole-lid': straight,
+  'pig-button': avoid('Keep your drawing off the ground by the corn.', touch(DRAWN, 'right')),
+  'pig-back': straight,
+  'pig-fly': { type: 'shapes', max: 2 },
+
+  // ---- tilt
+  'tilt-tip': ink(2.2),
+  'tilt-maze': time(11.5),
+  'tilt-marble': dots,
+  'tilt-chick': straight,
+  'tilt-plank': { type: 'shapes', max: 1 },
+  'tilt-boss': time(14),
 };
 
 export function withBonus(level: LevelDef): LevelDef {
