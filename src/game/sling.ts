@@ -115,7 +115,11 @@ export function slingParts(def: PieceDef): { fork: Vec[][]; strap: Vec[][] } {
   };
 }
 
-export function shapeSling(body: Body, def: PieceDef, mat: { density: number; friction: number; restitution: number }): void {
+/** What sets slingshots apart from the rest in contacts, for those that stay clear of them (mills.ts). */
+export const SLING_BITS = 0x0002;
+
+export function shapeSling(body: Body, def: PieceDef, look: { density: number; friction: number; restitution: number }): void {
+  const mat = { ...look, filterCategoryBits: SLING_BITS };
   const { fork, strap } = slingParts(def);
   for (const pts of fork) body.createFixture({ shape: new PolygonShape(pts.map(([x, y]) => new Vec2(x, y))), ...mat });
   for (const pts of strap) body.createFixture({ shape: new PolygonShape(pts.map(([x, y]) => new Vec2(x, y))), ...mat, friction: 0.9 });
