@@ -14,7 +14,7 @@ import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
 import { inkLook } from '../game/render/theme';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
-import type { InkChoice, LevelDef, Result } from '../game/types';
+import { BOARD_H, type InkChoice, type LevelDef, type Result } from '../game/types';
 import { Attempt } from '../game/undo';
 import { UndoIcon } from './editor/icons';
 import { BonusLine } from './Bonus';
@@ -30,9 +30,11 @@ import { LostSheet, ResultSheet } from './ResultSheet';
 import { ReplayNote } from './ReplayNote';
 import { SettingsButton } from './Settings';
 import { ShareWin } from './ShareWin';
+import { TallControls, useFlagNote } from './Tall';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
 import { useHint } from './useHint';
+import { useLookAround } from './useLookAround';
 import { useNoteSpot } from './useNoteSpot';
 import { ownAttempt, useReplay } from './useReplay';
 import { UNDO_LABEL, useUndo } from './useUndo';
@@ -73,7 +75,10 @@ function pinNote(level: LevelDef, shapes: number, pinsLeft: number): string {
 }
 
 /** What to suggest once the board has gone still without a win. */
-function settledNote({ inkOut, drawn, eraser }: Game): string {
+function settledNote({ inkOut, drawn, eraser, flags }: Game, canGoToFlag: boolean): string {
+  if (flags?.reached && !inkOut) {
+    return canGoToFlag ? 'Everything has settled. Draw another shape, undo the last, or go back to the flag.' : 'So far, so good. Look around for what comes next, then draw.';
+  }
   if (eraser?.left && drawn.some((d) => !d.gone)) return `Everything has settled. Tap a shape to rub it out, ${inkOut ? '' : 'draw another, '}undo the last, or restart.`;
   if (inkOut) return 'Out of ink. Undo a shape to get its ink back, or restart.';
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
@@ -83,7 +88,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
-  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, boardRect, hud, result, reset } =
+  const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, boardRect, cameraRef, view, hud, result, reset } =
     useGameLoop(game, onSolved);
   /** The record to beat, as it stood when this attempt began. */
   const bestAtStart = useRef(best);
@@ -107,21 +112,34 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     setGame(fresh);
   }, [game, level, best, feather, reset, overlayRef]);
 
-  const hint = useHint(game, { shapes: hud.shapes, pins: hud.pins, rubs: hud.rubs, overlayRef, known: !custom || custom.daily !== undefined, restart });
-
-  const { undo, last, told, rewinding } = useUndo(
+  const { undo, last, toFlag, canGoToFlag, told, rewinding } = useUndo(
     game,
-    `${hud.status} ${hud.shapes} ${hud.pins} ${hud.rubs}`,
+    `${hud.status} ${hud.shapes} ${hud.pins} ${hud.rubs} ${hud.flags}`,
     useCallback(
-      (next: Attempt) => {
+      (next: Attempt, flag: boolean) => {
         setInk(next.inkPick);
         overlayRef.current.ghost = ghostAfterUndo(overlayRef.current.ghost ?? [], game);
-        reset(next);
+        if (flag) cameraRef.current?.release();
+        reset(next, true);
         setGame(next);
       },
-      [game, reset, overlayRef],
+      [game, reset, overlayRef, cameraRef],
     ),
   );
+
+  const hint = useHint(game, {
+    shapes: hud.shapes,
+    pins: hud.pins,
+    rubs: hud.rubs,
+    flags: hud.flags,
+    settled: hud.settled,
+    overlayRef,
+    cameraRef,
+    low: view.low,
+    known: !custom || custom.daily !== undefined,
+    restart,
+    toFlag,
+  });
 
   // ---- time: a win shown again, and hurrying things along
   const replay = useReplay(
@@ -147,6 +165,11 @@ export default function GameScreen({ level, number, custom, best, feather = fals
 
   const eraser = useEraser(game, hud);
 
+  // ---- boards taller than the screen
+  const tall = game.height > BOARD_H;
+  const look = useLookAround(game, tall, cameraRef, boardRef);
+  const flagNote = useFlagNote(game, hud.flags);
+
   const lost = hud.status === 'lost';
   const over = lost || result !== null || replay.playing;
 
@@ -164,7 +187,8 @@ export default function GameScreen({ level, number, custom, best, feather = fals
       if (e.key === ' ' && !onButton) {
         e.preventDefault();
         letGo();
-      } else if (e.key === 'r' || e.key === 'R') restart();
+      } else if ((e.key === 'g' || e.key === 'G') && game.flags) toFlag();
+      else if (e.key === 'r' || e.key === 'R') restart();
       else if (e.key === 'h' || e.key === 'H') hint.ask();
       else if (e.key >= '1' && e.key <= String(inks.length) && !over) setInk(inks[Number(e.key) - 1]);
       else if (e.key === 'Escape' && eraser.on) eraser.toggle();
@@ -174,7 +198,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [restart, undo, onBack, onNext, result, letGo, inks, over, hint, eraser]);
+  }, [game, restart, undo, toFlag, onBack, onNext, result, letGo, inks, over, hint, eraser]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
   const drawing = useDrawingInput(game, {
@@ -206,17 +230,18 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   let note: { kind: 'info'; text: string } | null = null;
   if (over || hintNote) note = null;
   else if (rewinding) note = { kind: 'info', text: 'Rewinding\u2026' };
+  else if (flagNote) note = { kind: 'info', text: flagNote };
   else if (eraser.on) note = { kind: 'info', text: eraserNote(level.inkLimit) };
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : ''}\u00a0again,\u00a0or` };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft) };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
-  else if (hud.settled) note = { kind: 'info', text: settledNote(game) };
+  else if (hud.settled) note = { kind: 'info', text: settledNote(game, canGoToFlag) };
 
   const noteRef = useRef<HTMLParagraphElement>(null);
-  useNoteSpot(noteRef, game, hud.status === 'ready' && hud.shapes === 0 && note ? note.text : null);
+  useNoteSpot(noteRef, game, hud.status === 'ready' && hud.shapes === 0 && note ? note.text : null, view.low);
 
   return (
-    <main className={`play${held ? ' play-held' : ''}${replay.playing ? ' play-replay' : replay.over ? ' play-replayed' : ''}${eraser.on ? ' play-erasing' : ''}`}>
+    <main className={`play${held ? ' play-held' : ''}${replay.playing ? ' play-replay' : replay.over ? ' play-replayed' : ''}${eraser.on ? ' play-erasing' : ''}${tall ? ' play-tall' : ''}`}>
       <section className="panel">
         <div className="bar">
           <button className="btn btn-quiet btn-back" onClick={onBack} aria-label={backTo} title={`${backTo} (Esc)`}>
@@ -287,8 +312,10 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           </button>
         )}
 
+        {tall && <TallControls view={view} look={look} flags={game.flags !== null} canGoToFlag={canGoToFlag} onFlag={toFlag} nudge={hud.settled} />}
+
         <div className="actions">
-          <button className={`btn${hud.settled ? ' btn-nudge' : ''}`} onClick={restart} aria-label="Restart" title="Restart (R)">
+          <button className={`btn${hud.settled && !hud.flags ? ' btn-nudge' : ''}`} onClick={restart} aria-label="Restart" title="Restart (R)">
             <RestartIcon />
             <span className="btn-label">Restart</span>
           </button>
@@ -334,6 +361,8 @@ export default function GameScreen({ level, number, custom, best, feather = fals
                 : ink !== 'normal' && `You draw with ${INK_CHOICES[ink].label.toLowerCase()}.`,
               level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
               'Draw with a finger or the mouse.',
+              tall && `The board is ${game.height} metres tall, and only 14 of them are on screen. Look around with the Page Up and Page Down keys.`,
+              game.flags && `There ${game.flags.flags.length === 1 ? 'is a flag' : `are ${game.flags.flags.length} flags`} on the way. If something goes wrong, you can go on from the last one that the hen got to.`,
               game.gates?.gates.length && describeGates(game.gates),
               game.belts && describeBelts(game.belts),
               game.burrows && describeBurrows(game.burrows),
@@ -370,11 +399,14 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             {eraser.told}
           </p>
           <p className="hidden-text" role="status">
+            {!over && flagNote}
+          </p>
+          <p className="hidden-text" role="status">
             {replay.told}
           </p>
           {replay.playing && <ReplayNote onStop={replay.stop} />}
 
-          {lost && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} />}
+          {lost && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} onFlag={canGoToFlag && !rewinding ? toFlag : undefined} />}
           {cheering && cheer && <Confetti cheer={cheer} layer="behind" />}
           {result && (
             <ResultSheet

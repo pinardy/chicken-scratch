@@ -213,6 +213,14 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+
+  // ---- taller than the screen
+  'tall-way-down': avoid('Don\u2019t let her set foot on the second plank.', touch('hen', 'far')),
+  'tall-rise-and-shine': ink(11.5),
+  'tall-here-we-go-again': also('Let her go round in a circle first.', touch('hen', 'hole')),
+  'tall-rube-goldbird': time(32),
+  'tall-high-places': { type: 'without', ink: 'normal' },
+  'tall-clucktower': ink(23),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

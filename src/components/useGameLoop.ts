@@ -4,9 +4,10 @@ import { subscribeOutfit } from '../game/flock';
 import { lessMotion, subscribeMotion } from '../game/motion';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
+import { backdropDpr } from '../game/render/tall';
 import { BOARD_ASPECT, FLOOR_BAND, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
-import { canHurry, hurry } from '../game/speed';
+import { FAST, canHurry, hurry } from '../game/speed';
 import { BOARD_H, type Result, type Status } from '../game/types';
 import type { Attempt } from '../game/undo';
 import { spentWriter } from './Bonus';
@@ -16,6 +17,8 @@ import { isPaused } from './modal';
 
 /** How long the board must be still before we suggest another shape or a restart. */
 const SETTLED_AFTER = 1.4;
+/** How long (ms) the view of a tall board has to stay put before anything is laid out by it. */
+const VIEW_RESTS = 200;
 /** While time flies, sounds come at most this often (ms), or a busy board would rattle. */
 const FAST_SOUNDS = 150;
 
@@ -32,6 +35,15 @@ interface Hud {
   waiting: boolean;
   /** Whether the extra challenge is out of reach, or already done, in this attempt. */
   bonus: 'missed' | 'done' | null;
+  /** Flags that are up. */
+  flags: number;
+}
+
+/** The part of a tall board that is on screen: its bottom edge in metres, and whether there is more either way. */
+export interface ViewState {
+  low: number;
+  up: boolean;
+  down: boolean;
 }
 
 const hudOf = (game: Attempt): Hud => ({
@@ -42,6 +54,7 @@ const hudOf = (game: Attempt): Hud => ({
   rubs: game.eraser?.rubbed.length ?? 0,
   waiting: game.waiting,
   bonus: game.bonus?.missed ? 'missed' : game.bonus?.done ? 'done' : null,
+  flags: game.flags?.reached ?? 0,
 });
 
 const sameHud = (a: Hud, b: Hud) => (Object.keys(a) as Array<keyof Hud>).every((k) => a[k] === b[k]);
@@ -69,8 +82,15 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
   const [hud, setHud] = useState<Hud>(() => hudOf(game));
   const [result, setResult] = useState<Result | null>(null);
 
-  /** Set the readouts for the attempt that is about to take over. */
-  const reset = useCallback((next: Attempt) => {
+  /** What part of a tall board is on screen. It outlives the attempt, so that an undo doesn't take it away. */
+  const cameraRef = useRef<Camera | null>(null);
+  const [view, setView] = useState<ViewState>({ low: 0, up: false, down: false });
+  /** Whether the attempt that is about to take over begins anew. */
+  const anew = useRef(true);
+
+  /** Set the readouts for the attempt that is about to take over. `stay` if it carries on from this one. */
+  const reset = useCallback((next: Attempt, stay = false) => {
+    anew.current = !stay;
     // Only the end of a replay goes back to an attempt that is already won.
     setResult(next.status === 'won' ? next.result() : null);
     setHud(hudOf(next));
@@ -84,14 +104,27 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     const live = liveRef.current!;
     let painter: LivePainter | null = null;
     let scale = 1;
-    const camera = game.height > BOARD_H ? new Camera(game.height) : null;
-    camera?.snap(game);
+    const camera = game.height > BOARD_H ? (cameraRef.current ?? new Camera(game.height)) : null;
+    cameraRef.current = camera;
+    if (anew.current) camera?.snap(game);
+    else camera?.meet(game);
+    anew.current = false;
+    /** Tell the screen what it needs to know about that. How far up it is can wait until the view has come to rest. */
+    const tellView = (atRest: boolean) => {
+      const { low = 0 } = overlayRef.current;
+      const [up, down] = [camera!.low < camera!.most - 0.05, camera!.low > 0.05];
+      setView((v) => {
+        const next = { low: atRest ? low : v.low, up, down };
+        return next.low === v.low && next.up === v.up && next.down === v.down ? v : next;
+      });
+    };
     /** Put the part of the board on screen that the camera looks at. */
     const look = () => {
       if (!camera) return;
       // In whole pixels, or the backdrop would shimmer as it goes by.
       const low = Math.round(camera.low * scale) / scale;
       overlayRef.current.low = low;
+      tellView(false);
       mat.style.transform = `translateY(${(100 * low) / (game.height + FLOOR_BAND)}%)`;
     };
     let dirty = true;
@@ -107,7 +140,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       const view = makeView(w, dpr);
       scale = view.scale;
       // The backdrop is painted whole, stands on the floor and is moved along behind what is on the live layer.
-      paintStatic(mat, game, makeView(w, dpr, game.height));
+      paintStatic(mat, game, makeView(w, camera ? backdropDpr(w, dpr, game.height) : dpr, game.height));
       mat.style.cssText = camera ? `top: auto; height: ${(100 * (game.height + FLOOR_BAND)) / (BOARD_H + FLOOR_BAND)}%` : '';
       look();
       painter = new LivePainter(live, view);
@@ -121,12 +154,14 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     const unsubscribe = subscribeOutfit(() => resize(true));
 
     let reduceMotion = lessMotion();
+    if (camera) camera.calm = reduceMotion;
     // What is there to help with drawing outlives the attempt, but a replay has no use for it.
     const { ghost, hint } = overlayRef.current;
     overlayRef.current = game.playback ? { clock: 0 } : { clock: 0, ghost, hint };
     look();
     const unsubscribeMotion = subscribeMotion(() => {
       reduceMotion = lessMotion();
+      if (camera) camera.calm = reduceMotion;
       // At zero the painters show things at rest.
       if (reduceMotion) overlayRef.current.clock = 0;
       dirty = true;
@@ -144,6 +179,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let lastHint = overlayRef.current.hint;
     let lastRub = overlayRef.current.rub;
     let coast = 0;
+    let lastLow = camera?.low ?? 0;
+    let restAt = camera ? 0 : Infinity;
     const writeGauge = gaugeWriter(gaugeRef.current, game);
     const writeSpent = spentWriter(spentRef.current, game);
     const playSounds = gameSounds(game);
@@ -170,14 +207,20 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       const fading = Boolean(deny && deny.fade > 0);
       if (deny) deny.fade = Math.max(0, deny.fade - dt * 2.2);
 
-      if (camera?.follow(game, dt)) {
+      if (camera && (camera.follow(game, fast ? dt * FAST : dt) || camera.low !== lastLow)) {
+        lastLow = camera.low;
+        restAt = now + VIEW_RESTS;
         look();
         dirty = true;
+      }
+      if (now >= restAt) {
+        restAt = Infinity;
+        tellView(true);
       }
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && game.restless;
-      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting || game.eraser?.crumbling || game.rubbing || game.burrows?.puffing || game.fires?.smoking) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.eraser?.crumbling || game.rubbing || game.burrows?.puffing || game.fires?.smoking) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
@@ -240,5 +283,5 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     };
   }, [game, onSolved]);
 
-  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, boardRect, hud, result, reset };
+  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, boardRect, cameraRef, view, hud, result, reset };
 }

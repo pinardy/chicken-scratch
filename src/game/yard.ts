@@ -118,6 +118,11 @@ export class Yard {
     for (const w of this.winds) this.cast(w);
   }
 
+  /** See how far the wind goes now, for the painter: once the gates are where they start. */
+  look(): void {
+    for (const w of this.winds) this.cast(w);
+  }
+
   /** True if anything here keeps moving by itself while an attempt runs. */
   get patrolled(): boolean {
     return this.foxes.some((f) => f.def.patrol);

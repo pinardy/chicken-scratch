@@ -1,10 +1,11 @@
 import type { Game, Pose } from '../engine';
-import { BOARD_W } from '../types';
+import { BOARD_H, BOARD_W } from '../types';
 import { paintBurrows } from './burrow';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
+import { paintHeights, paintPoles } from './tall';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
@@ -76,6 +77,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   }
 
   if (game.burrows) paintBurrows(ctx, game.burrows);
+  if (game.flags) paintPoles(ctx, game.flags);
 
   // Fixed pieces.
   const pose: Pose = { x: 0, y: 0, a: 0 };
@@ -146,6 +148,8 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number):
     }
     ctx.fill();
   }
+
+  if (height > BOARD_H) paintHeights(ctx, seeded(seed + 1), height, FARM);
 
   const ph = [rnd() * TAU, rnd() * TAU, rnd() * TAU, rnd() * TAU];
   const far = (x: number) => 1.95 + 0.55 * Math.sin(x * 0.55 + ph[0]) + 0.2 * Math.sin(x * 1.25 + ph[1]);

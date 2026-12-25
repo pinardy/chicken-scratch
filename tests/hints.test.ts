@@ -16,6 +16,12 @@ function draw(attempt: Attempt, { points, ink }: Mark, by: Vec = [0, 0]): void {
   attempt.inkPick = ink;
   expect(attempt.drawShape(points.map(([x, y]) => [x + by[0], y + by[1]]))).toBe(true);
 }
+/** Let it run until the flag that this shape is for is up, if there is one, and the hen has settled down there. */
+const untilFlag = (attempt: Attempt, { flag, at }: Planned) => {
+  if ((attempt.flags?.reached ?? 0) >= flag) return;
+  for (let i = 0; i < 60 * 60 && attempt.flags!.reached < flag; i++) attempt.step();
+  run(attempt, at);
+};
 const undo = (attempt: Attempt) => new Rewinder().undo(attempt)!;
 
 describe('the ghost of the last try', () => {
@@ -116,6 +122,8 @@ describe('hints in steps', () => {
     const plan = planFor(id);
     const attempt = new Attempt(level);
     plan.forEach((shape, i) => {
+      if (shape.flag > (attempt.flags?.reached ?? 0)) expect(todo(plan, attempt)).toEqual({ type: 'watch' });
+      untilFlag(attempt, shape);
       expect(todo(plan, attempt)).toEqual({ type: 'draw', at: i });
       expect(inWords(plan, { type: 'draw', at: i })).toMatch(/\d/);
       draw(attempt, shape);
@@ -134,13 +142,14 @@ describe('hints in steps', () => {
         const attempt = new Attempt(level);
         planFor(id).forEach((shape, i) => {
           if (i > 0) {
+            untilFlag(attempt, shape);
             run(attempt, pause);
             attempt.waiting = true;
             run(attempt, 10);
           }
           draw(attempt, shape);
         });
-        run(attempt, 20);
+        run(attempt, level.tall ? 40 : 20);
         expect(attempt.status, `${pause} s`).toBe('won');
       }
     },

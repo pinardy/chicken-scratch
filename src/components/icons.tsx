@@ -39,6 +39,21 @@ export const HintIcon = () => (
   </svg>
 );
 
+/** Up, or down, on a board that is taller than the screen. */
+export const LookIcon = ({ down }: { down?: boolean }) => (
+  <svg {...base}>
+    <path d={down ? 'M4.5 7.5l5.5 5.5 5.5-5.5' : 'M4.5 12.5L10 7l5.5 5.5'} />
+  </svg>
+);
+
+/** The way back to the last flag. */
+export const FlagIcon = () => (
+  <svg {...base}>
+    <path d="M6 17V3" />
+    <path d="M6 3.5h9.5l-2.6 3.2 2.6 3.2H6" fill="currentColor" />
+  </svg>
+);
+
 /** Two arrowheads, filled in while time flies. */
 export const FastIcon = ({ on }: { on: boolean }) => (
   <svg {...base} fill={on ? 'currentColor' : 'none'}>

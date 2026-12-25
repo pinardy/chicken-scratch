@@ -17,6 +17,7 @@ import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
+import { paintFlags, paintMap } from './tall';
 import { paintYard } from './yard';
 
 /**
@@ -80,6 +81,7 @@ export class LivePainter {
     toWorldSpace(ctx, view);
 
     paintPondAir(ctx, game, this.pose);
+    if (game.flags) paintFlags(ctx, game.flags, overlay.clock === 0);
     paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
@@ -110,6 +112,7 @@ export class LivePainter {
     this.paintStroke(game);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
+    if (overlay.low !== undefined && game.level.tall) paintMap(ctx, game, overlay.low);
   }
 
   /** Moving pieces: all shadows first, so nothing casts onto its neighbour's face. */

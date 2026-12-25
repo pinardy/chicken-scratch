@@ -4,6 +4,16 @@ import { bodiesOf } from '../src/game/stroke';
 import type { LevelDef, Vec } from '../src/game/types';
 import type { ScriptedShape } from './shapes';
 
+/** Boards with several puzzles in a row get longer for them, however long the caller allows. */
+const TALL_SECONDS = 90;
+
+/** Whether it is time for a scripted shape, by the clock or by the flag it waits for. */
+export function isDue(game: Game, { at, flag }: ScriptedShape): boolean {
+  if (!flag) return game.time >= at;
+  const up = game.flags?.flags.flatMap((f) => f.raisedAt ?? []).sort((a, b) => a - b)[flag - 1];
+  return up !== undefined && game.time >= up + at;
+}
+
 /** Rub out whatever the script says is due, the way a player does: by tapping it where it is by now. False if that didn't work. */
 export function rubDue(game: Game, script: ScriptedShape[]): boolean {
   return script.every(({ rub }, i) => {
@@ -30,8 +40,9 @@ export function replay(level: LevelDef, script: ScriptedShape[], seconds = 20, o
   const pending = [...script];
   const over = () => game.status === 'won' || game.status === 'lost';
   let drawable = true;
-  for (let i = 0; i < seconds * 60 && !over(); i++) {
-    while (pending.length && game.time >= pending[0].at && !over()) {
+  const most = level.tall ? Math.max(seconds, TALL_SECONDS) : seconds;
+  for (let i = 0; i < most * 60 && !over(); i++) {
+    while (pending.length && isDue(game, pending[0]) && !over()) {
       const { points, pins = [], ink = game.inkPick } = pending.shift()!;
       game.inkPick = ink;
       if (game.inkPick !== ink) drawable = false;

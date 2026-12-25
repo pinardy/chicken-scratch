@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { WAIT_TO_RUB, afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
 import { isDaily } from '../game/daily/rows';
+import type { Camera } from '../game/camera';
 import type { Mark } from '../game/marks';
 import type { Overlay } from '../game/render/theme';
 import { BOARD_H, type LevelDef } from '../game/types';
@@ -25,14 +26,22 @@ interface Options {
   shapes: number;
   pins: number;
   rubs: number;
+  /** Flags that are up. */
+  flags: number;
+  /** The board has gone still without a win. */
+  settled: boolean;
   overlayRef: RefObject<Overlay>;
   /** Whether there may be a known solution: not on levels that players made. */
   known: boolean;
   restart: () => void;
+  toFlag: () => void;
+  /** On a board taller than the screen: what looks at it, and how far up it does. */
+  cameraRef: RefObject<Camera | null>;
+  low: number;
 }
 
 /** The hint button and what comes of it (see game/hints.ts). The outline goes to the painter by way of the overlay. */
-export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, known, restart }: Options) {
+export function useHint(attempt: Attempt, { shapes, pins, rubs, flags, settled, overlayRef, known, restart, toFlag, cameraRef, low }: Options) {
   const { level, status } = attempt;
   const [step, setStep] = useState<Step | null>(null);
   /** The note gets out of the way when drawing starts. The outline stays until that shape has landed. */
@@ -57,7 +66,7 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
   const next = useMemo(
     () => (plan && step && step !== 'words' ? todo(plan, attempt) : null),
     // Drawing changes the attempt from the inside, so what tells that apart is listed too.
-    [plan, step, attempt, status, shapes, pins, rubs],
+    [plan, step, attempt, status, shapes, pins, rubs, flags, settled],
   );
 
   const mark = useMemo<Mark | undefined>(() => {
@@ -68,7 +77,10 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
   }, [step, plan, next]);
   useEffect(() => {
     overlayRef.current.hint = mark;
-  }, [mark, overlayRef]);
+    if (!mark?.points.length) return;
+    const ys = mark.points.map((p) => p[1]);
+    cameraRef.current?.show(attempt, Math.min(...ys), Math.max(...ys));
+  }, [mark, attempt, overlayRef, cameraRef]);
 
   // Rubbing out is a matter of the right moment, so that is where it all stops.
   const due = step === 'where' && next?.type === 'rub' ? next.due : Infinity;
@@ -108,7 +120,9 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
     setStep(to);
     setHushed(false);
     // Nobody can study an outline and keep an eye on the hens. As after an undo, the next shape sets it all going again.
-    if (to === 'where' && attempt.status === 'running' && plan && todo(plan, attempt).type === 'draw') attempt.waiting = true;
+    // But at a flag she is only coming to rest, and she might be held just where the next line goes.
+    const atFlag = attempt.stops.at(-1)?.at === attempt.inputs.length;
+    if (to === 'where' && !atFlag && attempt.status === 'running' && plan && todo(plan, attempt).type === 'draw') attempt.waiting = true;
   }, [step, known, attempt, plan]);
 
   const close = useCallback(() => setStep(null), []);
@@ -130,8 +144,8 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
             ? WAIT_TO_RUB
             : `${attempt.waiting ? 'Everything waits for you. ' : ''}${sayWhere(level, plan, next)}`,
         spoken: describe(plan, next),
-        next: next.type === 'restart' ? { label: 'Restart and show me', go: restart } : undefined,
-        below: mark && mark.points.length > 0 && noteBelow(mark.points, BOARD_H),
+        next: next.type !== 'restart' ? undefined : next.flag ? { label: 'Go back and show me', go: toFlag } : { label: 'Restart and show me', go: restart },
+        below: mark && mark.points.length > 0 && noteBelow(mark.points.map(([x, y]) => [x, y - low]), BOARD_H),
       };
     }
   }
