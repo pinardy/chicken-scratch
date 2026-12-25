@@ -429,6 +429,14 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
           {weight}
         </>
       );
+    case 'rod':
+      return (
+        <>
+          <p className="field-note">For levels with a thunderstorm. It takes any strike without harm, as long as it is the highest thing on the board.</p>
+          {size('Height', 'h', 0.5, 12)}
+          {angle}
+        </>
+      );
     case 'snips':
       return <SnipsFields p={p} onChange={onChange} />;
     case 'goat':

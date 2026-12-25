@@ -122,6 +122,16 @@ export class Ice {
     }
   }
 
+  /** Lightning has struck this (storm.ts). If it is a block of ice, that is the end of it. */
+  strike(body: Body): void {
+    const b = this.byBody.get(body);
+    if (!b || b.goneAt !== null) return;
+    b.melting = false;
+    b.goneAt = this.time;
+    this.melted++;
+    takeAway(body);
+  }
+
   private shrink(b: Block): void {
     const { body, def } = b;
     if (def.shape.kind !== 'box' || b.now.shape.kind !== 'box') return;

@@ -330,6 +330,15 @@ export class Crows {
     c.pace = 0;
   }
 
+  /** Lightning has struck this (storm.ts). If it is a crow on his perch, he has had enough. */
+  shoo(body: Body): void {
+    const c = this.crows.find((o) => o.body === body && o.mood === 'sits');
+    if (!c) return;
+    this.harden(c, false);
+    Object.assign(c, { mood: 'off', prey: null, pace: 0 });
+    this.count.caws++;
+  }
+
   /** One step towards a place. True once he is there. */
   private fly(c: Crow, [x, y]: Vec, dt: number): boolean {
     const [dx, dy] = [x - c.at[0], y - c.at[1]];

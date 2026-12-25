@@ -63,8 +63,11 @@ export function holds(c: Cond, game: Game): boolean {
     case 'powered':
     case 'hatched':
     case 'eaten':
-    case 'struck':
       return false;
+    case 'struck': {
+      const body = game.body(c.a);
+      return Boolean(body && game.storm?.wasStruck(body));
+    }
     case 'melted': {
       const body = game.body(c.a);
       return Boolean(body && game.ice?.isMelted(body));

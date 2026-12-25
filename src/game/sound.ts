@@ -287,6 +287,18 @@ export const sfx = {
     note(420, 0, 0.16, 'triangle', 0.09, 140);
     hush(0, 0.06, 1800, 0.08, 1, 0.03);
   },
+  /** Lightning is a second away: a faint crackle in the air. */
+  brew(): void {
+    for (const [at, tone] of [[0, 5200], [0.13, 6100], [0.31, 4700], [0.4, 6600], [0.62, 5600], [0.7, 5000]]) hush(at, 0.035, tone, 0.05, 1.6);
+  },
+  /** And there it is: a dry crack, and a rumble that rolls away over the hills. */
+  thunder(): void {
+    hush(0, 0.16, 2600, 0.3, 0.5, 0.004);
+    hush(0.03, 0.9, 190, 0.5, 0.7, 0.05);
+    hush(0.5, 1.3, 95, 0.4, 0.8, 0.35);
+    note(74, 0.02, 0.7, 'triangle', 0.18, 38);
+    buzz([35, 40, 60]);
+  },
   /** Scissors are about to snap: two tiny ticks, for those who listen for them. */
   tick(): void {
     note(1900, 0, 0.025, 'triangle', 0.02, 1500);

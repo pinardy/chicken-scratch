@@ -75,7 +75,7 @@ export function dressFox(ctx: Ctx, fox: Fox): void {
 
 /** Hearts, stars and a quick way out. Over everything else, as a load on his back must not hide how he is doing. */
 export function paintNerves(ctx: Ctx, game: Game, still: boolean, pose: Pose, paintFox: (ctx: Ctx, fox: Fox) => void): void {
-  for (const fox of [...(game.yard?.nerves?.foxes ?? []), ...(game.flood?.runaways ?? [])]) {
+  for (const fox of [...(game.yard?.nerves?.foxes ?? []), ...(game.flood?.runaways ?? []), ...(game.storm?.runaways ?? [])]) {
     const { def, body } = fox;
     if (def.shape.kind !== 'fox') continue;
     const { w } = def.shape;

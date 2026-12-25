@@ -363,6 +363,13 @@ export const BONUSES: Record<string, Bonus> = {
   'moon-curling': dots,
   'moon-hangtime': straight,
   'moon-landing': ink(3.8),
+  // ---- thunderstorm
+  'storm-heads-down': ink(1.2),
+  'storm-fuse': avoid('Don\u2019t lean anything on the tall post.', touch(DRAWN, 'tall')),
+  'storm-pulley': ink(2),
+  'storm-umbrella': ink(2.5),
+  'storm-foxfire': dots,
+  'storm-thunder-cluck': ink(6),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

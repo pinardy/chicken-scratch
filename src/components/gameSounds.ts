@@ -24,6 +24,7 @@ const tally = (game: Game) => ({
   ...game.lifts?.count,
   squeaks: game.carts?.squeaks,
   ...game.snips?.count,
+  ...game.storm?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
   chinks: game.crates?.chinks,
@@ -118,6 +119,9 @@ export function gameSounds(game: Game): () => void {
     if (isNew('lit')) sfx.ignite();
     else if (isNew('crackle')) sfx.crackle();
 
+    if (isNew('thunders')) sfx.thunder();
+    else if (isNew('brewed')) sfx.brew();
+
     if (isNew('bangs')) sfx.bang();
     if (isNew('launches')) sfx.whoosh();
     else if (isNew('fizzes')) sfx.fizz();
@@ -127,7 +131,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('caws')) sfx.caw();
     else if (isNew('grabs') || isNew('letGos')) sfx.flap();
 
-    if (isNew('flights') || isNew('bolts')) sfx.yelp(true);
+    if (isNew('flights') || isNew('bolts') || isNew('dashes')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);
     else if (isNew('hops')) sfx.leap();
 

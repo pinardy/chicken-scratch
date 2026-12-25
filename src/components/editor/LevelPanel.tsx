@@ -8,6 +8,7 @@ import { LASTS } from '../../game/vanish';
 import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
 import { StampFields } from './StampFields';
+import { StormFields } from './StormFields';
 
 interface Props {
   level: LevelDef;
@@ -168,6 +169,20 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         {level.flood
           ? 'The wavy line on the board is where the water stops. Boats float up with it. A hen, a chick or an egg that goes under for two seconds ends the attempt, and foxes run off.'
           : 'Water that comes up from the floor, all across the board.'}
+      </p>
+      <Check
+        label="Thunderstorm"
+        on={level.storm !== undefined}
+        onChange={(on) => {
+          const { storm: _, ...rest } = level;
+          onChange(on ? { ...rest, storm: { every: 5 } } : rest);
+        }}
+      />
+      {level.storm && <StormFields storm={level.storm} onChange={(storm, tag) => onChange({ ...level, storm }, tag)} />}
+      <p className="field-note">
+        {level.storm
+          ? 'The spark on the board shows what is highest. Hay, planks that can burn and drawn lines catch fire, rockets are lit, ice, snowballs, crates and glass are gone, and foxes and crows run off. A hen, a chick or an egg that is struck ends the attempt. Everything else shrugs it off.'
+          : 'Every few seconds lightning strikes whatever is highest.'}
       </p>
       <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
 

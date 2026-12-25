@@ -572,4 +572,13 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
     { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
   ],
+  // ---- thunderstorm
+  'storm-heads-down': [{ at: 0, points: [[2.7, 5.2], [1.8, 5.6]] }],
+  // It stands on the bale by itself.
+  'storm-fuse': [{ at: 0, points: [[4.5, 1.1], [5.2, 6.2], [5.8, 1.1]] }],
+  'storm-pulley': [{ at: 0, points: [[7.6, 6], [8.2, 6], [7.6, 6.1], [8.2, 6.2]] }],
+  // It stands next to her.
+  'storm-umbrella': [{ at: 0, ink: 'ice', points: [[3.65, 6.35], [4, 7.4], [4.35, 6.35]] }],
+  'storm-foxfire': [{ at: 0, points: [[0.95, 8]] }],
+  'storm-thunder-cluck': [{ at: 0, points: [[7.75, 3.7], [8.35, 9.5]] }],
 };

@@ -34,6 +34,7 @@ const REACH = { touch: 0.18, mouse: 0.04 };
 const SLACK = { touch: 8, mouse: 4 };
 /** Where the water comes to when it is let in. */
 const WATER = { x: 0, y: 0, w: BOARD_W, h: 3 };
+const STORM = { every: 6 };
 /** And the mud, which lies underneath if there are both. */
 const MUD = { x: 0, y: 0, w: BOARD_W, h: 1.5 };
 
@@ -232,6 +233,12 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const now = live.current.board();
     act(live.current.changed({ now, next: { ...now, moon: now.moon ? undefined : true } }));
     say(now.moon ? 'Back on the farm. Everything has its weight again.' : 'On the moon everything falls slowly.');
+  };
+
+  const thunder = () => {
+    const now = live.current.board();
+    act(live.current.changed({ now, next: { ...now, storm: now.storm ? undefined : STORM } }));
+    say(now.storm ? 'The storm has blown over.' : 'Lightning strikes whatever is highest.');
   };
 
   const water = () => {
@@ -680,10 +687,12 @@ export default function FreePlay({ onBack, onLevel }: Props) {
           lines={hud.shapes > 0}
           pieces={now.pieces.length > 0}
           moon={Boolean(now.moon)}
+          storm={Boolean(now.storm)}
           onScene={open}
           onSurprise={() => open(surprise())}
           onWipe={wipe}
           onMoon={toTheMoon}
+          onStorm={thunder}
           onLevel={makeLevel}
           onClose={() => setBoards(false)}
         />

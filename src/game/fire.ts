@@ -234,6 +234,19 @@ export class Fires {
     }
   }
 
+  /** Lightning has struck this fixture (storm.ts). Whatever can burn is alight at once, unless it is wet. */
+  strike(body: Body, fixture: Fixture, at: Vec): void {
+    const k = this.byBody.get(body);
+    if (k && !k.forever && k.litAt === null && !k.burnt && !this.isWet(k)) {
+      k.warm = 0;
+      k.litAt = this.time;
+      this.count.lit++;
+    }
+    const shape = this.board.drawn.find((d) => !d.gone && bodiesOf(d).includes(body));
+    if (shape?.ink === 'balloon') this.pop(shape);
+    else if (shape && shape.ink !== 'ice' && shape.ink !== 'copper') this.kindle(shape, fixture, at);
+  }
+
   /** Is this within `far` metres of anything that is alight, or of the top of its flames? */
   warms(body: Body, far: number): boolean {
     const near = (own: Body, f: Fixture, flame: number): boolean => {
@@ -655,6 +668,7 @@ export class Fires {
 /** What a screen reader is told about it. */
 export function describeFires({ kindling }: Fires): string {
   const n = kindling.filter((k) => !k.forever).length;
+  if (!kindling.some((k) => k.forever)) return `Fire runs along a drawn line like a fuse${n ? `, and ${n === 1 ? 'one thing' : `${n} things`} on the board can burn` : ''}. Birds must not touch it.`;
   const what = n ? `There is fire on the board, and ${n === 1 ? 'one thing' : `${n} things`} that can burn.` : 'There is fire on the board.';
   return `${what} Fire runs along a drawn line like a fuse. Birds must not touch it.`;
 }
