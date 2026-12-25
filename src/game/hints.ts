@@ -91,7 +91,7 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
  * With an eraser the order matters. `left` are the shapes of the plan that have yet to be drawn, and `placed` those
  * that have been, in the order the player drew them.
  */
-function nextWithEraser(plan: Planned[], { drawn, inputs, steps, settledFor }: Attempt, left: number[], placed: number[]): Todo {
+function nextWithEraser(plan: Planned[], { shapes: drawn, inputs, steps, settledFor }: Attempt, left: number[], placed: number[]): Todo {
   const todo = plan
     .flatMap((p, at) => [{ at, time: p.at, rub: false }, ...(p.gone === undefined ? [] : [{ at, time: p.gone, rub: true }])])
     .sort((a, b) => a.time - b.time || Number(a.rub) - Number(b.rub));

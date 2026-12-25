@@ -106,7 +106,7 @@ for (let n = 0; n < tries; n++) {
       g.inkPick = next.ink;
       g.drawShape(next.pts);
     }
-    rubs.forEach((at, i) => g.time >= at && g.drawn[i] && !g.drawn[i].gone && g.rubOut(g.drawn[i]));
+    rubs.forEach((at, i) => g.time >= at && g.shapes[i] && !g.shapes[i].gone && g.rubOut(g.shapes[i]));
     g.step();
   }
   if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, t: g.time });

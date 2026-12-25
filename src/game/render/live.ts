@@ -17,6 +17,7 @@ import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
+import { paintScraps, paintSnips } from './snips';
 import { paintYard } from './yard';
 
 /**
@@ -43,6 +44,8 @@ interface Sprite {
   y: number;
   w: number;
   h: number;
+  /** The line it is a picture of. Scissors can leave a shape with another one. */
+  of: Vec[];
 }
 
 /** Paints the moving parts of the board. One instance per canvas size. */
@@ -86,6 +89,7 @@ export class LivePainter {
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
+    paintSnips(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);
@@ -100,6 +104,7 @@ export class LivePainter {
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
     paintFlames(ctx, game, overlay.clock, this.pose);
     paintSinged(ctx, game, overlay.clock, this.pose);
+    paintScraps(ctx, game, overlay.clock === 0);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
@@ -383,7 +388,7 @@ export class LivePainter {
 
   private spriteFor(d: DrawnShape): Sprite {
     let sp = this.sprites.get(d);
-    if (sp) return sp;
+    if (sp && sp.of === d.points) return sp;
     const pad = Math.max(STROKE_W / 2, DOT_R) + 2 / this.view.scale;
     let minX = Infinity;
     let minY = Infinity;
@@ -416,7 +421,7 @@ export class LivePainter {
       }
       return c;
     };
-    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s };
+    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points };
     this.sprites.set(d, sp);
     return sp;
   }

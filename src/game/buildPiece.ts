@@ -5,6 +5,7 @@ import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
+import { shapeSnips } from './snips';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
 
@@ -36,6 +37,10 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'box':
     case 'cart':
+      if (def.snips) {
+        shapeSnips(body, def, mat);
+        break;
+      }
       body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
       break;
     case 'poly':

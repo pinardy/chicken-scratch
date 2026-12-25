@@ -13,6 +13,7 @@ const tally = (game: Game) => ({
   turns: game.belts?.turns,
   stuck: game.honey?.count,
   ...game.mills?.count,
+  ...game.snips?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
   setOffs: game.followers?.setOffs,
@@ -53,6 +54,10 @@ export function gameSounds(game: Game): () => void {
       sfx.sweep();
       swept = game.time;
     }
+
+    if (isNew('snipped')) sfx.cut();
+    else if (isNew('snaps')) sfx.snip();
+    else if (isNew('quivers')) sfx.tick();
 
     if (isNew('smashed')) sfx.smash();
     else if (isNew('splits')) sfx.split();

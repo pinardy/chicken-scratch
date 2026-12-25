@@ -22,13 +22,13 @@ const DOT = 0.1;
 const PINNED = 0.12;
 
 /** The shapes of an attempt, where they were drawn and not where they ended up. */
-export function marksOf({ inputs, drawn, pins }: Attempt): Mark[] {
+export function marksOf({ inputs, shapes, pins }: Attempt): Mark[] {
   return inputs
     .filter((input) => input.type === 'shape')
     .map(({ points: line, ink }, i) => {
       const smooth = simplify(line, SMOOTH);
       const points = pathLength(smooth) < DOT ? [smooth[0]] : smooth;
-      const at = pins.filter((pin) => pin.shape === drawn[i]).map((pin) => pin.at);
+      const at = pins.filter((pin) => pin.shape === shapes[i]).map((pin) => pin.at);
       return { points, ink, pins: at.filter((p) => dist(p, nearestOnPath(p, points)) < PINNED) };
     });
 }
@@ -40,12 +40,12 @@ export function marksOf({ inputs, drawn, pins }: Attempt): Mark[] {
 
 /** The ghost for a fresh start. A try with nothing in it isn't one, so then the earlier ghost stays. */
 export function ghostAfterRestart(ghost: readonly Mark[], given: Attempt): readonly Mark[] {
-  return given.drawn.length ? marksOf(given) : ghost;
+  return given.shapes.length ? marksOf(given) : ghost;
 }
 
 /** The ghost once the last thing in `given` has been undone: what was just taken back, and then what was still to follow. */
 export function ghostAfterUndo(ghost: readonly Mark[], given: Attempt): readonly Mark[] {
-  return [...marksOf(given), ...ghost.slice(given.drawn.length)];
+  return [...marksOf(given), ...ghost.slice(given.shapes.length)];
 }
 
 /** Two marks no part of which is further apart than this are in the same place. */

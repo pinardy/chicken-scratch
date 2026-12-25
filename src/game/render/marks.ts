@@ -27,7 +27,7 @@ export class GhostPainter {
 
   paint(ctx: CanvasRenderingContext2D, game: Game, ghost: readonly Mark[] = []): void {
     if (game.status !== 'ready' && game.status !== 'running') return;
-    const done = game.drawn.length;
+    const done = game.shapes.length;
     ctx.save();
     for (let i = ghost.length - 1; i >= done; i--) {
       const { canvas, x, top } = this.pictureOf(ghost[i]);

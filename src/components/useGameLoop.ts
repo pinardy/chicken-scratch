@@ -36,7 +36,7 @@ interface Hud {
 
 const hudOf = (game: Attempt): Hud => ({
   status: game.status,
-  shapes: game.drawn.length,
+  shapes: game.shapes.length,
   settled: game.status === 'running' && !game.waiting && !game.playback && game.held === 0 && game.settledFor > SETTLED_AFTER,
   pins: game.pins.length,
   rubs: game.eraser?.rubbed.length ?? 0,
@@ -177,7 +177,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && game.restless;
-      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting || game.eraser?.crumbling || game.rubbing || game.burrows?.puffing || game.fires?.smoking) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting || game.eraser?.crumbling || game.rubbing || game.burrows?.puffing || game.fires?.smoking || game.snips?.scattering) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.

@@ -7,7 +7,7 @@ import type { ScriptedShape } from './shapes';
 /** Rub out whatever the script says is due, the way a player does: by tapping it where it is by now. False if that didn't work. */
 export function rubDue(game: Game, script: ScriptedShape[]): boolean {
   return script.every(({ rub }, i) => {
-    const shape = game.drawn[i];
+    const shape = game.shapes[i];
     if (rub === undefined || game.time < rub || !shape || shape.rubbed) return true;
     const spots = bodiesOf(shape).flatMap((body) =>
       (shape.rope ? [[0, 0] as Vec] : shape.points).map(([x, y]): Vec => {

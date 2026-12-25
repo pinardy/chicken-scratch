@@ -216,6 +216,13 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'mill-gap': [{ at: 0, points: [[2.84, 11.9], [3.36, 12.19]] }],
   'mill-through': [{ at: 0, points: loop(5.1, 6.6, 0.45) }, { at: 1, points: loop(0.5, 12, 0.3) }],
   'mill-tilt': [{ at: 0, points: [[5, 3.6], [2.57, 3.29], [0.12, 1.8]] }],
+  // ---- scissors
+  'snips-above': [{ at: 0, points: [[2.9, 7.55], [3.7, 7.3], [4.9, 5.5], [6.9, 5.45]] }],
+  'snips-split': [{ at: 0, points: [[2.1, 5.3], [7.9, 5.3]] }],
+  'snips-bale': [{ at: 0, points: [[7.92, 11.8], [7.7, 8.1]] }],
+  'snips-fine': [{ at: 0, points: [[0.3, 3.7]] }, { at: 1.2, points: [[0.4, 5.6], [5.25, 5.6]] }],
+  'snips-strings': [{ at: 0, points: [[4.46, 11.8], [1.53, 9.02]] }],
+  'snips-madness': [{ at: 0, ink: 'rope', points: [[6.2, 12.5], [6.2, 11.05]] }, { at: 2, ink: 'normal', points: [[7.7, 5.4], [9.62, 5.4]] }],
   // ---- barnyard
   'barnyard-soft-boiled': [{ at: 0, points: loop(5, 2.9, 0.75) }],
   'barnyard-bubble-wrap': [{ at: 0, points: [[1.35, 3.5], [1.55, 1.2], [2.55, 1.2], [2.7, 3.4]] }],

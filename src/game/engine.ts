@@ -19,6 +19,7 @@ import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
+import { Snips } from './snips';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -83,6 +84,8 @@ export interface DrawnShape {
   gone?: boolean;
   /** It is gone because the player rubbed it out. */
   rubbed?: boolean;
+  /** Not something the player drew: scissors have cut it off another shape. It lives its own life from then on, but doesn't count (see `Game.shapes`). */
+  half?: boolean;
 }
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
@@ -173,6 +176,8 @@ export class Game {
   readonly burrows: Burrows | null;
   /** Windmills, on levels that have them. */
   readonly mills: Mills | null;
+  /** Scissors, on levels that have them. */
+  readonly snips: Snips | null;
   /** Rope ink, on levels that offer it. */
   readonly ropes: Ropes | null;
   /** Honey ink, on levels that offer it. */
@@ -220,6 +225,7 @@ export class Game {
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
+    this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
@@ -256,6 +262,11 @@ export class Game {
       const spring = springOf(a, da?.ink, b, db?.ink);
       if (spring !== undefined) contact.setRestitution(spring);
     });
+  }
+
+  /** The shapes the player has drawn, in order. What scissors have cut off them is in `drawn` as well. */
+  get shapes(): readonly DrawnShape[] {
+    return this.snips ? this.drawn.filter((d) => !d.half) : this.drawn;
   }
 
   // ----------------------------------------------------------------- inks
@@ -661,6 +672,7 @@ export class Game {
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
+    this.snips?.after(this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
@@ -698,12 +710,12 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return Boolean(this.yard?.patrolled || this.mills);
+    return Boolean(this.yard?.patrolled || this.mills || this.snips);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy);
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || (this.status === 'running' && this.snips?.busy));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
@@ -763,10 +775,10 @@ export class Game {
 
   result(): Result {
     const underTime = this.time <= this.level.par.time;
-    const underShapes = this.drawn.length <= this.level.par.shapes;
+    const underShapes = this.shapes.length <= this.level.par.shapes;
     return {
       time: this.time,
-      shapes: this.drawn.length,
+      shapes: this.shapes.length,
       underTime,
       underShapes,
       stars: (1 + (underTime ? 1 : 0) + (underShapes ? 1 : 0)) as 1 | 2 | 3,

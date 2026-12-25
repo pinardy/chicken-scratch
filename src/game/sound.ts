@@ -187,6 +187,23 @@ export const sfx = {
     note(130, 0, 0.3, 'triangle', 0.07, 92);
     note(205, 0.04, 0.24, 'triangle', 0.03, 150);
   },
+  /** Scissors are about to snap: two tiny ticks, for those who listen for them. */
+  tick(): void {
+    note(1900, 0, 0.025, 'triangle', 0.02, 1500);
+    note(1900, 0.14, 0.025, 'triangle', 0.02, 1500);
+  },
+  /** They close on nothing: blade over blade, not loud, as it goes on and on. */
+  snip(): void {
+    hush(0, 0.07, 5200, 0.07, 1.2, 0.03);
+    note(2600, 0.055, 0.035, 'triangle', 0.028, 1900);
+  },
+  /** They cut a line: a crisp snip, and the snap of what was in between. */
+  cut(): void {
+    hush(0, 0.09, 4300, 0.2, 1, 0.045);
+    note(2300, 0.07, 0.05, 'triangle', 0.09, 1300);
+    note(620, 0.075, 0.09, 'triangle', 0.1, 250);
+    buzz(12);
+  },
   win(stars: number): void {
     if (isSoundOn()) duckMusic();
     const scale = [523.25, 659.25, 783.99, 1046.5];

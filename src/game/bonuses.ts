@@ -185,6 +185,13 @@ export const BONUSES: Record<string, Bonus> = {
   'mill-gap': straight,
   'mill-through': circles,
   'mill-tilt': offTheFloor,
+  // ---- scissors
+  'snips-above': avoid('Don\u2019t touch the small ledge with anything drawn.', touch(DRAWN, 'landing')),
+  'snips-split': ink(6),
+  'snips-bale': avoid('Keep the bale off the right wall.', touch('bale', 'rightWall')),
+  'snips-fine': area('Draw only below the scissors\u2019 handles.', 0, 0, 10, 6.4),
+  'snips-strings': ink(4.1),
+  'snips-madness': ink(3.5),
 
   // ---- barnyard
   'barnyard-soft-boiled': circles,
