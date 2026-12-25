@@ -45,6 +45,8 @@ export interface Mill {
   speed: number;
   /** Something is holding it up, and has been for this long (s). */
   held: number;
+  /** It needs power, and has none (circuits.ts). Then it stands still, as firmly as it turns. */
+  off?: boolean;
 }
 
 export function isMill(def: PieceDef): boolean {
@@ -72,7 +74,7 @@ export class Mills {
         body.getPosition(),
       );
       world.createJoint(joint);
-      this.mills.push({ def, body, joint, speed, held: 0 });
+      this.mills.push({ def, body, joint, speed, held: 0, ...(def.wired && { off: true }) });
     }
   }
 
@@ -104,11 +106,11 @@ export class Mills {
 
   /** Ahead of a physics step. Once the attempt is over (`running` is false) they stop, and let the board come to rest. */
   before(running: boolean): void {
-    if (running) return;
-    for (const { joint, body } of this.mills) {
-      if (joint.getMotorSpeed() === 0) continue;
-      joint.setMotorSpeed(0);
-      body.setSleepingAllowed(true);
+    for (const { joint, body, speed, off } of this.mills) {
+      const wish = running && !off ? speed : 0;
+      if (joint.getMotorSpeed() === wish) continue;
+      joint.setMotorSpeed(wish);
+      body.setSleepingAllowed(wish === 0);
     }
   }
 
@@ -127,7 +129,7 @@ export class Mills {
   }
 
   private watch(m: Mill, dt: number): void {
-    const going = m.body.getAngularVelocity() / m.speed;
+    const going = m.off ? 1 : m.body.getAngularVelocity() / m.speed;
     const was = this.isStuck(m);
     m.held = going < STUCK_SPEED ? m.held + dt : 0;
     if (this.isStuck(m) && !was) this.count.jams++;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } fr
 import { describeBelts } from '../game/belts';
 import { describeBurrows } from '../game/burrows';
 import { describeCarts } from '../game/carts';
+import { describeCircuits } from '../game/circuits';
 import { cheerFor, type Cheer } from '../game/cheer';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
@@ -465,6 +466,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.storm && describeStorm(game.storm),
               game.gates?.gates.length && describeGates(game.gates),
               game.belts && describeBelts(game.belts),
+              game.circuits && describeCircuits(level.pieces),
               game.burrows && describeBurrows(game.burrows),
               game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),

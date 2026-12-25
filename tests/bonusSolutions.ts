@@ -581,4 +581,15 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'storm-umbrella': [{ at: 0, ink: 'ice', points: [[3.65, 6.35], [4, 7.4], [4.35, 6.35]] }],
   'storm-foxfire': [{ at: 0, points: [[0.95, 8]] }],
   'storm-thunder-cluck': [{ at: 0, points: [[7.75, 3.7], [8.35, 9.5]] }],
+  // ---- circuits
+  'circuits-bright-idea': [{ at: 0, points: [[3, 4.1], [7.15, 3.3]] }],
+  'circuits-trapdoor': [{ at: 0, points: [[1.2, 7.4], [3.54, 7.4]] }],
+  'circuits-missing-link': [{ at: 0, points: [[2.5, 3], [3.5, 3]] }],
+  'circuits-high-and-dry': [{ at: 0, points: [[5.68, 3.1], [4.85, 3.1], [4.85, 3.85], [5.9, 3.85], [0.3, 3.98]] }],
+  'circuits-crane': [{ at: 0, points: [[4.1, 6.45], [5.7, 6.45]], rub: 3.5 }],
+  'circuits-boss': [
+    { at: 0, points: [[5.4, 7.65], [8.65, 7.75]] },
+    { at: 0.5, points: [[3.45, 6.95], [4.3, 6.95]] },
+    { at: 4, points: [[0.15, 5.3], [3.75, 7.3]] },
+  ],
 };

@@ -1,6 +1,7 @@
 import { patch, resize, setPiece } from '../../editor/ops';
 import { BELT_GRIP } from '../../game/belts';
 import type { LevelDef, PieceDef } from '../../game/types';
+import { NeedsPower } from './CircuitFields';
 import { Choice, Slider, Turned, m } from './fields';
 import { WorkedBy } from './GateFields';
 
@@ -39,6 +40,7 @@ export function BeltFields({ level, p, onChange }: Props) {
       ) : (
         <p className="field-note">A button can turn it round. Add one, and they are joined up at once.</p>
       )}
+      <NeedsPower p={p} set={(change, tag) => set((q) => patch(q, change), tag)} />
       <Slider label="Length" value={w} min={0.8} max={10} step={0.1} show={m} onChange={(v) => set((q) => resize(q, { w: v }), 'w')} />
       <Slider label="Thickness" value={h} min={0.3} max={2} step={0.05} show={m} onChange={(v) => set((q) => resize(q, { h: v }), 'h')} />
       <Turned angle={p.angle} onChange={(angle) => set((q) => patch(q, { angle }), 'angle')} />

@@ -8,6 +8,7 @@ import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
 import { paintCartBacks, paintCarts } from './cart';
+import { paintCircuits, paintLiveFields } from './circuits';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
@@ -111,6 +112,7 @@ export class LivePainter {
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
+    paintLiveFields(ctx, game, this.pose);
     this.weather.paint(ctx, game, overlay.clock === 0, view.top);
     paintFloodBack(ctx, game, Boolean(overlay.dim));
     paintPondAir(ctx, game, this.pose);
@@ -166,6 +168,7 @@ export class LivePainter {
       }, (dark) => this.paintStars(game, dark));
       guides();
     }
+    paintCircuits(ctx, game, overlay.clock, this.pose);
     paintBangs(ctx, game, overlay.clock === 0);
     paintFloodFront(ctx, game, overlay);
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);

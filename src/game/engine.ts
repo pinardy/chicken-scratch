@@ -6,6 +6,7 @@ import { buildPiece } from './buildPiece';
 import { Burrows } from './burrows';
 import { isSlick } from './coat';
 import { Carts, isCart } from './carts';
+import { Circuits, isElectric } from './circuits';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Crows } from './crow';
@@ -226,6 +227,8 @@ export class Game {
   readonly ropes: Ropes | null;
   /** Honey ink, on levels that offer it. */
   readonly honey: Honey | null;
+  /** Batteries, and what they power, on levels that have any of that. */
+  readonly circuits: Circuits | null;
   /** Slingshots, on levels that have them. */
   readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
@@ -319,6 +322,8 @@ export class Game {
     this.goats = level.pieces.some((p) => p.shape.kind === 'goat') ? new Goats(this) : null;
     this.crows = level.pieces.some((p) => p.shape.kind === 'crow') ? new Crows(this) : null;
     this.storm = level.storm ? new Storm(this, level.storm) : null;
+    this.circuits = level.pieces.some(isElectric) ? new Circuits(this, (at) => this.pointClear(at)) : null;
+    if (this.circuits) this.yard?.look();
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -396,7 +401,7 @@ export class Game {
     // There a press takes hold of the slingshot.
     if (this.slings && this.slings.gripAt(q) >= 0) return false;
     const holds = this.clingy(this.picked);
-    // Rope and honey can be started right on top of what they are to hold on to.
+    // Rope, honey and copper can be started right on top of what they are to be joined to.
     if (!(holds ? !this.inNoDraw(q) && holds.begin(q) : this.pointClear(q))) return false;
     if (this.pot && !this.pot.begin()) return false;
     this.stroke = [q];
@@ -538,6 +543,7 @@ export class Game {
     this.drawn.push({ body, points, ink, prev: poseOf(body), goes: this.vanish?.dueFor(ink) });
     if (copied) this.honey?.know(body, ink);
     else this.honey?.add(body, points, half, ink);
+    if (this.status === 'ready') this.circuits?.look();
   }
 
   private addRope(ropes: Ropes, line: Vec[], ink: InkChoice): void {
@@ -555,9 +561,9 @@ export class Game {
     return this.stroke && this.strokeInk === 'rope' ? this.ropes : null;
   }
 
-  /** The inks that hold on to things, and so can be started on top of them. */
-  private clingy(ink: InkChoice): Ropes | Honey | null {
-    return ink === 'rope' ? this.ropes : ink === 'honey' ? this.honey : null;
+  /** The inks that hold on to things or connect them, and so can be started on top of them. */
+  private clingy(ink: InkChoice): Ropes | Honey | Circuits | null {
+    return ink === 'rope' ? this.ropes : ink === 'honey' ? this.honey : ink === 'copper' ? this.circuits : null;
   }
 
   /** Where the line being drawn would stick to something, or something to it, for the painter. */
@@ -881,6 +887,7 @@ export class Game {
     this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf)]);
     this.followers?.after(STEP);
     this.carts?.after(STEP);
+    this.circuits?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
     this.slings?.after(STEP);
     this.goats?.after(STEP, this.status === 'running');
@@ -932,12 +939,12 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return Boolean(this.yard?.patrolled || this.mills || this.snips || this.storm);
+    return Boolean(this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.snips || this.storm);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

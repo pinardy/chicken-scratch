@@ -79,6 +79,8 @@ export interface Gate {
   /** Something is in its way. */
   waiting: boolean;
   buttons: Button[];
+  /** It can be opened by power as well (circuits.ts), and has none. */
+  off?: boolean;
 }
 
 /** All that is stuck together with a body, itself included. Null if some of that can't move. */
@@ -111,7 +113,7 @@ export class Gates {
       const { to } = def.gate;
       const length = dist(from, to);
       const dir: Vec = length > 0 ? [(to[0] - from[0]) / length, (to[1] - from[1]) / length] : [0, 0];
-      this.gates.push({ def, body, sign: this.gates.length, from, to, length, dir, out: 0, speed: 0, open: false, waiting: false, buttons: [] });
+      this.gates.push({ def, body, sign: this.gates.length, from, to, length, dir, out: 0, speed: 0, open: false, waiting: false, buttons: [], ...(def.wired && { off: true }) });
     }
     for (const { def, body } of pieces) {
       if (!def.button) continue;
@@ -166,7 +168,7 @@ export class Gates {
       b.gauge = Math.abs(full - b.gauge) < 0.004 ? full : b.gauge + ((full - b.gauge) * dt) / GAUGE_TIME;
     }
     for (const g of this.gates) {
-      const open = g.buttons.some((b) => b.down);
+      const open = isPowered(g) || g.buttons.some((b) => b.down);
       if (open === g.open) continue;
       g.open = open;
       g.waiting = false;
@@ -302,6 +304,9 @@ export function describeGates({ gates }: Gates): string {
   const what = wired.length === 1 && loads.length === 1 ? 'A button opens a gate' : 'Buttons open gates with the same sign';
   return `${what}. Pressing one takes the weight of ${least === most ? least : `${least} to ${most}`} metres of line.`;
 }
+
+/** Held open by power, whatever its buttons say. */
+const isPowered = (g: Gate): boolean => Boolean(g.def.wired) && !g.off;
 
 const fullness = (b: Button): number => (b.down ? 1 : Math.min(1, b.weight / b.load));
 

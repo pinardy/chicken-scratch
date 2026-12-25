@@ -370,6 +370,14 @@ export const BONUSES: Record<string, Bonus> = {
   'storm-umbrella': ink(2.5),
   'storm-foxfire': dots,
   'storm-thunder-cluck': ink(6),
+
+  // ---- circuits
+  'circuits-bright-idea': ink(4.5),
+  'circuits-trapdoor': avoid('Don\u2019t touch the door with anything you draw.', touch(DRAWN, 'door')),
+  'circuits-missing-link': area('Draw only on the hill side of the battery.', 0, 0, 4, 14),
+  'circuits-high-and-dry': avoid('Don\u2019t touch the bank with anything you draw.', touch(DRAWN, 'bank')),
+  'circuits-crane': time(6),
+  'circuits-boss': ink(8.5),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

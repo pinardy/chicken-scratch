@@ -47,6 +47,8 @@ export interface Belt {
   /** The buttons that turn it round, and the sign they share with it. */
   buttons: Button[];
   sign: number | null;
+  /** It needs power, and has none (circuits.ts). */
+  off?: boolean;
 }
 
 interface Grip {
@@ -85,7 +87,7 @@ export class Belts {
       // Gates have the first signs.
       const sign = buttons.length ? gates!.gates.length + this.belts.filter((b) => b.sign !== null).length : null;
       for (const b of buttons) b.sign = sign;
-      const belt: Belt = { def, body, usual: def.belt!, speed: 0, run: 0, buttons, sign };
+      const belt: Belt = { def, body, usual: def.belt!, speed: 0, run: 0, buttons, sign, ...(def.wired && { off: true }) };
       belt.speed = wish(belt);
       this.belts.push(belt);
     }
@@ -213,8 +215,8 @@ export class Belts {
   }
 }
 
-/** The speed it should have, given its buttons. */
-const wish = (b: Belt): number => (b.buttons.some((x) => x.down) ? -b.usual : b.usual);
+/** The speed it should have, given its buttons and its power. */
+const wish = (b: Belt): number => (b.off ? 0 : b.buttons.some((x) => x.down) ? -b.usual : b.usual);
 
 /** What a screen reader is told about them. */
 export function describeBelts({ belts }: Belts): string {

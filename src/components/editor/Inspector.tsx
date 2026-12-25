@@ -12,6 +12,7 @@ import type { LevelDef, PieceDef } from '../../game/types';
 import { CrowFields, GoatFields } from './AnimalFields';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
+import { BatteryNote, BulbFields, NeedsPower } from './CircuitFields';
 import { CoatField, takesCoat } from './CoatField';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
@@ -331,6 +332,7 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
             onChange={(v) => set({ magnet: { reach, pull: side * v } }, 'pull')}
           />
           <Slider label="Reaches" value={reach} min={1} max={14} step={0.5} show={m} onChange={(v) => set({ magnet: { reach: v, pull } }, 'reach')} />
+          <NeedsPower p={p} set={set} />
           {size('Width', 'w', 0.4, 3)}
           {size('Height', 'h', 0.4, 3)}
           {angle}
@@ -342,6 +344,18 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
         <>
           <Slider label="Lights up" value={p.lamp!} min={NUM.lamp.min} max={NUM.lamp.max} step={0.1} show={(v) => `${v.toFixed(1)} m around`} onChange={(lamp) => set({ lamp }, 'lamp')} />
           <p className="field-note">For levels at night. A fox who paces won’t walk into the light.</p>
+          {loose}
+          {size('Width', 'w', 0.3, 2)}
+          {size('Height', 'h', 0.3, 2)}
+          {angle}
+          {weight}
+        </>
+      );
+    case 'battery':
+    case 'bulb':
+      return (
+        <>
+          {kind === 'battery' ? <BatteryNote /> : <BulbFields p={p} set={set} />}
           {loose}
           {size('Width', 'w', 0.3, 2)}
           {size('Height', 'h', 0.3, 2)}
@@ -406,6 +420,7 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
             onChange={(push) => set({ wind: { ...p.wind!, push } }, 'push')}
           />
           <Slider label="Reaches" value={p.wind!.reach} min={1} max={14} step={0.5} show={m} onChange={(reach) => set({ wind: { ...p.wind!, reach } }, 'reach')} />
+          <NeedsPower p={p} set={set} />
           {size('Size', 'h', 0.6, 3)}
           {angle}
         </>

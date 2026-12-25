@@ -44,6 +44,8 @@ export interface Magnet {
   pull: number;
   /** Closer than this it beats gravity: metal is lifted to it, or held up over it. 0 if it never does. */
   lifts: number;
+  /** It needs power, and has none (circuits.ts). */
+  off?: boolean;
 }
 
 /** 0..1: the share of a magnet's pull that is felt `d` metres from its middle. */
@@ -76,7 +78,7 @@ export class Magnets {
       if (def.magnet && body.isStatic()) {
         const { x, y } = body.getPosition();
         const { reach, pull } = def.magnet;
-        this.magnets.push({ def, body, at: [x, y], reach, pull, lifts: liftRadius(reach, Math.abs(pull), gravity) });
+        this.magnets.push({ def, body, at: [x, y], reach, pull, lifts: liftRadius(reach, Math.abs(pull), gravity), ...(def.wired && { off: true }) });
       } else if (isMetal(def) && body.isDynamic()) this.metal.push(body);
     }
     world.on('begin-contact', (c) => this.onContact(c));
@@ -94,7 +96,8 @@ export class Magnets {
       let ax = 0;
       let ay = 0;
       let felt = 0;
-      for (const { at, reach, pull } of this.magnets) {
+      for (const { at, reach, pull, off } of this.magnets) {
+        if (off) continue;
         const dx = at[0] - c.x;
         const dy = at[1] - c.y;
         const d = Math.hypot(dx, dy);
@@ -114,11 +117,16 @@ export class Magnets {
     }
   }
 
+  /** A magnet has been switched on or off, and what lies still may feel that. */
+  stir(): void {
+    for (const body of this.metal) if (body.isActive()) body.setAwake(true);
+  }
+
   private onContact(contact: Contact): void {
     const a = contact.getFixtureA().getBody();
     const b = contact.getFixtureB().getBody();
     const other = this.magnets.some((g) => g.body === a) ? b : this.magnets.some((g) => g.body === b) ? a : null;
-    if (!other || !this.metal.includes(other)) return;
+    if (!other || !this.metal.includes(other) || this.magnets.find((g) => g.body === a || g.body === b)!.off) return;
     const speed = other.getLinearVelocity().length();
     if (speed < CLANK_MIN || this.time - (this.clanked.get(other) ?? -Infinity) < CLANK_GAP) return;
     this.clanked.set(other, this.time);

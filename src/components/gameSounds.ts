@@ -18,6 +18,7 @@ const tally = (game: Game) => ({
   crunches: game.snow?.crunches,
   clanks: game.magnets?.clankCount,
   ...game.gates?.count,
+  ...game.circuits?.count,
   turns: game.belts?.turns,
   stuck: game.honey?.count,
   ...game.mills?.count,
@@ -81,6 +82,10 @@ export function gameSounds(game: Game): () => void {
     else if (isNew('close')) sfx.gate(false);
     if (isNew('shut')) sfx.shut();
     if (isNew('turns')) sfx.turnRound();
+
+    if (isNew('shorts')) sfx.shortOut();
+    else if (isNew('powerUps')) sfx.powerUp();
+    else if (isNew('powerDowns')) sfx.powerDown();
 
     if (isNew('burrowed')) sfx.burrow(game.burrows!.size);
 
