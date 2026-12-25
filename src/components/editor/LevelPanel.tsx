@@ -43,16 +43,33 @@ export function LevelPanel({ level, solved, onChange }: Props) {
     <div className="panel-body">
       <TextField label="Name" value={level.title} max={TEXT.title} placeholder="Give it a name" onChange={(title) => onChange({ ...level, title }, 'title')} />
       <TextField label="Hint" value={level.hint} max={TEXT.hint} lines={2} placeholder="A nudge for anyone who gets stuck" onChange={(hint) => onChange({ ...level, hint }, 'hint')} />
-      <Choice
-        label="Season"
-        options={SEASONS}
-        value={level.season ?? 'any'}
-        onChange={(season) => {
-          const { season: _, ...rest } = level;
-          onChange(season === 'any' ? rest : { ...rest, season });
+      <Check
+        label="On the moon"
+        on={Boolean(level.moon)}
+        onChange={(on) => {
+          const { moon: _, season: _s, ...rest } = level;
+          onChange(on ? { ...rest, moon: true } : rest);
         }}
       />
-      <p className="field-note">The scenery and the weather. It makes no difference to play.</p>
+      <p className="field-note">
+        {level.moon
+          ? 'Everything weighs a quarter and falls half as fast. Shots go four times as far, and fans and magnets lift four times as much.'
+          : 'Everything falls slowly there, and a push goes a long way.'}
+      </p>
+      {!level.moon && (
+        <>
+          <Choice
+            label="Season"
+            options={SEASONS}
+            value={level.season ?? 'any'}
+            onChange={(season) => {
+              const { season: _, ...rest } = level;
+              onChange(season === 'any' ? rest : { ...rest, season });
+            }}
+          />
+          <p className="field-note">The scenery and the weather. It makes no difference to play.</p>
+        </>
+      )}
 
       <h2 className="panel-title">Drawing</h2>
       <Choice

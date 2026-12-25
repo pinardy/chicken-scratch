@@ -1,6 +1,7 @@
 import { AABB, Distance, Vec2, WeldJoint } from 'planck';
 import type { Body, Contact, Joint, World } from 'planck';
 import { dist, lerp } from './geometry';
+import { paceIn } from './moon';
 import { HALF } from './stroke';
 import type { InkChoice, Vec } from './types';
 
@@ -197,6 +198,7 @@ export class Honey {
 
   /** Ahead of a physics step: what is stuck to something that turns about a pin or a pivot would swing for minutes. */
   before(): void {
+    const pace = paceIn(this.world);
     const done = new Set<Body>();
     for (const { honey } of this.welds) {
       if (done.has(honey) || !honey.isAwake()) continue;
@@ -205,7 +207,7 @@ export class Honey {
         done.add(b);
         if (!hinged || !b.isDynamic() || !b.isAwake()) continue;
         const v = b.getLinearVelocity();
-        const drag = (SWING_DRAG + IDLE_DRAG * Math.max(0, 1 - v.length() / IDLE_SPEED)) * b.getMass();
+        const drag = pace * (SWING_DRAG + IDLE_DRAG * Math.max(0, 1 - v.length() / (IDLE_SPEED * pace))) * b.getMass();
         b.applyForceToCenter(new Vec2(-v.x * drag, -v.y * drag), false);
       }
     }

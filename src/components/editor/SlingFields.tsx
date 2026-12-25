@@ -4,6 +4,7 @@ import { Slider, Turned, m } from './fields';
 
 interface Props {
   p: PieceDef;
+  gravity: number;
   onChange: (change: (p: PieceDef) => PieceDef, tag: string) => void;
 }
 
@@ -12,7 +13,7 @@ const SLIM = 1.4 / 1.6;
 const round = (v: number) => Math.round(v * 1000) / 1000;
 
 /** What can be changed about a slingshot. It keeps its shape at any size, and its feet where they are. */
-export function SlingFields({ p, onChange }: Props) {
+export function SlingFields({ p, gravity, onChange }: Props) {
   if (p.shape.kind !== 'box') return null;
   const { h } = p.shape;
   const size = (v: number) =>
@@ -30,7 +31,7 @@ export function SlingFields({ p, onChange }: Props) {
         max={20}
         step={0.5}
         // Straight up from the pouch. Speeds say little to most people.
-        show={(v) => `shoots ${Number(((v * v) / 20).toFixed(1))} m high`}
+        show={(v) => `shoots ${Number(((v * v) / (2 * gravity)).toFixed(1))} m high`}
         onChange={(sling) => onChange((q) => patch(q, { sling }), 'sling')}
       />
       <p className="field-note">Press on the pouch, pull back and let go. Whatever lies in it flies off, a heavy thing as fast as a light one.</p>

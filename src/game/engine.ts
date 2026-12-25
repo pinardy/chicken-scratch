@@ -21,6 +21,7 @@ import { INK_CHOICES, springOf } from './inks';
 import { shuns } from './lights';
 import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
+import { gravityOf } from './moon';
 import { Mud } from './mud';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
@@ -217,7 +218,7 @@ export class Game {
   constructor(level: LevelDef) {
     this.level = level;
     this.height = level.tall ?? BOARD_H;
-    this.world = new World({ gravity: new Vec2(0, -10) });
+    this.world = new World({ gravity: new Vec2(0, -gravityOf(level)) });
     this.buildBounds();
     for (const def of level.pieces) this.addPiece(def);
     for (const z of level.zones ?? []) this.zones.set(z.id, z);
@@ -619,7 +620,7 @@ export class Game {
         {
           enableMotor: true,
           motorSpeed: 0,
-          maxMotorTorque: PIN_FRICTION * 10 * Math.sqrt(mass * inertia),
+          maxMotorTorque: PIN_FRICTION * gravityOf(this.level) * Math.sqrt(mass * inertia),
           // The other end of the joint is the floor, which the shape must still be able to land on.
           collideConnected: true,
         },

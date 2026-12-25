@@ -8,6 +8,7 @@ import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
+import { paceIn, weightIn } from './moon';
 import { shapeSling } from './sling';
 import { shapeSnips } from './snips';
 import type { PieceDef, ZoneDef } from './types';
@@ -28,7 +29,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     bullet: s.kind === 'ball',
     fixedRotation: isFollower(def),
     // Iron rolls to a stop sooner than a hen does, as it may well have been flung there by a magnet.
-    angularDamping: s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : 0.25,
+    angularDamping: (s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : 0.25) * paceIn(world),
   });
   const mat = {
     density: def.density ?? (def.metal ? METAL_DENSITY : 1),
@@ -105,7 +106,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
           upperAngle: ((limit ?? 0) - start) * DEG,
           enableMotor: true,
           motorSpeed: 0,
-          maxMotorTorque: def.pivotFriction ?? 0.2,
+          maxMotorTorque: (def.pivotFriction ?? 0.2) * weightIn(world),
         },
         ground,
         body,

@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
+import { EARTH } from './moon';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -53,8 +54,8 @@ export interface Spill {
 }
 
 /** The furthest an egg can fall onto something hard and survive, in metres. */
-export function safeDrop(limit: number): number {
-  return (limit * limit) / 20;
+export function safeDrop(limit: number, gravity = EARTH): number {
+  return (limit * limit) / (2 * gravity);
 }
 
 /** All the contacts between an egg and one other body, during one step. */

@@ -227,6 +227,13 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     setSpoken(`${CATALOG[kind].label} added.`);
   };
 
+  /** There and back, with everything as it is. */
+  const toTheMoon = () => {
+    const now = live.current.board();
+    act(live.current.changed({ now, next: { ...now, moon: now.moon ? undefined : true } }));
+    say(now.moon ? 'Back on the farm. Everything has its weight again.' : 'On the moon everything falls slowly.');
+  };
+
   const water = () => {
     const now = live.current.board();
     const on = Boolean(now.water?.length);
@@ -671,9 +678,11 @@ export default function FreePlay({ onBack, onLevel }: Props) {
           board={liveRef}
           lines={hud.shapes > 0}
           pieces={now.pieces.length > 0}
+          moon={Boolean(now.moon)}
           onScene={open}
           onSurprise={() => open(surprise())}
           onWipe={wipe}
+          onMoon={toTheMoon}
           onLevel={makeLevel}
           onClose={() => setBoards(false)}
         />

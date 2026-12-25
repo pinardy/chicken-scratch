@@ -5,6 +5,7 @@ import { paintDusk } from './dusk';
 import { paintFlag, paintTurf } from './golf';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
+import { MOON_WIRE, paintEarth, paintMoonFarm } from './moon';
 import { paintMudBack } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
@@ -42,8 +43,10 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const ctx = canvas.getContext('2d', { alpha: false })!;
   toWorldSpace(ctx, view);
   const level = game.level;
-  paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season);
+  if (level.moon) paintMoonFarm(ctx, seeded(hash(level.id) + 1), game.height, sunOf(level));
+  else paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season);
   if (level.dark) paintDusk(ctx, game.height, sunOf(level));
+  if (level.dark && level.moon) paintEarth(ctx, sunOf(level));
   if (level.water) paintPondBack(ctx, level.water);
   if (level.mud) paintMudBack(ctx, level.mud);
 
@@ -52,7 +55,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (game.snips) paintCutLines(ctx, game.snips);
 
   // No-draw areas are fenced off with chicken wire.
-  for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h);
+  for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h, level.moon ? MOON_WIRE : undefined);
 
   // Goal markings: target zones and height lines.
   for (const z of game.zones.values()) {
@@ -248,14 +251,14 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number, 
 }
 
 /** Chicken wire over an area where drawing is not allowed. */
-function paintWire(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+function paintWire(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, { wire, tint, edge } = { wire: FARM.wire, tint: FARM.wireTint, edge: 'rgba(58, 70, 84, 0.85)' }): void {
   const a = 0.24;
   const dx = Math.sqrt(3) * a;
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  ctx.fillStyle = FARM.wireTint;
+  ctx.fillStyle = tint;
   ctx.fillRect(x, y, w, h);
   // Each hexagon contributes three of its sides; its neighbours supply the rest.
   ctx.beginPath();
@@ -269,11 +272,11 @@ function paintWire(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
       ctx.lineTo(cx + dx / 2, cy - a / 2);
     }
   }
-  ctx.strokeStyle = FARM.wire;
+  ctx.strokeStyle = wire;
   ctx.lineWidth = 0.03;
   ctx.stroke();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(58, 70, 84, 0.85)';
+  ctx.strokeStyle = edge;
   ctx.lineWidth = 0.06;
   ctx.strokeRect(x, y, w, h);
 }
