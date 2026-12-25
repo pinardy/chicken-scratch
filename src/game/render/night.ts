@@ -1,6 +1,8 @@
 import type { Game, PieceInstance, Pose } from '../engine';
 import { lightsOf, type Light } from '../lights';
 import { BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../types';
+import { slingParts } from '../sling';
+import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
 import { sunOf } from './backdrop';
 import { MOON_R, disc } from './dusk';
@@ -141,11 +143,13 @@ export class NightPainter {
     c.rotate(p.a);
     if (fox) foxPath(c, fox);
     else if (def.shape.kind === 'mill') sailsPath(c, piece);
+    else if (def.sling) polygons(c, slingParts(def).fork);
+    else if (def.snips) polygons(c, [handleOutline(def)]);
     else piecePath(c, def);
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();
-    if (fox || def.shape.kind === 'mill') {
+    if (fox || def.sling || def.shape.kind === 'mill') {
       // They are made of parts, and only the outer edge is wanted: put the dark back inside.
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';
@@ -175,6 +179,14 @@ export class NightPainter {
       const [c1, s1] = [Math.cos(p.a) * shape.r, Math.sin(p.a) * shape.r];
       eye([p.x + 0.22 * c1 - 0.3 * s1, p.y + 0.22 * s1 + 0.3 * c1], 0.17 * shape.r, '255, 252, 235');
     }
+  }
+}
+
+function polygons(c: CanvasRenderingContext2D, all: Vec[][]): void {
+  c.beginPath();
+  for (const pts of all) {
+    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.closePath();
   }
 }
 
