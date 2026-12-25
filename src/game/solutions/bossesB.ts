@@ -15,7 +15,7 @@ export const BOSS_B_SOLUTIONS: Record<string, ScriptedShape[]> = {
   ],
   'eraser-avalanche': [
     { at: 0, points: [[4.1, 10.9], [7.5, 10.9]], rub: 6.8 },
-    { at: 0.2, points: [[8.3, 7.85], [4.2, 6.9]], rub: 5.6 },
+    { at: 0.2, points: [[7.75, 7.65], [4.2, 6.9]], rub: 5.6 },
   ],
   'belt-factory': [
     { at: 0, points: zigzag(4.8, 6, 6, 6.8, 5) },
@@ -32,7 +32,7 @@ export const BOSS_B_SOLUTIONS: Record<string, ScriptedShape[]> = {
   ],
   'chick-brood': [
     { at: 0, points: [[2.65, 1], [4.2, 0.95]] },
-        { at: 0.8, points: zigzag(8.7, 9.7, 8, 8.4, 2) },
+    { at: 0.8, points: zigzag(8.7, 9.7, 8, 8.4, 2) },
     { at: 3.4, points: zigzag(8.7, 9.7, 8, 8.4, 2) },
   ],
   'barnyard-nine-yards': [

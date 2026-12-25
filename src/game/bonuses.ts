@@ -213,6 +213,17 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+
+  // ---- bosses, from Crates to Barnyard
+  'crate-fort': avoid('Don\u2019t touch the hen with anything you draw.', touch(DRAWN, 'hen')),
+  'burrow-warren': ink(5.2),
+  'honey-train': ink(2.5),
+  'belt-factory': straight,
+  'mill-big-wheel': ink(3.5),
+  'fire-round-the-houses': avoid('Don\u2019t touch the thatch with anything you draw.', [touch(DRAWN, 'roof1'), touch(DRAWN, 'roof2')]),
+  'chick-brood': ink(5),
+  'eraser-avalanche': ink(6.5),
+  'barnyard-nine-yards': ink(9.5),
 };
 
 export function withBonus(level: LevelDef): LevelDef {
