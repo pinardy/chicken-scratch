@@ -288,6 +288,13 @@ export const BONUSES: Record<string, Bonus> = {
   'vanish-return': straight,
   'vanish-door': circles,
   'vanish-steps': time(11),
+  // ---- glass, thin planks and ice
+  'glass-houses': dots,
+  'glass-snap-decision': circles,
+  'glass-let-down': ink(4),
+  'glass-hard-landing': ink(4),
+  'glass-slippery-customer': ink(5),
+  'glass-menagerie': ink(9),
 
   // ---- bosses, from Crates to Barnyard
   'crate-fort': avoid('Don\u2019t touch the hen with anything you draw.', touch(DRAWN, 'hen')),

@@ -6,10 +6,12 @@ import { cheerFor, type Cheer } from '../game/cheer';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
+import { describeBreakables } from '../game/crates';
 import { describeFires } from '../game/fire';
 import { describeFlood, warnOfFlood } from '../game/flood';
 import { describeGates } from '../game/gates';
 import { describeNight } from '../game/lights';
+import { describeIce } from '../game/melt';
 import { describeMills } from '../game/mills';
 import { describeRockets } from '../game/rockets';
 import { describeSlings } from '../game/sling';
@@ -426,6 +428,8 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),
               game.rockets && describeRockets(game.rockets),
+              game.crates && describeBreakables(game.crates),
+              game.ice && describeIce(game.ice),
               game.mills && describeMills(game.mills),
               level.dark && describeNight(level.pieces),
               game.slings && describeSlings(game.slings),

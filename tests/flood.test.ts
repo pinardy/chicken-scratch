@@ -215,12 +215,12 @@ describe('taking part in everything else', () => {
 
   it('is heard dripping, rising, and when someone goes under', () => {
     const heard: string[] = [];
-    for (const name of ['drip', 'gurgle', 'gulp'] as const) vi.spyOn(sfx, name).mockImplementation(() => void heard.push(name));
+    for (const name of ['countDown', 'gurgle', 'gulp'] as const) vi.spyOn(sfx, name).mockImplementation(() => void heard.push(name));
     const g = board([hen(5, 0.45)], { flood: { ...FLOOD, after: 3.5 } });
     const sounds = gameSounds(g);
     g.drawShape(DOT);
     run(g, 8, sounds);
-    expect(heard.filter((h) => h === 'drip')).toHaveLength(3);
+    expect(heard.filter((h) => h === 'countDown')).toHaveLength(3);
     expect(heard).toContain('gurgle');
     expect(heard.filter((h) => h === 'gulp')).toHaveLength(1);
   });

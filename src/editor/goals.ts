@@ -24,6 +24,7 @@ export type GoalKind =
   | 'light'
   | 'burn'
   | 'quench'
+  | 'melt'
   | 'lit'
   | 'rout'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
@@ -70,7 +71,7 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
     case 'fled':
       return 'rout';
     case 'melted':
-      return 'other';
+      return 'melt';
     case 'not':
       if (c.cond.type === 'burning') return 'quench';
       if (c.cond.type !== 'touch') return 'other';
@@ -92,10 +93,11 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'tip', label: 'Tip something over', verb: 'tips over' },
   { kind: 'offFloor', label: 'Stay off the floor', verb: 'stays off the floor' },
   { kind: 'apart', label: 'Keep two apart', verb: 'never touches' },
-  { kind: 'smash', label: 'Smash a crate', verb: 'gets smashed' },
+  { kind: 'smash', label: 'Break something', verb: 'gets broken' },
   { kind: 'light', label: 'Light it', verb: 'catches fire' },
   { kind: 'burn', label: 'Burn it down', verb: 'burns down' },
   { kind: 'quench', label: 'Put a fire out', verb: 'goes out' },
+  { kind: 'melt', label: 'Melt the ice', verb: 'melts away' },
   { kind: 'lit', label: 'Get into the light', verb: 'is in the light' },
   { kind: 'rout', label: 'Scare off a big fox', verb: 'loses his nerve' },
 ];
@@ -105,9 +107,10 @@ export const LOSES: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'ground', label: 'Something hits the floor', verb: 'touches the floor' },
   { kind: 'below', label: 'Something falls too low', verb: 'falls below the line' },
   { kind: 'meet', label: 'Two things touch', verb: 'touches' },
-  { kind: 'smash', label: 'A crate breaks', verb: 'gets smashed' },
+  { kind: 'smash', label: 'Something breaks', verb: 'gets broken' },
   { kind: 'light', label: 'Something catches fire', verb: 'catches fire' },
   { kind: 'burn', label: 'Something burns down', verb: 'burns down' },
+  { kind: 'melt', label: 'The ice melts', verb: 'melts away' },
   { kind: 'lit', label: 'Light falls on something', verb: 'gets into the light' },
 ];
 
@@ -140,7 +143,8 @@ const A_SHAPE: Option = { id: DRAWN, label: 'a drawn shape' };
 export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const birds = level.pieces.filter(isBird);
   const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
-  if (kind === 'smash') return level.pieces.filter((p) => kindOf(p) === 'crate').map(option(level));
+  if (kind === 'smash') return level.pieces.filter((p) => p.breaks || p.snaps).map(option(level));
+  if (kind === 'melt') return level.pieces.filter((p) => p.melts).map(option(level));
   if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns || (p.rocket && kind === 'light')).map(option(level));
   if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
@@ -217,6 +221,8 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
       return { type: 'burning', a: first.id };
     case 'burn':
       return { type: 'burnt', a: first.id };
+    case 'melt':
+      return { type: 'melted', a: first.id };
     case 'lit':
       return { type: 'lit', a: first.id };
     case 'quench':
@@ -242,7 +248,9 @@ export function missingFor(kind: GoalKind): string {
     case 'zone':
       return 'Needs a goal zone';
     case 'smash':
-      return 'Needs a crate';
+      return 'Needs a crate, a glass pane or a thin plank';
+    case 'melt':
+      return 'Needs a block of ice';
     case 'light':
     case 'burn':
       return 'Needs something that can burn';
@@ -282,6 +290,16 @@ function phrase(level: LevelDef, ids: string[]): string {
       return n === 1 ? `the ${noun}` : `${COUNT[n] ?? `all ${n}`} ${kind === 'corn' && n > 2 ? 'kernels of corn' : plural}`;
     }),
   );
+}
+
+/** Crates, panes and thin planks each break in their own way. */
+const BREAK: Partial<Record<Kind, string>> = { crate: 'Smash', pane: 'Shatter', thin: 'Snap' };
+const BROKE: Partial<Record<Kind, string>> = { crate: 'got smashed', pane: 'shattered', thin: 'snapped' };
+
+/** The word for what is to be done to all of these. */
+function breaking(level: LevelDef, ids: string[]): string {
+  const kinds = new Set(level.pieces.filter((p) => ids.includes(p.id)).map(kindOf));
+  return (kinds.size === 1 && BREAK[[...kinds][0]]) || 'Break';
 }
 
 // Putting a fire out is done once, not kept up.
@@ -339,13 +357,15 @@ export function defaultGoal(level: LevelDef): string {
       case 'tip':
         return `Tip ${who} over`;
       case 'smash':
-        return `Smash ${who}`;
+        return `${breaking(level, as)} ${who}`;
       case 'light':
         return `Light ${who}`;
       case 'burn':
         return `Burn down ${who}`;
       case 'quench':
         return `Put out ${who}`;
+      case 'melt':
+        return `Melt ${who}`;
       case 'lit':
         return `Bring some light to ${who}`;
       case 'rout':
@@ -379,9 +399,10 @@ export function defaultLost(level: LevelDef): string {
   const who = one ? cap(phrase(level, [subjectOf(c)])) : 'Something';
   if (kind === 'ground') return `${who} hit the floor.`;
   if (kind === 'below') return `${who} fell too low.`;
-  if (kind === 'smash') return `${who} got smashed.`;
+  if (kind === 'smash') return `${who} ${one ? BROKE[kindOf(level.pieces.find((p) => p.id === subjectOf(c))!)] ?? 'broke' : 'broke'}.`;
   if (kind === 'light') return `${who} caught fire.`;
   if (kind === 'burn') return `${who} burnt down.`;
+  if (kind === 'melt') return `${who} melted away.`;
   if (kind === 'lit') return `The light fell on ${one ? phrase(level, [subjectOf(c)]) : 'something'}.`;
   if (kind === 'meet' && one) return `${who} touched ${phrase(level, [objectOf(c)!])}.`;
   return 'That attempt is over.';

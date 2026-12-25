@@ -487,7 +487,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     if (grab.current) return false;
     boardRect.current = null;
     const now = live.current.board();
-    const made = putIn(now, kind, toWorld(e));
+    const made = putIn(now, kind, toWorld(e), live.current.setup.level);
     const piece = made?.level.pieces.find((p) => p.id === made.id);
     if (!made || !piece) {
       sfx.deny();

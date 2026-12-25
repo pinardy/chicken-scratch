@@ -92,7 +92,8 @@ export interface PieceDef {
   /**
    * Makes a box a crate, fixed or not: solid until a knock harder than this many m/s smashes it, and then it
    * is out of the way. Unlike `fragile`, the attempt goes on. It is the speed of a full-size hen that would
-   * just do it: something with four times her weight only has to go half as fast (see crates.ts).
+   * just do it: something with four times her weight only has to go half as fast (see crates.ts). With `skin: 'glass'` it is a
+   * pane, and only speed counts: whatever hits it faster than this shatters it, however light it is.
    */
   breaks?: number;
   /**
@@ -153,6 +154,11 @@ export interface PieceDef {
   butts?: number;
   /** Crow only: where he drops what he has fetched. */
   drops?: Vec;
+  /**
+   * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
+   * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
+   */
+  half?: { broken: 1 | -1; along: boolean; hangs?: boolean };
   /** Foxes and goats only: which way he faces when he stands still. */
   faces?: 'left' | 'right';
 }

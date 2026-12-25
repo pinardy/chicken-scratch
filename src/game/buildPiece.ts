@@ -9,6 +9,7 @@ import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
 import { shapeSling } from './sling';
+import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
@@ -49,6 +50,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     case 'box':
       if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);
+      else if (def.half) shapeHalf(body, def, mat);
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
       break;
     case 'poly':
@@ -100,6 +102,8 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     world.createJoint(
       new RevoluteJoint(
         {
+          // Halves of a plank swing down to the floor. Seesaws are made to go through it.
+          collideConnected: Boolean(def.half),
           enableLimit: limit !== undefined,
           lowerAngle: (-(limit ?? 0) - start) * DEG,
           upperAngle: ((limit ?? 0) - start) * DEG,
@@ -109,7 +113,8 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
         },
         ground,
         body,
-        new Vec2(def.pivot[0], def.pivot[1]),
+        // Half a plank turns on its nail, also if it has been turned or stretched in free play since.
+        def.half ? body.getWorldPoint(new Vec2(...nailOf(def))) : new Vec2(def.pivot[0], def.pivot[1]),
       ),
     );
   }

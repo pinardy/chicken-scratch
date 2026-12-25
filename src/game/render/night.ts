@@ -139,7 +139,7 @@ export class NightPainter {
 
   private outline(c: CanvasRenderingContext2D, game: Game, piece: PieceInstance, goal: boolean): void {
     const { body } = piece;
-    const def = game.snow?.asItIs(body) ?? piece.def;
+    const def = game.snow?.asItIs(body) ?? game.ice?.asItIs(body) ?? piece.def;
     if (def.shape.kind === 'star') return;
     const fox = game.yard?.foxes.find((f) => f.body === body);
     const p = game.pose(piece, this.pose);
@@ -199,7 +199,7 @@ function polygons(c: CanvasRenderingContext2D, all: Vec[][]): void {
 const posed = ({ x, y }: Pose): Vec => [x, y];
 const isFuse = (l: Light) => l.item === null;
 /** Whether it stays as it is for the whole attempt. */
-const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox';
+const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox';
 
 function goalPieces({ win }: LevelDef): Set<string> {
   const ids = (c: Cond): string[] =>

@@ -4,7 +4,7 @@ import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { Burrows } from './burrows';
-import { isIcy } from './coat';
+import { isSlick } from './coat';
 import { Carts, isCart } from './carts';
 import { holds } from './conditions';
 import { Crates } from './crates';
@@ -21,12 +21,14 @@ import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
 import { shuns } from './lights';
 import { Magnets } from './magnets';
+import { Ice } from './melt';
 import { Mills, cutAtMills, isMill } from './mills';
 import { Mud } from './mud';
 import { Pond } from './pond';
 import { Rockets } from './rockets';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
 import { Slings, type Pull } from './sling';
+import { Snaps } from './snaps';
 import { Snips } from './snips';
 import { Snow, isSnowball } from './snow';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
@@ -187,6 +189,10 @@ export class Game {
   readonly crates: Crates | null;
   /** Firework rockets, on levels that have them. */
   readonly rockets: Rockets | null;
+  /** What becomes of thin planks, on levels that have them. */
+  readonly snaps: Snaps | null;
+  /** Blocks of ice, on levels that have them. */
+  readonly ice: Ice | null;
   /** What burns, on levels where something is on fire. */
   readonly fires: Fires | null;
   /** Buttons and gates, on levels that have them. */
@@ -244,7 +250,9 @@ export class Game {
     this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => isMill(p.def)).map((p) => p.body))) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
-    this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
+    this.crates = level.pieces.some((p) => p.breaks !== undefined || p.snaps !== undefined)
+      ? new Crates(this.world, this.pieces, (plank, at, motion) => this.snaps?.snap(plank, at, motion))
+      : null;
     this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
     if (this.gates) this.yard?.look();
     this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
@@ -258,7 +266,7 @@ export class Game {
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
-    for (const p of this.pieces) if (isIcy(p.def)) this.honey?.know(p.body, 'ice');
+    for (const p of this.pieces) if (isSlick(p.def)) this.honey?.know(p.body, 'ice');
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
     this.slings = level.pieces.some((p) => p.sling) ? new Slings(this.world, this.pieces, (body) => (this.honey ? this.honey.clump(body) : [body])) : null;
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
@@ -272,6 +280,15 @@ export class Game {
     this.rockets = level.pieces.some((p) => p.rocket) ? new Rockets(this.world, this.pieces, this.pond, this.height) : null;
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
+    this.ice = level.pieces.some((p) => p.melts)
+      ? new Ice(this.pieces, (body, outline, share) => {
+          this.pond?.resize(body, outline);
+          this.burrows?.resized(body);
+          this.mud?.resized(body);
+          this.ropes?.shrink(body, share);
+        })
+      : null;
+    this.snaps = level.pieces.some((p) => p.snaps !== undefined || p.half) ? new Snaps(this, (def) => this.addPiece(def)) : null;
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
@@ -292,11 +309,13 @@ export class Game {
     mk('rightWall', 1, 40 + more, BOARD_W + 1, 38 + more);
   }
 
-  private addPiece(def: PieceDef): void {
+  private addPiece(def: PieceDef): PieceInstance {
     const { body, zone } = buildPiece(this.world, this.byId.get('floor')!, def);
     if (zone) this.zones.set(zone.id, zone);
     this.byId.set(def.id, body);
-    this.pieces.push({ def, body, prev: poseOf(body) });
+    const piece = { def, body, prev: poseOf(body) };
+    this.pieces.push(piece);
+    return piece;
   }
 
   /** Bouncy shapes don't spring off everything they meet (see springOf), so contacts are sorted out as they begin. */
@@ -762,6 +781,7 @@ export class Game {
     this.eggs?.after(STEP, this.status === 'running');
     this.snips?.after(this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
+    this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far)));
     this.flags?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
@@ -805,7 +825,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

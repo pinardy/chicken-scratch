@@ -12,5 +12,8 @@ import type { PieceDef } from './types';
  */
 export const isIcy = (def: PieceDef): boolean => def.coat === 'ice';
 
+/** Ice all through or only on top: next to nothing gets a grip on it, and honey none at all. */
+export const isSlick = (def: PieceDef): boolean => isIcy(def) || Boolean(def.melts);
+
 /** The friction a coat gives a piece. Undefined where the piece keeps its own. */
-export const coatGrip = (def: PieceDef): number | undefined => (isIcy(def) ? INK_CHOICES.ice.friction : undefined);
+export const coatGrip = (def: PieceDef): number | undefined => (isSlick(def) ? INK_CHOICES.ice.friction : undefined);

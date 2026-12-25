@@ -146,7 +146,7 @@ export const sfx = {
     note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
   },
   /** The water will be coming soon: one drip for every second. */
-  drip(): void {
+  countDown(): void {
     note(880, 0, 0.09, 'sine', 0.07, 1480);
   },
   /** It is coming up: a soft swell, with a bubble or two in it. */
@@ -180,6 +180,33 @@ export const sfx = {
   clank(size: number): void {
     note(980, 0, 0.09, 'triangle', 0.03 + 0.05 * size, 900);
     note(1530, 0.004, 0.16 + 0.1 * size, 'sine', 0.02 + 0.03 * size, 1480);
+  },
+  /** A pane of glass goes: a crack, and then the bits of it, high and all over the place. */
+  shatter(): void {
+    hush(0, 0.13, 5200, 0.3, 0.6);
+    [2637, 3520, 2093, 4186, 2960, 3729, 2349].forEach((f, i) => note(f, 0.015 + i * 0.043 + (i % 2) * 0.017, 0.16, 'sine', 0.075 - i * 0.007, f * 0.97));
+    buzz([14, 20, 8]);
+  },
+  /** It has a crack in it, and no more than that. */
+  chink(): void {
+    note(3136, 0, 0.12, 'sine', 0.07, 2960);
+    hush(0, 0.03, 4800, 0.12, 0.9);
+  },
+  /** A thin plank breaks: one dry snap, and a creak after it. */
+  snapPlank(): void {
+    hush(0, 0.05, 1900, 0.42, 0.7);
+    note(330, 0, 0.09, 'square', 0.08, 110);
+    note(170, 0.06, 0.14, 'triangle', 0.12, 90);
+    buzz([22, 16, 10]);
+  },
+  /** One drop off a block of ice. */
+  drip(): void {
+    note(1050, 0, 0.07, 'sine', 0.07, 1700);
+  },
+  /** The last of it goes: a few drops at once. */
+  meltedAway(): void {
+    [880, 1180, 780].forEach((f, i) => note(f, i * 0.075, 0.1, 'sine', 0.1, f * 1.6));
+    hush(0.02, 0.22, 1400, 0.07, 0.8);
   },
   /** A button goes down: a solid clunk. */
   press(): void {

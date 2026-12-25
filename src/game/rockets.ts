@@ -221,6 +221,19 @@ export class Rockets {
     }
   }
 
+  /** Whether this is within `far` metres of a flame that is on. */
+  warms(body: Body, far: number): boolean {
+    return this.rockets.some((r) => {
+      if (!r.flying || !r.body.isActive()) return false;
+      const flame = [0, 0.5, 1].map((s) => pointOn(r, -r.h / 2 - s * r.flame));
+      for (let f = body.getFixtureList(); f; f = f.getNext()) {
+        const { lowerBound: lo, upperBound: hi } = f.getAABB(0);
+        if (flame.some(([x, y]) => Math.hypot(Math.max(lo.x - x, 0, x - hi.x), Math.max(lo.y - y, 0, y - hi.y)) <= far)) return true;
+      }
+      return false;
+    });
+  }
+
   // ----------------------------------------------------------- free play
 
   /** Burn on from another board, of which this one is a copy. `twin` finds what stands in for a body there. */

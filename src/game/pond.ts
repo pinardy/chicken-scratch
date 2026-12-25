@@ -105,6 +105,11 @@ export class Pond {
     }
   }
 
+  /** So does what is left of a plank (snaps.ts). */
+  join(def: PieceDef, body: Body): void {
+    this.add(body, pieceOutline(def), 1, false);
+  }
+
   /** A drawn shape joins in. `points` is its line, in the body's frame. */
   addDrawn(body: Body, points: Vec[], halfWidth: number, ink?: InkChoice): void {
     const round = points.length === 1;
@@ -136,12 +141,12 @@ export class Pond {
     if (points.length) this.addDrawn(body, points, halfWidth, ink);
   }
 
-  /** A ball has another size than it had (snow.ts), and floats by that. */
-  resize(body: Body, r: number): void {
+  /** A ball or a block of ice has another size than it had (snow.ts, melt.ts), and floats by that. */
+  resize(body: Body, r: number | Vec[]): void {
     const f = this.floaters.find((o) => o.body === body);
     if (!f) return;
     this.floaters.splice(this.floaters.indexOf(f), 1);
-    f.hull = ballOutline(r);
+    f.hull = typeof r === 'number' ? ballOutline(r) : convexHull(r);
     f.area = areaOf(f.hull).area;
     this.place(f);
     this.insert(f);

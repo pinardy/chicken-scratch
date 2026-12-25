@@ -223,6 +223,37 @@ export class Fires {
     this.hiss(middleOf(body), 0.4);
   }
 
+  /** A plank has broken in two (snaps.ts), and both halves burn on. */
+  divide(plank: Body, halves: PieceInstance[]): void {
+    const was = this.byBody.get(plank);
+    if (!was) return;
+    for (const { def, body, prev } of halves) {
+      const k: Kindling = { ...was, def, body, prev };
+      this.kindling.push(k);
+      this.byBody.set(body, k);
+    }
+  }
+
+  /** Is this within `far` metres of anything that is alight, or of the top of its flames? */
+  warms(body: Body, far: number): boolean {
+    const near = (own: Body, f: Fixture, flame: number): boolean => {
+      const box = f.getAABB(0);
+      for (let g = body.getFixtureList(); g; g = g.getNext()) {
+        const { lowerBound: lo, upperBound: hi } = g.getAABB(0);
+        if (lo.x > box.upperBound.x + far || hi.x < box.lowerBound.x - far || lo.y > box.upperBound.y + far + flame || hi.y < box.lowerBound.y - far) continue;
+        if (own.isActive() && [0, flame].some((up) => gap(f, g!, up).d <= far)) return true;
+      }
+      return false;
+    };
+    return (
+      this.kindling.some((k) => {
+        if (k.litAt === null || k.body === body) return false;
+        for (let f = k.body.getFixtureList(); f; f = f.getNext()) if (near(k.body, f, flameOf(k.def))) return true;
+        return false;
+      }) || this.fuses.some(({ bits }) => bits.some((b) => b.litAt !== null && b.fixtures.some((f) => near(b.body, f, LINE_FLAME))))
+    );
+  }
+
   /** Burn on from another board, of which this one is a copy. `twin` finds what stands in for a body there. */
   adopt(from: unknown, twin: (body: Body) => Body | undefined): void {
     const old = from as Fires;

@@ -27,7 +27,7 @@ export const BREATH = 2;
 const UNDER = 0.97;
 /** How deep a fox can stand, as a share of his length. */
 const BELLY = 0.2;
-/** The water can be heard this often (s) while it rises, and drips on the last few seconds before that. */
+/** The water can be heard this often (s) while it rises, and ticks off the last few seconds before that. */
 const GURGLE = 2.6;
 export const DRIPS = 3;
 
@@ -55,7 +55,7 @@ export class Flood {
   /** Foxes who have run off, other than those who lose their nerve (foxes.ts), for the painter. */
   readonly runaways: Fox[] = [];
   /** How often each of these has happened, for the sounds. */
-  readonly count = { drips: 0, gurgles: 0, gulps: 0, bolts: 0, snuffed: 0 };
+  readonly count = { ticks: 0, gurgles: 0, gulps: 0, bolts: 0, snuffed: 0 };
 
   private steps = 0;
   private readonly rect: Rect = { x: 0, y: 0, w: BOARD_W, h: 0 };
@@ -135,7 +135,7 @@ export class Flood {
   private tell(): void {
     const { steps } = this;
     const start = Math.round(this.after * STEPS);
-    if (steps < start && start - steps <= DRIPS * STEPS && (start - steps) % STEPS === 0) this.count.drips++;
+    if (steps < start && start - steps <= DRIPS * STEPS && (start - steps) % STEPS === 0) this.count.ticks++;
     if (this.deep < this.to && steps > start && (steps - start) % Math.round(GURGLE * STEPS) === 1) this.count.gurgles++;
   }
 

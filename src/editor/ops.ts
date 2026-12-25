@@ -129,8 +129,9 @@ export const placeOf = (item: Item): Vec =>
 
 // ------------------------------------------------------------- add and remove
 
-function freshId(level: LevelDef, prefix: string): string {
-  const used = new Set([...level.pieces, ...(level.zones ?? [])].map((x) => x.id));
+function freshId(level: LevelDef, prefix: string, broken: PieceDef[] = []): string {
+  // The halves of `p1` are `p1~1` and `p1~2`, and "Again" makes one plank of them again.
+  const used = new Set([...level.pieces, ...(level.zones ?? []), ...broken].map((x) => x.id.split('~')[0]));
   for (let i = 0; ; i++) if (!used.has(prefix + i)) return prefix + i;
 }
 
@@ -154,10 +155,10 @@ function findRoom(level: LevelDef, p: PieceDef): PieceDef {
   return shift(p, 5, 7);
 }
 
-/** Null when the board is full. */
-export function addPiece(level: LevelDef, kind: Kind): { level: LevelDef; sel: Sel } | null {
+/** Null when the board is full. `broken` are pieces that aren't there right now but may come back, and want their names then. */
+export function addPiece(level: LevelDef, kind: Kind, broken?: PieceDef[]): { level: LevelDef; sel: Sel } | null {
   if (full(level, kind)) return null;
-  const id = freshId(level, 'p');
+  const id = freshId(level, 'p', broken);
   const piece = findRoom(level, { id, x: 0, y: 0, ...CATALOG[kind].make() });
   return { level: hookUp({ ...level, pieces: [...level.pieces, piece] }, piece), sel: id };
 }

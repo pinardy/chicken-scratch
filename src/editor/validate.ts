@@ -193,7 +193,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const solid = !nailed && !isFox && shape.kind !== 'star';
   if (r.fire === true && solid && !out.fragile && !breaks && (isBox || shape.kind === 'ball')) out.fire = true;
   // Birds get singed instead, and iron doesn't mind.
-  const burns = solid && !out.fire && !out.metal && shape.kind !== 'ball' ? maybe(r.burns, NUM.burns) : undefined;
+  const burns = solid && !out.fire && !out.metal && out.skin !== 'glass' && shape.kind !== 'ball' ? maybe(r.burns, NUM.burns) : undefined;
   if (burns) out.burns = burns;
   const follows = solid && !fixed && !swings && !out.fire && !out.metal && shape.kind === 'ball' && skin === 'chick' ? maybe(r.follows, NUM.follows) : undefined;
   if (follows) out.follows = follows;
@@ -210,7 +210,8 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (rocket) out.rocket = { push: num(rocket.push, NUM.rocketPush), lasts: num(rocket.lasts, NUM.rocketLasts) };
   const melts = bare && !lift && !rocket ? maybe(r.melts, NUM.melts) : undefined;
   if (melts) out.melts = melts;
-  const snaps = bare && !lift && !rocket && !melts ? maybe(r.snaps, NUM.snaps) : undefined;
+  // It can burn as well, unlike the others.
+  const snaps = (bare || (burns && isBox && !breaks && !out.fragile)) && !lift && !rocket && !melts ? maybe(r.snaps, NUM.snaps) : undefined;
   if (snaps) out.snaps = snaps;
   if (isGoat) {
     out.butts = maybe(r.butts, NUM.butts) ?? 8;

@@ -227,6 +227,43 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
           {burns}
         </>
       );
+    case 'pane':
+      return (
+        <>
+          <Slider label="Broken by" value={p.breaks!} min={2} max={16} step={0.5} show={(v) => `anything from ${henDrop(v).toFixed(1)} m`} onChange={(breaks) => set({ breaks }, 'breaks')} />
+          <p className="field-note">Only speed counts. However heavy it is, nothing slower breaks it.</p>
+          {loose}
+          {size('Width', 'w', 0.15, 8)}
+          {size('Height', 'h', 0.15, 8)}
+          {angle}
+          {weight}
+        </>
+      );
+    case 'thin':
+      return (
+        <>
+          <Slider label="Snapped by" value={p.snaps!} min={2} max={16} step={0.5} show={(v) => `a hen from ${henDrop(v).toFixed(1)} m`} onChange={(snaps) => set({ snaps }, 'snaps')} />
+          <p className="field-note">{p.fixed ? 'It breaks where it is hit, and both halves swing down from its ends.' : 'It breaks where it is hit, and falls apart.'}</p>
+          {loose}
+          {size('Length', 'w', 0.8, 9)}
+          {size('Thickness', 'h', 0.1, 0.5)}
+          {angle}
+          {weight}
+          {burns}
+        </>
+      );
+    case 'iceblock':
+      return (
+        <>
+          <Slider label="Melts in" value={p.melts!} min={0.5} max={15} step={0.5} show={seconds} onChange={(melts) => set({ melts }, 'melts')} />
+          <p className="field-note">That is how long it lasts within half a metre of a fire. It gets smaller all the while.</p>
+          {loose}
+          {size('Width', 'w', 0.3, 6)}
+          {size('Height', 'h', 0.3, 6)}
+          {angle}
+          {weight}
+        </>
+      );
     case 'corn':
       return round;
     case 'basket':

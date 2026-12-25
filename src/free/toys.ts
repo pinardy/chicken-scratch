@@ -27,9 +27,9 @@ export function noRoomFor(level: LevelDef, kind: Kind): string | null {
 }
 
 /** A new piece as it comes out of the box. */
-function unpack(level: LevelDef, kind: Kind): { level: LevelDef; id: string } | null {
+function unpack(level: LevelDef, kind: Kind, setup?: LevelDef): { level: LevelDef; id: string } | null {
   if (noRoomFor(level, kind)) return null;
-  const made = addPiece(level, kind);
+  const made = addPiece(level, kind, setup?.pieces);
   if (!made) return null;
   // A fox that only stands there is no fun, nor is a chick, and hay is there to be burnt.
   const lively = (p: PieceDef): PieceDef => {
@@ -41,7 +41,7 @@ function unpack(level: LevelDef, kind: Kind): { level: LevelDef; id: string } | 
 
 /** Add a piece without saying where: loose things drop in from above, the rest finds a place of its own. */
 export function dropIn(game: FreeGame, now: LevelDef, kind: Kind, random: () => number = Math.random): { level: LevelDef; id: string } | null {
-  const made = unpack(now, kind);
+  const made = unpack(now, kind, game.setup.level);
   const p = made?.level.pieces.find((q) => q.id === made.id);
   if (!made || !p || !isLoose(p)) return made;
   const b = boundsOf({ ...p, x: 0, y: 0 });
@@ -54,9 +54,9 @@ export function dropIn(game: FreeGame, now: LevelDef, kind: Kind, random: () => 
   return { level: moveTo(made.level, made.id, x, y), id: made.id };
 }
 
-/** Add a piece right there. */
-export function putIn(now: LevelDef, kind: Kind, [x, y]: Vec): { level: LevelDef; id: string } | null {
-  const made = unpack(now, kind);
+/** Add a piece right there. `setup` is what "Again" goes back to. */
+export function putIn(now: LevelDef, kind: Kind, [x, y]: Vec, setup?: LevelDef): { level: LevelDef; id: string } | null {
+  const made = unpack(now, kind, setup);
   return made && { level: moveTo(made.level, made.id, x, y), id: made.id };
 }
 

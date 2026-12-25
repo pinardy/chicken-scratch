@@ -428,13 +428,18 @@ export class Ropes {
   }
 
   /** What a rope is tied to by this joint has come apart: the knot goes along to another body, or comes undone. */
-  retie(joint: Joint, from: Body, to: Body | null): void {
+  retie(joint: Joint, from: Body, to: Body | null, at?: Vec): void {
     const l = from.getLocalPoint(joint.getBodyA() === from ? joint.getAnchorA() : joint.getAnchorB());
     for (const { ties } of this.ropes) {
       ties.forEach((t, i) => {
-        if (t?.body === from && dist(t.local, [l.x, l.y]) < 1e-4) ties[i] = to && { body: to, local: t.local };
+        if (t?.body === from && dist(t.local, [l.x, l.y]) < 1e-4) ties[i] = to && { body: to, local: at ?? t.local };
       });
     }
+  }
+
+  /** What a rope is tied to has shrunk to this share of its width and height (melt.ts), and its knots stay on the edge of it. */
+  shrink(body: Body, share: Vec): void {
+    for (const { ties } of this.ropes) for (const t of ties) if (t?.body === body) t.local = [t.local[0] * share[0], t.local[1] * share[1]];
   }
 
   /** Is this body part of a rope that is tied to `to`? Then it goes where that goes. */
