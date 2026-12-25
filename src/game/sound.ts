@@ -200,6 +200,13 @@ export const sfx = {
     const drift = [2093, 1760, 1975.53, 1567.98, 2637.02];
     drift.forEach((f, i) => note(f, 0.55 + i * 0.09, 0.22, 'sine', 0.06));
   },
+  /** Something else has been set off in a chain reaction: higher the further down the chain it is, from 1 to 10. */
+  link(n: number): void {
+    // A scale without a wrong note in it, as they come in any order and on top of each other.
+    const freq = 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(10, n) - 1] / 12);
+    note(freq, 0, 0.14, 'triangle', 0.08);
+    note(freq * 2, 0.02, 0.09, 'sine', 0.025);
+  },
   /** An egg took a knock that left a mark. */
   chip(): void {
     note(1900, 0, 0.04, 'triangle', 0.07, 1300);
