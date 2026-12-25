@@ -323,7 +323,8 @@ export class FreeGame extends Attempt {
       const was = old.yard?.foxes.find((f) => twin(f.body) === fox.body);
       if (!was) continue;
       if (was.dir !== fox.dir) shapeFox(fox.body, fox.def, was.dir);
-      Object.assign(fox, { dir: was.dir, pause: was.pause, walked: was.walked });
+      Object.assign(fox, { dir: was.dir, pause: was.pause, walked: was.walked, hop: was.hop, minding: was.minding, scare: was.scare });
+      if (was.scare?.fled) fox.body.setActive(false);
     }
     for (const gate of this.gates?.gates ?? []) {
       const was = old.gates?.gates.find((g) => twin(g.body) === gate.body);

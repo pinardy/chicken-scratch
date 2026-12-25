@@ -9,6 +9,7 @@ import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
 import { paintRubMark, paintRubbing } from './eraser';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
+import { paintNerves } from './fox';
 import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
@@ -17,7 +18,7 @@ import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
-import { paintYard } from './yard';
+import { paintFox, paintYard } from './yard';
 
 /**
  * Rendering is split into two stacked canvases so that a frame only pays for what moved:
@@ -103,6 +104,7 @@ export class LivePainter {
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
+    paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);

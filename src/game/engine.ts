@@ -703,7 +703,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy);
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.yard?.busy);
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
