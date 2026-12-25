@@ -450,6 +450,14 @@ hub shows comes from the small `best.ts` files, which don't load the engine.
   when the hen is in her nest. Undo and restart give the ink back but cost half a metre, and no hole costs more than twice its par. The pars and
   the names for scores are in `score.ts`, the rounds under way in `book.ts`.
 
+- **Two players** (`src/fair/duo/`): two pens, Clover and Berry, take turns on one device. The board stands still until somebody lets go.
+  `duoGame.ts` is an `Attempt` in which each hand has its own ink, its own amount of it, and its own chicken wire. Whose turn it is, and what may
+  be done in it, is in `turns.ts`.
+  - *Side by side* (`togetherBoards.ts`): each pen can only do its own part, and both have to draw before they let go.
+  - *Hen against fox* (`versusBoards.ts`, `match.ts`): the fox draws first, with less ink, and the hen last. Every board is played twice, the
+    second time mirrored with the sides changed, and the first to win 3 rounds has the match. The fox can't draw above the nest, as a lid on it
+    would win every round. `tests/duoBot.ts` plays both sides at random, to check that neither has it in the bag.
+
 ### Daily puzzle
 
 One of the older levels with a twist: mirrored, one ink only, less ink, dots only, more chicken wire, or an egg for a hen.
@@ -510,7 +518,8 @@ Player-made levels are under `chicken-scratch.my-levels.v1`, and the last level 
 setting. Less movement is under `chicken-scratch.motion.v1`, and follows the device until it is set. (Saves made under the working title's `sketchfall.*` keys are still read.)
 
 The days of the daily puzzle are under `chicken-scratch.daily.v1`, and the free play yard under `chicken-scratch.free.v1`. The booths of the
-fairground keep their records under `chicken-scratch.chain.v1`, `chicken-scratch.climb.v1` and `chicken-scratch.golf.v1`.
+fairground keep their records under `chicken-scratch.chain.v1`, `chicken-scratch.climb.v1`,
+`chicken-scratch.golf.v1` and `chicken-scratch.duo.v1`.
 
 ## Project layout
 

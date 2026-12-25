@@ -54,6 +54,7 @@ A draw-to-solve physics puzzle game with chickens.
 - 📅 **Daily puzzle:** a familiar level with a twist every day, and a streak to keep up
 - 🛝 **Free play:** a yard full of toys, and nothing to solve
 - 🎪 **Fairground:** set off the longest chain reaction, climb as high as you can, or play a round of golf
+- 👫 **Two players on one device:** solve a board together, or play hen against fox
 - 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear
 - 🔨 **Level editor:** build your own levels and send them to friends as a link
