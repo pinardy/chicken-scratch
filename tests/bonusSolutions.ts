@@ -572,4 +572,28 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
     { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
   ],
+  // ---- bees
+  'bees-line': [{ at: 0, points: [[1.4, 9]] }],
+  'bees-back': [{ at: 0, points: [[4.9, 5.2], [6.95, 4.75]] }],
+  // The second one is on its way down while the bees are still on their way home.
+  'bees-rewind': [
+    { at: 0, points: [[5, 9.4]] },
+    { at: 5.65, points: [[5, 9.6]] },
+  ],
+  // The honey hangs from the far slope.
+  'bees-trap': [
+    { at: 0, ink: 'normal', points: [[3.6, 6.7], [5.9, 6.25]] },
+    { at: 0, ink: 'honey', points: [[6.5, 5.65], [6.5, 5.1]] },
+  ],
+  // Gone again as soon as they are past her.
+  'bees-switch': [
+    { at: 0, ink: 'honey', points: [[1.7, 5.2], [2.1, 5.2]], rub: 2.6 },
+    { at: 0, ink: 'normal', points: [[9.1, 9.9]] },
+  ],
+  // The honey goes in the moment the fox has gone, and there is little of it to burn.
+  'bees-sting': [
+    { at: 0, ink: 'normal', points: [[3.75, 4.65], [5.8, 5.3]] },
+    { at: 0, ink: 'normal', points: [[9.1, 10.3]] },
+    { at: 1.9, ink: 'honey', points: [[0.5, 5.25], [0.8, 5.9]] },
+  ],
 };

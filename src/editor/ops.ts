@@ -402,6 +402,9 @@ export function snap(level: LevelDef, sel: Sel, x: number, y: number): { x: numb
 
 // --------------------------------------------------------------------- resize
 
+/** How wide a hive can be made (m). */
+export const HIVE_W = { min: 0.6, max: 1.8 };
+
 /** Give a piece a new width or height (in its own frame), keeping the opposite side where it is. */
 export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x: -1 | 1; y: -1 | 1 } = { x: 1, y: 1 }): PieceDef {
   const s = p.shape;
@@ -443,6 +446,12 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
       shape = { ...s, w: lim(size.w ?? s.w, NUM.cupW), h: lim(size.h ?? s.h, NUM.cupH) };
       break;
     case 'box':
+      if (p.bees) {
+        // It keeps its looks, and stands where it stood.
+        const w = clamp(size.w ?? s.w, HIVE_W.min, HIVE_W.max);
+        const h = (w * s.h) / s.w;
+        return { ...p, shape: { ...s, w, h }, y: p.y + (h - s.h) / 2 };
+      }
       shape = { ...s, w: lim(size.w ?? s.w, NUM.side), h: lim(size.h ?? s.h, p.wind ? NUM.fanH : NUM.side) };
       break;
     case 'plank':

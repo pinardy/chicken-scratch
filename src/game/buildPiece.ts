@@ -1,6 +1,7 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { shapeAnimal } from './animals';
+import { shapeHive } from './bees';
 import { BELT_GRIP } from './belts';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
@@ -50,7 +51,8 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       zone = shapeCart(body, def.id, s, mat);
       break;
     case 'box':
-      if (def.sling) shapeSling(body, def, mat);
+      if (def.bees) shapeHive(body, def, mat);
+      else if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });

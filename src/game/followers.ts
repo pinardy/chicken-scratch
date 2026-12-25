@@ -45,6 +45,9 @@ const SPARE = 9 * DEG;
 /** ...and over the last of that it slows down, so that at the foot of a wall it comes to rest instead of slipping back. */
 const TIRING = 6 * DEG;
 
+/** With bees behind it it runs, this many times as fast. */
+const RUN = 1.6;
+
 /** It peeps once it has really set off, this far (m) after standing this long (s), or when it arrives after walking a while... */
 const PEEP_REST = 1;
 const PEEP_START = 0.1;
@@ -96,6 +99,9 @@ export class Followers {
   /** How many times one has set off and arrived so far, for the peeps. */
   setOffs = 0;
   arrivals = 0;
+
+  /** Which way one runs from the bees, if they are after it (see bees.ts). */
+  scared: ((body: Body) => 1 | -1 | null) | null = null;
 
   private readonly hens: Bird[] = [];
   /** Seconds of simulation. */
@@ -157,6 +163,8 @@ export class Followers {
       const { dir, pace } = f;
       if (!this.sure.delete(f)) this.look(f);
       f.pace = f.hen && !f.there ? this.paceOf(f) : 0;
+      const away = this.scared?.(f.body);
+      if (away) Object.assign(f, { dir: away, pace: RUN * f.def.follows!, there: false, happy: false });
       // One that is stuck may sleep, still wanting to go the same way. If what is in its way moves, that wakes it.
       if (f.pace > 0 && (pace === 0 || f.dir !== dir)) f.body.setAwake(true);
       f.rested = f.pace > 0 ? 0 : f.rested + dt;

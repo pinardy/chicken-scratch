@@ -467,6 +467,18 @@ export const sfx = {
   flap(): void {
     [0, 0.12].forEach((at) => hush(at, 0.11, 520, 0.09, 0.8, 0.04));
   },
+  /** Bees pouring out of their hive: a hum that goes up. */
+  swarm(): void {
+    note(150, 0, 0.4, 'sawtooth', 0.022, 235);
+    hush(0, 0.45, 480, 0.07, 4, 0.2);
+  },
+  /** And as long as they are about: low, soft and never quite the same. Each runs on into the next. */
+  hum(): void {
+    const f = 205 + 25 * Math.random();
+    hush(0, 0.75, f, 0.2, 14, 0.3);
+    hush(0, 0.75, 2 * f, 0.09, 14, 0.3);
+    hush(0, 0.75, 3 * f, 0.04, 14, 0.3);
+  },
   /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
   yelp(last: boolean): void {
     note(130, 0, 0.16, 'triangle', 0.2, 45);
