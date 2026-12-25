@@ -23,6 +23,8 @@ const scene = (id: string, title: string, view: number, placed: Placed[], water?
 
 const onTheMoon = (s: Scene): Scene => ({ ...s, level: { ...s.level, moon: true } });
 
+const upsideDown = (s: Scene, ...upside: Rect[]): Scene => ({ ...s, level: { ...s.level, upside } });
+
 const shelf = (w: number): Partial<PieceDef> => ({ shape: { kind: 'box', w, h: 0.3 } });
 const mat = (w: number, spring: number, angle?: number): Partial<PieceDef> => ({ shape: { kind: 'box', w, h: 0.5 }, spring, ...(angle ? { angle } : {}) });
 
@@ -118,6 +120,21 @@ export const SCENES: Scene[] = [
       ['hay', 4.8, 0.5],
       ['cannonball', 4.9, 11],
     ]),
+  ),
+  upsideDown(
+    scene('topsy', 'Topsy-turvy', 83, [
+      ['shelf', 2.2, 6.4, { ...shelf(3.6), angle: -9 }],
+      ['hen', 1.2, 7.2],
+      ['chick', 3, 0.35],
+      ['trampoline', 8.4, 10.6, mat(2.4, 5, 180)],
+      ['hen', 8.3, 3],
+      ['shelf', 6.2, 8.4, shelf(1.2)],
+      ['chick', 6.1, 3.6],
+      ['hay', 7.2, 13],
+      ['basket', 3.4, 12.2, { shape: { kind: 'cup', w: 1.8, h: 1.2, t: 0.2 } }],
+      ['egg', 1.4, 0.4],
+    ]),
+    { x: 5, y: 1.5, w: 5, h: 10 },
   ),
   scene('empty', 'Empty yard', 2, []),
 ];

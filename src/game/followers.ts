@@ -3,6 +3,7 @@ import type { Body, Contact, World } from 'planck';
 import { DEG } from './geometry';
 import { HALF } from './stroke';
 import { weightIn } from './moon';
+import { turnOf } from './turns';
 import type { PieceDef } from './types';
 
 /**
@@ -260,19 +261,20 @@ export class Followers {
     if (!fa && !fb) return;
     const n = contact.getWorldManifold(null)?.normal;
     if (!n) return;
-    // Points from A to B, so up is towards whoever stands on the other.
-    const f = n.y > 0 ? fb : fa;
+    // Points from A to B, so up is towards whoever stands on the other. Where things fall up it is down, and the ceiling is the ground.
+    const f = fb && n.y * turnOf(b) > 0 ? fb : fa && n.y * turnOf(a) < 0 ? fa : null;
     if (!f) return;
+    const over = Math.sign(turnOf(f.body));
     const slope = Math.atan2(Math.abs(n.x), Math.abs(n.y));
     if (slope > f.climbs) return;
     f.stands = true;
     // Kept by whoever changed it first, should this be asked again before the contact has been solved.
     const was = this.borrowed.get(contact) ?? { speed: contact.getTangentSpeed(), friction: contact.getFriction() };
     this.borrowed.set(contact, was);
-    const uphill = (n.y > 0 ? n.x : -n.x) * f.dir < 0;
+    const uphill = (f === fb ? n.x : -n.x) * f.dir < 0;
     const vigour = uphill ? Math.min(1, (f.climbs - slope) / TIRING) : 1;
     contact.setFriction(was.friction * (1 + LEAN * Math.tan(slope)));
-    contact.setTangentSpeed(was.speed + f.dir * f.pace * vigour);
+    contact.setTangentSpeed(was.speed + f.dir * f.pace * vigour * over);
   }
 
   private giveBack(contact: Contact): void {

@@ -29,6 +29,7 @@ import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
 import { inkLook } from '../game/render/theme';
+import { describeUpside } from '../game/upside';
 import { LASTS } from '../game/vanish';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
@@ -454,6 +455,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.slings && describeSlings(game.slings),
               game.snips && describeSnips(game.snips),
               game.mud && describeMud(),
+              game.upside && describeUpside(game.upside),
               game.snow && describeSnow(game.snow),
               game.yard && describeFoxes(game.yard.foxes),
               game.goats && describeGoats(game.goats),

@@ -12,6 +12,7 @@ import { paintFloodMark } from './flood';
 import { paintNightMirror } from './mirror';
 import { piecePath } from './pieces';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
+import { paintUpside } from './upside';
 
 /**
  * Night. The backdrop is a moonlit one (see dusk.ts), on which lit things look as they do by day. Over the board lies
@@ -120,6 +121,7 @@ export class NightPainter {
     for (const { x, y, w, h } of level.water ?? []) line(c, [x, y + h], [x + w, y + h], N.water, 0.07);
     if (level.flood) paintFloodMark(c, level.flood);
     for (const { x, y, w, h } of level.mud ?? []) line(c, [x, y + h], [x + w, y + h], N.mud, 0.07);
+    if (level.upside) paintUpside(c, level.upside, true);
     line(c, [0, 0], [BOARD_W, 0], N.rim, 0.05);
     const goals = goalPieces(level);
     for (const p of game.pieces) if (isStill(p.def)) this.outline(c, game, p, goals.has(p.def.id));

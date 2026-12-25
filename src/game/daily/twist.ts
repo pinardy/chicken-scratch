@@ -59,6 +59,7 @@ export function mirrored(level: LevelDef): LevelDef {
     ...(level.noDraw && { noDraw: level.noDraw.map(flipRect) }),
     ...(level.water && { water: level.water.map(flipRect) }),
     ...(level.mud && { mud: level.mud.map(flipRect) }),
+    ...(level.upside && { upside: level.upside.map(flipRect) }),
     win: level.win.map(flipCond),
     ...(level.lose && { lose: level.lose.map(flipCond) }),
   };

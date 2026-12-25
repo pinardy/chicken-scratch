@@ -572,4 +572,20 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
     { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
   ],
+  // ---- upside down
+  // It falls up into the gap.
+  'flip-upstairs': [{ at: 0, points: [[4.1, 1], [6.8, 1.6]] }],
+  'flip-thin-air': [{ at: 0, points: [[1.9, 6.2], [6.4, 4.9]] }],
+  'flip-above': [{ at: 0, points: loop(8.3, 2, 0.42) }],
+  'flip-ceiling': [{ at: 0, points: [[3.8, 6.2], [6.15, 5.9]] }],
+  'flip-shove': [{ at: 0, points: zigzag(4.6, 5.4, 8.9, 12.4, 14) }],
+  // A pile of lines, one below the other.
+  'flip-cake': [
+    { at: 0, points: [[2.5, 7.3], [4.6, 8]] },
+    { at: 0, points: [[4.9, 5], [7, 4.45]] },
+    { at: 0, points: [[5.2, 12.5], [6.8, 12.5]] },
+    { at: 0, points: [[5.2, 12.1], [6.8, 12.1]] },
+    { at: 0, points: [[5.2, 11.7], [6.8, 11.7]] },
+    { at: 0, points: [[5.2, 11.3], [6.8, 11.3]] },
+  ],
 };

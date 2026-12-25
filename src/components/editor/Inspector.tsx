@@ -110,7 +110,7 @@ const ABOUT = {
   wire: 'Players can’t draw in here. Drawn shapes can still pass through.',
   pond: 'Water, up to the top edge.',
   mud: 'Slows down whatever goes in. What is heavy sinks slowly, and long, light lines lie on top.',
-  flip: 'Whatever is in here falls upwards.',
+  flip: 'Whatever is in here falls upwards. At the top edge things come to float, half in and half out.',
 };
 
 export function titleOf(level: LevelDef, item: Item): string {

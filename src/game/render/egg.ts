@@ -1,4 +1,5 @@
 import { CRACK_AT, SPILL_TIME, safeDrop, type Egg, type Eggs } from '../eggs';
+import { turnOf } from '../turns';
 import type { PieceDef } from '../types';
 import { COLORS, P, SH, TAU, strokeMark } from './theme';
 
@@ -108,14 +109,16 @@ export function paintCracks(ctx: Ctx, egg: Egg): void {
 export function paintSafeDrop(ctx: Ctx, { body, def, limit }: Egg, gravity: number): void {
   const r = eggRadius(def);
   const { x, y } = body.getPosition();
-  const low = y - safeDrop(limit, gravity);
+  // Where things fall up it hangs above.
+  const way = turnOf(body) < 0 ? -1 : 1;
+  const low = y - way * safeDrop(limit, gravity);
   ctx.save();
   ctx.setLineDash([0.1, 0.12]);
   ctx.lineCap = 'butt';
   ctx.globalAlpha = 0.85;
   ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.lineTo(x, Math.max(0, low + r));
+  ctx.moveTo(x, y - way * r);
+  ctx.lineTo(x, Math.max(0, low + way * r));
   strokeMark(ctx, 0.05, 'ink');
   if (low >= r) {
     ctx.translate(x, low);
