@@ -8,6 +8,7 @@ import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
 import { shapeSling } from './sling';
+import { shapeSnips } from './snips';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
 
@@ -42,6 +43,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'box':
       if (def.sling) shapeSling(body, def, mat);
+      else if (def.snips) shapeSnips(body, def, mat);
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
       break;
     case 'poly':

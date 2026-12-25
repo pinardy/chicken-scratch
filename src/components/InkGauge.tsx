@@ -62,8 +62,8 @@ export function gaugeWriter(el: HTMLElement | null, game: Game): (refused: boole
       meter.setAttribute('aria-valuenow', left.toFixed(1));
       meter.setAttribute('aria-valuetext', empty ? 'Empty' : `${left.toFixed(1)} of ${limit} metres${level === 'low' ? ', running low' : ''}`);
     }
-    if (game.drawn.length !== shapes) {
-      shapes = game.drawn.length;
+    if (game.shapes.length !== shapes) {
+      shapes = game.shapes.length;
       news.textContent = empty ? 'Out of ink.' : `${left.toFixed(1)} metres of ink left.`;
     }
     el.classList.toggle('ink-gauge-refused', refused && game.inkOut);

@@ -106,6 +106,8 @@ export class FreeGame extends Attempt {
   readonly lineOf = new Map<DrawnShape, Line>();
 
   private meal: { corn: string; bird: string } | null = null;
+  /** Counts on from board to board, so that no two halves go by the same name. */
+  private halves = 0;
   private pulled: { joint: MouseJoint; body: Body } | null = null;
   /** When each bird last took off, in steps, so that one scare is one hop. */
   private readonly hopped = new Map<Body, number>();
@@ -154,10 +156,17 @@ export class FreeGame extends Attempt {
     this.scare();
     this.singe();
     this.feed();
+    this.nameHalves();
     if (this.eggs?.carryOn()) {
       if (this.eggs.mess.length > MOST_MESS) this.eggs.mess.shift();
       this.onNews?.('crack');
     }
+  }
+
+  /** What scissors have cut off can be picked up like any other line. It isn't part of the set-up, though: "Again" brings back the whole of it. */
+  private nameHalves(): void {
+    if (!this.snips?.count.snipped) return;
+    for (const d of this.drawn) if (d.half && !this.lineOf.has(d)) this.lineOf.set(d, { id: `half:${this.halves++}`, ink: d.ink, points: d.points });
   }
 
   // --------------------------------------------------------------- drawing
@@ -190,8 +199,9 @@ export class FreeGame extends Attempt {
 
   /** Why nothing more can be drawn, if that is so. */
   get crowded(): boolean {
-    const here = this.drawn.filter((d) => !d.gone);
-    return here.length >= MOST_LINES || (this.inkPick === 'rope' && here.filter((d) => d.rope).length >= MOST_ROPES);
+    const here = this.shapes.filter((d) => !d.gone);
+    // What has been cut up is hardly more to work out than it was. Still, there is an end to it.
+    return here.length >= MOST_LINES || this.drawn.filter((d) => !d.gone).length >= 2 * MOST_LINES || (this.inkPick === 'rope' && here.filter((d) => d.rope).length >= MOST_ROPES);
   }
 
   /** Put a line of the set-up on the board. Unlike one that is being drawn, nothing can be in its way. */
@@ -237,6 +247,7 @@ export class FreeGame extends Attempt {
     game.slow = this.slow;
     game.inkPick = this.inkPick;
     game.time = this.time;
+    game.halves = this.halves;
 
     const bodies = new Map<Body, Body>();
     for (const id of ['floor', 'leftWall', 'rightWall']) bodies.set(this.body(id)!, game.body(id)!);
@@ -260,6 +271,7 @@ export class FreeGame extends Attempt {
       const line = this.lineOf.get(d);
       const copy = game.addCopy(d, knots);
       if (line) game.lineOf.set(copy, line);
+      copy.half = d.half;
       bodiesOf(d).forEach((b, i) => bodies.set(b, bodiesOf(copy)[i]));
     }
     game.takeOver(this, twin, (body) => {

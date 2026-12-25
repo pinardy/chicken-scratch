@@ -108,6 +108,7 @@ export class Belts {
   addDrawn(body: Body, points: Vec[]): void {
     const far = points.map(([x, y]) => Math.hypot(x, y));
     if (points.length < 2 || (isCircle(points) && Math.min(...far) > ROUND * Math.max(...far))) this.round.add(body);
+    else this.round.delete(body);
   }
 
   /** For a free play board that takes over from another: belts that are still there run on as they did. `twin` has the new body for an old one. */

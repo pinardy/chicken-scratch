@@ -28,7 +28,7 @@ export class GhostPainter {
 
   paint(ctx: CanvasRenderingContext2D, game: Game, ghost: readonly Mark[] = []): void {
     if (game.status !== 'ready' && game.status !== 'running') return;
-    const done = game.drawn.length + (game.slings?.count ?? 0);
+    const done = game.shapes.length + (game.slings?.count ?? 0);
     for (let i = ghost.length - 1; i >= done; i--) {
       if (ghost[i].pull) {
         paintPullGhost(ctx, ghost[i], i === done ? NEXT : LATER);

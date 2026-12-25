@@ -31,7 +31,7 @@ export function pullMark(level: LevelDef, sling: number, to: Vec): Mark {
 }
 
 /** The shapes of an attempt, where they were drawn and not where they ended up, and its pulls on slingshots. */
-export function marksOf({ level, inputs, drawn, pins }: Attempt): Mark[] {
+export function marksOf({ level, inputs, shapes, pins }: Attempt): Mark[] {
   let i = -1;
   return inputs
     .filter((input) => input.type === 'shape' || input.type === 'shot')
@@ -41,7 +41,7 @@ export function marksOf({ level, inputs, drawn, pins }: Attempt): Mark[] {
       const { points: line, ink } = input;
       const smooth = simplify(line, SMOOTH);
       const points = pathLength(smooth) < DOT ? [smooth[0]] : smooth;
-      const at = pins.filter((pin) => pin.shape === drawn[i]).map((pin) => pin.at);
+      const at = pins.filter((pin) => pin.shape === shapes[i]).map((pin) => pin.at);
       return { points, ink, pins: at.filter((p) => dist(p, nearestOnPath(p, points)) < PINNED) };
     });
 }

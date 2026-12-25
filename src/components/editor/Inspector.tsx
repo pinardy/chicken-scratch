@@ -16,6 +16,7 @@ import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { MillFields } from './MillFields';
 import { SlingFields } from './SlingFields';
+import { SnipsFields } from './SnipsFields';
 
 interface Props {
   level: LevelDef;
@@ -373,6 +374,8 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
       return <SlingFields p={p} onChange={onChange} />;
     case 'mill':
       return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
+    case 'snips':
+      return <SnipsFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

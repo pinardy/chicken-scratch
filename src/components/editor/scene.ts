@@ -68,6 +68,7 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   belt: { shape: { kind: 'box', w: 1.9, h: 0.45 } },
   mill: { shape: { kind: 'mill', r: 0.95, sails: 4 } },
   cart: { shape: { kind: 'cart', w: 2, h: 1.6 } },
+  snips: { shape: { kind: 'box', w: 1.9, h: 1 } },
   // No marker for how far it can fall.
   egg: { fragile: undefined },
 };
