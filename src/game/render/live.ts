@@ -43,6 +43,7 @@ import { paintScraps, paintSnips } from './snips';
 import { paintStorm } from './storm';
 import { paintHeldStamp } from './stamp';
 import { paintFlags, paintMap } from './tall';
+import { paintBell } from './tilt';
 import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintFox, paintYard } from './yard';
 
@@ -122,6 +123,7 @@ export class LivePainter {
     paintPondAir(ctx, game, this.pose);
     paintGlow(ctx, game, overlay.clock, this.pose);
     if (game.flags) paintFlags(ctx, game.flags, overlay.clock === 0);
+    paintBell(ctx, game, view);
     paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);

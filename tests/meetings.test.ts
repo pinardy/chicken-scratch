@@ -53,4 +53,14 @@ describe('an upside-down zone', () => {
     expect(game.bees!.count.swarmed).toBeGreaterThan(0);
     expect(game.body('hen')!.getPosition().x).toBeGreaterThan(5);
   });
+
+  it('has things roll the other way there when the board is tipped', () => {
+    const game = board([ceiling, hen(5, 5.4), { id: 'low', shape: { kind: 'ball', r: 0.4 }, x: 8.5, y: 0.4 }], { upside, tilt: 20 });
+    game.tip(20);
+    game.drawShape([[0.3, 0.1], [0.5, 0.1]]);
+    for (let i = 0; i < 45; i++) game.step();
+    // The right side is down, so what falls up goes to the left.
+    expect(game.body('low')!.getPosition().x).toBeGreaterThan(8.7);
+    expect(game.body('hen')!.getPosition().x).toBeLessThan(4.8);
+  });
 });

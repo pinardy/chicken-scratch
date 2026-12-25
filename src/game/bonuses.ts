@@ -407,6 +407,14 @@ export const BONUSES: Record<string, Bonus> = {
   'flip-ceiling': ink(2.5),
   'flip-shove': area('Draw only above the walls.', 0, 8.7, 10, 5.3),
   'flip-cake': straight,
+
+  // ---- tilt
+  'tilt-tip': ink(2.2),
+  'tilt-maze': time(11.5),
+  'tilt-marble': dots,
+  'tilt-chick': straight,
+  'tilt-plank': { type: 'shapes', max: 1 },
+  'tilt-boss': time(14),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

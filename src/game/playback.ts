@@ -85,7 +85,7 @@ export class Playback extends Attempt {
       const next = this.next;
       if (!next) return true;
       const left = next.step - this.steps;
-      if (next.type === 'aim') {
+      if (next.type === 'aim' || next.type === 'tip') {
         if (left > 0) return true;
       } else if (next.type === 'shape') {
         if (this.beat >= BREATH && left <= penTime(next.points)) this.draw(next);
@@ -107,7 +107,7 @@ export class Playback extends Attempt {
       }
       this.repeat(next);
       this.pen = 0;
-      if (next.type === 'aim') continue;
+      if (next.type === 'aim' || next.type === 'tip') continue;
       this.beat = 0;
       this.onInput?.(next.type, this);
     }

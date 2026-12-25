@@ -4,6 +4,7 @@ import { DEG } from './geometry';
 import { HALF } from './stroke';
 import { weightIn } from './moon';
 import { turnOf } from './turns';
+import { upright } from './tilt';
 import type { PieceDef } from './types';
 
 /**
@@ -116,7 +117,7 @@ export class Followers {
   /** Grip goes by weight, and so does how soon it can stop. */
   private readonly weight: number;
 
-  constructor(world: World, pieces: Array<{ def: PieceDef; body: Body }>) {
+  constructor(private readonly world: World, pieces: Array<{ def: PieceDef; body: Body }>) {
     this.weight = weightIn(world);
     for (const { def, body } of pieces) {
       if (def.shape.kind !== 'ball') continue;
@@ -276,8 +277,10 @@ export class Followers {
     const fa = this.followers.find((f) => f.body === a);
     const fb = this.followers.find((f) => f.body === b);
     if (!fa && !fb) return;
-    const n = contact.getWorldManifold(null)?.normal;
-    if (!n) return;
+    const normal = contact.getWorldManifold(null)?.normal;
+    if (!normal) return;
+    // On a board that is tipped, everything is a slope.
+    const n = upright(this.world, normal);
     // Points from A to B, so up is towards whoever stands on the other. Where things fall up it is down, and the ceiling is the ground.
     const f = fb && n.y * turnOf(b) > 0 ? fb : fa && n.y * turnOf(a) < 0 ? fa : null;
     if (!f) return;

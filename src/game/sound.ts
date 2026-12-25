@@ -312,6 +312,12 @@ export const sfx = {
     note(330, 0, 0.11, 'triangle', 0.016, 375);
     note(290, 0.09, 0.13, 'triangle', 0.012, 250);
   },
+  /** The whole board goes over to one side: the planks groan, and the cowbell on it says so. */
+  tipBoard(): void {
+    note(165, 0, 0.2, 'triangle', 0.05, 122);
+    note(740, 0.09, 0.16, 'triangle', 0.022, 722);
+    note(1130, 0.095, 0.12, 'sine', 0.014, 1110);
+  },
   /** Its rope gives way: a dull twang. */
   part(): void {
     note(420, 0, 0.16, 'triangle', 0.09, 140);

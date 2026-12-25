@@ -185,6 +185,20 @@ export function LevelPanel({ level, solved, onChange }: Props) {
           ? 'The spark on the board shows what is highest. Hay, planks that can burn and drawn lines catch fire, rockets are lit, ice, snowballs, crates and glass are gone, and foxes and crows run off. A hen, a chick or an egg that is struck ends the attempt. Everything else shrugs it off.'
           : 'Every few seconds lightning strikes whatever is highest.'}
       </p>
+      <Check
+        label="Tipping the board"
+        on={level.tilt !== undefined}
+        onChange={(on) => {
+          const { tilt: _, ...rest } = level;
+          onChange(on ? { ...rest, tilt: 20 } : rest);
+        }}
+      />
+      {level.tilt !== undefined && <Slider label="How far" value={level.tilt} min={NUM.tip.min} max={NUM.tip.max} step={1} show={(v) => `${v}° to either side`} onChange={(tilt) => onChange({ ...level, tilt }, 'tilt')} />}
+      <p className="field-note">
+        {level.tilt
+          ? 'The player holds a button, an arrow key or the phone to tip it, and everything rolls that way. The bell hangs in the top left corner. Water stays level with the board. The first shape still sets things going.'
+          : 'The player can tip everything to the left or the right.'}
+      </p>
       <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
 
       <h2 className="panel-title">Stars for</h2>

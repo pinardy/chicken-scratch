@@ -51,6 +51,7 @@ const tally = (game: Game) => ({
   ...game.hatching?.count,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   flags: game.flags?.reached,
+  tipped: game.tilt?.count,
   lost: game.status === 'lost',
 });
 
@@ -79,6 +80,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('stuck')) sfx.stick();
     if (isNew('vanished')) sfx.vanish();
     if (isNew('flags')) sfx.flag();
+    if (isNew('tipped')) sfx.tipBoard();
 
     if (isNew('press')) sfx.press();
     else if (isNew('release')) sfx.release();

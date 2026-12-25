@@ -1,4 +1,4 @@
-import { loop, pull, stamp, zigzag, type ScriptedShape } from './shapes';
+import { loop, pull, stamp, tip, zigzag, type ScriptedShape } from './shapes';
 
 /** One script per level that wins it with its extra challenge met (src/game/bonuses.ts), by level id. */
 export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -664,5 +664,21 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'pig-fly': [
     { at: 0, points: [[2.7, 7.7], [3.55, 8.7]] },
     { at: 2.2, points: [[2.55, 0.16], [2.55, 0.98], [3.35, 0.98], [3.35, 0.16]] },
+  ],
+  // ---- tilt
+  'tilt-tip': [{ at: 0, points: [[3.8, 7.6], [5.8, 7.6]] }, tip(0.8, 20)],
+  'tilt-maze': [{ at: 0, points: [[5, 12]] }, tip(0, 20), tip(2.8, -20), tip(5.8, 20)],
+  'tilt-marble': [{ at: 0, points: [[2.5, 10.2]] }, tip(0.5, 20), tip(3.8, -20), tip(7.5, 20)],
+  // Flat at its feet, and it can't roll over it.
+  'tilt-chick': [{ at: 0, points: [[2.45, 7.35], [3, 7.35]] }, tip(0.8, 20)],
+  // From so high up that the plank has cleared off by the time it lands.
+  'tilt-plank': [tip(0, -20), { at: 0, points: [[8.55, 12.5], [9.75, 12.5]] }, tip(4, 20)],
+  'tilt-boss': [
+    { at: 0, points: [[0.7, 10.92], [0.7, 12.02], [2.1, 12.02], [2.1, 10.92]] },
+    { at: 0, points: [[1.7, 2.85], [4.9, 2.85]] },
+    { at: 0, points: loop(5.7, 11.7, 0.25) },
+    tip(1, 20),
+    tip(4, -20),
+    tip(7.4, 20),
   ],
 };

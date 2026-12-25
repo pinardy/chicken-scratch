@@ -276,15 +276,17 @@ export class Slings {
     if (!aim?.power || !load.length) return [];
     const [lead] = [...load].sort((a, b) => b.getMass() - a.getMass());
     const from = lead.getWorldCenter();
-    const g = this.world.getGravity().y;
+    const g = this.world.getGravity();
     let [x, y] = [from.x, from.y];
-    const vx = aim.speed[0];
+    let vx = aim.speed[0];
     let vy = aim.speed[1];
     const out: Vec[] = [];
     for (let i = 0; i < DOTS; i++) {
       const was = new Vec2(x, y);
       for (let k = 0; k < DOT_STEPS; k++) {
-        vy += g * scaleAt(lead, [x, y]) * STEP;
+        const scale = scaleAt(lead, [x, y]);
+        vx += g.x * scale * STEP;
+        vy += g.y * scale * STEP;
         x += vx * STEP;
         y += vy * STEP;
       }
