@@ -59,6 +59,7 @@ function canonical(l: LevelDef): LevelDef {
       id: name(p.id),
       ...(p.button?.opens ? { button: { ...p.button, opens: name(p.button.opens) } } : {}),
       ...(p.burrow?.to ? { burrow: { to: name(p.burrow.to) } } : {}),
+      ...(p.lift?.to ? { lift: { ...p.lift, to: name(p.lift.to) } } : {}),
     })),
     ...(l.zones ? { zones: l.zones.map((z) => ({ ...z, id: name(z.id) })) } : {}),
     win: l.win.map(cond),

@@ -6,6 +6,8 @@ import { sfx } from '../game/sound';
 const SWEEP_GAP = 1.2;
 /** The same for the axle of a cart. */
 const AXLE_GAP = 0.8;
+/** And for the wheels of lifts. */
+const CREAK_GAP = 0.5;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
@@ -17,6 +19,7 @@ const tally = (game: Game) => ({
   turns: game.belts?.turns,
   stuck: game.honey?.count,
   ...game.mills?.count,
+  ...game.lifts?.count,
   squeaks: game.carts?.squeaks,
   ...game.snips?.count,
   splits: game.crates?.splits,
@@ -41,6 +44,7 @@ export function gameSounds(game: Game): () => void {
   let before = tally(game);
   let swept = -Infinity;
   let squeaked = -Infinity;
+  let creaked = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -72,6 +76,12 @@ export function gameSounds(game: Game): () => void {
       sfx.axle();
       squeaked = game.time;
     }
+    if (isNew('creaks') && game.status === 'running' && game.time - creaked >= CREAK_GAP) {
+      sfx.creak();
+      creaked = game.time;
+    }
+    // Scissors that cut its rope can be heard already.
+    if (isNew('parted') && !isNew('snipped')) sfx.part();
     if (isNew('snipped')) sfx.cut();
     else if (isNew('snaps')) sfx.snip();
     else if (isNew('quivers')) sfx.tick();

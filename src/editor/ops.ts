@@ -1,7 +1,9 @@
 import { BOARD_H, BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../game/types';
 import { animalHeight } from '../game/animals';
+import { HANGER, WHEEL_R, lowestTop } from '../game/lifts';
 import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
+import { findPartner, letDown, untied } from './liftLinks';
 import { follow, makeGoal, objectOf, subjectOf } from './goals';
 import { MOST, NUM } from './limits';
 import { boundsOf, localBox, restingY, type Box } from './shapes';
@@ -83,6 +85,8 @@ export function shift(p: PieceDef, x: number, y: number): PieceDef {
   const out = { ...p, x, y };
   if (p.pivot) out.pivot = [p.pivot[0] + x - p.x, p.pivot[1] + y - p.y];
   if (p.patrol) out.patrol = { ...p.patrol, to: clamp(p.patrol.to + x - p.x, 0, BOARD_W) };
+  // The wheel stays where it is, unless the platform is pushed up against it.
+  if (p.lift) out.lift = { ...p.lift, top: Math.max(p.lift.top, lowestTop(out)) };
   if (p.gate) out.gate = { to: [clamp(p.gate.to[0] + x - p.x, 0, BOARD_W), clamp(p.gate.to[1] + y - p.y, 0, BOARD_H)] };
   return out;
 }
@@ -94,8 +98,13 @@ export function shift(p: PieceDef, x: number, y: number): PieceDef {
 export function keepOnBoard(p: PieceDef, x: number, y: number): Vec {
   const b = boundsOf({ ...p, x: 0, y: 0 });
   if (p.fixed && ['shelf', 'slope', 'plank'].includes(kindOf(p))) return [clamp(x, 0, BOARD_W), clamp(y, 0, BOARD_H)];
-  return [clamp(x, -b.x0, BOARD_W - b.x1), clamp(y, -b.y0, BOARD_H - b.y1)];
+  // Its wheel has to be on the board as well.
+  const over = p.lift ? HANGER + 2 * WHEEL_R : 0;
+  return [clamp(x, -b.x0, BOARD_W - b.x1), clamp(y, -b.y0, BOARD_H - b.y1 - over)];
 }
+
+/** Where the wheel of a lift is: as high as the board allows, and no lower than its platform. */
+export const setTop = (p: PieceDef, top: number): PieceDef => ({ ...p, lift: { ...p.lift!, top: Math.max(lowestTop(p), Math.min(BOARD_H - WHEEL_R, top)) } });
 
 export function setRect(level: LevelDef, item: Extract<Item, { rect: Rect }>, r: Rect): LevelDef {
   const w = clamp(r.w, NUM.area.min, BOARD_W);
@@ -166,7 +175,8 @@ export function addPiece(level: LevelDef, kind: Kind): { level: LevelDef; sel: S
  * A new button works a gate or belt that has none, if there is one, or else the first. A new gate or belt is worked by the
  * buttons that did nothing.
  */
-function hookUp(level: LevelDef, { id, button, gate, belt, burrow }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift }: PieceDef): LevelDef {
+  if (lift) return findPartner(level, id);
   if (burrow) return pairUp(level, id);
   if (button) {
     const gates = worked(level);
@@ -257,7 +267,7 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
   let next: LevelDef;
   if (item.type === 'piece') {
     // The buttons that worked a gate or belt stay behind, and wait for another. So do the burrows that led to this one.
-    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : letGo(p, sel))) };
+    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : letDown(letGo(p, sel), sel))) };
   } else {
     const key = item.type === 'zone' ? 'zones' : AREA[item.type];
     next = { ...level, [key]: (level[key] as unknown[]).filter((_, i) => i !== item.i) };
@@ -326,7 +336,8 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
   // Beside the original where there is room, so that the copy can be seen.
   const dx = b.x1 + w <= BOARD_W ? w : b.x0 - w >= 0 ? -w : 0.5;
   const at = keepOnBoard(item.def, item.def.x + dx, item.def.y + (Math.abs(dx) === w ? 0 : 0.5));
-  const next = { ...level, pieces: [...level.pieces, { ...shift(item.def, ...at), id }] };
+  const next = { ...level, pieces: [...level.pieces, { ...untied(shift(item.def, ...at)), id }] };
+  if (item.def.lift) return { level: findPartner(next, id), sel: id };
   // A second burrow is what a burrow without another end was waiting for.
   return { level: item.def.burrow && !item.def.burrow.to ? pairUp(next, id) : next, sel: id };
 }

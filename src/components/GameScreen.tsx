@@ -9,6 +9,7 @@ import type { Reward } from '../game/flock';
 import { describeFires } from '../game/fire';
 import { describeGates } from '../game/gates';
 import { describeNight } from '../game/lights';
+import { describeLifts } from '../game/lifts';
 import { describeMills } from '../game/mills';
 import { describeSlings } from '../game/sling';
 import { describeSnips } from '../game/snips';
@@ -421,6 +422,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),
               game.mills && describeMills(game.mills),
+              game.lifts && describeLifts(game.lifts),
               level.dark && describeNight(level.pieces),
               game.slings && describeSlings(game.slings),
               game.snips && describeSnips(game.snips),

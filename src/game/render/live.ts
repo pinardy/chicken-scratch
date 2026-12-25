@@ -13,6 +13,7 @@ import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
 import { paintSpots, paintWetSpots } from './honey';
+import { paintLifts } from './lift';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
 import { NightPainter } from './night';
@@ -101,6 +102,7 @@ export class LivePainter {
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
+    paintLifts(ctx, game, overlay.clock, this.pose);
     paintCartBacks(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);

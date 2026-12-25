@@ -15,6 +15,7 @@ import { ButtonFields, GateFields } from './GateFields';
 import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
+import { LiftFields } from './LiftFields';
 import { MillFields } from './MillFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
@@ -82,6 +83,8 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
           <BeltFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.burrow ? (
           <BurrowFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' && item.def.lift ? (
+          <LiftFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' ? (
           <PieceFields p={item.def} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
         ) : item.type === 'line' ? (

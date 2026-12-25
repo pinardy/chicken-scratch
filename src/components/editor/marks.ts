@@ -236,7 +236,7 @@ function paintKnob(ctx: CanvasRenderingContext2D, { knob, side }: Handle, [x, y]
     }
   } else {
     // A two-headed arrow along the way it can be dragged.
-    const along: Record<string, number> = { h: Math.PI / 2, spring: Math.PI / 2, low: -Math.PI / 4, high: -Math.PI / 4 };
+    const along: Record<string, number> = { h: Math.PI / 2, spring: Math.PI / 2, top: Math.PI / 2, low: -Math.PI / 4, high: -Math.PI / 4 };
     ctx.rotate(turned + (along[knob] ?? 0) * (side || 1));
     ctx.moveTo(-6, 0);
     ctx.lineTo(6, 0);

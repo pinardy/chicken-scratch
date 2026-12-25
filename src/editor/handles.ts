@@ -1,11 +1,12 @@
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../game/types';
 import { kindOf } from './catalog';
 import { NUM } from './limits';
-import { itemAt, keepOnBoard, patch, resize, setPiece, setRect, shift, type Sel } from './ops';
+import { topOf } from '../game/lifts';
+import { itemAt, keepOnBoard, patch, resize, setPiece, setRect, setTop, shift, type Sel } from './ops';
 import { boundsOf, distanceTo, localBox, toBoard, toLocal } from './shapes';
 
 /** The knobs around whatever is selected, and what dragging each of them does. */
-type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high' | 'to';
+type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high' | 'to' | 'top';
 
 export interface Handle {
   knob: Knob;
@@ -49,7 +50,7 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   snowball: ['size'],
   cart: ['w', 'h', 'turn'],
   lantern: ['reach', 'turn'],
-  lift: ['w'],
+  lift: ['top', 'w'],
   rocket: ['h', 'turn'],
   pane: ['w', 'h', 'turn'],
   thin: ['w', 'turn'],
@@ -122,6 +123,9 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         break;
       case 'to':
         out.push({ knob, at: pull(def.gate!.to), side: 1 });
+        break;
+      case 'top':
+        out.push({ knob, at: pull([def.x, topOf(def)]), side: 1 });
     }
   }
   return out;
@@ -194,6 +198,8 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
       });
     case 'to':
       return set((q) => ({ ...q, gate: { to: slideTo(q, p) } }));
+    case 'top':
+      return set((q) => setTop(q, nearest(topOf(def) + p[1] - at[1], 0.05)));
     default:
       return from;
   }

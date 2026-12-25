@@ -267,6 +267,14 @@ export const BONUSES: Record<string, Bonus> = {
   'snow-thaw': time(6.3),
   'snow-avalanche': ink(4.7),
 
+  // ---- lifts
+  'lift-weight': straight,
+  'lift-load': ink(1.1),
+  'lift-step': ink(4.9),
+  'lift-egg': time(8),
+  'lift-chain': time(10),
+  'lift-grand': time(12),
+
   // ---- taller than the screen
   'tall-way-down': avoid('Don\u2019t let her set foot on the second plank.', touch('hen', 'far')),
   'tall-rise-and-shine': ink(11.5),

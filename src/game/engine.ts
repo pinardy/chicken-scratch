@@ -18,6 +18,7 @@ import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, s
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
+import { LIFT_ROUNDS, Lifts } from './lifts';
 import { shuns } from './lights';
 import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
@@ -192,6 +193,8 @@ export class Game {
   readonly carts: Carts | null;
   /** Windmills, on levels that have them. */
   readonly mills: Mills | null;
+  /** Lifts on pulleys, on levels that have them. */
+  readonly lifts: Lifts | null;
   /** Scissors, on levels that have them. */
   readonly snips: Snips | null;
   /** Rope ink, on levels that offer it. */
@@ -257,6 +260,7 @@ export class Game {
       : null;
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
+    this.lifts = level.pieces.some((p) => p.lift) ? new Lifts(this) : null;
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
@@ -724,10 +728,12 @@ export class Game {
     this.honey?.before();
     this.fires?.before(STEP);
     this.ropes?.before(STEP, clump);
+    this.lifts?.before();
     this.eraser?.before(STEP);
     this.mills?.before(this.status === 'running');
     if (this.ropes) this.ropes.step(STEP);
     else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
+    else if (this.lifts) this.world.step(STEP, ...LIFT_ROUNDS);
     else this.world.step(STEP, 8, 3);
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
     this.honey?.after();
@@ -742,6 +748,7 @@ export class Game {
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
+    this.lifts?.after(STEP);
     this.snips?.after(this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
     this.flags?.after(STEP, this.status === 'running');
@@ -787,7 +794,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || (this.status === 'running' && this.snips?.busy));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || (this.status === 'running' && this.snips?.busy));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

@@ -14,7 +14,7 @@ export const MOST_LOOSE = 24;
 const TURN = 15;
 const STEP_UP = 1.25;
 
-const isLoose = (p: PieceDef) => !p.fixed && !p.pivot && p.shape.kind !== 'star' && p.shape.kind !== 'fox' && p.shape.kind !== 'mill';
+const isLoose = (p: PieceDef) => !p.fixed && !p.pivot && p.shape.kind !== 'star' && p.shape.kind !== 'fox' && p.shape.kind !== 'mill' && !p.lift;
 
 /** Why there is no room for another one of these, or null. */
 export function noRoomFor(level: LevelDef, kind: Kind): string | null {
@@ -73,7 +73,7 @@ export function turned(p: PieceDef, way: 1 | -1): PieceDef {
 }
 
 /** There is no telling which way up a ball is, or a fox. */
-export const canTurn = (p: PieceDef) => !['ball', 'star', 'fox', 'mill'].includes(p.shape.kind);
+export const canTurn = (p: PieceDef) => !['ball', 'star', 'fox', 'mill'].includes(p.shape.kind) && !p.lift;
 
 export function resized(p: PieceDef, way: 1 | -1): PieceDef {
   const b = localBox(p.shape);
@@ -132,7 +132,7 @@ export function surprise(random: () => number = Math.random): LevelDef {
     const kind = any();
     // Some things do nothing by themselves.
     if (add(kind) && kind === 'button') add('gate');
-    if (kind === 'burrow') add('burrow');
+    if (kind === 'burrow' || kind === 'lift') add(kind);
   }
   return level;
 }

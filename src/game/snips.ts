@@ -6,6 +6,7 @@ import type { Fires } from './fire';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
 import type { Honey } from './honey';
 import { heldTo, moveJoint, undoJoint } from './joints';
+import type { Lifts } from './lifts';
 import type { Pond } from './pond';
 import type { Rope, Ropes } from './rope';
 import { DRAWN_DAMPING, HALF, STROKE_W, bodiesOf, shapeLine } from './stroke';
@@ -17,7 +18,7 @@ import type { InkChoice, PieceDef, Vec } from './types';
  * The rules, so that a player can plan around them:
  *  - They keep time from the start of the attempt, whatever else goes on, and snap shut on the beat.
  *  - A dashed line runs between the blades. Whatever the player has drawn that lies across it when they snap is cut
- *    right there, in any ink and however often it crosses. Nothing else is ever cut or hurt.
+ *    right there, in any ink and however often it crosses. So is the rope of a lift. Nothing else is ever cut or hurt.
  *  - Both halves go on as they were, each with its own weight and speed. What was pinned, tied or stuck to the line stays with
  *    the half that it is on.
  *  - Bits shorter than CRUMB are lost, and what is shorter than LEAST slips between the blades: dots, for one.
@@ -76,6 +77,7 @@ interface Board {
   readonly ropes: Ropes | null;
   readonly honey: Honey | null;
   readonly fires: Fires | null;
+  readonly lifts: Lifts | null;
 }
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 1.8, h: 0.8 });
@@ -140,7 +142,7 @@ export class Snips {
 
   /** True while the next snap will still change something, so the board has not settled yet. */
   get busy(): boolean {
-    if (this.threat.step !== this.steps) this.threat = { step: this.steps, is: this.blades.some((b) => this.board.drawn.some((d) => this.isBetween(b, d))) };
+    if (this.threat.step !== this.steps) this.threat = { step: this.steps, is: this.blades.some((b) => this.board.drawn.some((d) => this.isBetween(b, d)) || this.liftsAt(b).length > 0) };
     return this.threat.is;
   }
 
@@ -177,7 +179,18 @@ export class Snips {
       const { snipped } = this.count;
       // A copy, because halves are added on the way.
       for (const d of [...this.board.drawn]) if (this.snap(b, d)) this.count.snipped = snipped + 1;
+      for (const { tackle, at } of this.liftsAt(b)) {
+        this.board.lifts!.part(tackle);
+        this.cuts.push({ at, ink: 'rope', step: this.steps });
+        this.count.snipped = snipped + 1;
+      }
     }
+  }
+
+  /** The ropes of lifts that are between the blades. */
+  private liftsAt({ body, rivet, tip }: Blades): ReturnType<Lifts['between']> {
+    const [a, b] = [rivet, tip].map((x) => body.getWorldPoint(new Vec2(x, 0)));
+    return this.board.lifts?.between([a.x, a.y], [b.x, b.y]) ?? [];
   }
 
   private isBetween(b: Blades, d: DrawnShape): boolean {
