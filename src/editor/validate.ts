@@ -204,7 +204,8 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (lamp) out.lamp = lamp;
   const bare = isBox && solid && !out.fire && !burns && !breaks && !out.fragile && !out.metal && !out.coat && !lamp;
   const lift = bare && !fixed && !swings && r.lift !== undefined ? record(r.lift) : undefined;
-  // Who hangs on the other end is looked up once every piece is known.
+  // It hangs level. Who is on the other end is looked up once every piece is known.
+  if (lift) delete out.angle;
   if (lift) out.lift = { top: num(lift.top, NUM.y), ...(typeof lift.to === 'string' ? { to: lift.to } : {}) };
   const rocket = bare && !fixed && !swings && !lift && r.rocket !== undefined ? record(r.rocket) : undefined;
   if (rocket) out.rocket = { push: num(rocket.push, NUM.rocketPush), lasts: num(rocket.lasts, NUM.rocketLasts) };

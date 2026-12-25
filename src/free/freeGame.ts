@@ -577,6 +577,8 @@ function whereItIs({ def, body }: PieceInstance): PieceDef {
   const { x, y } = body.getPosition();
   const turns = (body.getAngle() / DEG) % 360;
   const angle = turns > 180 ? turns - 360 : turns <= -180 ? turns + 360 : turns;
+  // A lift goes straight up and down, and hangs still when it is by itself. The rest is not worth a mention, unless it has come down.
+  if (def.lift && Math.abs(x - def.x) + Math.abs(angle) / 60 < 0.01 && (def.lift.to || Math.abs(y - def.y) < 0.01)) return def.lift.to && y !== def.y ? { ...def, y } : def;
   // A mill turns, but its hub stays put.
   if (def.shape.kind === 'mill') return { ...def, angle };
   if (def.x === x && def.y === y && (def.angle ?? 0) === angle) return def;

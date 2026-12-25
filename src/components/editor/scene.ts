@@ -68,6 +68,7 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   belt: { shape: { kind: 'box', w: 1.9, h: 0.45 } },
   mill: { shape: { kind: 'mill', r: 0.95, sails: 4 } },
   cart: { shape: { kind: 'cart', w: 2, h: 1.6 } },
+  lift: { shape: { kind: 'box', w: 1.7, h: 0.25 } },
   snips: { shape: { kind: 'box', w: 1.9, h: 1 } },
   pane: { shape: { kind: 'box', w: 0.45, h: 1.7 } },
   thin: { shape: { kind: 'box', w: 1.9, h: 0.26 } },
@@ -102,7 +103,10 @@ function pictures(): Sheet {
     if (p.pivot) p.pivot = [x, y];
     // Without the way it slides.
     if (p.gate) p.gate = { to: [x, y] };
+    // With its wheel just above it, and both in the middle of the cell.
+    if (p.lift) [p.y, p.lift] = [y - 0.6, { top: y + 0.45 }];
     const b = boundsOf(p);
+    if (p.lift) b.y1 = y + 0.95;
     const x1 = b.x1 + (p.wind?.reach ?? 0);
     at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
     return p;

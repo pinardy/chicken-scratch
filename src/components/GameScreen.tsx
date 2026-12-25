@@ -12,6 +12,7 @@ import { describeFlood, warnOfFlood } from '../game/flood';
 import { describeGates } from '../game/gates';
 import { describeNight } from '../game/lights';
 import { describeIce } from '../game/melt';
+import { describeLifts } from '../game/lifts';
 import { describeMills } from '../game/mills';
 import { describeRockets } from '../game/rockets';
 import { describeMirror } from '../game/mirror';
@@ -444,6 +445,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.ice && describeIce(game.ice),
               game.mills && describeMills(game.mills),
               game.mirror && describeMirror(),
+              game.lifts && describeLifts(game.lifts),
               level.dark && describeNight(level.pieces),
               game.slings && describeSlings(game.slings),
               game.snips && describeSnips(game.snips),

@@ -277,6 +277,16 @@ export const sfx = {
     note(1240, 0, 0.09, 'triangle', 0.014, 1480);
     note(1390, 0.12, 0.07, 'triangle', 0.01, 1180);
   },
+  /** The wheel of a lift as the rope runs over it: soft wood on wood, barely there. */
+  creak(): void {
+    note(330, 0, 0.11, 'triangle', 0.016, 375);
+    note(290, 0.09, 0.13, 'triangle', 0.012, 250);
+  },
+  /** Its rope gives way: a dull twang. */
+  part(): void {
+    note(420, 0, 0.16, 'triangle', 0.09, 140);
+    hush(0, 0.06, 1800, 0.08, 1, 0.03);
+  },
   /** Scissors are about to snap: two tiny ticks, for those who listen for them. */
   tick(): void {
     note(1900, 0, 0.025, 'triangle', 0.02, 1500);

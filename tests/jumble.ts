@@ -25,6 +25,8 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   pieces.push(...pieces.filter((p) => p.rocket).map((p): PieceDef => ({ ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.85) })));
   const wired = pieces.filter((p) => p.gate || p.belt);
   const holes = pieces.filter((p) => p.burrow);
+  const lifts = pieces.filter((p) => p.lift);
+  for (let i = 1; i < lifts.length; i += 2) [lifts[i - 1].lift!.to, lifts[i].lift!.to] = [lifts[i].id, lifts[i - 1].id];
   for (const p of pieces) {
     if (p.button && wired.length) p.button = { ...p.button, opens: among(wired).id };
     if (p.burrow && holes.length > 1) p.burrow = { to: among(holes.filter((q) => q !== p)).id };
