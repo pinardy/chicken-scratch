@@ -54,6 +54,7 @@ import {
   type Vec,
   type ZoneDef,
 } from './types';
+import { Upside } from './upside';
 import { Vanish } from './vanish';
 import { Yard, isYardPiece } from './yard';
 
@@ -193,6 +194,8 @@ export class Game {
   readonly flood: Flood | null;
   /** The mud, on levels that have some. */
   readonly mud: Mud | null;
+  /** Where everything falls up, on levels that have that. */
+  readonly upside: Upside | null;
   /** Snowballs, on levels that have them. */
   readonly snow: Snow | null;
   /** Breakable pieces, on levels that have them. */
@@ -281,6 +284,7 @@ export class Game {
     this.pond = level.water?.length || level.flood ? new Pond(this.world, level.flood ? [...(level.water ?? [])] : level.water!, this.pieces) : null;
     this.flood = level.flood ? new Flood(level.flood, this.pond!, this.pieces, this.yard, level.free) : null;
     this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => isMill(p.def)).map((p) => p.body))) : null;
+    this.upside = level.upside?.length ? new Upside(this.world, level.upside) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined || p.snaps !== undefined)
@@ -866,6 +870,7 @@ export class Game {
     for (const d of this.drawn) copyPose(d.body, d.prev);
     const clump = this.honey ? (body: Body) => this.honey!.clump(body) : undefined;
     const round = this.ropes ? STEP / SUBSTEPS : STEP;
+    this.upside?.before();
     this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)), clump);
     this.belts?.before(STEP, round);
     // Sails change what the wind gets to, and keep things that touch them awake.

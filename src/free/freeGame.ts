@@ -30,7 +30,7 @@ export interface Line {
 
 /** Where the player put everything, whatever has become of it since. This is what is saved. */
 export interface Setup {
-  /** Only its pieces, water, mud and scenery count. */
+  /** Only its pieces, water, mud, upside-down zones and scenery count. */
   level: LevelDef;
   lines: Line[];
 }
@@ -85,6 +85,7 @@ const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef
   pieces,
   ...(level.water?.length ? { water: level.water } : {}),
   ...(level.mud?.length ? { mud: level.mud } : {}),
+  ...(level.upside?.length ? { upside: level.upside } : {}),
   ...(level.moon ? { moon: true } : {}),
   ...(level.storm ? { storm: level.storm } : {}),
   // Rope is hard work: a board that has it takes three times as long to work out.
@@ -293,7 +294,7 @@ export class FreeGame extends Attempt {
       else game.lineOf.set(game.addCopy(plus.shape, twin, false), line);
     }
     // What rested on something that has gone may have been fast asleep.
-    if (without.length || next.moon !== now.moon || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
+    if (without.length || next.moon !== now.moon || next.upside !== now.upside || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
       for (const b of bodies.values()) if (b.isDynamic()) b.setAwake(true);
     }
     if (this.pull && game.slings?.slings[this.pull.sling]?.def === this.slings!.slings[this.pull.sling].def) game.pull = this.pull;
@@ -319,7 +320,7 @@ export class FreeGame extends Attempt {
     // Half a plank is no such thing: "Again" brings back the whole of it.
     pieces.push(...next.pieces.filter((p) => !p.half && !level.pieces.some((q) => q.id === p.id)));
     const left = without.map((d) => this.lineOf.get(d));
-    return { level: { ...level, water: next.water, mud: next.mud, moon: next.moon, storm: next.storm, pieces }, lines: lines.filter((l) => !left.includes(l)) };
+    return { level: { ...level, water: next.water, mud: next.mud, upside: next.upside, moon: next.moon, storm: next.storm, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }
 
   private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true, whole = true): DrawnShape {
@@ -422,7 +423,7 @@ export class FreeGame extends Attempt {
 
   /** A board with nothing on it but one of the shapes from this one, for carrying it about. */
   justThis(d: DrawnShape): { game: FreeGame; shape: DrawnShape } {
-    const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined, mud: undefined }, lines: [] }, [], d.rope !== undefined);
+    const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined, mud: undefined, upside: undefined }, lines: [] }, [], d.rope !== undefined);
     return { game, shape: game.addCopy(d, () => undefined, true, false) };
   }
 

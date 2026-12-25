@@ -3,6 +3,7 @@ import type { Body, Fixture, World } from 'planck';
 import { dist, lerp, segmentHitsRect } from './geometry';
 import { EARTH, weightIn } from './moon';
 import { isMudGrip } from './mud';
+import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -249,7 +250,7 @@ export class Gates {
     return g.length > 0 ? lerp(g.from, g.to, g.out / g.length) : g.from;
   }
 
-  /** Whether a gate has to wait. It may lift things, but only if there is room for them above. */
+  /** Whether a gate has to wait. It may lift things, but only if there is room for them above. Where things fall up, that is pushing them down. */
   private blocked(body: Body, dir: Vec, room: number, tied: (b: Body) => boolean, clump: Clump, seen: Set<Body>): boolean {
     for (const other of this.inTheWay(body, dir, room)) {
       if (seen.has(other)) continue;
@@ -261,7 +262,7 @@ export class Gates {
       }
       // What is tied to the gate goes along whichever way it goes, unless it would be squeezed against something.
       const load = clump(other);
-      if (!load || (!tied(other) && (dir[1] < LIFTS || isHeld(other)))) return true;
+      if (!load || (!tied(other) && (dir[1] * turnOf(other) < LIFTS || isHeld(other)))) return true;
       for (const b of load) seen.add(b);
       if (load.some((b) => this.blocked(b, dir, room, tied, clump, seen))) return true;
     }

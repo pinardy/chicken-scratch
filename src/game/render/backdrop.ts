@@ -17,6 +17,7 @@ import { paintCutLines } from './snips';
 import { paintStormSky } from './storm';
 import { paintHeights, paintPoles } from './tall';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
+import { paintUpside } from './upside';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
 const FARM = {
@@ -54,6 +55,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (level.dark && level.moon) paintEarth(ctx, sunOf(level));
   if (level.water) paintPondBack(ctx, level.water);
   if (level.mud) paintMudBack(ctx, level.mud);
+  if (level.upside) paintUpside(ctx, level.upside);
 
   if (game.mirror) paintMirror(ctx, game.height);
   if (game.magnets) paintField(ctx, game.magnets.magnets);

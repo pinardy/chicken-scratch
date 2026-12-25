@@ -37,6 +37,8 @@ const WATER = { x: 0, y: 0, w: BOARD_W, h: 3 };
 const STORM = { every: 6 };
 /** And the mud, which lies underneath if there are both. */
 const MUD = { x: 0, y: 0, w: BOARD_W, h: 1.5 };
+/** Where things fall up: the right-hand side, so that they can be put in there and taken out again. */
+const UPSIDE = { x: 5.5, y: 1.5, w: 4.5, h: 9 };
 
 interface Props {
   onBack: () => void;
@@ -253,6 +255,13 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const on = Boolean(now.mud?.length);
     act(live.current.changed({ now, next: { ...now, mud: on ? undefined : [MUD] } }));
     sfx.splat(on ? 0.2 : 0.8);
+  };
+
+  const upside = () => {
+    const now = live.current.board();
+    const on = Boolean(now.upside?.length);
+    act(live.current.changed({ now, next: { ...now, upside: on ? undefined : [UPSIDE] } }));
+    say(on ? 'Everything falls down again.' : 'In the marked area everything falls up.');
   };
 
   const bin = (id: string) => {
@@ -670,7 +679,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
           <InkPicker inks={INK_IDS} picked={ink} onPick={setInk} disabled={false} />
         </div>
         <div className="tray-body">
-          <ToyShelf isOut={(kind) => noRoomFor(now, kind) !== null} water={Boolean(now.water?.length)} onTap={drop} onWater={water} mud={Boolean(now.mud?.length)} onMud={mud} onTake={onTake} onCarry={(e) => grab.current && carry(grab.current, e)} onDrop={onDrop} />
+          <ToyShelf isOut={(kind) => noRoomFor(now, kind) !== null} water={Boolean(now.water?.length)} onTap={drop} onWater={water} mud={Boolean(now.mud?.length)} onMud={mud} upside={Boolean(now.upside?.length)} onUpside={upside} onTake={onTake} onCarry={(e) => grab.current && carry(grab.current, e)} onDrop={onDrop} />
         </div>
         <p className="free-away" aria-hidden>
           Back in the box
@@ -716,7 +725,7 @@ const asIs = (game: FreeGame) => {
 /** What a press at p is on, if anything. Something small in front of something big comes first. */
 function thingAt(game: FreeGame, p: Vec, reach: number): string | null {
   const named = (d: DrawnShape | null) => (d && game.lineOf.get(d)?.id) ?? null;
-  const pieces = (slop: number) => pick({ ...game.board(), water: undefined, mud: undefined, zones: undefined, noDraw: undefined }, p, slop)[0] ?? null;
+  const pieces = (slop: number) => pick({ ...game.board(), water: undefined, mud: undefined, upside: undefined, zones: undefined, noDraw: undefined }, p, slop)[0] ?? null;
   return named(game.shapeAt(p, 0)) ?? pieces(0) ?? named(game.shapeAt(p, reach)) ?? pieces(reach);
 }
 

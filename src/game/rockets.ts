@@ -4,6 +4,7 @@ import type { Pose } from './engine';
 import type { Found } from './fire';
 import { EARTH, paceIn } from './moon';
 import type { Pond } from './pond';
+import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -170,7 +171,7 @@ export class Rockets {
     const across = v.x * y - v.y * x;
     const push = Math.min(def.rocket!.push, Math.max(0, (TOP_SPEED - along) / dt));
     // The part of gravity that pulls it aside is -g * x that way.
-    const hold = this.world.getGravity().y * x - across * FINS;
+    const hold = this.world.getGravity().y * turnOf(body) * x - across * FINS;
     const m = body.getMass();
     body.applyForce(new Vec2((x * push + y * hold) * m, (y * push - x * hold) * m), body.getWorldCenter(), true);
   }

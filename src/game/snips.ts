@@ -10,6 +10,7 @@ import type { Lifts } from './lifts';
 import type { Pond } from './pond';
 import type { Rope, Ropes } from './rope';
 import { DRAWN_DAMPING, HALF, STROKE_W, bodiesOf, shapeLine } from './stroke';
+import { ownScale } from './turns';
 import type { InkChoice, PieceDef, Vec } from './types';
 
 /**
@@ -363,7 +364,7 @@ export class Snips {
       angle: from.getAngle(),
       linearDamping: from.getLinearDamping(),
       angularDamping: from.getAngularDamping(),
-      gravityScale: from.getGravityScale(),
+      gravityScale: ownScale(from),
     });
   }
 

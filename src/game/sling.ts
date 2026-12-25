@@ -2,6 +2,7 @@ import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Contact, World } from 'planck';
 import { DEG, dist } from './geometry';
 import { isMudGrip } from './mud';
+import { scaleAt } from './turns';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -275,7 +276,7 @@ export class Slings {
     if (!aim?.power || !load.length) return [];
     const [lead] = [...load].sort((a, b) => b.getMass() - a.getMass());
     const from = lead.getWorldCenter();
-    const g = this.world.getGravity().y * lead.getGravityScale();
+    const g = this.world.getGravity().y;
     let [x, y] = [from.x, from.y];
     const vx = aim.speed[0];
     let vy = aim.speed[1];
@@ -283,7 +284,7 @@ export class Slings {
     for (let i = 0; i < DOTS; i++) {
       const was = new Vec2(x, y);
       for (let k = 0; k < DOT_STEPS; k++) {
-        vy += g * STEP;
+        vy += g * scaleAt(lead, [x, y]) * STEP;
         x += vx * STEP;
         y += vy * STEP;
       }

@@ -2,6 +2,7 @@ import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
 import { EARTH } from './moon';
+import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -166,7 +167,7 @@ export class Eggs {
       }
       if (egg.body.isDynamic()) {
         // Being held up is not a jolt either.
-        const held = blows ? this.world.getGravity().y * dt : 0;
+        const held = blows ? this.world.getGravity().y * dt * turnOf(egg.body) : 0;
         push[1] += held;
         net[1] += held;
         const recent = this.recent.get(egg)!;
@@ -225,7 +226,7 @@ export class Eggs {
     let on = body;
     let spot = new Vec2(p.x, 0);
     let up = new Vec2(0, 1);
-    this.world.rayCast(new Vec2(p.x, p.y), new Vec2(p.x, -0.5), (f, point, normal, fraction) => {
+    this.world.rayCast(new Vec2(p.x, p.y), new Vec2(p.x, turnOf(body) < 0 ? p.y + 20 : -0.5), (f, point, normal, fraction) => {
       if (f.isSensor() || f.getBody() === body) return -1;
       on = f.getBody();
       spot = point.clone();

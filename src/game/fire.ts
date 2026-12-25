@@ -9,6 +9,7 @@ import type { Rockets } from './rockets';
 import type { Rope, Ropes } from './rope';
 import type { Snow } from './snow';
 import { DOT_R, DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
+import { ownScale } from './turns';
 import type { InkChoice, PieceDef, Vec } from './types';
 
 /**
@@ -632,7 +633,7 @@ export class Fires {
       angle: from.getAngle(),
       linearDamping: from.getLinearDamping(),
       angularDamping: from.getAngularDamping(),
-      gravityScale: from.getGravityScale(),
+      gravityScale: ownScale(from),
     });
     const old = run.flatMap((b) => b.fixtures);
     for (const b of run) {

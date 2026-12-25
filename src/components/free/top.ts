@@ -30,7 +30,7 @@ export class Top {
   piece(level: LevelDef, def: PieceDef, [x, y]: Vec): void {
     // The live painter leaves what is nailed down to the backdrop, and there is none here.
     const inHand: PieceDef = { ...shift(def, x, y), fixed: false, fragile: undefined };
-    const game = attempt({ ...level, water: undefined, mud: undefined, pieces: [inHand], free: true });
+    const game = attempt({ ...level, water: undefined, mud: undefined, upside: undefined, pieces: [inHand], free: true });
     if (game) this.ready().painter.paint(game, { clock: 0 });
   }
 

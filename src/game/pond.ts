@@ -2,6 +2,7 @@ import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { cartPlan } from './carts';
 import { paceIn, weightIn } from './moon';
+import { turnOf } from './turns';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
 
 /**
@@ -220,7 +221,7 @@ export class Pond {
     const at = wet ? new Vec2(mx / area, my / area) : body.getWorldCenter().clone();
     if (f.round) at.set(body.getWorldCenter());
     const displaced = wet ? WATER_DENSITY * f.lift * area : 0;
-    const lift = displaced * -this.world.getGravity().y;
+    const lift = displaced * -this.world.getGravity().y * turnOf(body);
 
     if (wet && !f.wet) this.splash(f, at, surface, half);
     f.wet = wet;

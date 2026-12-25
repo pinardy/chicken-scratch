@@ -392,6 +392,13 @@ export const BONUSES: Record<string, Bonus> = {
   'bees-trap': offTheFloor,
   'bees-switch': time(7.5),
   'bees-sting': time(14.8),
+  // ---- upside down
+  'flip-upstairs': area('Draw only in the bottom two metres.', 0, 0, 10, 2),
+  'flip-thin-air': time(3.8),
+  'flip-above': circles,
+  'flip-ceiling': ink(2.5),
+  'flip-shove': area('Draw only above the walls.', 0, 8.7, 10, 5.3),
+  'flip-cake': straight,
 };
 
 export function withBonus(level: LevelDef): LevelDef {
