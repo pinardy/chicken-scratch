@@ -91,6 +91,7 @@ const ABOUT = {
   zone: 'A target for one of the goals.',
   wire: 'Players can’t draw in here. Drawn shapes can still pass through.',
   pond: 'Water, up to the top edge.',
+  mud: 'Slows down whatever goes in. What is heavy sinks slowly, and long, light lines lie on top.',
 };
 
 export function titleOf(level: LevelDef, item: Item): string {
@@ -175,6 +176,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
         </>
       );
     case 'hen':
+    case 'snowball':
     case 'cannonball':
       return (
         <>

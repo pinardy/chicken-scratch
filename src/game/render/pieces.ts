@@ -10,6 +10,7 @@ import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintTag } from './flame';
 import { paintHat, paintPlumage } from './hen';
 import { paintIron, paintPail } from './magnet';
+import { paintSnowball, paintSnowCap } from './snow';
 import { COLORS, P, SH, TAU } from './theme';
 
 function skinOf(def: PieceDef): Skin {
@@ -94,12 +95,11 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
       edge = paintTimber(ctx, def);
       break;
     case 'snow':
-      ctx.fillStyle = '#f4f8fb';
-      ctx.fill();
-      edge = '#a9bccb';
+      edge = paintSnowball(ctx, birdRadius(def), pose.a);
       break;
   }
   ctx.restore();
+  if (def.coat === 'snow') paintSnowCap(ctx, def, pose.a);
   piecePath(ctx, def);
   ctx.strokeStyle = edge;
   ctx.lineWidth = skin === 'timber' ? 0.035 : 0.045;

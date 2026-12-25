@@ -3,6 +3,7 @@ import { BOARD_W } from '../types';
 import { paintBurrows } from './burrow';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
+import { paintMudBack } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
@@ -38,6 +39,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const level = game.level;
   paintFarm(ctx, hash(level.id), game.height);
   if (level.water) paintPondBack(ctx, level.water);
+  if (level.mud) paintMudBack(ctx, level.mud);
 
   if (game.magnets) paintField(ctx, game.magnets.magnets);
   if (game.mills) paintMillPosts(ctx, game.mills);

@@ -3,8 +3,10 @@ import type { Body, Fixture, Joint, World } from 'planck';
 import type { DrawnShape, Pin, PieceInstance, Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength, turnAngle } from './geometry';
 import type { Honey } from './honey';
+import { isMudGrip } from './mud';
 import type { Pond } from './pond';
 import type { Rope, Ropes } from './rope';
+import type { Snow } from './snow';
 import { DOT_R, DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
 
@@ -109,6 +111,7 @@ interface Board {
   readonly pond: Pond | null;
   readonly ropes: Ropes | null;
   readonly honey: Honey | null;
+  readonly snow: Snow | null;
   readonly level: { water?: Rect[]; free?: boolean };
 }
 
@@ -207,6 +210,11 @@ export class Fires {
   /** All she leaves behind is a little smoke. */
   singe(bird: Body): void {
     this.puff(middleOf(bird), 'smoke', 0.6);
+  }
+
+  /** A snowball leaves nothing but steam. */
+  melt(body: Body): void {
+    this.hiss(middleOf(body), 0.4);
   }
 
   /** Burn on from another board, of which this one is a copy. `twin` finds what stands in for a body there. */
@@ -381,6 +389,7 @@ export class Fires {
     const feel = (own: Body, mine: DrawnShape | null, fixture: Fixture, flame: number) =>
       this.reach(own, fixture, flame, (other, at) => {
         const body = other.getBody();
+        this.board.snow?.heat(body);
         const bird = this.birds.get(body);
         if (bird && running) this.scorched ??= { ...bird, body, at: this.time };
         const k = this.byBody.get(body);
@@ -592,7 +601,7 @@ export class Fires {
   /** Everything that is pinned or tied to a line, with the bit of it that it is fixed to. Honey sees to its own (see Honey.split). */
   private jointsOf({ body, bits }: Part): Array<{ joint: Joint; bit: Bit }> {
     return jointsOn(body).flatMap((joint) => {
-      if (this.board.honey?.owns(joint)) return [];
+      if (this.board.honey?.owns(joint) || isMudGrip(joint)) return [];
       // A finger that is pulling at it (free play) loses its hold.
       if (joint.getType() === 'mouse-joint') {
         this.board.world.destroyJoint(joint);
@@ -652,7 +661,7 @@ function copyPose(body: Body, out: Pose): void {
 }
 
 /** Off the board, for good. Whatever leant on it, lay on it or was tied to it is on its own now. */
-function takeAway(body: Body): void {
+export function takeAway(body: Body): void {
   for (let e = body.getContactList(); e; e = e.next ?? null) e.other?.setAwake(true);
   for (let j = body.getJointList(); j; j = j.next ?? null) j.other?.setAwake(true);
   body.setActive(false);

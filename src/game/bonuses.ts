@@ -213,6 +213,14 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+
+  // ---- mud and snow
+  'snow-effect': ink(1.5),
+  'snow-mudlark': ink(3.3),
+  'snow-slim': avoid('Don\u2019t let the snowball touch the wall.', touch('snowball', 'rightWall')),
+  'snow-mudbath': time(5.9),
+  'snow-thaw': time(6.3),
+  'snow-avalanche': ink(4.7),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

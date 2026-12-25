@@ -17,8 +17,10 @@ import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
 import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
+import { Mud } from './mud';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
+import { Snow, isSnowball } from './snow';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -155,6 +157,10 @@ export class Game {
   readonly yard: Yard | null;
   /** The water, on levels that have some. */
   readonly pond: Pond | null;
+  /** The mud, on levels that have some. */
+  readonly mud: Mud | null;
+  /** Snowballs, on levels that have them. */
+  readonly snow: Snow | null;
   /** Breakable pieces, on levels that have them. */
   readonly eggs: Eggs | null;
   /** Magnets, on levels that have them. */
@@ -202,6 +208,7 @@ export class Game {
     this.softenLandings();
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
+    this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => isMill(p.def)).map((p) => p.body))) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
@@ -218,6 +225,12 @@ export class Game {
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
+    this.snow = level.pieces.some(isSnowball)
+      ? new Snow(this.pieces, (body, r) => {
+          this.pond?.resize(body, r);
+          this.burrows?.resized(body);
+        }, level.free)
+      : null;
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
@@ -638,6 +651,7 @@ export class Game {
     // Sails change what the wind gets to, and keep things that touch them awake.
     this.yard?.before(STEP, this.status === 'running', !this.mills && !this.isMoving());
     this.pond?.before(STEP, !this.mills && !this.isMoving());
+    this.mud?.before(STEP);
     this.magnets?.before(STEP);
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
@@ -661,6 +675,7 @@ export class Game {
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
+    this.snow?.after(STEP, (body) => this.fires?.melt(body));
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
@@ -703,7 +718,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy);
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.snow?.melting || this.mud?.splatting);
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
