@@ -83,6 +83,19 @@ export function LevelPanel({ level, solved, onChange }: Props) {
           ? 'How many drawn shapes the player may rub out again. A level has pins or an eraser, not both.'
           : 'Tapping a drawn shape rubs it out, but it still counts as a shape. This takes the place of pins.'}
       </p>
+      <Check
+        label="At night"
+        on={Boolean(level.dark)}
+        onChange={(on) => {
+          const { dark: _, ...rest } = level;
+          onChange(on ? { ...rest, dark: true } : rest);
+        }}
+      />
+      <p className="field-note">
+        {level.dark
+          ? 'Only lanterns and fires give light. The rest shows as outlines, and foxes who pace keep out of the light. It gets properly dark when you try it.'
+          : 'It gets dark, so that lanterns and fires matter.'}
+      </p>
       <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
 
       <h2 className="panel-title">Stars for</h2>

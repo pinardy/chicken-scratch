@@ -255,4 +255,17 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[0.45, 2.9], [0.75, 2.45]] },
     { at: 0.5, ink: 'rope', points: [[4.75, 6.75], [8, 7.1]] },
   ],
+
+  'night-light': [0, 0.3, 0.6].map((at) => ({ at, points: [[3.62, 7.6]] })),
+  'night-tunnel': [{ at: 0, points: [[3.3, 7.5], [4.3, 8.5]] }],
+  'night-close': [{ at: 0, ink: 'normal', points: [[7.4, 0.2], [8.6, 0.2], [8.6, 1.2]] }],
+  'night-hush': [{ at: 0, points: [[3.6, 8], [6.9, 3], [6.4, 0.2]] }],
+  'night-hold': [{ at: 0, points: [[5.2, 5.9], [6, 5]] }],
+  'night-slow': [{ at: 0, points: [[3.6, 4.4], [3, 5], [2.4, 4.2], [2.6, 5.4], [5, 5.4], [5.6, 4]] }],
+  'night-lighthouse': [{ at: 0, points: [[5, 0.85], [4.2, 1.7], [4.85, 2.4]] }],
+  'night-darkest': [
+    { at: 0, points: [[4.2, 4.1], [2.9, 5.9]] },
+    { at: 0.4, points: [[2.1, 4.4], [2.75, 5.7]] },
+    { at: 0.8, points: [[4.4, 9.2], [6.8, 7.9]] },
+  ],
 };

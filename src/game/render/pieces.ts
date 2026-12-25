@@ -9,6 +9,7 @@ import { isYardPiece } from '../yard';
 import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintTag } from './flame';
 import { paintHat, paintPlumage } from './hen';
+import { paintLantern } from './lantern';
 import { paintIron, paintPail } from './magnet';
 import { COLORS, P, SH, TAU } from './theme';
 
@@ -71,7 +72,8 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   const skin = skinOf(def);
   let edge: string;
   ctx.save();
-  switch (skin) {
+  if (def.lamp && def.shape.kind === 'box') edge = paintLantern(ctx, def);
+  else switch (skin) {
     case 'hen':
       edge = paintPlumage(ctx, birdRadius(def), currentOutfit());
       break;

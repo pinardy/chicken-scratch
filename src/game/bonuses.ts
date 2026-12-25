@@ -213,6 +213,16 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+
+  // ---- night
+  'night-light': dots,
+  'night-tunnel': ink(1.6),
+  'night-close': { type: 'without', ink: 'ice' },
+  'night-hush': avoid('Don\u2019t touch the basket with your line.', touch(DRAWN, 'cup')),
+  'night-hold': avoid('Don\u2019t touch the beam with your honey.', touch(DRAWN, 'beam')),
+  'night-slow': ink(8),
+  'night-lighthouse': also('Make the lantern bump against the bridge.', touch('lantern', 'bridge')),
+  'night-darkest': straight,
 };
 
 export function withBonus(level: LevelDef): LevelDef {

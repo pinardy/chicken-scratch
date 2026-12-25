@@ -1,6 +1,7 @@
 import type { Game, Pose } from '../engine';
-import { BOARD_W } from '../types';
+import { BOARD_W, type LevelDef, type Vec } from '../types';
 import { paintBurrows } from './burrow';
+import { paintDusk } from './dusk';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
 import { drawPiece, layerOf } from './pieces';
@@ -37,6 +38,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   toWorldSpace(ctx, view);
   const level = game.level;
   paintFarm(ctx, hash(level.id), game.height);
+  if (level.dark) paintDusk(ctx, game.height, sunOf(level));
   if (level.water) paintPondBack(ctx, level.water);
 
   if (game.magnets) paintField(ctx, game.magnets.magnets);
@@ -103,6 +105,11 @@ function seeded(seed: number): () => number {
   };
 }
 
+const sunSpot = (rnd: () => number): Vec => [1.4 + rnd() * 7.2, 11.3 + rnd() * 1.5];
+
+/** Where the sun is, and at night the moon. */
+export const sunOf = (level: LevelDef): Vec => sunSpot(seeded(hash(level.id)));
+
 /** The farmyard: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
 function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number): void {
   const rnd = seeded(seed);
@@ -115,8 +122,7 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number):
   ctx.fillRect(0, -FLOOR_BAND, BOARD_W, height + FLOOR_BAND);
 
   // Sun with a soft halo.
-  const sx = 1.4 + rnd() * 7.2;
-  const sy = 11.3 + rnd() * 1.5;
+  const [sx, sy] = sunSpot(rnd);
   const halo = ctx.createRadialGradient(sx, sy, 0.3, sx, sy, 2.4);
   halo.addColorStop(0, 'rgba(255, 246, 205, 0.7)');
   halo.addColorStop(1, 'rgba(255, 246, 205, 0)');

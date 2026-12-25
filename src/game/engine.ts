@@ -15,6 +15,7 @@ import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, s
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
+import { shuns } from './lights';
 import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
 import { Pond } from './pond';
@@ -201,6 +202,7 @@ export class Game {
     this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
+    if (level.dark && this.yard) this.yard.shuns = (nose, dir) => shuns(this, nose, dir);
     this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
