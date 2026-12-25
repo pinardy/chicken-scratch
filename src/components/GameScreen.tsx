@@ -9,6 +9,7 @@ import type { Reward } from '../game/flock';
 import { describeBreakables } from '../game/crates';
 import { describeFires } from '../game/fire';
 import { describeFlood, warnOfFlood } from '../game/flood';
+import { describeStorm, warnOfStorm } from '../game/storm';
 import { describeGates } from '../game/gates';
 import { describeNight } from '../game/lights';
 import { describeIce } from '../game/melt';
@@ -326,7 +327,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   else if (stampsNote !== undefined) note = stampsNote === null ? null : { kind: 'info', text: stampsNote };
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : hud.loaded ? ' or pull' : ''}\u00a0again,\u00a0or` };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft, hud.loaded) };
-  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : level.flood ? warnOfFlood(level.flood) : 'Nothing moves until your first shape lands.') };
+  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : level.flood ? warnOfFlood(level.flood) : level.storm ? warnOfStorm(level.storm) : 'Nothing moves until your first shape lands.') };
   else if (hud.settled) note = { kind: 'info', text: gauntlet ? gauntlet.settled(game) : settledNote(game, canGoToFlag, golf?.price) };
 
   const noteRef = useRef<HTMLParagraphElement>(null);
@@ -461,6 +462,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               tall && `The board is ${game.height} metres tall, and only 14 of them are on screen. Look around with the Page Up and Page Down keys.`,
               game.flags && `There ${game.flags.flags.length === 1 ? 'is a flag' : `are ${game.flags.flags.length} flags`} on the way. If something goes wrong, you can go on from the last one that the hen got to.`,
               game.flood && describeFlood(game.flood),
+              game.storm && describeStorm(game.storm),
               game.gates?.gates.length && describeGates(game.gates),
               game.belts && describeBelts(game.belts),
               game.burrows && describeBurrows(game.burrows),

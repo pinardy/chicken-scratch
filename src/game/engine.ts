@@ -36,6 +36,7 @@ import { Slings, type Pull } from './sling';
 import { Snaps } from './snaps';
 import { Snips } from './snips';
 import { Snow, isSnowball } from './snow';
+import { Storm } from './storm';
 import { Stamps, readStamp, stampLine, type StampPose } from './stamps';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
@@ -239,6 +240,8 @@ export class Game {
   readonly goats: Goats | null;
   /** Crows, on levels that have them. */
   readonly crows: Crows | null;
+  /** Lightning, on levels with a thunderstorm. */
+  readonly storm: Storm | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -301,7 +304,7 @@ export class Game {
       : null;
     this.rockets = level.pieces.some((p) => p.rocket) ? new Rockets(this.world, this.pieces, this.pond, this.height) : null;
     // In free play a fire can be gone, and what it lit still be burning.
-    this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
+    this.fires = level.free || level.storm || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.ice = level.pieces.some((p) => p.melts)
       ? new Ice(this.pieces, (body, outline, share) => {
           this.pond?.resize(body, outline);
@@ -315,6 +318,7 @@ export class Game {
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
     this.goats = level.pieces.some((p) => p.shape.kind === 'goat') ? new Goats(this) : null;
     this.crows = level.pieces.some((p) => p.shape.kind === 'crow') ? new Crows(this) : null;
+    this.storm = level.storm ? new Storm(this, level.storm) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -887,6 +891,7 @@ export class Game {
     this.eggs?.after(STEP, this.status === 'running');
     this.lifts?.after(STEP);
     this.snips?.after(this.status === 'running');
+    this.storm?.after(STEP, this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
     this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far)));
     this.flags?.after(STEP, this.status === 'running');
@@ -927,12 +932,12 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return Boolean(this.yard?.patrolled || this.mills || this.snips);
+    return Boolean(this.yard?.patrolled || this.mills || this.snips || this.storm);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
@@ -969,6 +974,8 @@ export class Game {
     if (bird && (!lost || lose?.length)) return `The fox got the ${bird.skin === 'chick' ? 'chick' : 'hen'}.`;
     const broken = this.eggs?.spill?.egg.def;
     if (broken && (!lost || lose?.length)) return broken.skin === 'egg' ? 'The egg cracked.' : 'That was fragile, and it broke.';
+    const bolted = this.storm?.hit;
+    if (bolted && (!lost || lose?.length)) return `Lightning struck the ${bolted}.`;
     const singed = this.fires?.scorched;
     if (singed && (!lost || lose?.length)) return `That was too hot for the ${singed.bird}.`;
     const under = this.flood?.drowned;

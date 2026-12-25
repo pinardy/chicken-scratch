@@ -19,6 +19,7 @@ import { paintBlock } from './iceBlock';
 import { paintLantern } from './lantern';
 import { paintIron, paintPail } from './magnet';
 import { paintSnowball, paintSnowCap } from './snow';
+import { paintRod } from './storm';
 import { COLORS, P, SH, TAU } from './theme';
 import { halfPath, paintHalfNail, paintThin } from './thin';
 
@@ -92,6 +93,7 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   let edge: string = P.woodEdge;
   ctx.save();
   if (def.lamp && def.shape.kind === 'box') edge = paintLantern(ctx, def);
+  else if (def.rod) edge = paintRod(ctx, def);
   else if (def.snaps || def.half) edge = paintThin(ctx, def);
   else switch (skin) {
     case 'hen':

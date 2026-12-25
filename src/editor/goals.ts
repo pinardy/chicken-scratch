@@ -166,7 +166,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   if (kind === 'power') return level.pieces.filter((p) => p.bulb || p.wired).map(option(level));
   if (kind === 'hatch') return level.pieces.filter((p) => p.hatches).map(option(level));
   if (kind === 'eat') return level.pieces.some((p) => p.shape.kind === 'pig') ? level.pieces.filter(isStar).map(option(level)) : [];
-  if (kind === 'strike') return level.storm ? level.pieces.filter((p) => !isStar(p)).map(option(level)) : [];
+  if (kind === 'strike') return level.storm ? level.pieces.filter((p) => !isStar(p)).sort((a, b) => Number(b.rod ?? false) - Number(a.rod ?? false)).map(option(level)) : [];
   if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns || (p.rocket && kind === 'light')).map(option(level));
   if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));

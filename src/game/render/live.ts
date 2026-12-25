@@ -35,6 +35,7 @@ import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, t
 import { paintSplinters, paintStrain } from './thin';
 import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
+import { paintStorm } from './storm';
 import { paintHeldStamp } from './stamp';
 import { paintFlags, paintMap } from './tall';
 import { paintFading, paintPoofs, stageOf } from './vanish';
@@ -170,6 +171,7 @@ export class LivePainter {
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
     paintFlight(ctx, game, overlay.clock === 0);
     paintIntents(ctx, game);
+    paintStorm(ctx, game, overlay);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     paintPoofs(ctx, game, this.pose, this.still);
