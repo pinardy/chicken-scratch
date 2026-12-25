@@ -18,6 +18,7 @@ import { Flood } from './flood';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { Goats } from './goat';
+import { Hatching, hatches } from './hatching';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
@@ -211,6 +212,8 @@ export class Game {
   readonly belts: Belts | null;
   /** Chicks that walk after the hen, on levels that have them. */
   readonly followers: Followers | null;
+  /** Eggs that hatch, on levels that have them. */
+  readonly hatching: Hatching | null;
   /** Holes that lead to each other, on levels that have them. */
   readonly burrows: Burrows | null;
   /** The wheels of hen houses, on levels that have them. */
@@ -278,7 +281,7 @@ export class Game {
     if (this.gates) this.yard?.look();
     this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
     // After the belts: their legs add to what a belt does.
-    this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
+    this.followers = level.pieces.some((p) => isFollower(p) || hatches(p)) ? new Followers(this.world, this.pieces) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
     this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
@@ -315,6 +318,7 @@ export class Game {
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
     this.goats = level.pieces.some((p) => p.shape.kind === 'goat') ? new Goats(this) : null;
     this.crows = level.pieces.some((p) => p.shape.kind === 'crow') ? new Crows(this) : null;
+    this.hatching = level.pieces.some(hatches) ? new Hatching(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -885,6 +889,7 @@ export class Game {
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
+    this.hatching?.after(STEP, this.status === 'running' && !this.fires?.scorched);
     this.lifts?.after(STEP);
     this.snips?.after(this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
@@ -932,7 +937,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

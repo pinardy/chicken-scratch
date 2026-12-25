@@ -6,6 +6,7 @@ import type { Pose } from '../engine';
 import { currentOutfit } from '../flock';
 import { isFollower } from '../followers';
 import { isGatePiece } from '../gates';
+import { hatches } from '../hatching';
 import { isMill } from '../mills';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
@@ -41,11 +42,11 @@ function skinOf(def: PieceDef): Skin {
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
  * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, burrow.ts, crate.ts, glass.ts, fire.ts,
- * mill.ts, cart.ts, sling.ts, snips.ts, rocket.ts, lift.ts, animals.ts and follower.ts, and live.ts for stars).
+ * mill.ts, cart.ts, sling.ts, snips.ts, rocket.ts, lift.ts, animals.ts, follower.ts and hatching.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
-  if (isBeltPiece(def) || isFollower(def) || isMill(def) || isCart(def) || def.sling || def.snips || def.rocket || def.lift || isAnimal(def.shape)) return null;
+  if (isBeltPiece(def) || isFollower(def) || hatches(def) || isMill(def) || isCart(def) || def.sling || def.snips || def.rocket || def.lift || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';
 }
 

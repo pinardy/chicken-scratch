@@ -43,6 +43,7 @@ const tally = (game: Game) => ({
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
+  ...game.hatching?.count,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   flags: game.flags?.reached,
   lost: game.status === 'lost',
@@ -111,6 +112,8 @@ export function gameSounds(game: Game): () => void {
     if (isNew('melted')) sfx.meltedAway();
     else if (isNew('drips')) sfx.drip();
 
+    if (isNew('hatched')) sfx.hatch();
+    else if (isNew('pecks')) sfx.pip();
     if (isNew('arrivals')) sfx.peepHome();
     else if (isNew('setOffs')) sfx.peep();
     if (isNew('popped')) sfx.pop();

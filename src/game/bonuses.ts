@@ -363,6 +363,13 @@ export const BONUSES: Record<string, Bonus> = {
   'moon-curling': dots,
   'moon-hangtime': straight,
   'moon-landing': ink(3.8),
+  // ---- hatching eggs
+  'hatch-toasty': ink(0.6),
+  'hatch-sitting': ink(3.15),
+  'hatch-service': ink(2.8),
+  'hatch-coddled': { type: 'without', ink: 'ice' },
+  'hatch-stairway': ink(2.9),
+  'hatch-boss': straight,
 };
 
 export function withBonus(level: LevelDef): LevelDef {

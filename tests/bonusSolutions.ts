@@ -572,4 +572,18 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
     { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
   ],
+  // ---- hatching eggs
+  'hatch-toasty': [{ at: 0, points: [[5.8, 6.17], [6.3, 6.1]] }],
+  'hatch-sitting': [{ at: 0, points: [[4, 3.51], [4.3, 3.45], [6.6, 1.92]] }],
+  'hatch-service': [{ at: 0, points: [[3.42, 6.84], [3.75, 6.79], [5.6, 5.24]] }],
+  // Up on the slope, right at the edge of the ring.
+  'hatch-coddled': [{ at: 0, ink: 'normal', points: [[3.3, 3.99], [3.72, 3.91], [3.72, 4.4]] }],
+  'hatch-stairway': [{ at: 0, points: [[5, 5.48], [7.5, 6.57]] }],
+  'hatch-boss': [
+    { at: 0, points: [[3.7, 8.8], [3.5, 6.2]] },
+    { at: 0, points: [[3.27, 6.18], [1.68, 6.18]] },
+    { at: 0, points: [[1.47, 6.35], [0.8, 5.42]] },
+    { at: 0, points: [[5, 9.94], [5.9, 9.9]] },
+    { at: 0, points: [[6, 4.5], [8.2, 4.5]] },
+  ],
 };

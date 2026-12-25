@@ -87,7 +87,7 @@ export function isFollower(def: PieceDef): boolean {
   return Boolean(def.follows) && def.shape.kind === 'ball' && def.skin === 'chick' && !def.metal && !def.fixed;
 }
 
-function isHen(def: PieceDef): boolean {
+export function isHen(def: PieceDef): boolean {
   return def.shape.kind === 'ball' && !def.metal && !def.fire && (def.skin ?? 'hen') === 'hen';
 }
 
@@ -116,10 +116,7 @@ export class Followers {
       const { r } = def.shape;
       if (isHen(def)) this.hens.push({ body, r });
       if (!isFollower(def)) continue;
-      this.followers.push({
-        def, body, r, hen: null, dir: 1, pace: 0, there: false, happy: false, stands: true,
-        walked: 0, rested: 0, out: 0, since: 0, climbs: stepAngle(r) + SPARE,
-      });
+      this.add(def, body, r);
     }
     // So that they can be painted looking the right way before anything has moved.
     for (const f of this.followers) this.look(f);
@@ -127,6 +124,18 @@ export class Followers {
     world.on('pre-solve', (c) => this.tread(c));
     world.on('post-solve', (c) => this.giveBack(c));
     world.on('end-contact', (c) => this.borrowed.delete(c));
+  }
+
+  private add(def: PieceDef, body: Body, r: number): void {
+    this.followers.push({
+      def, body, r, hen: null, dir: 1, pace: 0, there: false, happy: false, stands: true,
+      walked: 0, rested: 0, out: 0, since: 0, climbs: stepAngle(r) + SPARE,
+    });
+  }
+
+  /** One more, fresh from the egg (hatching.ts). */
+  hatched(def: PieceDef, body: Body): void {
+    if (def.shape.kind === 'ball') this.add(def, body, def.shape.r);
   }
 
   /** Carry on for the chicks of another board that this one is made after. `twin` is what stands in for a body here. */

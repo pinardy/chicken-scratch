@@ -16,6 +16,7 @@ import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
+import { paintGlow, paintHatching, paintShells } from './hatching';
 import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
 import { paintDrips } from './iceBlock';
@@ -113,6 +114,7 @@ export class LivePainter {
     this.weather.paint(ctx, game, overlay.clock === 0, view.top);
     paintFloodBack(ctx, game, Boolean(overlay.dim));
     paintPondAir(ctx, game, this.pose);
+    paintGlow(ctx, game, overlay.clock, this.pose);
     if (game.flags) paintFlags(ctx, game.flags, overlay.clock === 0);
     paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
@@ -132,7 +134,9 @@ export class LivePainter {
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
+    paintHatching(ctx, game, overlay.clock, this.pose);
     this.paintEggs(game, overlay);
+    paintShells(ctx, game, overlay.clock === 0);
     this.paintPivots(game);
     this.paintStars(game);
     // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
