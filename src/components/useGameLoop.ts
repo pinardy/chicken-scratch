@@ -235,13 +235,13 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
       const blowing =
-        Boolean(game.yard?.winds.length || game.pond?.water.length || game.fires?.flickering) &&
+        Boolean(game.yard?.winds.some((w) => !w.off) || game.circuits?.flowing || game.pond?.water.length || game.fires?.flickering) &&
         !reduceMotion &&
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       // A belt's surface goes by for as long as there is anything on the board to carry.
       // So does the weather (see weather.ts), which has died down by the time the board counts as settled.
-      const running = Boolean(game.belts || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
+      const running = Boolean(game.belts?.belts.some((b) => !b.off) || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub || overlay.stamp !== lastStamp)) {
         painter.paint(game, overlay);

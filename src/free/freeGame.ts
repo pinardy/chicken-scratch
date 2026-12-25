@@ -296,8 +296,8 @@ export class FreeGame extends Attempt {
       for (const b of bodies.values()) if (b.isDynamic()) b.setAwake(true);
     }
     if (this.pull && game.slings?.slings[this.pull.sling]?.def === this.slings!.slings[this.pull.sling].def) game.pull = this.pull;
-    // A line that is being drawn meanwhile. Rope or honey that has yet to leave the piece it was begun on can't come along.
-    if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting)) {
+    // A line that is being drawn meanwhile. Rope, honey or copper that has yet to leave the piece it was begun on can't come along.
+    if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting) && !(this.strokeInk === 'copper' && this.circuits?.waiting)) {
       game.stroke = this.stroke;
       game.strokeInk = this.strokeInk;
       game.ink = this.ink;

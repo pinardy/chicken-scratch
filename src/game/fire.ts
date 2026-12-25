@@ -448,7 +448,7 @@ export class Fires {
           if (jet) k.warm = CATCH;
         }
         const shape = shapes.get(body);
-        if (!shape || shape === mine || shape.ink === 'ice') return;
+        if (!shape || shape === mine || shape.ink === 'ice' || shape.ink === 'copper') return;
         if (shape.ink === 'balloon') popped.add(shape);
         else caught.push({ shape, fixture: other, at });
       });

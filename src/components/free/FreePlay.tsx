@@ -404,10 +404,10 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const at = toWorld(e);
     const kind = e.pointerType === 'mouse' ? 'mouse' : 'touch';
     const target = thingAt(game, at, REACH[kind]);
-    // Rope and honey are begun on what they are to hold on to, so with those a press on a thing is the start of a line.
+    // Rope and honey are begun on what they are to hold on to, so with those a press on a thing is the start of a line. So is one on a battery with copper.
     // And a slingshot is pulled by what lies in it. A tap there still picks that out.
     const pouch = (game.slings?.gripAt(at) ?? -1) >= 0;
-    if (target && !holdsOn(ink) && !pouch) {
+    if (target && !holdsOn(ink) && !(ink === 'copper' && game.circuits?.conductsAt(at)) && !pouch) {
       e.currentTarget.setPointerCapture(e.pointerId);
       grab.current = {
         pointer: e.pointerId, sel: target, screen: [e.clientX, e.clientY], from: at, at, slack: SLACK[kind], moved: false,

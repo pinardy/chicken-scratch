@@ -6,6 +6,7 @@ import { DEFAULT_LOAD } from '../../game/gates';
 import { sign } from '../../game/render/gates';
 import { MAX_DPR } from '../../game/render/theme';
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../../game/types';
+import { NeedsPower } from './CircuitFields';
 import { Check, Choice, Slider, Turned, m } from './fields';
 
 interface Props {
@@ -135,10 +136,11 @@ export function GateFields({ level, p, onChange }: Props) {
   return (
     <>
       {buttons.length === 0 ? (
-        <p className="field-note">It needs a button to open it. Add one, and they are joined up at once.</p>
+        !p.wired && <p className="field-note">It needs a button or power to open it. Add a button, and they are joined up at once.</p>
       ) : (
         <WorkedBy level={level} p={p} label="Opened by" onChange={onChange} />
       )}
+      <NeedsPower p={p} set={(change, tag) => set((q) => patch(q, change), tag)} />
       <Choice label="Slides" options={WAYS} value={now ? now.value : NONE} onChange={(v) => {
         const { way } = WAYS.find((x) => x.value === v)!;
         slide(way, across(way), 'way');

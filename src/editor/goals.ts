@@ -175,10 +175,10 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
     return tippable.sort((a, b) => Number(b.shape.kind === 'cup') - Number(a.shape.kind === 'cup')).map(option(level));
   }
   if (kind === 'lit') {
-    const light = (p: PieceDef) => p.lamp || p.fire || p.burns;
+    const light = (p: PieceDef) => p.lamp || p.bulb || p.fire || p.burns;
     if (!level.pieces.some(light)) return [];
     const foxes = level.pieces.filter((p) => p.shape.kind === 'fox');
-    return [...birds, ...rest.filter((p) => !p.lamp && !p.fire), ...foxes].map(option(level));
+    return [...birds, ...rest.filter((p) => !p.lamp && !p.bulb && !p.fire), ...foxes].map(option(level));
   }
   const things = [...birds, ...rest].map(option(level));
   // Corn is mostly for drawing at; everything else is mostly about the birds.
@@ -295,7 +295,7 @@ export function missingFor(kind: GoalKind): string {
     case 'quench':
       return 'Needs a fire';
     case 'lit':
-      return 'Needs a lantern or a fire';
+      return 'Needs a lantern, a light bulb or a fire';
     case 'rout':
       return 'Needs a fox with nerve';
     case 'tip':

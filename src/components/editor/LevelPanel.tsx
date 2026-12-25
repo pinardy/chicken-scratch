@@ -85,6 +85,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       />
       <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
       {inks.includes('vanish') && <p className="field-note">Vanishing ink is as solid as plain ink, and gone {LASTS} seconds after it was drawn{level.pins ? ' or let go' : ''}.</p>}
+      {inks.includes('copper') && <p className="field-note">Copper ink carries power from a battery to light bulbs, and to anything set to need power. Metal does so too.</p>}
       <StampFields level={level} ink={inks[0]} onChange={onChange} />
       {!level.stamps && (
         <Check
@@ -146,8 +147,8 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       />
       <p className="field-note">
         {level.dark
-          ? 'Only lanterns and fires give light. The rest shows as outlines, and foxes who pace keep out of the light. It gets properly dark when you try it.'
-          : 'It gets dark, so that lanterns and fires matter.'}
+          ? 'Only lanterns, fires and light bulbs that are on give light. The rest shows as outlines, and foxes who pace keep out of the light. It gets properly dark when you try it.'
+          : 'It gets dark, so that lanterns, light bulbs and fires matter.'}
       </p>
       <Check
         label="High water"

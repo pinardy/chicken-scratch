@@ -261,7 +261,7 @@ export function addRegion(level: LevelDef, kind: Region): { level: LevelDef; sel
   return { level: { ...level, [key]: [...list, rect] }, sel: `${kind}:${n}` };
 }
 
-/** Drop the goals that mention things no longer there, or that are about burning what no longer can, or scaring off a fox who no longer minds. */
+/** Drop the goals that mention things no longer there, or that are about burning what no longer can, scaring off a fox who no longer minds, or switching on what no longer needs power. */
 function pruneGoals(level: LevelDef): LevelDef {
   const known = new Set(['drawn', 'leftWall', 'rightWall', ...(level.zones ?? []).map((z) => z.id)]);
   for (const p of level.pieces) known.add(p.id).add(`${p.id}.inside`);
@@ -269,7 +269,9 @@ function pruneGoals(level: LevelDef): LevelDef {
   const burns = (c: Cond): boolean => (c.type === 'not' ? burns(c.cond) : c.type === 'burning' || c.type === 'burnt');
   const bold = new Set(level.pieces.filter((p) => !p.nerve).map((p) => p.id));
   const routs = (c: Cond): boolean => (c.type === 'not' ? routs(c.cond) : c.type === 'fled');
-  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c))) && !(routs(c) && bold.has(subjectOf(c)));
+  const dead = new Set(level.pieces.filter((p) => !p.battery && !p.bulb && !p.wired).map((p) => p.id));
+  const runs = (c: Cond): boolean => (c.type === 'not' ? runs(c.cond) : c.type === 'powered');
+  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c))) && !(routs(c) && bold.has(subjectOf(c))) && !(runs(c) && dead.has(subjectOf(c)));
   const out = { ...level, win: level.win.filter(alive) };
   const lose = level.lose?.filter(alive);
   if (lose?.length) out.lose = lose;

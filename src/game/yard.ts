@@ -41,6 +41,8 @@ export interface Wind {
   /** Where each ray leaves the fan, and how far it gets before something stops it. */
   from: Vec[];
   free: number[];
+  /** It needs power, and has none (circuits.ts). */
+  off?: boolean;
 }
 
 export interface Trampoline {
@@ -187,6 +189,7 @@ export class Yard {
   /** Send a ray down each row of the stream, noting what it hits first. */
   private cast(w: Wind, hit?: (fixture: Fixture, ray: number, at: Vec2, facing: number) => void): void {
     const [dx, dy] = w.dir;
+    if (w.off) return void w.free.fill(0);
     w.from.forEach(([x, y], i) => {
       let near = 1;
       const met: Fixture[] = [];
@@ -395,7 +398,7 @@ export function makeWind(def: PieceDef, body: Body, reach: number, s: { w: numbe
     const p = body.getWorldPoint(new Vec2(s.w / 2, -s.h / 2 + ((i + 0.5) * s.h) / n));
     from.push([p.x, p.y]);
   }
-  return { def, body, dir: [d.x, d.y], reach, width: s.h, from, free: from.map(() => reach) };
+  return { def, body, dir: [d.x, d.y], reach, width: s.h, from, free: from.map(() => reach), ...(def.wired && { off: true }) };
 }
 
 function isRound(f: Fixture): boolean {

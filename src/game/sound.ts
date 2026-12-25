@@ -247,6 +247,24 @@ export const sfx = {
   shut(): void {
     note(150, 0, 0.14, 'triangle', 0.14, 70);
   },
+  /** Something is under power: a spark, and a hum on its way up. */
+  powerUp(): void {
+    hush(0, 0.05, 6200, 0.09, 1.4);
+    note(110, 0.02, 0.26, 'sawtooth', 0.03, 220);
+    note(880, 0.06, 0.16, 'triangle', 0.07, 1320);
+    buzz(8);
+  },
+  /** And no longer: the hum runs down. */
+  powerDown(): void {
+    note(220, 0, 0.3, 'sawtooth', 0.028, 70);
+    note(740, 0, 0.12, 'triangle', 0.045, 370);
+  },
+  /** Water has got at a wire: it spits and sizzles. */
+  shortOut(): void {
+    [0, 0.07, 0.12].forEach((t) => hush(t, 0.045, 5200, 0.12, 1.3));
+    hush(0.16, 0.4, 3400, 0.06, 0.8);
+    note(160, 0, 0.14, 'sawtooth', 0.045, 60);
+  },
   /** A conveyor belt changes its mind: the motor winds down, and up again. */
   turnRound(): void {
     note(196, 0.06, 0.16, 'sawtooth', 0.035, 82);

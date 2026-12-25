@@ -9,6 +9,7 @@ import { isGatePiece } from '../gates';
 import { isMill } from '../mills';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
+import { paintBattery, paintBulb } from './bulb';
 import { cartPath } from './cart';
 import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintTag } from './flame';
@@ -92,6 +93,8 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   let edge: string = P.woodEdge;
   ctx.save();
   if (def.lamp && def.shape.kind === 'box') edge = paintLantern(ctx, def);
+  else if (def.battery) edge = paintBattery(ctx, def);
+  else if (def.bulb) edge = paintBulb(ctx, def);
   else if (def.snaps || def.half) edge = paintThin(ctx, def);
   else switch (skin) {
     case 'hen':
