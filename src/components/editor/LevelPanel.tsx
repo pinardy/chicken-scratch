@@ -1,10 +1,10 @@
 import { cap } from '../../editor/goals';
-import { TEXT } from '../../editor/limits';
+import { NUM, TEXT } from '../../editor/limits';
 import { suggestPar } from '../../editor/ops';
 import type { Solve } from '../../editor/store';
 import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
-import { Check, Choice, Slider, TextField } from './fields';
+import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
 
 interface Props {
@@ -112,6 +112,26 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         {level.dark
           ? 'Only lanterns and fires give light. The rest shows as outlines, and foxes who pace keep out of the light. It gets properly dark when you try it.'
           : 'It gets dark, so that lanterns and fires matter.'}
+      </p>
+      <Check
+        label="High water"
+        on={level.flood !== undefined}
+        onChange={(on) => {
+          const { flood: _, ...rest } = level;
+          onChange(on ? { ...rest, flood: { to: 5, speed: 0.3, after: 3 } } : rest);
+        }}
+      />
+      {level.flood && (
+        <>
+          <Slider label="Comes up to" value={level.flood.to} min={NUM.floodTo.min} max={13} step={0.25} show={m} onChange={(to) => onChange({ ...level, flood: { ...level.flood!, to } }, 'floodTo')} />
+          <Slider label="How fast" value={level.flood.speed} min={NUM.floodSpeed.min} max={1.5} step={0.05} show={(v) => `${m(v)} a second`} onChange={(speed) => onChange({ ...level, flood: { ...level.flood!, speed } }, 'floodSpeed')} />
+          <Slider label="Starts after" value={level.flood.after ?? 0} min={NUM.floodAfter.min} max={20} step={0.5} show={seconds} onChange={(after) => onChange({ ...level, flood: { ...level.flood!, after } }, 'floodAfter')} />
+        </>
+      )}
+      <p className="field-note">
+        {level.flood
+          ? 'The wavy line on the board is where the water stops. Boats float up with it. A hen, a chick or an egg that goes under for two seconds ends the attempt, and foxes run off.'
+          : 'Water that comes up from the floor, all across the board.'}
       </p>
       <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
 

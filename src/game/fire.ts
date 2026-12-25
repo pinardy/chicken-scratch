@@ -9,7 +9,7 @@ import type { Rockets } from './rockets';
 import type { Rope, Ropes } from './rope';
 import type { Snow } from './snow';
 import { DOT_R, DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
-import type { InkChoice, PieceDef, Rect, Vec } from './types';
+import type { InkChoice, PieceDef, Vec } from './types';
 
 /**
  * Fire. The engine calls `before` and `after` around every physics step; levels with nothing on `fire` never
@@ -115,14 +115,14 @@ interface Board {
   readonly honey: Honey | null;
   readonly snow: Snow | null;
   readonly rockets: Rockets | null;
-  readonly level: { water?: Rect[]; free?: boolean };
+  readonly level: { free?: boolean };
 }
 
 /** Told of something solid in a flame, and where on it. */
 export type Found = (other: Fixture, at: Vec) => void;
 
 /** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire. */
-function birdOf(def: PieceDef): Bird | null {
+export function birdOf(def: PieceDef): Bird | null {
   if (def.shape.kind !== 'ball' || def.metal || def.fire) return null;
   const skin = def.skin ?? 'hen';
   return skin === 'hen' || skin === 'chick' || skin === 'egg' ? skin : null;
@@ -322,7 +322,7 @@ export class Fires {
   private isWet({ body }: Kindling): boolean {
     // The pond knows what is dry inside a boat. What is nailed down isn't in one.
     if (body.isDynamic()) return this.board.pond?.isWet(body) ?? false;
-    return (this.board.level.water ?? []).some((r) => {
+    return (this.board.pond?.water ?? []).some((r) => {
       for (let f = body.getFixtureList(); f; f = f.getNext()) {
         const { lowerBound: lo, upperBound: hi } = f.getAABB(0);
         if (lo.x < r.x + r.w - DAMP && hi.x > r.x + DAMP && lo.y < r.y + r.h - DAMP && hi.y > r.y + DAMP) return true;

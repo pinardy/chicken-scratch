@@ -145,6 +145,21 @@ export const sfx = {
     note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
     note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
   },
+  /** The water will be coming soon: one drip for every second. */
+  drip(): void {
+    note(880, 0, 0.09, 'sine', 0.07, 1480);
+  },
+  /** It is coming up: a soft swell, with a bubble or two in it. */
+  gurgle(): void {
+    hush(0, 1.3, 420, 0.07, 0.6, 0.55);
+    note(210, 0.35, 0.13, 'sine', 0.035, 330);
+    note(260, 0.62, 0.11, 'sine', 0.03, 400);
+  },
+  /** A bird goes under: three bubbles on their way up. */
+  gulp(): void {
+    [300, 380, 480].forEach((f, i) => note(f, i * 0.09, 0.09, 'sine', 0.08, f * 1.6));
+    buzz(12);
+  },
   /** Something goes into the mud: like a splash, but lower and shorter, with a smack to it. `size` is 0..1. */
   splat(size: number): void {
     hush(0, 0.12, 520, 0.12 + 0.16 * size, 0.7);

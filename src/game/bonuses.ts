@@ -275,6 +275,14 @@ export const BONUSES: Record<string, Bonus> = {
   'tall-high-places': { type: 'without', ink: 'normal' },
   'tall-clucktower': ink(23),
 
+  // ---- high water
+  'flood-rising-damp': time(10),
+  'flood-cold-feet': ink(2),
+  'flood-step-up': time(12),
+  'flood-egg-timer': ink(3),
+  'flood-night-boat': ink(6),
+  'flood-high-water': ink(11),
+
   // ---- bosses, from Crates to Barnyard
   'crate-fort': avoid('Don\u2019t touch the hen with anything you draw.', touch(DRAWN, 'hen')),
   'burrow-warren': ink(5.2),

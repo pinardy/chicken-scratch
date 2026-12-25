@@ -13,6 +13,7 @@ import { Eraser } from './eraser';
 import { Followers, isFollower } from './followers';
 import { Fires } from './fire';
 import { Flags } from './flags';
+import { Flood } from './flood';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
@@ -169,6 +170,8 @@ export class Game {
   readonly yard: Yard | null;
   /** The water, on levels that have some. */
   readonly pond: Pond | null;
+  /** The rising water, on levels that have a flood. */
+  readonly flood: Flood | null;
   /** The mud, on levels that have some. */
   readonly mud: Mud | null;
   /** Snowballs, on levels that have them. */
@@ -230,7 +233,9 @@ export class Game {
     this.softenLandings();
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
     if (level.dark && this.yard) this.yard.shuns = (nose, dir) => shuns(this, nose, dir);
-    this.pond = level.water?.length ? new Pond(this.world, level.water, this.pieces) : null;
+    // A flood swallows the ponds, so then the water is not the level's own list.
+    this.pond = level.water?.length || level.flood ? new Pond(this.world, level.flood ? [...(level.water ?? [])] : level.water!, this.pieces) : null;
+    this.flood = level.flood ? new Flood(level.flood, this.pond!, this.pieces, this.yard, level.free) : null;
     this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => isMill(p.def)).map((p) => p.body))) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
@@ -719,6 +724,7 @@ export class Game {
     this.belts?.before(STEP, round);
     // Sails change what the wind gets to, and keep things that touch them awake.
     this.yard?.before(STEP, this.status === 'running', !this.mills && !this.isMoving());
+    this.flood?.before(STEP, this.status === 'running');
     this.pond?.before(STEP, !this.mills && !this.isMoving());
     this.mud?.before(STEP);
     this.magnets?.before(STEP);
@@ -757,7 +763,7 @@ export class Game {
     this.bonus?.step(this);
     if (this.level.free) return;
 
-    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.level.lose?.some((c) => this.check(c))) {
+    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.flood?.drowned || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
@@ -792,7 +798,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || (this.status === 'running' && this.snips?.busy));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
@@ -831,6 +837,8 @@ export class Game {
     if (broken && (!lost || lose?.length)) return broken.skin === 'egg' ? 'The egg cracked.' : 'That was fragile, and it broke.';
     const singed = this.fires?.scorched;
     if (singed && (!lost || lose?.length)) return `That was too hot for the ${singed.bird}.`;
+    const under = this.flood?.drowned;
+    if (under && (!lost || lose?.length)) return `The ${under.bird} went under.`;
     return lost ?? 'That attempt is over.';
   }
 

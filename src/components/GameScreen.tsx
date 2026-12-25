@@ -7,6 +7,7 @@ import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
 import { describeFires } from '../game/fire';
+import { describeFlood, warnOfFlood } from '../game/flood';
 import { describeGates } from '../game/gates';
 import { describeNight } from '../game/lights';
 import { describeMills } from '../game/mills';
@@ -276,7 +277,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   else if (eraser.on) note = { kind: 'info', text: eraserNote(level.inkLimit) };
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : hud.loaded ? ' or pull' : ''}\u00a0again,\u00a0or` };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft, hud.loaded) };
-  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : 'Nothing moves until your first shape lands.') };
+  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : level.flood ? warnOfFlood(level.flood) : 'Nothing moves until your first shape lands.') };
   else if (hud.settled) note = { kind: 'info', text: settledNote(game, canGoToFlag, golf?.price) };
 
   const noteRef = useRef<HTMLParagraphElement>(null);
@@ -416,6 +417,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               'Draw with a finger or the mouse.',
               tall && `The board is ${game.height} metres tall, and only 14 of them are on screen. Look around with the Page Up and Page Down keys.`,
               game.flags && `There ${game.flags.flags.length === 1 ? 'is a flag' : `are ${game.flags.flags.length} flags`} on the way. If something goes wrong, you can go on from the last one that the hen got to.`,
+              game.flood && describeFlood(game.flood),
               game.gates?.gates.length && describeGates(game.gates),
               game.belts && describeBelts(game.belts),
               game.burrows && describeBurrows(game.burrows),
@@ -463,6 +465,11 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           <p className="hidden-text" role="status">
             {!over && flagNote}
           </p>
+          {level.flood && (
+            <p className="hidden-text" role="status">
+              {!over && (hud.flood === 'rising' ? 'The water is coming up.' : hud.flood === 'full' && 'The water has stopped rising.')}
+            </p>
+          )}
           <p className="hidden-text" role="status">
             {replay.told}
           </p>
