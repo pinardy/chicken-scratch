@@ -341,6 +341,7 @@ on a fox are made for them (`src/game/foxes.ts`):
 
 - **`cunning`:** he hops over what is in his way, if it is no bigger than he is and he has room to land.
 - **`nerve`:** he runs off for good after so many hard hits, which is what the condition `fled` asks about.
+  On such levels the hints wait too: the board stops when it is time for the next shape (`wait` in `src/game/hints.ts`).
 
 ### Fairground
 
