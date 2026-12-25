@@ -1,5 +1,6 @@
 import { AABB, Rot, Transform, Vec2, testOverlap } from 'planck';
 import type { Body, CircleShape, Fixture, PolygonShape, World } from 'planck';
+import { isMudGrip } from './mud';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -216,7 +217,7 @@ export class Burrows {
   /** Where a thing is, or null if it is not near enough to the hole to matter during this step. */
   private see(body: Body, b: Burrow, dt: number): Spot | null {
     const r = this.radiusOf(body);
-    if (r > b.mouth || body.getJointList()) return null;
+    if (r > b.mouth || isTied(body)) return null;
     const { x: s, y: d } = b.body.getLocalPoint(body.getWorldCenter());
     const reach = CLEAR / 2 + 1.5 * dt * body.getLinearVelocity().length();
     const out = d - b.h / 2;
@@ -325,6 +326,11 @@ export class Burrows {
     if (this.puffs.length > 8) this.puffs.shift();
   }
 
+  /** It has another size than it had (snow.ts). */
+  resized(body: Body): void {
+    this.radii.delete(body);
+  }
+
   private radiusOf(body: Body): number {
     let r = this.radii.get(body);
     if (r === undefined) {
@@ -344,6 +350,12 @@ export class Burrows {
  */
 function driftOf(a: Burrow, b: Burrow): 1 | -1 {
   return Math.cos(b.body.getAngle() - a.body.getAngle()) > -0.01 ? 1 : -1;
+}
+
+/** Pinned, pivoted or tied. What is only stuck in the mud is none of those. */
+function isTied(body: Body): boolean {
+  for (let j = body.getJointList(); j; j = j.next ?? null) if (!isMudGrip(j.joint!)) return true;
+  return false;
 }
 
 /** The transform that puts the middle of a body's weight at this point. */

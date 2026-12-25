@@ -30,7 +30,7 @@ export interface Line {
 
 /** Where the player put everything, whatever has become of it since. This is what is saved. */
 export interface Setup {
-  /** Only its pieces, water and scenery count. */
+  /** Only its pieces, water, mud and scenery count. */
   level: LevelDef;
   lines: Line[];
 }
@@ -84,6 +84,7 @@ const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef
   hint: '',
   pieces,
   ...(level.water?.length ? { water: level.water } : {}),
+  ...(level.mud?.length ? { mud: level.mud } : {}),
   // Rope is hard work: a board that has it takes three times as long to work out.
   inks: roped ? INK_IDS : INK_IDS.filter((i) => i !== 'rope'),
   win: [],
@@ -225,7 +226,7 @@ export class FreeGame extends Attempt {
 
   /** The board as a level: every piece that is still there, where it is now. */
   board(): LevelDef {
-    const pieces = this.pieces.filter((p) => p.body.isActive()).map(whereItIs);
+    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? p.def }));
     return { ...this.setup.level, pieces };
   }
 
@@ -311,7 +312,7 @@ export class FreeGame extends Attempt {
     });
     pieces.push(...next.pieces.filter((p) => !level.pieces.some((q) => q.id === p.id)));
     const left = without.map((d) => this.lineOf.get(d));
-    return { level: { ...level, water: next.water, pieces }, lines: lines.filter((l) => !left.includes(l)) };
+    return { level: { ...level, water: next.water, mud: next.mud, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }
 
   private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true, whole = true): DrawnShape {
@@ -413,7 +414,7 @@ export class FreeGame extends Attempt {
 
   /** A board with nothing on it but one of the shapes from this one, for carrying it about. */
   justThis(d: DrawnShape): { game: FreeGame; shape: DrawnShape } {
-    const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined }, lines: [] }, [], d.rope !== undefined);
+    const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined, mud: undefined }, lines: [] }, [], d.rope !== undefined);
     return { game, shape: game.addCopy(d, () => undefined, true, false) };
   }
 

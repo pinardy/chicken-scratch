@@ -138,6 +138,16 @@ export const sfx = {
     note(420 - 160 * size, 0, 0.14, 'sine', 0.05 + 0.08 * size, 760 - 260 * size);
     note(190, 0.03, 0.2, 'sine', 0.04 + 0.06 * size, 80);
   },
+  /** Something goes into the mud: like a splash, but lower and shorter, with a smack to it. `size` is 0..1. */
+  splat(size: number): void {
+    hush(0, 0.12, 520, 0.12 + 0.16 * size, 0.7);
+    note(170, 0.01, 0.16, 'sine', 0.06 + 0.08 * size, 60);
+  },
+  /** A snowball rolls on and gets bigger: a short crunch underneath it. */
+  crunch(): void {
+    hush(0, 0.09, 2300, 0.05, 1.2);
+    hush(0.05, 0.08, 1700, 0.04, 1.2);
+  },
   /** Metal reaches a magnet: a soft clank, two notes that don't quite agree. `size` is 0..1. */
   clank(size: number): void {
     note(980, 0, 0.09, 'triangle', 0.03 + 0.05 * size, 900);

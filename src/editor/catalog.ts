@@ -79,11 +79,12 @@ export const CATALOG: Record<Kind, Entry> = {
 export const KINDS = Object.keys(CATALOG) as Kind[];
 
 /** Areas of the board, as opposed to pieces on it. */
-export type Region = 'zone' | 'wire' | 'pond';
+export type Region = 'zone' | 'wire' | 'pond' | 'mud';
 export const REGIONS: Record<Region, { label: string }> = {
   zone: { label: 'Goal zone' },
   wire: { label: 'Chicken wire' },
   pond: { label: 'Pond' },
+  mud: { label: 'Mud' },
 };
 
 /** The skins that make sense on each shape. The first is what a piece without one looks like. */

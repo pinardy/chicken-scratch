@@ -1,6 +1,7 @@
 import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Contact, World } from 'planck';
 import { DEG, dist } from './geometry';
+import { isMudGrip } from './mud';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -195,7 +196,7 @@ export class Slings {
     const { x, y } = body.getLocalPoint(other.getWorldCenter());
     if (Math.abs(x) > inside || y < floor || y > tip + 0.47 * u) return false;
     // Pinned to the board, or on a pivot.
-    for (let j = other.getJointList(); j; j = j.next ?? null) if (j.other && !j.other.isDynamic()) return false;
+    for (let j = other.getJointList(); j; j = j.next ?? null) if (j.other && !j.other.isDynamic() && !isMudGrip(j.joint!)) return false;
     return true;
   }
 

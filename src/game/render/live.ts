@@ -15,6 +15,7 @@ import { paintSpots, paintWetSpots } from './honey';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
 import { NightPainter } from './night';
+import { paintMudFront } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
@@ -123,6 +124,7 @@ export class LivePainter {
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     if (game.crates) paintBursts(ctx, game.crates, overlay.clock === 0);
     paintPondFront(ctx, game, overlay.clock, this.pose);
+    paintMudFront(ctx, game);
     if (game.level.dark) {
       (this.night ??= new NightPainter(view)).paint(ctx, game, overlay, (dark) => {
         paintRubMark(dark, game, overlay, this.pose);
@@ -145,8 +147,8 @@ export class LivePainter {
     const { ctx } = this;
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
-        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body)) continue;
-        drawPiece(ctx, piece.def, game.pose(piece, this.pose), pass);
+        if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body) || game.snow?.isMelted(piece.body)) continue;
+        drawPiece(ctx, game.snow?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
       }
     }
   }

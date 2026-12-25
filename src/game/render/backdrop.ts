@@ -4,6 +4,7 @@ import { paintBurrows } from './burrow';
 import { paintDusk } from './dusk';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
+import { paintMudBack } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
 import { dressFar, dressFloor, dressNear, farmOf, type Farm } from './season';
@@ -42,6 +43,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season);
   if (level.dark) paintDusk(ctx, game.height, sunOf(level));
   if (level.water) paintPondBack(ctx, level.water);
+  if (level.mud) paintMudBack(ctx, level.mud);
 
   if (game.magnets) paintField(ctx, game.magnets.magnets);
   if (game.mills) paintMillPosts(ctx, game.mills);

@@ -1,4 +1,158 @@
-import type { LevelDef } from '../types';
+import type { LevelDef, PieceDef, Vec } from '../types';
 
-/** Chapter: mud, snow and snowballs. Gentlest first. Solutions live in solutions/snow.ts. */
-export const SNOW_LEVELS: LevelDef[] = [];
+const hen = (x: number, y: number): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y, skin: 'hen' });
+const snowball = (x: number, y: number, r = 0.3): PieceDef => ({ id: 'snowball', shape: { kind: 'ball', r }, x, y, skin: 'snow', density: 0.5 });
+const cm = (v: number) => Math.round(v * 100) / 100;
+/** A straight hill, by the left and the right end of its top side. */
+const hill = (id: string, [x0, y0]: Vec, [x1, y1]: Vec, coat?: 'snow', h = 0.35): PieceDef => {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  return {
+    id, shape: { kind: 'box', w: cm(Math.hypot(x1 - x0, y1 - y0)), h }, x: cm((x0 + x1) / 2 + (Math.sin(a) * h) / 2), y: cm((y0 + y1) / 2 - (Math.cos(a) * h) / 2),
+    angle: Math.round((a * 1800) / Math.PI) / 10, fixed: true, ...(coat && { coat }),
+  };
+};
+/** A block standing on the floor, from x0 to x1. */
+const block = (id: string, x0: number, x1: number, h: number, coat?: 'snow'): PieceDef => ({
+  id, shape: { kind: 'box', w: cm(x1 - x0), h }, x: cm((x0 + x1) / 2), y: h / 2, fixed: true, ...(coat && { coat }),
+});
+
+/** Chapter: mud and snow. Gentlest first. Solutions live in solutions/snow.ts. */
+export const SNOW_LEVELS: LevelDef[] = [
+  {
+    id: 'snow-effect',
+    title: 'Snowball effect',
+    chapter: 'snow',
+    difficulty: 'easy',
+    goal: 'Put the hen in the basket.',
+    hint: 'The snowball drops through the gap long before it is heavy enough for the button. Close the gap, and it rolls the long way round.',
+    intro: 'A snowball gets bigger and heavier for as long as it rolls over snow. See to it that this one gets the longest way down.',
+    guide: [[1.7, 10.66], [3.6, 10.62]],
+    inkLimit: 2.2,
+    pieces: [
+      hill('top', [0, 11.2], [1.5, 10.8], 'snow'),
+      { id: 'notch', shape: { kind: 'box', w: 0.4, h: 0.3 }, x: 1.7, y: 10.35, fixed: true },
+      snowball(0.5, 11.42),
+      hill('upper', [3.1, 10.45], [7.7, 9.1], 'snow'),
+      hill('lower', [3, 4.9], [10, 6.6], 'snow'),
+      { id: 'button', shape: { kind: 'box', w: 1.8, h: 0.5 }, x: 1.4, y: 0.25, fixed: true, button: { opens: 'gate', load: 7 } },
+      block('wall', 2.8, 3.1, 3),
+      hill('perch', [6.5, 2.6], [10, 3.5]),
+      { id: 'gate', shape: { kind: 'box', w: 0.35, h: 1.5 }, x: 7.7, y: 3.8, fixed: true, gate: { to: [7.7, 1.7] } },
+      hen(8.5, 3.68),
+      { id: 'cup', shape: { kind: 'cup', w: 2.4, h: 1.4, t: 0.2 }, x: 5.2, y: 0.7, skin: 'basket', fixed: true },
+    ],
+    win: [{ type: 'inZone', a: 'hen', zone: 'cup.inside' }],
+    hold: 1,
+    par: { time: 18, shapes: 1 },
+  },
+  {
+    id: 'snow-mudlark',
+    title: 'Not a mudlark',
+    chapter: 'snow',
+    difficulty: 'easy',
+    goal: 'Bring the hen to the corn.',
+    hint: 'A hen sinks in mud, but a long line lies on top of it. Lay one out for her to roll over.',
+    intro: 'Mud holds on to whatever goes in. Heavy things sink, but long, light lines lie on top.',
+    inkLimit: 4.5,
+    pieces: [
+      block('bank', 0, 2.6, 3.2),
+      { id: 'slope', shape: { kind: 'poly', points: [[-1.1, -0.4], [1.1, -0.4], [-1.1, 0.4]] }, x: 1.2, y: 3.6, fixed: true },
+      hen(0.6, 4.4),
+      { id: 'corn', shape: { kind: 'star', r: 0.35 }, x: 6.6, y: 3.9 },
+    ],
+    mud: [{ x: 2.6, y: 0, w: 7.4, h: 3 }],
+    win: [{ type: 'touch', a: 'hen', b: 'corn' }],
+    hold: 0,
+    par: { time: 5, shapes: 1 },
+  },
+  {
+    id: 'snow-slim',
+    title: 'Slim chance',
+    chapter: 'snow',
+    difficulty: 'medium',
+    goal: 'Bring the snowball to the corn.',
+    hint: 'It only grows where it touches the snow. Lay a line down the hill, and it stays slim enough for the hole.',
+    pieces: [
+      { id: 'ledge', shape: { kind: 'poly', points: [[-0.75, -0.5], [0.75, -0.5], [0.75, 0.1], [-0.75, 0.3]] }, x: 0.75, y: 9.1, fixed: true },
+      hill('hill', [1.5, 8.9], [7.8, 7.4], 'snow'),
+      snowball(0.6, 9.65),
+      { id: 'lid1', shape: { kind: 'box', w: 1, h: 0.35 }, x: 8.2, y: 5.6, fixed: true },
+      { id: 'lid2', shape: { kind: 'box', w: 0.2, h: 0.35 }, x: 9.9, y: 5.6, fixed: true },
+      { id: 'corn', shape: { kind: 'star', r: 0.35 }, x: 9.25, y: 4.7 },
+    ],
+    win: [{ type: 'touch', a: 'snowball', b: 'corn' }],
+    hold: 0,
+    par: { time: 8, shapes: 1 },
+  },
+  {
+    id: 'snow-mudbath',
+    title: 'Mud bath',
+    chapter: 'snow',
+    difficulty: 'medium',
+    goal: 'Get the egg into the mud in one piece.',
+    hint: 'Mud takes the speed out of a fall, but she comes down just short of it. Give her a longer run-up.',
+    pieces: [
+      { id: 'perch', shape: { kind: 'poly', points: [[-0.6, -0.5], [0.6, -0.5], [0.6, 0.25], [-0.6, 0.35]] }, x: 0.6, y: 9.4, fixed: true },
+      hill('hill', [1.2, 9.4], [3.6, 9]),
+      { id: 'egg', shape: { kind: 'ball', r: 0.35 }, x: 0.5, y: 10.1, skin: 'egg', fragile: 5 },
+      block('bank1', 6.3, 6.7, 1.8),
+      block('bank2', 9.7, 10, 1.8),
+    ],
+    mud: [{ x: 6.7, y: 0, w: 3, h: 1.6 }],
+    zones: [{ id: 'bath', x: 8.2, y: 0.8, w: 3, h: 1.6 }],
+    win: [{ type: 'inZone', a: 'egg', zone: 'bath' }],
+    hold: 1,
+    par: { time: 10, shapes: 1 },
+  },
+  {
+    id: 'snow-thaw',
+    title: 'The big thaw',
+    chapter: 'snow',
+    difficulty: 'hard',
+    goal: 'Put the hen in the basket.',
+    hint: 'Lead the fire down to the snowball. A fuse that only just reaches it burns out too soon, so have it wriggle up along the side until there is enough heat.',
+    pieces: [
+      hill('left', [0, 8.2], [4.5, 7.2]),
+      hill('right', [5.7, 7.2], [10, 9]),
+      snowball(5.1, 7.92, 0.9),
+      hen(2.9, 8.15),
+      { id: 'fire', shape: { kind: 'box', w: 1.1, h: 0.4 }, x: 9.2, y: 8.9, angle: 21.8, fixed: true, fire: true },
+      { id: 'cup', shape: { kind: 'cup', w: 2.6, h: 2.1, t: 0.2 }, x: 5.05, y: 4.45, skin: 'basket', fixed: true },
+      block('stand', 4.55, 5.55, 3.4),
+    ],
+    win: [{ type: 'inZone', a: 'hen', zone: 'cup.inside' }],
+    hold: 1,
+    par: { time: 13, shapes: 1 },
+  },
+  {
+    id: 'snow-avalanche',
+    title: 'Avalanche!',
+    chapter: 'snow',
+    difficulty: 'expert',
+    boss: true,
+    goal: 'Put the hen in the basket.',
+    hint: 'Two muddy patches, two planks. The first keeps the snowball rolling until it is heavy enough for the button. The second waits for the hen.',
+    inkLimit: 6.5,
+    pieces: [
+      { id: 'ledge', shape: { kind: 'poly', points: [[-0.6, -0.5], [0.6, -0.5], [0.6, 0.1], [-0.6, 0.35]] }, x: 0.6, y: 12.3, fixed: true },
+      snowball(0.7, 12.86),
+      hill('upper', [1.2, 12.4], [4.8, 11.4], 'snow'),
+      { id: 'side1', shape: { kind: 'box', w: 0.3, h: 1.1 }, x: 4.95, y: 10.55, fixed: true },
+      { id: 'trough', shape: { kind: 'box', w: 2.6, h: 0.3 }, x: 6.3, y: 10.15, fixed: true },
+      { id: 'side2', shape: { kind: 'box', w: 0.3, h: 1.1 }, x: 7.65, y: 10.55, fixed: true },
+      hill('lower', [2.7, 6.9], [10, 8.7], 'snow'),
+      { id: 'crate', shape: { kind: 'box', w: 1.1, h: 1.1 }, x: 4.1, y: 7.85, angle: 13.9, density: 0.6, breaks: 5 },
+      { id: 'button', shape: { kind: 'box', w: 1.7, h: 0.5 }, x: 1.2, y: 0.25, fixed: true, button: { opens: 'gate', load: 6 } },
+      block('wall', 2.5, 2.8, 3),
+      hill('perch', [7.2, 4.3], [10, 5.2]),
+      { id: 'gate', shape: { kind: 'box', w: 0.35, h: 1.5 }, x: 7.8, y: 5.35, fixed: true, gate: { to: [7.8, 3.2] } },
+      hen(8.6, 5.28),
+      { id: 'cup', shape: { kind: 'cup', w: 1.9, h: 1.3, t: 0.2 }, x: 3.9, y: 0.65, skin: 'basket', fixed: true },
+      block('bank', 4.95, 5.25, 2.2),
+    ],
+    mud: [{ x: 5.1, y: 10.3, w: 2.4, h: 0.65 }, { x: 5.25, y: 0, w: 4.75, h: 2 }],
+    win: [{ type: 'inZone', a: 'hen', zone: 'cup.inside' }],
+    hold: 1,
+    par: { time: 22, shapes: 2 },
+  },
+];

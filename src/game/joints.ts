@@ -2,6 +2,7 @@ import { Vec2 } from 'planck';
 import type { Body, Joint, World } from 'planck';
 import type { Pin } from './engine';
 import type { Honey } from './honey';
+import { isMudGrip } from './mud';
 import type { Ropes } from './rope';
 import type { Vec } from './types';
 
@@ -23,7 +24,7 @@ export function jointsOn(body: Body): Joint[] {
 /** Everything that is pinned or tied to a body, and where on it, in its own frame. Honey sees to its own (see Honey.split). */
 export function heldTo({ honey, world }: Board, body: Body): Array<{ joint: Joint; at: Vec }> {
   return jointsOn(body).flatMap((joint) => {
-    if (honey?.owns(joint)) return [];
+    if (honey?.owns(joint) || isMudGrip(joint)) return [];
     // A finger that is pulling at it (free play) loses its hold.
     if (joint.getType() === 'mouse-joint') {
       world.destroyJoint(joint);

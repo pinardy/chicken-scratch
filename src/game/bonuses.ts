@@ -258,6 +258,14 @@ export const BONUSES: Record<string, Bonus> = {
   'sling-bank': pins(1),
   'sling-relay': { type: 'shapes', max: 0 },
   'sling-castle': { type: 'shapes', max: 1 },
+
+  // ---- mud and snow
+  'snow-effect': ink(1.5),
+  'snow-mudlark': ink(3.3),
+  'snow-slim': avoid('Don\u2019t let the snowball touch the wall.', touch('snowball', 'rightWall')),
+  'snow-mudbath': time(5.9),
+  'snow-thaw': time(6.3),
+  'snow-avalanche': ink(4.7),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

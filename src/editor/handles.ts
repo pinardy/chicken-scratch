@@ -239,6 +239,7 @@ export function pick(level: LevelDef, p: Vec, slop: number): Sel[] {
   const areas = [
     ...(level.zones ?? []).map((_, i) => `zone:${i}`),
     ...(level.water ?? []).map((_, i) => `pond:${i}`),
+    ...(level.mud ?? []).map((_, i) => `mud:${i}`),
     ...(level.noDraw ?? []).map((_, i) => `wire:${i}`),
   ].filter((sel) => {
     const item = itemAt(level, sel);

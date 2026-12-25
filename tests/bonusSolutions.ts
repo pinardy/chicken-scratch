@@ -316,4 +316,15 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     pull(0.7, 10, 1),
     pull(1.15, 1.05),
   ],
+
+  // ---- mud and snow
+  'snow-effect': [{ at: 0, points: [[1.75, 10.66], [3.1, 10.64]] }],
+  'snow-mudlark': [{ at: 0, points: [[3, 3.2], [6.2, 3.2]] }],
+  'snow-slim': [{ at: 0, points: [[1.7, 9.05], [7.6, 7.65], [7.9, 8]] }],
+  'snow-mudbath': [{ at: 0, points: [[1.4, 9.6], [4.2, 9.12]] }],
+  'snow-thaw': [{ at: 0, points: [[8.55, 8.95], [6.4, 8.1], [6, 8.5], [5.7, 8.85]] }],
+  'snow-avalanche': [
+    { at: 0, points: [[5.2, 11.35], [7.2, 11.35]] },
+    { at: 0, points: [[5.1, 2.45], [7.6, 2.45]] },
+  ],
 };
