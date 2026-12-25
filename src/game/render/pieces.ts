@@ -308,6 +308,7 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
       break;
     case 'goat':
     case 'crow':
+    case 'pig':
       for (const part of animalParts(def)) polygon(ctx, part);
       break;
     case 'cart':

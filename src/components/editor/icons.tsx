@@ -32,6 +32,13 @@ export const WireIcon = () => (
   </svg>
 );
 
+export const FlipIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="4 3" />
+    <path d="M12 17V7M8 11l4-4 4 4" />
+  </svg>
+);
+
 export const MudIcon = () => (
   <svg viewBox="0 0 44 44" aria-hidden fill="none" strokeLinecap="round" strokeLinejoin="round">
     <path d="M6 18q9-3 16 0t16 0v18H6z" fill="#6b4729" stroke="#2f1d12" strokeWidth="2.2" />

@@ -31,6 +31,15 @@ import { GLASS_LEVELS } from './chapters/glass';
 import { ANIMAL_LEVELS } from './chapters/animals';
 import { FLOOD_LEVELS } from './chapters/flood';
 import { STAMP_LEVELS } from './chapters/stamps';
+import { CIRCUIT_LEVELS } from './chapters/circuits';
+import { STORM_LEVELS } from './chapters/storm';
+import { FLIP_LEVELS } from './chapters/flip';
+import { GROW_LEVELS } from './chapters/grow';
+import { ONEWAY_LEVELS } from './chapters/oneway';
+import { HATCH_LEVELS } from './chapters/hatch';
+import { BEE_LEVELS } from './chapters/bees';
+import { MOLEPIG_LEVELS } from './chapters/molepig';
+import { TILT_LEVELS } from './chapters/tilt';
 import { NIGHT_LEVELS } from './chapters/night';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
@@ -632,6 +641,15 @@ export const LEVELS: LevelDef[] = [
   ANIMAL_LEVELS,
   FLOOD_LEVELS,
   STAMP_LEVELS,
+  CIRCUIT_LEVELS,
+  STORM_LEVELS,
+  FLIP_LEVELS,
+  GROW_LEVELS,
+  ONEWAY_LEVELS,
+  HATCH_LEVELS,
+  BEE_LEVELS,
+  MOLEPIG_LEVELS,
+  TILT_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -679,6 +697,15 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'animals', label: 'Goat and crow', blurb: 'One butts, the other steals. Both can be of use.' },
   { id: 'flood', label: 'High water', blurb: 'The water is coming up. Get the hen out of the way.' },
   { id: 'stamps', label: 'Stamps', blurb: 'No drawing here: turn and place the shapes you are given.' },
+  { id: 'circuits', label: 'Circuits', blurb: 'Copper ink carries power from the battery to whatever needs it.' },
+  { id: 'storm', label: 'Thunderstorm', blurb: 'Lightning strikes whatever is highest. Make sure that is not the hen.' },
+  { id: 'flip', label: 'Upside down', blurb: 'In some places, up is down.' },
+  { id: 'grow', label: 'Mushrooms', blurb: 'One patch makes things small, the other makes them big.' },
+  { id: 'oneway', label: 'One way only', blurb: 'Up through the floor, round with the turnstile, and no way back.' },
+  { id: 'hatch', label: 'Hatching', blurb: 'Keep an egg warm for a while, but not too warm.' },
+  { id: 'bees', label: 'Bees', blurb: 'Best not to bump into the hive. Unless you want to.' },
+  { id: 'molepig', label: 'Mole and pig', blurb: 'One pops up when it suits him, the other eats all he can find.' },
+  { id: 'tilt', label: 'Tilt', blurb: 'Tip the whole board, and see where everything rolls.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

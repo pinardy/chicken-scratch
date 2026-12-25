@@ -208,10 +208,11 @@ describe('free play', () => {
     expect(state(run(next, 1))[1][1]).toBeCloseTo(state(run(game, 1))[1][1], 3);
   });
 
-  it('drops in every kind of piece while things move', () => {
+  // More kinds than there is room for at once.
+  it.each([KINDS.slice(0, KINDS.length / 2), KINDS.slice(KINDS.length / 2)])('drops in every kind of piece while things move: %s and on', (...kinds) => {
     const random = dice(5);
     let game = yard([hen('hen', 5, 6)]);
-    for (const kind of KINDS) {
+    for (const kind of kinds) {
       const now = game.board();
       const made = dropIn(game, now, kind, random);
       expect(made, kind).not.toBeNull();

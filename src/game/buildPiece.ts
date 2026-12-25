@@ -43,6 +43,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'goat':
     case 'crow':
+    case 'pig':
       shapeAnimal(body, def, mat);
       break;
     case 'cart':

@@ -186,7 +186,7 @@ describe('link format', () => {
     }
     expect(decodeLevel(seal([1, 2, 3], 2))).toEqual({ ok: false, why: 'newer' });
     // No title, no hold..., no pieces, no goals, and then a flag from the future.
-    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x40]))).toEqual({ ok: false, why: 'newer' });
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x04]))).toEqual({ ok: false, why: 'newer' });
     // The same without it is readable, but there is no way to win.
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]))).toEqual({ ok: false, why: 'damaged' });
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]), { draft: true }).ok).toBe(true);
@@ -236,6 +236,33 @@ describe('link format', () => {
     expect(opened(encodeLevel(level))).toEqual(level);
     // A rope with nothing on its other end is no use to anyone.
     expect(cleanLevel({ ...level, pieces: level.pieces.map((p) => (p.id === 'p1' ? { ...p, lift: { top: 12 } } : p)) })).toBeNull();
+  });
+
+  it('carries circuits, storms, upside-down zones, mushrooms, one-way things, hatching eggs, bees, moles, pigs and tilting', () => {
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      pieces: [
+        { id: 'p0', shape: { kind: 'box', w: 1.2, h: 0.7 }, x: 1, y: 0.35, fixed: true, battery: true },
+        { id: 'p1', shape: { kind: 'box', w: 0.6, h: 0.8 }, x: 5, y: 8, bulb: 3 },
+        { id: 'p2', shape: { kind: 'mill', r: 1.5, sails: 4 }, x: 8, y: 9, fixed: true, turn: 60, wired: true },
+        { id: 'p3', shape: { kind: 'box', w: 0.2, h: 3 }, x: 9, y: 1.5, fixed: true, rod: true },
+        { id: 'p4', shape: { kind: 'box', w: 1.6, h: 1 }, x: 3, y: 0.5, fixed: true, mushroom: 'grow' },
+        { id: 'p5', shape: { kind: 'box', w: 3, h: 0.2 }, x: 5, y: 5, angle: 90, fixed: true, oneway: true },
+        { id: 'p6', shape: { kind: 'mill', r: 1.2, sails: 4 }, x: 2, y: 10, fixed: true, ratchet: 'right' },
+        { id: 'p7', shape: { kind: 'ball', r: 0.35 }, x: 7, y: 0.35, skin: 'egg', fragile: 5, hatches: 3 },
+        { id: 'p8', shape: { kind: 'box', w: 0.9, h: 1.1 }, x: 4, y: 11, fixed: true, bees: 5 },
+        { id: 'p9', shape: { kind: 'box', w: 1.4, h: 0.5 }, x: 6, y: 0.25, fixed: true, mole: { every: 3, first: 1.5, kick: 8 } },
+        { id: 'p10', shape: { kind: 'pig', w: 1.6 }, x: 8, y: 0.48, density: 1, trots: 1.2, faces: 'left' },
+        { id: 'p11', shape: { kind: 'star', r: 0.45 }, x: 9, y: 4 },
+      ],
+      ink: 'copper',
+      storm: { every: 5, first: 8 },
+      upside: [{ x: 1, y: 2, w: 3, h: 4 }],
+      tilt: 20,
+      win: [{ type: 'powered', a: 'p1' }, { type: 'hatched', a: 'p7' }, { type: 'struck', a: 'p3' }],
+      lose: [{ type: 'eaten', a: 'p11' }],
+    };
+    expect(opened(encodeLevel(level))).toEqual(level);
   });
 
   it('shrugs off random and mangled bytes, and whatever does open is safe to play', () => {
@@ -347,8 +374,10 @@ describe('validator', () => {
 
 describe('goals', () => {
   const board = () => {
-    let level: LevelDef = { ...starter(3), win: [] };
-    for (const k of KINDS) level = addPiece(level, k)!.level;
+    let level: LevelDef = { ...starter(3), win: [], storm: { every: 5 } };
+    // All but some that no goal is ever about: there are more kinds than fit on one board.
+    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile'];
+    for (const k of KINDS.filter((x) => !dull.includes(x))) level = addPiece(level, k)!.level;
     return addRegion(level, 'zone')!.level;
   };
 
@@ -367,7 +396,7 @@ describe('goals', () => {
       seen.add(next.goal);
       new Game(next).check(c);
     }
-    expect(seen.size).toBe(GOALS.length);
+    expect(seen.size).toBe(new Set([...GOALS, ...LOSES].map((g) => g.kind)).size);
   });
 
   it('only offers a goal once the board has what it needs', () => {
@@ -476,9 +505,12 @@ describe('editing', () => {
     expect(boundsOf(moved).x1).toBeCloseTo(10);
   });
 
-  it('has every kind of piece, each recognised for what it is', () => {
+  // More than fit on one board.
+  const HALVES = [KINDS.slice(0, KINDS.length / 2), KINDS.slice(KINDS.length / 2)];
+
+  it.each(HALVES)('has every kind of piece, each recognised for what it is: %s and on', (...kinds) => {
     let level = starter(2);
-    for (const k of KINDS) {
+    for (const k of kinds) {
       const made = addPiece(level, k)!;
       level = finish(level, made.level);
       const p = level.pieces.at(-1)!;
@@ -581,12 +613,12 @@ describe('editing', () => {
     expect(restingY({ ...hen, x: 6, y: 0.7 }, [l.pieces[2]], 0.3)).toBeCloseTo(0.65, 3);
   });
 
-  it('puts every knob on the board, and dragging any of them anywhere keeps the level sound', () => {
+  it.each(HALVES)('puts every knob on the board, and dragging any of them anywhere keeps the level sound: %s and on', (...kinds) => {
     const { rnd } = dice(5);
     let level = starter(2);
-    for (const k of KINDS) level = finish(level, addPiece(level, k)!.level);
-    level = finish(level, setPiece(level, level.pieces.find((p) => kindOf(p) === 'fox')!.id, (p) => ({ ...p, patrol: { to: 2 } })));
-    for (const r of ['zone', 'wire', 'pond'] as const) level = finish(level, addRegion(level, r)!.level);
+    for (const k of kinds) level = finish(level, addPiece(level, k)!.level);
+    for (const fox of level.pieces.filter((p) => kindOf(p) === 'fox')) level = finish(level, setPiece(level, fox.id, (p) => ({ ...p, patrol: { to: 2 } })));
+    for (const r of ['zone', 'wire', 'pond', 'flip'] as const) level = finish(level, addRegion(level, r)!.level);
     for (let round = 0; round < 40; round++) {
       for (const sel of allItems(level)) {
         for (const h of handlesFor(level, sel, 37)) {

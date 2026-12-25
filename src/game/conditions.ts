@@ -59,6 +59,12 @@ export function holds(c: Cond, game: Game): boolean {
       const lights = lightsOf(game);
       return targets(c.a, game).some((b) => isLit(lights, [b.getWorldCenter().x, b.getWorldCenter().y]));
     }
+    // TODO: these are being built.
+    case 'powered':
+    case 'hatched':
+    case 'eaten':
+    case 'struck':
+      return false;
     case 'melted': {
       const body = game.body(c.a);
       return Boolean(body && game.ice?.isMelted(body));

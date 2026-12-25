@@ -2,13 +2,13 @@ import { PolygonShape, Vec2 } from 'planck';
 import type { Body } from 'planck';
 import type { PieceDef, ShapeDef, Vec } from './types';
 
-/** What the goat (goat.ts) and the crow (crow.ts) look like, for the engine and the painters alike. */
+/** What the goat (goat.ts), the crow (crow.ts) and the pig (pig.ts) look like, for the engine and the painters alike. */
 
-/** How tall the goat and the crow are, for each metre of their length. */
-const TALL = { goat: 0.85, crow: 0.7 };
-export type AnimalShape = Extract<ShapeDef, { kind: 'goat' | 'crow' }>;
+/** How tall they are, for each metre of their length. */
+const TALL = { goat: 0.85, crow: 0.7, pig: 0.6 };
+export type AnimalShape = Extract<ShapeDef, { kind: 'goat' | 'crow' | 'pig' }>;
 
-export const isAnimal = (s: ShapeDef): s is AnimalShape => s.kind === 'goat' || s.kind === 'crow';
+export const isAnimal = (s: ShapeDef): s is AnimalShape => s.kind === 'goat' || s.kind === 'crow' || s.kind === 'pig';
 export const animalHeight = ({ kind, w }: AnimalShape): number => TALL[kind] * w;
 
 /** Which way they look: a goat wherever he is told to, and a crow to where he takes things. */
@@ -64,6 +64,8 @@ export const crowParts = (w: number, dir: 1 | -1) => ({ perch: sized(PERCH_PARTS
 export function animalParts(def: PieceDef): Vec[][] {
   const { shape } = def;
   if (!isAnimal(shape)) return [];
+  // TODO: the pig is being built.
+  if (shape.kind === 'pig') return [[[-shape.w / 2, -0.3 * shape.w], [shape.w / 2, -0.3 * shape.w], [shape.w / 2, 0.3 * shape.w], [-shape.w / 2, 0.3 * shape.w]]];
   return Object.values((shape.kind === 'goat' ? goatParts : crowParts)(shape.w, facing(def))).flat();
 }
 

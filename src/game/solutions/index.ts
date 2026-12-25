@@ -31,6 +31,15 @@ import { GLASS_SOLUTIONS } from './glass';
 import { ANIMAL_SOLUTIONS } from './animals';
 import { FLOOD_SOLUTIONS } from './flood';
 import { STAMP_SOLUTIONS } from './stamps';
+import { CIRCUIT_SOLUTIONS } from './circuits';
+import { STORM_SOLUTIONS } from './storm';
+import { FLIP_SOLUTIONS } from './flip';
+import { GROW_SOLUTIONS } from './grow';
+import { ONEWAY_SOLUTIONS } from './oneway';
+import { HATCH_SOLUTIONS } from './hatch';
+import { BEE_SOLUTIONS } from './bees';
+import { MOLEPIG_SOLUTIONS } from './molepig';
+import { TILT_SOLUTIONS } from './tilt';
 import { NIGHT_SOLUTIONS } from './night';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
@@ -109,6 +118,15 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...ANIMAL_SOLUTIONS,
   ...FLOOD_SOLUTIONS,
   ...STAMP_SOLUTIONS,
+  ...CIRCUIT_SOLUTIONS,
+  ...STORM_SOLUTIONS,
+  ...FLIP_SOLUTIONS,
+  ...GROW_SOLUTIONS,
+  ...ONEWAY_SOLUTIONS,
+  ...HATCH_SOLUTIONS,
+  ...BEE_SOLUTIONS,
+  ...MOLEPIG_SOLUTIONS,
+  ...TILT_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
   ...NIGHT_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,

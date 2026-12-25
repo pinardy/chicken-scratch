@@ -57,6 +57,16 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   iceblock: ['w', 'h', 'turn'],
   goat: ['size'],
   crow: ['to', 'size'],
+  battery: ['w', 'h', 'turn'],
+  bulb: ['reach', 'turn'],
+  rod: ['h', 'turn'],
+  mushroom: ['w', 'h', 'turn'],
+  oneway: ['w', 'turn'],
+  turnstile: ['size', 'turn'],
+  hatcher: ['size'],
+  hive: ['size'],
+  mole: ['w', 'turn'],
+  pig: ['size'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -110,7 +120,7 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         break;
       case 'reach': {
         // The end of the wind may be off the board. The knob waits at the edge. A magnet reaches from its middle, and so does light.
-        let far = def.lamp ?? def.magnet?.reach ?? b.x1 + def.wind!.reach;
+        let far = def.lamp ?? def.bulb ?? def.magnet?.reach ?? b.x1 + def.wind!.reach;
         while (far > b.x1 + 1 && !inside(toBoard(def, [far, 0]))) far -= 0.1;
         put(knob, [[[far, 0], 1]]);
         break;
@@ -187,6 +197,7 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
     }
     case 'reach':
       if (def.lamp) return set((q) => ({ ...q, lamp: Math.min(NUM.lamp.max, Math.max(NUM.lamp.min, nearest(Math.hypot(...now), 0.1))) }));
+      if (def.bulb) return set((q) => ({ ...q, bulb: Math.min(NUM.bulb.max, Math.max(NUM.bulb.min, nearest(Math.hypot(...now), 0.1))) }));
       if (def.magnet) return set((q) => ({ ...q, magnet: { ...q.magnet!, reach: Math.max(NUM.magnetReach.min, nearest(Math.hypot(...now), 0.1)) } }));
       return set((q) => ({ ...q, wind: { ...q.wind!, reach: Math.max(NUM.reach.min, nearest(now[0] - b.x1, 0.1)) } }));
     case 'spring':
@@ -256,6 +267,7 @@ export function pick(level: LevelDef, p: Vec, slop: number): Sel[] {
     ...(level.zones ?? []).map((_, i) => `zone:${i}`),
     ...(level.water ?? []).map((_, i) => `pond:${i}`),
     ...(level.mud ?? []).map((_, i) => `mud:${i}`),
+    ...(level.upside ?? []).map((_, i) => `flip:${i}`),
     ...(level.noDraw ?? []).map((_, i) => `wire:${i}`),
   ].filter((sel) => {
     const item = itemAt(level, sel);

@@ -3,6 +3,7 @@ import '../../styles/fair.css';
 import { chainBest } from '../../fair/chain/best';
 import { climbBest } from '../../fair/climb/best';
 import { duoBest } from '../../fair/duo/best';
+import { gauntletBest } from '../../fair/gauntlet/best';
 import { golfBest } from '../../fair/golf/best';
 import { BackIcon } from '../icons';
 import type { Booth } from './booths';
@@ -13,6 +14,7 @@ const SCREENS = {
   climb: lazy(() => import('./ClimbBooth')),
   golf: lazy(() => import('./GolfBooth')),
   duo: lazy(() => import('./DuoBooth')),
+  gauntlet: lazy(() => import('./GauntletBooth')),
 };
 
 const BOOTHS: Array<{ id: Booth; name: string; blurb: string; /** What the player did best there, in words. */ best: () => string | null }> = [
@@ -20,6 +22,7 @@ const BOOTHS: Array<{ id: Booth; name: string; blurb: string; /** What the playe
   { id: 'climb', name: 'Endless climb', blurb: 'Keep drawing steps, and the hen keeps climbing.', best: climbBest },
   { id: 'golf', name: 'Ink golf', blurb: 'Nine holes, and every metre of ink counts.', best: golfBest },
   { id: 'duo', name: 'Two players', blurb: 'One device, two pens. Work together, or don\u2019t.', best: duoBest },
+  { id: 'gauntlet', name: 'Gauntlet', blurb: 'Five levels in a row, one pot of ink, three lives.', best: gauntletBest },
 ];
 
 export interface BoothProps {
