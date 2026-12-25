@@ -145,6 +145,9 @@ function pinNote(level: LevelDef, shapes: number, pinsLeft: number, loaded: bool
   return 'Ready? Press Let\u00a0go. Tapping a pin takes it out.';
 }
 
+/** From this many letters on, the task is written smaller where the sign stands beside the board. */
+const LONG_GOAL = 50;
+
 /** What to suggest once the board has gone still without a win. */
 function settledNote({ inkOut, drawn, eraser, slings, flags }: Game, canGoToFlag: boolean, price?: string): string {
   if (slings?.loaded) return `Everything has settled. Pull the slingshot, ${inkOut ? '' : 'draw another shape, '}undo or restart.`;
@@ -387,7 +390,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
 
         <div className="sign">
           {level.boss && <BossTag />}
-          <h1 className="goal">{level.goal}</h1>
+          <h1 className={level.goal.length > LONG_GOAL ? 'goal goal-long' : 'goal'}>{level.goal}</h1>
           {custom?.daily && <p className="bonus-line daily-line">Twist: {custom.daily.twist}</p>}
           {bonus && before && <BonusLine bonus={bonus} feather={feather} state={replay.playing ? null : hud.bonus} spentRef={spentRef} />}
         </div>

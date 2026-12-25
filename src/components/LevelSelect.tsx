@@ -173,7 +173,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
               <FairIcon />
               <span className="henhouse-sign-text">
                 <strong>Fairground</strong>
-                <span>Four booths, one of them for two players</span>
+                <span>Five booths, one of them for two players</span>
               </span>
             </button>
           </div>

@@ -80,6 +80,7 @@ function flipPiece(def: PieceDef): PieceDef {
     ...(def.drops && { drops: flip(def.drops) }),
     ...(def.belt && { belt: -def.belt }),
     ...(def.turn && { turn: -def.turn }),
+    ...(def.ratchet && { ratchet: def.ratchet === 'left' ? 'right' : 'left' }),
   };
 }
 
