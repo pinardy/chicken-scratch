@@ -143,7 +143,7 @@ describe('saved outfit', () => {
 describe('prizes already earned', () => {
   const KEPT = 'chicken-scratch.flock-kept.v1';
   const perfect = (n: number): Progress =>
-    Object.fromEntries(LEVELS.slice(0, n).map((l) => [l.id, { stars: 3, time: 5, shapes: 1 }]));
+    Object.fromEntries(LEVELS.filter((l) => !l.boss).slice(0, n).map((l) => [l.id, { stars: 3, time: 5, shapes: 1 }]));
 
   /** Open the game on a device with these things saved. */
   async function open(saved: Record<string, unknown>) {

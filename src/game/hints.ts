@@ -23,10 +23,14 @@ export interface Planned extends Omit<Mark, 'rub'> {
   /** When it goes in, and when it is rubbed out again if it is, in seconds on the clock. */
   at: number;
   gone?: number;
+  /** Seconds to wait after the one before it, where that matters. */
+  wait?: number;
 }
 
 export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
   let ink = level.inks?.[0] ?? level.ink ?? 'normal';
+  // A big fox who is still flinching, or not there yet, makes a waste of the next load.
+  const timed = level.pieces.some((p) => p.nerve);
   return script.map((s, i) => ({
     points: s.points,
     ink: (ink = s.ink ?? ink),
@@ -34,6 +38,7 @@ export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
     later: i > 0 && s.at > script[i - 1].at,
     at: s.at,
     gone: s.rub,
+    wait: timed && i > 0 && s.at > script[i - 1].at ? s.at - script[i - 1].at : undefined,
   }));
 }
 
@@ -46,8 +51,8 @@ export function askAgain(step: Step | null, known: boolean): Step | null {
 
 /** What there is to do now for someone who follows the plan. */
 export type Todo =
-  /** Draw shape number `at`. */
-  | { type: 'draw'; at: number }
+  /** Draw shape number `at`, once `due` physics steps have run if it has to wait for its moment. */
+  | { type: 'draw'; at: number; due?: number }
   /** Put pins here, through what has been drawn. */
   | { type: 'pin'; pins: Vec[] }
   /** Everything is in place. */
@@ -59,7 +64,7 @@ export type Todo =
 
 /** Close enough to a planned pin to count as that one. */
 const SAME_PIN = 0.7;
-/** This many steps late, rubbing out may no longer work on a board that is still moving. */
+/** This many steps late, the plan may no longer work on a board that is still moving. */
 const TOO_LATE = 60;
 
 export function todo(plan: Planned[], attempt: Attempt): Todo {
@@ -83,7 +88,13 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
     return i < 0;
   });
   if (missing.length) return free.length ? { type: 'restart' } : { type: 'pin', pins: missing };
-  if (left.length) return { type: 'draw', at: left[0] };
+  if (left.length) {
+    const { wait } = plan[left[0]];
+    if (wait === undefined || !placed.length) return { type: 'draw', at: left[0] };
+    const due = (attempt.inputs.at(-1)?.step ?? 0) + Math.round(wait * 60);
+    if (attempt.steps > due + TOO_LATE && attempt.settledFor === 0) return { type: 'restart' };
+    return { type: 'draw', at: left[0], due };
+  }
   return { type: held ? 'letGo' : 'restart' };
 }
 
@@ -111,7 +122,7 @@ function nextWithEraser(plan: Planned[], { drawn, inputs, steps, settledFor }: A
 
 /** What is left of the hint once the player has drawn, pinned or rubbed out something with the outline in view. */
 export function afterInput(next: Todo): Step | null {
-  if (next.type === 'draw') return 'more';
+  if (next.type === 'draw') return next.due === undefined ? 'more' : 'where';
   return next.type === 'pin' || next.type === 'rub' ? 'where' : null;
 }
 
@@ -137,6 +148,7 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
 
 /** Before that, while there is still something to wait for. */
 export const WAIT_TO_RUB = 'Now wait. It all stops when it is time to rub the marked shape out.';
+export const WAIT_TO_DRAW = 'Now wait. It all stops when it is time for the next one.';
 
 /** What to say when one shape is in place and another is to follow. */
 export function sayMore(plan: Planned[], next: Todo, rubbed = false): string {

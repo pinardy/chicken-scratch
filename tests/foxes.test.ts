@@ -118,6 +118,15 @@ describe('a big fox’s nerve', () => {
     expect(left(g)).toBe(1);
   });
 
+  it('is rid of what comes to rest on him after his first shiver as well', () => {
+    // It bounces off, so high that it is still in the air when he shakes himself, and then stays on his back.
+    const g = board([fox(5, { nerve: 3 }), { id: 'ball', shape: { kind: 'ball', r: 0.4 }, x: 4.8, y: 6, metal: true, density: 3, bounce: 0.4 }]);
+    g.drawShape(DOT);
+    run(g, 6);
+    expect(left(g)).toBe(2);
+    expect(g.body('ball')!.getPosition().y).toBeLessThan(0.6);
+  });
+
   it('is not worn down by his own running about', () => {
     // A heavy load rides along on his back, over a fence and down again.
     const g = board([sly({ nerve: 3 }), block(0.5, 0.8)]);

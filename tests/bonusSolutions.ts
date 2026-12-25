@@ -289,8 +289,8 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[9.05, 4.1], [6.3, 4.46]] },
   ],
   'magnet-heavy-metal': [
-    { at: 0, points: [[1.74, 5.2], [4.2, 5.68]] },
     { at: 0, points: [[1.8, 0.18], [4.6, 1.4]] },
+    { at: 0, points: [[1.74, 5.2], [4.2, 5.68]] },
   ],
   'gates-castle': [
     { at: 0, points: zigzag(0.5, 1.3, 1, 1.6, 4) },

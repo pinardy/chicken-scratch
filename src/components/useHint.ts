@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { WAIT_TO_RUB, afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
+import { WAIT_TO_DRAW, WAIT_TO_RUB, afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
 import { isDaily } from '../game/daily/rows';
 import type { Mark } from '../game/marks';
 import type { Overlay } from '../game/render/theme';
@@ -70,8 +70,8 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
     overlayRef.current.hint = mark;
   }, [mark, overlayRef]);
 
-  // Rubbing out is a matter of the right moment, so that is where it all stops.
-  const due = step === 'where' && next?.type === 'rub' ? next.due : Infinity;
+  // Some things are a matter of the right moment, so that is where it all stops.
+  const due = (step === 'where' && (next?.type === 'rub' || next?.type === 'draw') && next.due) || Infinity;
   useEffect(() => {
     attempt.holdAt = due;
   }, [attempt, due]);
@@ -98,7 +98,7 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
       const then = afterInput(now);
       setStep(then);
       // What to do with a pin is in the board's own note already.
-      setHushed(then === 'where' && now.type !== 'rub');
+      setHushed(then === 'where' && now.type === 'pin');
     }
   }, [shapes, pins, rubs, step, plan, attempt]);
 
@@ -108,7 +108,8 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
     setStep(to);
     setHushed(false);
     // Nobody can study an outline and keep an eye on the hens. As after an undo, the next shape sets it all going again.
-    if (to === 'where' && attempt.status === 'running' && plan && todo(plan, attempt).type === 'draw') attempt.waiting = true;
+    const now = to === 'where' && attempt.status === 'running' && plan ? todo(plan, attempt) : null;
+    if (now?.type === 'draw' && now.due === undefined) attempt.waiting = true;
   }, [step, known, attempt, plan]);
 
   const close = useCallback(() => setStep(null), []);
@@ -126,8 +127,8 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
     else {
       note = {
         text:
-          next.type === 'rub' && !attempt.waiting
-            ? WAIT_TO_RUB
+          due < Infinity && !attempt.waiting
+            ? next.type === 'rub' ? WAIT_TO_RUB : WAIT_TO_DRAW
             : `${attempt.waiting ? 'Everything waits for you. ' : ''}${sayWhere(level, plan, next)}`,
         spoken: describe(plan, next),
         next: next.type === 'restart' ? { label: 'Restart and show me', go: restart } : undefined,

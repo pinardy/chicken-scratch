@@ -207,7 +207,12 @@ export class Nerves {
 
   before(dt: number): void {
     this.closing.clear();
-    for (const { scare, hop } of this.foxes) {
+    for (const { scare, hop, body } of this.foxes) {
+      // Not in the step he fled in, as the solver still holds on to what touched him then.
+      if (scare!.fled && body.isActive()) {
+        for (const b of touching(body)) b.setAwake(true);
+        body.setActive(false);
+      }
       scare!.since += dt;
       scare!.landed = hop ? 0 : scare!.landed + dt;
       if (scare!.landed > LANDED) scare!.riding.clear();
@@ -251,8 +256,6 @@ export class Nerves {
   private flee(fox: Fox): void {
     fox.scare!.fled = true;
     this.flights++;
-    for (const b of touching(fox.body)) b.setAwake(true);
-    fox.body.setActive(false);
   }
 
   /** The fox in this contact, if one of them is. */

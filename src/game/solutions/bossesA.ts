@@ -46,8 +46,8 @@ export const BOSS_A_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[9.05, 4.1], [6.05, 4.5]] },
   ],
   'magnet-heavy-metal': [
-    { at: 0, points: [[1.74, 5.2], [4.8, 5.8]] },
     { at: 0, points: [[1.6, 0.18], [4.9, 1.55]] },
+    { at: 0, points: [[1.74, 5.2], [4.8, 5.8]] },
   ],
   'gates-castle': [
     { at: 0, points: zigzag(0.5, 1.3, 1, 1.9, 6) },
