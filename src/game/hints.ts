@@ -31,18 +31,21 @@ export interface Planned extends Omit<Mark, 'rub'> {
 
 export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
   let ink = level.inks?.[0] ?? level.ink ?? 'normal';
+  const inks = script.map((s) => (ink = s.ink ?? ink));
   // A big fox who is still flinching, or not there yet, makes a waste of the next load.
   const timed = level.pieces.some((p) => p.nerve);
+  // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
+  const brief = inks.includes('vanish');
   return script.map((s, i) => ({
     ...(s.pull && pullMark(level, s.pull.sling ?? 0, s.pull.to)),
     points: s.points,
-    ink: (ink = s.ink ?? ink),
+    ink: inks[i],
     pins: s.pins ?? [],
     later: i > 0 && (s.at > script[i - 1].at || (s.flag ?? 0) > (script[i - 1].flag ?? 0)),
     at: s.at,
     gone: s.rub,
     flag: s.flag ?? 0,
-    wait: timed && i > 0 && s.at > script[i - 1].at ? s.at - script[i - 1].at : undefined,
+    wait: i > 0 && (brief || (timed && s.at > script[i - 1].at)) ? s.at - script[i - 1].at : undefined,
   }));
 }
 
@@ -103,8 +106,10 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
   if (left.length) {
     const { wait } = plan[left[0]];
     if (wait === undefined || !placed.length) return doing(plan, left[0]);
-    const due = (attempt.inputs.at(-1)?.step ?? 0) + Math.round(wait * 60);
-    if (attempt.steps > due + TOO_LATE && attempt.settledFor === 0) return { type: 'restart' };
+    const due = Math.max(1, (attempt.inputs.at(-1)?.step ?? 0) + Math.round(wait * 60));
+    // Ink that should have been there still may be gone by now.
+    const gone = attempt.shapes.some((d) => d.gone && d.goes !== undefined && d.goes > due);
+    if (gone || (attempt.steps > due + TOO_LATE && attempt.settledFor === 0)) return { type: 'restart' };
     return { type: 'draw', at: left[0], due };
   }
   return { type: held ? 'letGo' : 'restart' };

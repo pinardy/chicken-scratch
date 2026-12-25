@@ -25,6 +25,7 @@ import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, t
 import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
 import { paintFlags, paintMap } from './tall';
+import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintFox, paintYard } from './yard';
 
 /**
@@ -53,6 +54,8 @@ interface Sprite {
   h: number;
   /** The line it is a picture of. Scissors can leave a shape with another one. */
   of: Vec[];
+  /** Vanishing ink: how far gone it is in the picture. */
+  stage: number;
 }
 
 /** Paints the moving parts of the board. One instance per canvas size. */
@@ -62,6 +65,8 @@ export class LivePainter {
   private readonly pose: Pose = { x: 0, y: 0, a: 0 };
   private readonly ghost: GhostPainter;
   private readonly weather = new WeatherPainter();
+  /** For people who prefer less motion. */
+  private still = false;
   /** On dark levels only. */
   private night?: NightPainter;
   /**
@@ -87,6 +92,7 @@ export class LivePainter {
 
   paint(game: Game, overlay: Overlay): void {
     const { ctx, view } = this;
+    this.still = overlay.clock === 0;
     if (overlay.low !== undefined) view.top = BOARD_H + overlay.low;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, view.width, view.height);
@@ -138,6 +144,7 @@ export class LivePainter {
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
+    paintPoofs(ctx, game, this.pose, this.still);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
     paintAim(ctx, game);
@@ -255,7 +262,7 @@ export class LivePainter {
           paintRope(ctx, game, d.rope, this.pose, pass === 'shadow' ? shadow : undefined);
           continue;
         }
-        const sp = this.spriteFor(d);
+        const sp = this.spriteFor(d, stageOf(game, d));
         const p = game.pose(d, this.pose);
         ctx.save();
         if (pass === 'shadow') ctx.translate(shadow[0], shadow[1]);
@@ -414,9 +421,9 @@ export class LivePainter {
     ctx.restore();
   }
 
-  private spriteFor(d: DrawnShape): Sprite {
+  private spriteFor(d: DrawnShape, stage: number): Sprite {
     let sp = this.sprites.get(d);
-    if (sp && sp.of === d.points) return sp;
+    if (sp && sp.of === d.points && sp.stage === stage) return sp;
     const pad = Math.max(STROKE_W / 2, DOT_R) + 2 / this.view.scale;
     let minX = Infinity;
     let minY = Infinity;
@@ -440,6 +447,8 @@ export class LivePainter {
       ctx.setTransform(s, 0, 0, s, -(minX - pad) * s, -(minY - pad) * s);
       if (shadow) {
         strokeInk(ctx, d.points, COLORS.shadow, 0);
+      } else if (stage) {
+        paintFading(ctx, d.points, stage, this.still);
       } else {
         // Dark edge at the true collision width, coloured centre inset within it.
         const { edge, fill, shine } = inkLook(d.ink);
@@ -449,7 +458,7 @@ export class LivePainter {
       }
       return c;
     };
-    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points };
+    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points, stage };
     this.sprites.set(d, sp);
     return sp;
   }

@@ -568,7 +568,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
   /** On the board, Tab goes from thing to thing, and off the end of the list to the next control. */
   const onBoardKey = (e: ReactKeyboardEvent) => {
     if (e.key !== 'Tab') return;
-    const all = [...game.board().pieces.map((p) => p.id), ...[...game.lineOf.values()].map((l) => l.id)];
+    const all = [...game.board().pieces.map((p) => p.id), ...[...game.lineOf].flatMap(([d, l]) => (d.gone ? [] : l.id))];
     const i = sel ? all.indexOf(sel) + (e.shiftKey ? -1 : 1) : e.shiftKey ? -1 : 0;
     if (i < 0 || i >= all.length) return;
     e.preventDefault();

@@ -19,6 +19,7 @@ import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
 import { inkLook } from '../game/render/theme';
+import { LASTS } from '../game/vanish';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
 import { BOARD_H, type InkChoice, type LevelDef, type Result } from '../game/types';
@@ -411,6 +412,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               inks.length > 1
                 ? 'Pick an ink before each shape.'
                 : ink !== 'normal' && `You draw with ${INK_CHOICES[ink].label.toLowerCase()}.`,
+              game.vanish && `What you draw with vanishing ink is gone after ${LASTS} seconds.`,
               level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
               'Draw with a finger or the mouse.',
               tall && `The board is ${game.height} metres tall, and only 14 of them are on screen. Look around with the Page Up and Page Down keys.`,

@@ -40,6 +40,7 @@ import {
   type Vec,
   type ZoneDef,
 } from './types';
+import { Vanish } from './vanish';
 import { Yard, isYardPiece } from './yard';
 
 /** Pointer samples closer than this to the previous one are ignored. */
@@ -87,12 +88,14 @@ export interface DrawnShape {
   rope?: Rope;
   /** Rope that has burnt in two or more: all that is left of it, `rope` being the longest. */
   ropes?: Rope[];
-  /** Floated off the top of the board, burnt, or rubbed out. It still counts as a shape used, but takes no further part. */
+  /** Floated off the top of the board, burnt, vanished, or rubbed out. It still counts as a shape used, but takes no further part. */
   gone?: boolean;
   /** It is gone because the player rubbed it out. */
   rubbed?: boolean;
   /** Not something the player drew: scissors have cut it off another shape. It lives its own life from then on, but doesn't count (see `Game.shapes`). */
   half?: boolean;
+  /** Vanishing ink only: when it goes, by the clock in vanish.ts. */
+  goes?: number;
 }
 
 /** A pin the player has put through a drawn shape. The shape turns around it. */
@@ -202,6 +205,8 @@ export class Game {
   readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
   readonly eraser: Eraser | null;
+  /** Vanishing ink, on levels that offer it. */
+  readonly vanish: Vanish | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -249,6 +254,7 @@ export class Game {
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
     this.slings = level.pieces.some((p) => p.sling) ? new Slings(this.world, this.pieces, (body) => (this.honey ? this.honey.clump(body) : [body])) : null;
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
+    this.vanish = this.inks.includes('vanish') ? new Vanish(this) : null;
     this.snow = level.pieces.some(isSnowball)
       ? new Snow(this.pieces, (body, r) => {
           this.pond?.resize(body, r);
@@ -436,7 +442,7 @@ export class Game {
   protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice, copied = false): void {
     this.pond?.addDrawn(body, points, half, ink);
     this.belts?.addDrawn(body, points);
-    this.drawn.push({ body, points, ink, prev: poseOf(body) });
+    this.drawn.push({ body, points, ink, prev: poseOf(body), goes: this.vanish?.dueFor(ink) });
     if (copied) this.honey?.know(body, ink);
     else this.honey?.add(body, points, half, ink);
   }
@@ -600,7 +606,7 @@ export class Game {
   /** Pin the shape at the aimed spot, or take out the pin that is already there. */
   togglePin({ shape, local, pin, link }: PinAim): PinResult {
     const body = link ?? shape.body;
-    if (!this.drawn.includes(shape) || this.status === 'won' || this.status === 'lost') return 'missed';
+    if (shape.gone || !this.drawn.includes(shape) || this.status === 'won' || this.status === 'lost') return 'missed';
     if (pin) {
       const i = this.pins.indexOf(pin);
       if (i < 0) return 'missed';
@@ -705,6 +711,7 @@ export class Game {
   /** Exactly one fixed physics step (1/60 s). */
   step(): void {
     if (this.status === 'ready') return;
+    this.vanish?.before(STEP, this.status === 'running');
     // First of all, so that nothing is seen to fly across the board from one end to the other.
     this.burrows?.before(STEP, this.pieces, this.drawn);
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
@@ -748,7 +755,7 @@ export class Game {
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
-    this.settledFor = this.isMoving() && !this.belts?.idle ? 0 : this.settledFor + STEP;
+    this.settledFor = (this.isMoving() && !this.belts?.idle) || this.vanish?.pending ? 0 : this.settledFor + STEP;
     this.bonus?.step(this);
     if (this.level.free) return;
 

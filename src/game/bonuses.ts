@@ -275,6 +275,13 @@ export const BONUSES: Record<string, Bonus> = {
   'tall-high-places': { type: 'without', ink: 'normal' },
   'tall-clucktower': ink(23),
 
+  // ---- Vanishing ink
+  'vanish-wait': ink(1.95),
+  'vanish-after-you': ink(1.7),
+  'vanish-return': straight,
+  'vanish-door': circles,
+  'vanish-steps': time(11),
+
   // ---- bosses, from Crates to Barnyard
   'crate-fort': avoid('Don\u2019t touch the hen with anything you draw.', touch(DRAWN, 'hen')),
   'burrow-warren': ink(5.2),
@@ -284,6 +291,7 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-round-the-houses': avoid('Don\u2019t touch the thatch with anything you draw.', [touch(DRAWN, 'roof1'), touch(DRAWN, 'roof2')]),
   'chick-brood': straight,
   'eraser-avalanche': ink(6.5),
+  'vanish-houdini': ink(6.6),
   'barnyard-nine-yards': ink(6.7),
   // ---- bosses, first half
   'ink-circus': { type: 'without', ink: 'bouncy' },
