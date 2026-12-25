@@ -572,4 +572,23 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
     { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
   ],
+  // ---- mole and pig
+  'mole-hill': [{ at: 0, points: [[2.65, 3.9], [4.3, 3.62]] }],
+  'pig-fence': [{ at: 0, points: loop(7.3, 0.6, 0.45) }],
+  'mole-lid': [
+    { at: 0, points: [[0.3, 1.45], [9.7, 1.45]] },
+    { at: 0, points: [[0.3, 1.7], [9.7, 1.7]] },
+  ],
+  // The fence stands on the button, and he has his front feet on it.
+  'pig-button': [{ at: 0, points: [[6.2, 1.07], [6.5, 2.2], [6.8, 1.07]] }],
+  // The first leans on the beam.
+  'pig-back': [
+    { at: 0, points: [[3, 2.2], [2.37, 3.6]] },
+    { at: 0, points: [[4.8, 2.2], [7.8, 2.2]] },
+  ],
+  // He is kept waiting at the ditch, so that he walks over the molehill at just the right moment.
+  'pig-fly': [
+    { at: 0, points: [[2.7, 7.7], [3.55, 8.7]] },
+    { at: 2.2, points: [[2.55, 0.16], [2.55, 0.98], [3.35, 0.98], [3.35, 0.16]] },
+  ],
 };

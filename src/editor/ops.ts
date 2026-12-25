@@ -4,7 +4,7 @@ import { HANGER, WHEEL_R, lowestTop } from '../game/lifts';
 import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
 import { findPartner, letDown, untied } from './liftLinks';
-import { follow, makeGoal, objectOf, subjectOf } from './goals';
+import { follow, kindOfGoal, makeGoal, objectOf, subjectOf } from './goals';
 import { MOST, NUM } from './limits';
 import { boundsOf, localBox, restingY, type Box } from './shapes';
 import { cleanLevel, levelId } from './validate';
@@ -269,7 +269,8 @@ function pruneGoals(level: LevelDef): LevelDef {
   const burns = (c: Cond): boolean => (c.type === 'not' ? burns(c.cond) : c.type === 'burning' || c.type === 'burnt');
   const bold = new Set(level.pieces.filter((p) => !p.nerve).map((p) => p.id));
   const routs = (c: Cond): boolean => (c.type === 'not' ? routs(c.cond) : c.type === 'fled');
-  const alive = (c: Cond) => known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c))) && !(routs(c) && bold.has(subjectOf(c)));
+  const fed = level.pieces.some((p) => p.shape.kind === 'pig');
+  const alive = (c: Cond) => (fed || kindOfGoal(c, level) !== 'eat') && known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c))) && !(routs(c) && bold.has(subjectOf(c)));
   const out = { ...level, win: level.win.filter(alive) };
   const lose = level.lose?.filter(alive);
   if (lose?.length) out.lose = lose;

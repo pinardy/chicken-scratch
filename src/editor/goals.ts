@@ -114,6 +114,7 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'rout', label: 'Scare off a big fox', verb: 'loses his nerve' },
   { kind: 'power', label: 'Switch it on', verb: 'gets power' },
   { kind: 'hatch', label: 'Hatch an egg', verb: 'hatches' },
+  { kind: 'eat', label: 'Feed the pig', verb: 'gets eaten' },
   { kind: 'strike', label: 'Catch the lightning', verb: 'gets struck by lightning' },
 ];
 

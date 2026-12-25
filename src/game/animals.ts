@@ -50,6 +50,17 @@ const CROW_PARTS: Vec[][] = [
   [[-0.03, -0.25], [0.1, -0.25], [0.08, -0.15], [-0.01, -0.15]],
 ];
 
+/** The pig: tail, belly and feet in one, both halves of the barrel with a hollow back to ride on, head, ear and snout. His back is the same both ways round, so a rider can stay when he turns. */
+const PIG_PARTS: Vec[][] = [
+  [[-0.41, 0.02], [-0.37, 0.1], [-0.43, 0.17], [-0.5, 0.13], [-0.48, 0.05]],
+  [[-0.22, -0.3], [0.22, -0.3], [0.38, -0.14], [0.3, -0.08], [-0.3, -0.08], [-0.38, -0.14]],
+  [[-0.42, 0], [-0.38, -0.13], [-0.3, -0.18], [0, -0.19], [0, 0.08], [-0.28, 0.2], [-0.39, 0.13]],
+  [[0, -0.19], [0.3, -0.18], [0.36, -0.08], [0.36, 0.12], [0.28, 0.2], [0, 0.08]],
+  [[0.2, 0.04], [0.28, -0.09], [0.41, -0.1], [0.45, -0.03], [0.42, 0.12], [0.35, 0.21], [0.27, 0.2]],
+  [[0.27, 0.17], [0.37, 0.12], [0.44, 0.2], [0.41, 0.3], [0.3, 0.27]],
+  [[0.4, -0.09], [0.48, -0.09], [0.5, -0.05], [0.5, 0.03], [0.48, 0.07], [0.41, 0.09]],
+];
+
 const sized = (parts: Vec[][], w: number, dir: 1 | -1): Vec[][] =>
   parts.map((part) => {
     const pts = part.map(([x, y]): Vec => [x * w * dir, y * w]);
@@ -58,14 +69,14 @@ const sized = (parts: Vec[][], w: number, dir: 1 | -1): Vec[][] =>
   });
 
 export const goatParts = (w: number, dir: 1 | -1) => ({ trunk: sized(GOAT_PARTS, w, dir), head: sized(GOAT_HEAD, w, dir) });
+export const pigParts = (w: number, dir: 1 | -1) => sized(PIG_PARTS, w, dir);
 export const crowParts = (w: number, dir: 1 | -1) => ({ perch: sized(PERCH_PARTS, w, dir), bird: sized(CROW_PARTS, w, dir) });
 
 /** All of an animal as it sits or stands there before anything has happened. */
 export function animalParts(def: PieceDef): Vec[][] {
   const { shape } = def;
   if (!isAnimal(shape)) return [];
-  // TODO: the pig is being built.
-  if (shape.kind === 'pig') return [[[-shape.w / 2, -0.3 * shape.w], [shape.w / 2, -0.3 * shape.w], [shape.w / 2, 0.3 * shape.w], [-shape.w / 2, 0.3 * shape.w]]];
+  if (shape.kind === 'pig') return pigParts(shape.w, facing(def));
   return Object.values((shape.kind === 'goat' ? goatParts : crowParts)(shape.w, facing(def))).flat();
 }
 

@@ -23,10 +23,12 @@ import { paintLifts } from './lift';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
 import { copyAcross, paintStop } from './mirror';
+import { paintMoleDots, paintMoles } from './mole';
 import { paintAloft, paintHelmets } from './moon';
 import { NightPainter } from './night';
 import { paintMudFront } from './mud';
 import { drawPiece, layerOf } from './pieces';
+import { paintPigPlans, paintPigs } from './pig';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
@@ -124,11 +126,13 @@ export class LivePainter {
     paintCartBacks(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
+    paintMoles(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
     paintRockets(ctx, game, overlay.clock, this.pose);
     paintStrain(ctx, game, this.pose);
     paintPanes(ctx, game, this.pose);
     paintAnimals(ctx, game, overlay.clock === 0, this.pose);
+    paintPigs(ctx, game, overlay.clock === 0, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
@@ -170,6 +174,10 @@ export class LivePainter {
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
     paintFlight(ctx, game, overlay.clock === 0);
     paintIntents(ctx, game);
+    if (game.status === 'ready') {
+      paintMoleDots(ctx, game);
+      paintPigPlans(ctx, game);
+    }
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     paintPoofs(ctx, game, this.pose, this.still);
@@ -233,7 +241,8 @@ export class LivePainter {
   /** Stars, drawn as kernels of corn that light up when touched. */
   private paintStars(game: Game, ctx = this.ctx): void {
     for (const { def, body } of game.pieces) {
-      if (def.shape.kind !== 'star') continue;
+      const left = game.pigs?.leftOf(body) ?? 1;
+      if (def.shape.kind !== 'star' || !left) continue;
       const p = body.getPosition();
       const lit = game.drawn.length > 0 && game.check({ type: 'touch', a: DRAWN, b: def.id });
       ctx.save();
@@ -243,6 +252,7 @@ export class LivePainter {
       ctx.setLineDash([0.16, 0.14]);
       strokeMark(ctx, 0.05);
       ctx.setLineDash([]);
+      ctx.scale(left, left);
       kernelPath(ctx, def.shape.r);
       ctx.fillStyle = lit ? COLORS.mark : 'rgba(240, 194, 79, 0.5)';
       ctx.fill();

@@ -3,6 +3,7 @@ import { lightsOf, type Light } from '../lights';
 import { BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../types';
 import { isAnimal } from '../animals';
 import { slingParts } from '../sling';
+import { moundParts } from '../mole';
 import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
 import { outlineOf, paintDrops } from './animals';
@@ -155,12 +156,13 @@ export class NightPainter {
     else if (isAnimal(def.shape)) polygons(c, outlineOf(game, piece));
     else if (def.shape.kind === 'mill') sailsPath(c, piece);
     else if (def.sling) polygons(c, slingParts(def).fork);
+    else if (def.mole) polygons(c, moundParts(def));
     else if (def.snips) polygons(c, [handleOutline(def)]);
     else piecePath(c, def);
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();
-    if (fox || def.sling || isAnimal(def.shape) || def.shape.kind === 'mill') {
+    if (fox || def.sling || def.mole || isAnimal(def.shape) || def.shape.kind === 'mill') {
       // They are made of parts, and only the outer edge is wanted: put the dark back inside.
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';

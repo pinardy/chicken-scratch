@@ -8,7 +8,9 @@ import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
+import { shapeMound } from './mole';
 import { paceIn, weightIn } from './moon';
+import { shapePig } from './pig';
 import { shapeSling } from './sling';
 import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
@@ -43,8 +45,10 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'goat':
     case 'crow':
-    case 'pig':
       shapeAnimal(body, def, mat);
+      break;
+    case 'pig':
+      shapePig(body, def);
       break;
     case 'cart':
       zone = shapeCart(body, def.id, s, mat);
@@ -52,6 +56,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     case 'box':
       if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);
+      else if (def.mole) shapeMound(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
       break;
