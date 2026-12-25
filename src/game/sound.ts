@@ -109,6 +109,10 @@ export const sfx = {
     hush(0, 0.07, 700, 0.12, 0.9);
     buzz(12);
   },
+  /** And its reflection with it: a small, glassy echo. */
+  reflect(): void {
+    note(1560, 0.07, 0.16, 'sine', 0.035, 1180);
+  },
   /** Taken back: the sound of drawing, the other way round. */
   undo(): void {
     note(340, 0, 0.12, 'triangle', 0.11, 560);

@@ -332,6 +332,13 @@ export const BONUSES: Record<string, Bonus> = {
   'rocket-hoist': ink(5),
   'rocket-relay': ink(5.3),
   'rocket-finale': { type: 'shapes', max: 2 },
+  // ---- mirror
+  'mirror-double': dots,
+  'mirror-far': ink(0.7),
+  'mirror-cards': ink(2.7),
+  'mirror-pin': ink(2),
+  'mirror-sleep': circles,
+  'mirror-boss': ink(5),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

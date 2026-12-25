@@ -6,6 +6,7 @@ import { paintFlag, paintTurf } from './golf';
 import { paintFloodMark } from './flood';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
+import { paintMirror } from './mirror';
 import { paintMudBack } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
@@ -48,6 +49,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (level.water) paintPondBack(ctx, level.water);
   if (level.mud) paintMudBack(ctx, level.mud);
 
+  if (game.mirror) paintMirror(ctx, game.height);
   if (game.magnets) paintField(ctx, game.magnets.magnets);
   if (game.mills) paintMillPosts(ctx, game.mills);
   if (game.snips) paintCutLines(ctx, game.snips);

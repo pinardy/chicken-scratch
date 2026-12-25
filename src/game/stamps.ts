@@ -1,6 +1,7 @@
 import { AABB, BoxShape, CircleShape, Transform, Vec2, testOverlap } from 'planck';
 import type { Fixture, Shape, World } from 'planck';
 import { DEG, clampToBoard, dist, segmentHitsRect } from './geometry';
+import { DOT_EDGE, LINE_EDGE, MIRROR_X, reflect, type Mirror } from './mirror';
 import { DOT_R, HALF } from './stroke';
 import type { Rect, StampId, Vec } from './types';
 
@@ -93,6 +94,7 @@ export class Stamps {
     private readonly height: number,
     private readonly noDraw: readonly Rect[],
     private readonly blocks: (f: Fixture) => boolean,
+    private readonly mirror: Mirror | null = null,
   ) {}
 
   /** What is still in the tray. */
@@ -102,11 +104,26 @@ export class Stamps {
     return left;
   }
 
-  /** Whether there is room for it: nothing in the way, and no chicken wire. */
+  /** Whether there is room for it: nothing in the way, and no chicken wire. With a mirror it is all on one side, and its reflection has room as well. */
   fits(pose: StampPose): boolean {
     const line = stampLine(pose);
     if (line.some((p) => dist(p, clampToBoard(p, HALF, this.height)) > 1e-6)) return false;
     if (this.noDraw.some((r) => line.some((p, i) => segmentHitsRect(line[Math.max(0, i - 1)], p, r)))) return false;
+    if (!this.mirror) return this.isClear(line);
+    return dist(this.byMirror(pose).at, pose.at) < 1e-6 && this.isClear(line) && this.isClear(reflect(line));
+  }
+
+  /** On this side of the mirror, moved as little as it takes. */
+  private byMirror(pose: StampPose): StampPose {
+    if (!this.mirror) return pose;
+    const right = pose.at[0] > MIRROR_X;
+    const edge = pose.id === 'dot' ? DOT_EDGE : LINE_EDGE;
+    const over = Math.max(0, ...stampLine(pose).map(([x]) => edge - (right ? x - MIRROR_X : MIRROR_X - x)));
+    return over ? moved(pose, [right ? 1 : -1, 0], over) : pose;
+  }
+
+  /** Whether there is nothing solid along this line. */
+  private isClear(line: Vec[]): boolean {
     const parts = solidsOf(line);
     const at = Transform.identity();
     const [xs, ys] = [line.map((p) => p[0]), line.map((p) => p[1])];
@@ -126,7 +143,7 @@ export class Stamps {
    * is no room for it around there.
    */
   settle(pose: StampPose): StampPose | null {
-    const held = onBoard(pose, this.height);
+    const held = onBoard(this.byMirror(pose), this.height);
     if (this.fits(held)) return held;
     for (const by of NUDGES) {
       const free = Array.from({ length: WAYS }, (_, i): Vec => [Math.cos((i / WAYS) * 2 * Math.PI), Math.sin((i / WAYS) * 2 * Math.PI)]).filter((way) => this.fits(moved(held, way, by)));

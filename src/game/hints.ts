@@ -1,5 +1,6 @@
 import { dist } from './geometry';
 import { INK_CHOICES } from './inks';
+import { reflect } from './mirror';
 import { alike, marksOf, pullMark, scribbled, type Mark } from './marks';
 import type { ScriptedShape } from './solutions/shapes';
 import { readStamp, turnText } from './stamps';
@@ -42,6 +43,7 @@ export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
   return script.map((s, i) => ({
     ...(s.pull && pullMark(level, s.pull.sling ?? 0, s.pull.to)),
     points: s.points,
+    ...(level.mirror && !s.pull && { twin: reflect(s.points) }),
     stamp: level.stamps && readStamp(s.points, level.stamps)?.id,
     ink: inks[i],
     pins: s.pins ?? [],

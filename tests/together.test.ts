@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { PieceDef } from '../src/game/types';
 import type { Game } from '../src/game/engine';
+import { MIRROR_X } from '../src/game/mirror';
+import { STAMP_IDS, stampLine } from '../src/game/stamps';
 import { bodiesOf } from '../src/game/stroke';
-import { board, run } from './board';
+import { Attempt, Rewinder } from '../src/game/undo';
+import { bare, board, run } from './board';
 import { tumble } from './jumble';
 
 /** How the parts of the game get on that were not made with each other in mind. */
@@ -12,6 +15,45 @@ const fixed = { fixed: true };
 const fire = (x: number, y: number, w = 0.6) => box('fire', x, y, w, 0.4, { fixed: true, fire: true });
 const y = (g: Game, id: string) => g.body(id)!.getPosition().y;
 const heldBy = (g: Game, id: string) => g.honey!.welds.filter((w) => w.other === g.body(id)).map((w) => w.honey);
+
+describe('the mirror', () => {
+  const level = { ...bare([]), mirror: true };
+
+  it.each(STAMP_IDS)('puts a %s on both sides, and takes one out of the tray', (id) => {
+    const g = board([], { mirror: true, stamps: [id, id] });
+    expect(g.drawShape(stampLine({ id, at: [2.5, 5], turn: 15 }))).toBe(true);
+    expect([g.shapes.length, g.drawn.length, g.stamps!.left.length]).toEqual([1, 2, 1]);
+    expect(g.drawn[1].twin).toBe(g.drawn[0]);
+    run(g, 2);
+    const [a, b] = g.drawn.map((d) => d.body.getPosition());
+    expect(a.x + b.x).toBeCloseTo(2 * MIRROR_X, 3);
+  });
+
+  it('keeps a stamp on one side, and wants room for it on the other', () => {
+    const g = board([box('wall', 8, 5, 1, 3, fixed)], { mirror: true, stamps: ['stick'], noDraw: [{ x: 5, y: 8, w: 5, h: 3 }] });
+    const pose = (x: number, y: number) => ({ id: 'stick' as const, at: [x, y] as [number, number], turn: 0 });
+    expect(g.stamps!.fits(pose(4.5, 2))).toBe(false);
+    expect(g.stamps!.settle(pose(4.5, 2))!.at[0]).toBeLessThan(4);
+    expect(g.stamps!.fits(pose(2, 5))).toBe(false);
+    // Chicken wire doesn't keep out the reflection.
+    expect(g.stamps!.fits(pose(7, 9.5))).toBe(false);
+    expect(g.placeStamp(pose(3, 9.5))).toBe(true);
+  });
+
+  it('lets both go when vanishing ink does, and undo brings both back', () => {
+    const played = new Attempt({ ...level, inks: ['vanish'] });
+    expect(played.drawShape([[1, 6], [3, 6]])).toBe(true);
+    run(played, 2);
+    expect(played.drawShape([[1, 9], [3, 9]])).toBe(true);
+    run(played, 2.2);
+    expect(played.drawn.map((d) => Boolean(d.gone))).toEqual([true, true, false, false]);
+    const back = new Rewinder().undo(played)!;
+    expect(back.drawn).toHaveLength(2);
+    back.waiting = false;
+    run(back, 3);
+    expect(back.drawn.map((d) => Boolean(d.gone))).toEqual([true, true]);
+  });
+});
 
 describe('honey and fire', () => {
   const posts = [box('a', 1.5, 3, 0.6, 6, fixed), box('b', 8.5, 3, 0.6, 6, fixed)];

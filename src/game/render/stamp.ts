@@ -1,4 +1,5 @@
 import type { Game } from '../engine';
+import { across, reflect } from '../mirror';
 import { DOT_R, HALF, STROKE_W } from '../stroke';
 import { stampLine, type StampPose } from '../stamps';
 import type { InkChoice, Vec } from '../types';
@@ -22,11 +23,21 @@ const KNOB_R = 0.3;
  * over it.
  */
 export function paintHeldStamp(ctx: CanvasRenderingContext2D, game: Game, held: HeldStamp): void {
-  const { ink, fits, at, knob } = held;
-  const line = stampLine(held);
-  const { edge, fill, shine } = inkLook(ink);
   ctx.save();
-  if (knob) paintKnob(ctx, at, knob);
+  if (held.knob) paintKnob(ctx, held.at, held.knob);
+  const line = stampLine(held);
+  if (game.mirror) {
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    game.mirror.forTwin(() => paintHeld(ctx, game, held, reflect(line), across(held.at)));
+    ctx.restore();
+  }
+  paintHeld(ctx, game, held, line, held.at);
+  ctx.restore();
+}
+
+function paintHeld(ctx: CanvasRenderingContext2D, game: Game, { ink, fits }: HeldStamp, line: Vec[], at: Vec): void {
+  const { edge, fill, shine } = inkLook(ink);
   if (fits) {
     ctx.save();
     ctx.translate(...SH_HELD);
@@ -46,10 +57,11 @@ export function paintHeldStamp(ctx: CanvasRenderingContext2D, game: Game, held: 
     if (game.honey) paintWetSpots(ctx, game.honey.preview(line, line.length > 1 ? HALF : DOT_R, ink), ink === 'honey' ? line : []);
     if (game.ropes && ink === 'rope') paintWetKnots(ctx, line, game.ropes.preview(line));
   } else {
-    ctx.globalAlpha = 0.55;
+    const { globalAlpha } = ctx;
+    ctx.globalAlpha = globalAlpha * 0.55;
     stroke(ctx, line, COLORS.inkEdge, STROKE_W);
     stroke(ctx, line, COLORS.goalHalo, STROKE_W - INK_INSET);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = globalAlpha;
     ctx.setLineDash([0.1, 0.16]);
     stroke(ctx, line, COLORS.deny, STROKE_W * 0.55);
     ctx.setLineDash([]);
@@ -65,7 +77,6 @@ export function paintHeldStamp(ctx: CanvasRenderingContext2D, game: Game, held: 
       ctx.stroke();
     }
   }
-  ctx.restore();
 }
 
 /** The line, or a dot as much wider or narrower than a dot is. */

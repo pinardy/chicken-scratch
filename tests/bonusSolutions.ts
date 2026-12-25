@@ -513,4 +513,14 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'stamp-weight-and-see': [stamp('zigzag', 2, 1.2, 0, { ink: 'normal' }), stamp('ring', 6.55, 3.3, 0, { ink: 'balloon' }), stamp('stick', 6.55, 1.4, 90, { ink: 'balloon' })],
   // The ring first: it is on its way to the button while the rest is being put in.
   'stamp-collection': [stamp('ring', 7.2, 4.2), stamp('pole', 5.2, 10.84, -12, { at: 2.5 }), stamp('stick', 6.3, 6.8, 9, { at: 5.5 }), stamp('bowl', 2.25, 3.6, 0, { at: 8.5 })],
+  'mirror-double': [{ at: 0, points: [[2.07, 10.5]] }],
+  'mirror-far': [{ at: 0, points: [[0.5, 2.5], [1.1, 2.5]] }],
+  'mirror-cards': [{ at: 0, points: [[3.55, 0.15], [4.9, 2.3]] }],
+  'mirror-pin': [{ at: 0, points: [[2.35, 7.95], [4.2, 7.75]], pins: [[3.8, 7.79]] }],
+  'mirror-sleep': [{ at: 0, points: loop(1.2, 9.5, 0.8) }],
+  'mirror-boss': [
+    { at: 0, points: [[3.1, 7.18], [4.98, 7.18]] },
+    { at: 0, ink: 'honey', points: [[4.5, 7.18], [4.5, 6.95], [4.98, 6.95]] },
+    { at: 0, ink: 'normal', points: [[8.85, 8.4], [8.85, 6.3]], pins: [[8.85, 8.25]] },
+  ],
 };

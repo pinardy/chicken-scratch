@@ -38,7 +38,7 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   // A tray of ready-made shapes in a few of them, thrown last so that the others stay as they were.
   const stamps = seed % 7 === 6 && Array.from({ length: 5 }, () => among(STAMP_IDS));
   if (stamps) shapes.forEach((s, i) => (s.points = stampLine({ id: stamps[i], at: [1.5 + dice() * 7, 2 + dice() * 10], turn: Math.floor(dice() * 24) * 15 })));
-  const level = { ...(stamps && { stamps }), inks, erasers: 4, dark: seed % 2 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }) };
+  const level = { ...(stamps && { stamps }), inks, erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }) };
   return { level, pieces, shapes };
 }
 

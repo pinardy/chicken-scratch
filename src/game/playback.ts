@@ -1,4 +1,4 @@
-import type { DrawnShape, PinAim, PinResult } from './engine';
+import type { DrawnShape, Game, PinAim, PinResult } from './engine';
 import { dist, lerp, pathLength } from './geometry';
 import type { Pull } from './sling';
 import type { StampPose } from './stamps';
@@ -212,5 +212,10 @@ export class Playback extends Attempt {
   /** The knots show when the rope does. */
   override get knots(): [Vec | null, Vec | null] {
     return [null, null];
+  }
+
+  override get reflection(): Game['reflection'] {
+    const now = super.reflection;
+    return now && { ...now, knots: this.knots };
   }
 }
