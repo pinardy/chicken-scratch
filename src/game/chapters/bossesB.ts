@@ -188,7 +188,7 @@ export const BOSSES_B: LevelDef[] = [
     ],
     win: [{ type: 'fled', a: 'fox' }, { type: 'touch', a: 'hen', b: 'floor' }],
     hold: 0.3,
-        inkLimit: 10,
+    inkLimit: 10,
     par: { time: 14, shapes: 2 },
   },
   {
