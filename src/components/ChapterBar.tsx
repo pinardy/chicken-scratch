@@ -118,6 +118,12 @@ export function ChapterBar({ chapters, tallies }: Props) {
     };
   }, []);
 
+  const toggle = () => {
+    // The list needs all the room there is under the bar.
+    if (!open) window.scrollBy({ top: Math.max(0, bar.current!.getBoundingClientRect().top), behavior: lessMotion() ? 'auto' : 'smooth' });
+    setOpen(!open);
+  };
+
   const jump = (id: SectionId) => {
     jumped.current = true;
     setOpen(false);
@@ -130,7 +136,7 @@ export function ChapterBar({ chapters, tallies }: Props) {
 
   return (
     <nav className={`chapters${open ? ' chapters-open' : ''}`} ref={bar} aria-label="Jump to a chapter">
-      <button className="chapter chapters-all" aria-expanded={open} aria-controls="all-chapters" onClick={() => setOpen(!open)}>
+      <button className="chapter chapters-all" aria-expanded={open} aria-controls="all-chapters" onClick={toggle}>
         <LookIcon down />
         <span>{open ? 'Close' : 'All'}</span>
       </button>
