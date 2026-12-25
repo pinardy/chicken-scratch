@@ -256,6 +256,11 @@ function paintButton(ctx: CanvasRenderingContext2D, b: Button, pass: 'shadow' | 
   const face = h - cap;
   const mid = -h / 2 + face / 2;
   const r = Math.min(face / 2 - 0.02, w * 0.16);
+  // Whichever way up it is, what it says can be read.
+  if (Math.cos(((b.def.angle ?? 0) * Math.PI) / 180) < 0) {
+    ctx.translate(0, 2 * mid);
+    ctx.rotate(Math.PI);
+  }
   const items = (b.sign !== null ? 1 : 0) + 1 + (b.def.button!.stays ? 1 : 0);
   const span = w / items;
   let x = -w / 2 + span / 2;

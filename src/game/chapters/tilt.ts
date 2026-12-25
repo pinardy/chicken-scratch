@@ -138,7 +138,7 @@ export const TILT_LEVELS: LevelDef[] = [
     ],
     // Down there only the bridge is for them to draw, and up there only what goes in at the front of the tunnel.
     noDraw: [
-      { x: 0, y: 3.6, w: 10, h: 6.85 },
+      { x: 0, y: 3.6, w: 6.3, h: 6.85 },
       { x: 6.3, y: 0, w: 3.7, h: 14 },
     ],
     win: [{ type: 'inZone', a: 'hen', zone: 'cup.inside' }],
