@@ -3,7 +3,7 @@ import { INK_CHOICES } from './inks';
 import { alike, marksOf, pullMark, scribbled, type Mark } from './marks';
 import type { ScriptedShape } from './solutions/shapes';
 import type { LevelDef, Vec } from './types';
-import type { Attempt } from './undo';
+import { flagGoal, type Attempt } from './undo';
 
 /**
  * Hints come in steps. First words; then, for those who ask again, where a shape of a solution that is known to work
@@ -23,6 +23,8 @@ export interface Planned extends Omit<Mark, 'rub'> {
   /** When it goes in, and when it is rubbed out again if it is, in seconds on the clock. */
   at: number;
   gone?: number;
+  /** On a board with flags: how many have to be up before it goes in. */
+  flag: number;
 }
 
 export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
@@ -32,9 +34,10 @@ export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
     points: s.points,
     ink: (ink = s.ink ?? ink),
     pins: s.pins ?? [],
-    later: i > 0 && s.at > script[i - 1].at,
+    later: i > 0 && (s.at > script[i - 1].at || (s.flag ?? 0) > (script[i - 1].flag ?? 0)),
     at: s.at,
     gone: s.rub,
+    flag: s.flag ?? 0,
   }));
 }
 
@@ -57,15 +60,20 @@ export type Todo =
   | { type: 'letGo' }
   /** Rub out shape number `at` of the plan, which is number `drawn` on the board, once `due` physics steps have run. */
   | { type: 'rub'; at: number; drawn: number; due: number }
-  /** The board is past the point where the plan works. */
-  | { type: 'restart' };
+  /** The next shape is for after a flag that the hen has yet to get to. */
+  | { type: 'watch' }
+  /** The board is past the point where the plan works. With `flag` it is enough to go back to the last one. */
+  | { type: 'restart'; flag?: true };
 
 /** Close enough to a planned pin to count as that one. */
 const SAME_PIN = 0.7;
+/** After this long (s) without anything moving, nothing more will come of it. */
+const GONE_STILL = 1;
 /** This many steps late, rubbing out may no longer work on a board that is still moving. */
 const TOO_LATE = 60;
 
 export function todo(plan: Planned[], attempt: Attempt): Todo {
+  if (attempt.flags) return nextWithFlags(plan, attempt);
   const { level, status, pins } = attempt;
   const left = plan.map((_, i) => i);
   const placed: number[] = [];
@@ -94,6 +102,27 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
 const doing = (plan: Planned[], at: number): Todo => ({ type: plan[at].pull ? 'pull' : 'draw', at });
 
 /**
+ * Every flag begins anew, on whatever is left of what came before. How she got there is of no interest any more, but a
+ * shape that was drawn ahead of its flag doesn't have to be drawn again.
+ */
+function nextWithFlags(plan: Planned[], attempt: Attempt): Todo {
+  const reached = attempt.flags!.reached;
+  const before = attempt.inputs.slice(0, attempt.stops.at(-1)?.at ?? 0).filter((input) => input.type === 'shape' || input.type === 'shot').length;
+  let left = plan.map((_, i) => i).filter((i) => plan[i].flag >= reached);
+  for (const [n, mark] of marksOf(attempt).entries()) {
+    const i = left.find((k) => alike(plan[k], mark));
+    if (i !== undefined) left = left.filter((k) => k !== i);
+    else if (n >= before) return backToFlag(attempt);
+  }
+  if (!left.length) return backToFlag(attempt);
+  if (plan[left[0]].flag <= reached) return doing(plan, left[0]);
+  // Gone still without getting there.
+  return attempt.settledFor > GONE_STILL ? backToFlag(attempt) : { type: 'watch' };
+}
+
+const backToFlag = (attempt: Attempt): Todo => (flagGoal(attempt) ? { type: 'restart', flag: true } : { type: 'restart' });
+
+/**
  * With an eraser the order matters. `left` are the shapes of the plan that have yet to be drawn, and `placed` those
  * that have been, in the order the player drew them.
  */
@@ -117,7 +146,7 @@ function nextWithEraser(plan: Planned[], { shapes: drawn, inputs, steps, settled
 
 /** What is left of the hint once the player has drawn, pinned or rubbed out something with the outline in view. */
 export function afterInput(next: Todo): Step | null {
-  if (next.type === 'draw' || next.type === 'pull') return 'more';
+  if (next.type === 'draw' || next.type === 'pull' || next.type === 'watch') return 'more';
   return next.type === 'pin' || next.type === 'rub' ? 'where' : null;
 }
 
@@ -125,7 +154,9 @@ export function afterInput(next: Todo): Step | null {
 export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
   switch (next.type) {
     case 'restart':
-      return 'One way that works starts from an empty board.';
+      return next.flag ? 'One way that works goes on from the last flag.' : 'One way that works starts from an empty board.';
+    case 'watch':
+      return 'Now watch. The next one is for when the flag is up.';
     case 'letGo':
       return 'That is all of it. Now press Let\u00a0go.';
     case 'rub':
@@ -154,6 +185,7 @@ export function sayMore(plan: Planned[], next: Todo, done?: 'rub' | 'shot'): str
   if (done === 'rub') return 'That one is gone. Now there is another to draw.';
   if (next.type === 'pull') return done === 'shot' ? 'And off it goes. The slingshot has more to do after that.' : 'That one is in place. Now it is up to the slingshot.';
   if (done === 'shot') return 'And off it goes. Then there is something to draw.';
+  if (next.type === 'watch') return 'That one is in place. More comes after the next flag.';
   const later = next.type === 'draw' && plan[next.at].later;
   return later ? 'That one is in place. Then, a moment later, comes another.' : 'That one is in place. There is another to draw.';
 }

@@ -3,12 +3,12 @@ import { Game } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import type { LevelDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder, lastInput } from '../src/game/undo';
-import { act as follow, replay, rubDue } from './replay';
+import { act as follow, isDue, replay, rubDue } from './replay';
 import type { ScriptedShape } from './shapes';
 import { SOLUTIONS } from './solutions';
 
 /** What an Attempt has over a Game, and how far the current frame is between two steps. Neither is state of the board. */
-const NOT_STATE = new Set(['inputs', 'steps', 'waiting', 'holdAt', 'aims', 'acc', 'alpha']);
+const NOT_STATE = new Set(['inputs', 'steps', 'waiting', 'holdAt', 'aims', 'acc', 'alpha', 'stops']);
 
 /**
  * Everything there is to know about a game, physics engine and all: every object reachable from it, with every
@@ -58,15 +58,16 @@ function expectSame(a: string, b: string, what: string): void {
   expect(x.length, what).toBe(y.length);
 }
 
+const seconds = (level: LevelDef) => (level.tall ? 90 : 20);
 const over = (g: Game) => g.status === 'won' || g.status === 'lost';
 
 /** Play a script the way replay() does, with something else done at chosen steps, before that step's shapes. */
 function play(first: Attempt, script: ScriptedShape[], meddle: (g: Attempt, step: number) => Attempt = (g) => g): Attempt {
   let g = first;
   const pending = [...script];
-  for (let i = 0; i < 20 * 60 && !over(g); i++) {
+  for (let i = 0; i < seconds(g.level) * 60 && !over(g); i++) {
     g = meddle(g, i);
-    while (pending.length && g.time >= pending[0].at) {
+    while (pending.length && isDue(g, pending[0])) {
       const done = follow(g, pending[0]);
       if (done === 'wait') break;
       expect(done).toBe(true);
@@ -134,8 +135,8 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('undo on %s', (id, level) =
       if (fn()) before.push(state);
     };
     const pending = [...script];
-    for (let i = 0; i < 20 * 60 && g.status !== 'lost' && (pending.length || i < 300); i++) {
-      while (pending.length && g.time >= pending[0].at) {
+    for (let i = 0; i < seconds(level) * 60 && g.status !== 'lost' && (pending.length || i < 300); i++) {
+      while (pending.length && isDue(g, pending[0])) {
         const { pull, ink = g.inkPick, pins = [] } = pending[0];
         if (!pull) g.inkPick = ink;
         else if (!g.slings!.isCalm(pull.sling ?? 0)) break;

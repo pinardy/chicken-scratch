@@ -12,6 +12,7 @@ import { Eggs } from './eggs';
 import { Eraser } from './eraser';
 import { Followers, isFollower } from './followers';
 import { Fires } from './fire';
+import { Flags } from './flags';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
@@ -201,6 +202,8 @@ export class Game {
   readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
   readonly eraser: Eraser | null;
+  /** Checkpoints, on levels that have them. */
+  readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
   readonly bonus: BonusTracker | null;
 
@@ -230,6 +233,7 @@ export class Game {
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined) ? new Crates(this.world, this.pieces) : null;
     this.gates = level.pieces.some(isGatePiece) ? new Gates(this.world, this.pieces) : null;
+    if (this.gates) this.yard?.look();
     this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
     // After the belts: their legs add to what a belt does.
     this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
@@ -254,6 +258,7 @@ export class Game {
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
+    this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
 
@@ -739,6 +744,7 @@ export class Game {
     this.eggs?.after(STEP, this.status === 'running');
     this.snips?.after(this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
+    this.flags?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;

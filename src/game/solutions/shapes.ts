@@ -4,6 +4,8 @@ import type { InkChoice, Vec } from '../types';
 export interface ScriptedShape {
   at: number;
   points: Vec[];
+  /** On levels with checkpoints: it goes in once this many flags are up, and `at` counts from then. */
+  flag?: number;
   /** On levels with a choice of inks: the one to pick first. Left out, the pick stays as it was. */
   ink?: InkChoice;
   /** On pin levels: where to tap, right after the shape is drawn. */

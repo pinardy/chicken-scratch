@@ -108,6 +108,13 @@ export const sfx = {
     note(400, 0.08, 0.1, 'triangle', 0.12, 620);
     buzz(8);
   },
+  /** A flag goes up its pole: two quick steps and a bright one. */
+  flag(): void {
+    note(523.25, 0, 0.1, 'triangle', 0.14);
+    note(659.25, 0.1, 0.1, 'triangle', 0.14);
+    note(1046.5, 0.2, 0.28, 'triangle', 0.16);
+    buzz([10, 30, 10]);
+  },
   /** Honey takes hold: a soft, wet smack. */
   stick(): void {
     note(210, 0, 0.13, 'sine', 0.16, 95);

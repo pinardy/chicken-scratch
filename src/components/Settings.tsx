@@ -66,6 +66,8 @@ const KEYS: Array<[what: string, ...keys: string[]]> = [
   ['Hint', 'H'],
   ['Fast-forward', 'F'],
   ['Let go', 'Space'],
+  ['Back to the last flag', 'G'],
+  ['Scroll', 'PgUp', 'PgDn'],
   ['Pick an ink', '1\u20136'],
   ['Next after a win', 'Enter'],
   ['Other levels', '[', ']'],

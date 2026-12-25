@@ -26,6 +26,7 @@ const tally = (game: Game) => ({
   burrowed: game.burrows?.count,
   ...game.fires?.count,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
+  flags: game.flags?.reached,
   lost: game.status === 'lost',
 });
 
@@ -47,6 +48,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
 
     if (isNew('stuck')) sfx.stick();
+    if (isNew('flags')) sfx.flag();
 
     if (isNew('press')) sfx.press();
     else if (isNew('release')) sfx.release();

@@ -21,6 +21,7 @@ import './styles/settings.css';
 import './styles/level-nav.css';
 import './styles/daily.css';
 import './styles/season.css';
+import './styles/tall.css';
 import { App } from './App';
 import { initMusic } from './game/music';
 

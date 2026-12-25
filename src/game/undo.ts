@@ -41,6 +41,18 @@ export type Input = Moment &
 /** What undo would take back. */
 export type Undoable = Exclude<Input['type'], 'aim'>;
 
+/** A moment to go back to: just before input number `at`, which may be yet to come, once this many steps have run. */
+interface Goal {
+  at: number;
+  step: number;
+}
+
+/** A flag that went up (see flags.ts): how many inputs there had been, and after which step. */
+interface Stop extends Goal {
+  /** The step after which it was quiet on the board, if that was before the player did anything else. */
+  calm?: number;
+}
+
 /** One attempt that remembers how it came about. */
 export class Attempt extends Game {
   readonly inputs: Input[] = [];
@@ -53,6 +65,8 @@ export class Attempt extends Game {
   waiting = false;
   /** For a hint that is about a moment: hold everything still as soon as this many steps have run. */
   holdAt = Infinity;
+  /** One for each flag that is up, in the order they went up. */
+  readonly stops: Stop[] = [];
 
   /** Every aim taken, with the input it would be, and how many came before it. */
   private readonly aims = new Map<PinAim, { input: Input; after: number }>();
@@ -68,9 +82,17 @@ export class Attempt extends Game {
     if (this.waiting || this.status === 'ready') return;
     this.steps++;
     super.step();
+    if (this.flags) this.noteStops(this.flags.reached);
     if (this.steps < this.holdAt) return;
     this.holdAt = Infinity;
     this.waiting = this.status === 'running';
+  }
+
+  private noteStops(reached: number): void {
+    const { stops, inputs, steps } = this;
+    while (stops.length < reached) stops.push({ at: inputs.length, step: steps });
+    const last = stops.at(-1);
+    if (last && last.calm === undefined && last.at === inputs.length && this.settledFor > 0) last.calm = steps;
   }
 
   override advance(dt: number): void {
@@ -112,7 +134,10 @@ export class Attempt extends Game {
     const done = super.togglePin(aim);
     const taken = this.aims.get(aim);
     if (taken && (done === 'pinned' || done === 'unpinned')) {
-      if (!this.inputs.includes(taken.input)) this.inputs.splice(taken.after, 0, taken.input);
+      if (!this.inputs.includes(taken.input)) {
+        this.inputs.splice(taken.after, 0, taken.input);
+        for (const stop of this.stops) if (stop.at > taken.after) stop.at++;
+      }
       this.inputs.push({ type: 'pin', ...this.now(), aim: taken.input });
     }
     return done;
@@ -170,27 +195,24 @@ export class Attempt extends Game {
     this.inputs.push(input);
   }
 
-  /** True if carrying on from here can lead to the moment just before `then.inputs[at]`. */
-  leadsTo(then: Attempt, at: number): boolean {
-    const goal = then.inputs[at];
-    if (!goal || this.level !== then.level || this.inputs.length > at || this.steps > goal.step) return false;
+  /** True if carrying on from here can lead to that moment of `then`. */
+  leadsTo(then: Attempt, { at, step }: Goal): boolean {
+    if (this.level !== then.level || at > then.inputs.length || this.inputs.length > at || this.steps > step) return false;
     return this.inputs.every((input, i) => input === then.inputs[i]);
   }
 
-  /** Follow in another attempt's footsteps to just before its input number `at`. False if time ran out on the way. */
-  follow(then: Attempt, at: number, until = Infinity): boolean {
-    const goal = then.inputs[at];
+  /** Follow in another attempt's footsteps to that moment. False if time ran out on the way. */
+  follow(then: Attempt, { at, step }: Goal, until = Infinity): boolean {
     for (;;) {
-      const next = then.inputs[this.inputs.length];
-      if (next.step === this.steps) {
-        if (next === goal) break;
-        this.repeat(next);
-      } else {
+      const next = this.inputs.length < at ? then.inputs[this.inputs.length] : undefined;
+      if (next?.step === this.steps) this.repeat(next);
+      else if (this.steps >= step) break;
+      else {
         this.step();
         if (performance.now() > until) return false;
       }
     }
-    this.inkPick = goal.picked;
+    this.inkPick = then.inputs[at]?.picked ?? then.inkPick;
     return true;
   }
 }
@@ -207,6 +229,16 @@ export function lastInput(attempt: Attempt): Undoable | null {
   return at === undefined ? null : (attempt.inputs[at].type as Undoable);
 }
 
+/**
+ * Where "back to the last flag" goes: to when the board had come to rest there, or if that never was, to just before the
+ * player's next move. Null if there is no flag up yet, or nothing has happened since.
+ */
+export function flagGoal({ stops, inputs, status, playback }: Attempt): Goal | null {
+  const last = stops.at(-1);
+  if (!last || status === 'won' || playback || (status !== 'lost' && inputs.length === last.at)) return null;
+  return { at: last.at, step: last.calm ?? inputs[last.at]?.step ?? last.step };
+}
+
 /** This many undos in a row are kept ready. */
 const READY = 3;
 
@@ -215,13 +247,13 @@ const READY = 3;
  * the next few undos would go to are worked out ahead of time, a little per frame, by attempts that trail behind.
  */
 export class Rewinder {
-  private trail: Array<{ at: number; attempt: Attempt }> = [];
+  private trail: Array<{ goal: Goal; attempt: Attempt }> = [];
 
-  /** Get ready for the next undos, stopping at `until`. Returns true once there is nothing left to do. */
+  /** Get ready for the next undos, and for going back to the last flag, stopping at `until`. Returns true once there is nothing left to do. */
   prepare(now: Attempt, until = Infinity): boolean {
-    const wanted = undoable(now).slice(0, READY);
-    this.trail = this.trail.filter((t) => t.attempt.leadsTo(now, t.at) || wanted.some((at) => t.attempt.leadsTo(now, at)));
-    return wanted.every((at) => this.reach(now, at, wanted, until));
+    const wanted = this.wanted(now);
+    this.trail = this.trail.filter((t) => t.attempt.leadsTo(now, t.goal) || wanted.some((goal) => t.attempt.leadsTo(now, goal)));
+    return wanted.every((goal) => this.reach(now, goal, wanted, until));
   }
 
   /**
@@ -229,24 +261,43 @@ export class Rewinder {
    * such thing, or if it couldn't be reached by `until`; then ask again, and it goes on from where it got to.
    */
   undo(now: Attempt, until = Infinity): Attempt | null {
-    const [at, ...rest] = undoable(now).slice(0, READY);
-    if (at === undefined || !this.reach(now, at, [at, ...rest], until)) return null;
-    const { attempt } = this.trail.splice(this.trail.findIndex((t) => t.at === at), 1)[0];
+    const at = undoable(now)[0];
+    return at === undefined ? null : this.take(now, { at, step: now.inputs[at].step }, until);
+  }
+
+  /** The same for the attempt as it was at the last flag. */
+  toFlag(now: Attempt, until = Infinity): Attempt | null {
+    const goal = flagGoal(now);
+    return goal && this.take(now, goal, until);
+  }
+
+  /** Every moment to have ready. */
+  private wanted(now: Attempt): Goal[] {
+    const flag = flagGoal(now);
+    const undos = undoable(now).slice(0, READY).map((at) => ({ at, step: now.inputs[at].step }));
+    return flag && !undos.some((goal) => same(goal, flag)) ? [...undos, flag] : undos;
+  }
+
+  private take(now: Attempt, goal: Goal, until: number): Attempt | null {
+    if (!this.reach(now, goal, this.wanted(now), until)) return null;
+    const { attempt } = this.trail.splice(this.trail.findIndex((t) => same(t.goal, goal)), 1)[0];
     // Only a board in motion needs holding. On a still one there is nothing to miss.
     attempt.waiting = attempt.status === 'running' && (attempt.settledFor === 0 || attempt.restless);
     return attempt;
   }
 
-  private reach(now: Attempt, at: number, wanted: number[], until: number): boolean {
-    const leads = (t: { attempt: Attempt }) => t.attempt.leadsTo(now, at);
-    let t = this.trail.find((x) => x.at === at && leads(x));
+  private reach(now: Attempt, goal: Goal, wanted: Goal[], until: number): boolean {
+    const leads = (t: { attempt: Attempt }) => t.attempt.leadsTo(now, goal);
+    let t = this.trail.find((x) => same(x.goal, goal) && leads(x));
     if (!t) {
       // One that is no longer wanted where it was has a head start.
-      const idle = this.trail.filter((x) => !wanted.includes(x.at) && leads(x)).sort((a, b) => b.attempt.steps - a.attempt.steps);
+      const idle = this.trail.filter((x) => !wanted.some((w) => same(w, x.goal)) && leads(x)).sort((a, b) => b.attempt.steps - a.attempt.steps);
       t = idle[0];
-      if (t) t.at = at;
-      else this.trail.push((t = { at, attempt: new Attempt(now.level) }));
+      if (t) t.goal = goal;
+      else this.trail.push((t = { goal, attempt: new Attempt(now.level) }));
     }
-    return t.attempt.follow(now, at, until);
+    return t.attempt.follow(now, goal, until);
   }
 }
+
+const same = (a: Goal, b: Goal) => a.at === b.at && a.step === b.step;
