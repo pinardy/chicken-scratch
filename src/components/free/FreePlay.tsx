@@ -151,7 +151,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
 
   const undo = () => {
     // A line in progress is the last thing they did.
-    if (live.current.stroke) return live.current.cancelStroke();
+    if (live.current.stroke || live.current.pull) return live.current.cancelStroke();
     const before = grab.current ? undefined : past.current.pop();
     if (!before) return;
     lastTag.current = { at: 0 };
@@ -388,7 +388,9 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const kind = e.pointerType === 'mouse' ? 'mouse' : 'touch';
     const target = thingAt(game, at, REACH[kind]);
     // Rope and honey are begun on what they are to hold on to, so with those a press on a thing is the start of a line.
-    if (target && !holdsOn(ink)) {
+    // And a slingshot is pulled by what lies in it. A tap there still picks that out.
+    const pouch = (game.slings?.gripAt(at) ?? -1) >= 0;
+    if (target && !holdsOn(ink) && !pouch) {
       e.currentTarget.setPointerCapture(e.pointerId);
       grab.current = {
         pointer: e.pointerId, sel: target, screen: [e.clientX, e.clientY], from: at, at, slack: SLACK[kind], moved: false,
@@ -398,7 +400,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     }
     deselects.current = sel !== null;
     ropeTap.current = target === null ? null : { sel: target, screen: [e.clientX, e.clientY] };
-    if (game.crowded) {
+    if (game.crowded && !pouch) {
       sfx.deny();
       return say(ink === 'rope' ? 'That’s all the rope there is. Tap one to take it away.' : 'That’s a lot of lines. Tap one to take it away.');
     }

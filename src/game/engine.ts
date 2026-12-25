@@ -22,6 +22,7 @@ import { Magnets } from './magnets';
 import { Mills, cutAtMills, isMill } from './mills';
 import { Pond } from './pond';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
+import { Slings, type Pull } from './sling';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -147,6 +148,9 @@ export class Game {
   /** True while the pointer is somewhere the line can't follow. */
   strokeBlocked = false;
 
+  /** The slingshot that is being pulled back right now, and how far. Only for show, until it is let go. */
+  pull: Pull | null = null;
+
   /** 0..1: how far the current frame sits between the last two physics steps. */
   alpha = 1;
   /** Seconds the board has been completely still while an attempt is running. */
@@ -182,6 +186,8 @@ export class Game {
   readonly ropes: Ropes | null;
   /** Honey ink, on levels that offer it. */
   readonly honey: Honey | null;
+  /** Slingshots, on levels that have them. */
+  readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
   readonly eraser: Eraser | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -225,6 +231,7 @@ export class Game {
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
     for (const p of this.pieces) if (isIcy(p.def)) this.honey?.know(p.body, 'ice');
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
+    this.slings = level.pieces.some((p) => p.sling) ? new Slings(this.world, this.pieces, (body) => (this.honey ? this.honey.clump(body) : [body])) : null;
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
@@ -293,6 +300,8 @@ export class Game {
   beginStroke(p: Vec): boolean {
     if (this.status === 'won' || this.status === 'lost') return false;
     const q = clampToBoard(p, HALF, this.height);
+    // There a press takes hold of the slingshot.
+    if (this.slings && this.slings.gripAt(q) >= 0) return false;
     const holds = this.clingy(this.picked);
     // Rope and honey can be started right on top of what they are to hold on to.
     if (!(holds ? !this.inNoDraw(q) && holds.begin(q) : this.pointClear(q))) return false;
@@ -352,10 +361,11 @@ export class Game {
     }
   }
 
-  /** Give up on the line in progress. Its ink goes back in the pot. */
+  /** Give up on the line in progress, or the pull. Its ink goes back in the pot. */
   cancelStroke(): void {
     this.clingy(this.strokeInk)?.cancel();
     this.stroke = null;
+    this.pull = null;
     this.pot?.refund();
     this.strokeBlocked = false;
     this.blockedAt = null;
@@ -604,6 +614,32 @@ export class Game {
     return aim ? this.togglePin(aim) : 'missed';
   }
 
+  // ------------------------------------------------------------- slingshots
+
+  /** Take hold of the loaded pouch at p, if there is one within reach. */
+  beginPull(p: Vec, reach?: number): boolean {
+    if (!this.slings || this.status === 'won' || this.status === 'lost') return false;
+    const sling = this.slings.gripAt(p, reach);
+    if (sling < 0) return false;
+    this.pull = { sling, to: this.slings.slings[sling].at };
+    return true;
+  }
+
+  /** Let go of the pouch that is being pulled. False if that comes to nothing: too short a pull, or an empty pouch. */
+  endPull(): boolean {
+    const { pull } = this;
+    this.pull = null;
+    return pull !== null && this.shoot(pull);
+  }
+
+  /** Pull back and let go, all in one. Like a first shape, it sets everything going, on levels with pins as well. */
+  shoot(pull: Pull): boolean {
+    if (this.status === 'won' || this.status === 'lost' || !this.slings?.shoot(pull)) return false;
+    this.settledFor = 0;
+    this.status = 'running';
+    return true;
+  }
+
   // --------------------------------------------------------------- eraser
 
   /** Find the drawn shape that a tap at p would rub out, if there is one within reach. */
@@ -670,6 +706,7 @@ export class Game {
     this.followers?.after(STEP);
     this.carts?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
+    this.slings?.after(STEP);
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
@@ -739,6 +776,11 @@ export class Game {
     out.x = item.prev.x + (p.x - item.prev.x) * t;
     out.y = item.prev.y + (p.y - item.prev.y) * t;
     out.a = item.prev.a + (a - item.prev.a) * t;
+    const off = this.slings?.seenOff(item.body, this.pull, STEP * (1 - t));
+    if (off) {
+      out.x += off[0];
+      out.y += off[1];
+    }
     return out;
   }
 

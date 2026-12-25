@@ -12,7 +12,16 @@ const mark = (points: Vec[], ink: Mark['ink'] = 'normal'): Mark => ({ points, in
 const run = (attempt: Attempt, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) attempt.step();
 };
-function draw(attempt: Attempt, { points, ink }: Mark, by: Vec = [0, 0]): void {
+function draw(attempt: Attempt, { points, ink, pull }: Mark, by: Vec = [0, 0]): void {
+  if (pull) {
+    const { slings } = attempt;
+    const sling = slings!.slings.findIndex((s) => s.at[0] === pull.from[0] && s.at[1] === pull.from[1]);
+    // They are told to wait until there is something in the pouch.
+    attempt.waiting = false;
+    for (let i = 0; i < 1200 && !slings!.isCalm(sling); i++) attempt.step();
+    expect(attempt.shoot({ sling, to: pull.to })).toBe(true);
+    return;
+  }
   attempt.inkPick = ink;
   expect(attempt.drawShape(points.map(([x, y]) => [x + by[0], y + by[1]]))).toBe(true);
 }
@@ -116,14 +125,15 @@ describe('hints in steps', () => {
     const plan = planFor(id);
     const attempt = new Attempt(level);
     plan.forEach((shape, i) => {
-      expect(todo(plan, attempt)).toEqual({ type: 'draw', at: i });
-      expect(inWords(plan, { type: 'draw', at: i })).toMatch(/\d/);
+      const type = shape.pull ? 'pull' : 'draw';
+      expect(todo(plan, attempt)).toEqual({ type, at: i });
+      expect(inWords(plan, { type, at: i })).toMatch(/\d/);
       draw(attempt, shape);
       if (!shape.pins.length) return;
       expect(todo(plan, attempt)).toEqual({ type: 'pin', pins: shape.pins });
       for (const p of shape.pins) expect(attempt.tapPin(p)).toBe('pinned');
     });
-    expect(todo(plan, attempt).type).toBe(level.pins ? 'letGo' : 'restart');
+    expect(todo(plan, attempt).type).toBe(level.pins && !plan.some((s) => s.pull) ? 'letGo' : 'restart');
   });
 
   // The board is held while the player looks for where the next shape goes, so how long that takes doesn't matter.

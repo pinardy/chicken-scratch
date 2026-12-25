@@ -15,12 +15,14 @@ export const UNDO_LABEL: Record<Undoable, string> = {
   pin: 'Undo last pin',
   start: 'Undo letting go',
   rub: 'Undo rubbing out',
+  shot: 'Undo the slingshot',
 };
 const TOLD: Record<Undoable, string> = {
   shape: 'Took back the last shape.',
   pin: 'Took back the last pin.',
   start: 'Everything is held again.',
   rub: 'Brought back what was rubbed out.',
+  shot: 'Back before the slingshot was let go.',
 };
 
 /**
@@ -69,7 +71,7 @@ export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attem
 
   const undo = useCallback(() => {
     // A line in progress is the last thing they did. It has not become anything yet, so time doesn't turn back.
-    if (attempt.stroke) return attempt.cancelStroke();
+    if (attempt.stroke || attempt.pull) return attempt.cancelStroke();
     const what = lastInput(attempt);
     if (!what || rewinding === attempt) return;
     const next = rewinder.undo(attempt, performance.now() + INSTANT);

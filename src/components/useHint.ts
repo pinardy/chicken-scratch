@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { WAIT_TO_RUB, afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
+import { WAIT_TO_PULL, WAIT_TO_RUB, afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
 import { isDaily } from '../game/daily/rows';
 import type { Mark } from '../game/marks';
 import type { Overlay } from '../game/render/theme';
@@ -21,10 +21,12 @@ export interface HintNote {
 }
 
 interface Options {
-  /** Changes when the player draws or pins something, or takes it back. */
+  /** Changes when the player draws or pins something, or takes it back. Letting a slingshot go counts as a shape here. */
   shapes: number;
   pins: number;
   rubs: number;
+  /** Something lies in the pouch of a slingshot. */
+  loaded: boolean;
   overlayRef: RefObject<Overlay>;
   /** Whether there may be a known solution: not on levels that players made. */
   known: boolean;
@@ -32,7 +34,7 @@ interface Options {
 }
 
 /** The hint button and what comes of it (see game/hints.ts). The outline goes to the painter by way of the overlay. */
-export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, known, restart }: Options) {
+export function useHint(attempt: Attempt, { shapes, pins, rubs, loaded, overlayRef, known, restart }: Options) {
   const { level, status } = attempt;
   const [step, setStep] = useState<Step | null>(null);
   /** The note gets out of the way when drawing starts. The outline stays until that shape has landed. */
@@ -62,7 +64,7 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
 
   const mark = useMemo<Mark | undefined>(() => {
     if (step !== 'where' || !plan || !next) return undefined;
-    if (next.type === 'draw') return plan[next.at];
+    if (next.type === 'draw' || next.type === 'pull') return plan[next.at];
     if (next.type === 'rub') return { points: [], ink: 'normal', pins: [], rub: next.drawn };
     return next.type === 'pin' ? { points: [], ink: 'normal', pins: next.pins } : undefined;
   }, [step, plan, next]);
@@ -108,8 +110,10 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
     setStep(to);
     setHushed(false);
     // Nobody can study an outline and keep an eye on the hens. As after an undo, the next shape sets it all going again.
-    if (to === 'where' && attempt.status === 'running' && plan && todo(plan, attempt).type === 'draw') attempt.waiting = true;
-  }, [step, known, attempt, plan]);
+    // Only what is on its way into a slingshot has to get there first.
+    const then = to === 'where' && attempt.status === 'running' && plan ? todo(plan, attempt).type : null;
+    if (then === 'draw' || (then === 'pull' && loaded)) attempt.waiting = true;
+  }, [step, known, attempt, plan, loaded]);
 
   const close = useCallback(() => setStep(null), []);
   const hush = useCallback(() => {
@@ -117,21 +121,24 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, overlayRef, know
     setStep((s) => (s === 'where' ? s : null));
   }, []);
 
+  const last = attempt.inputs.at(-1)?.type;
   let note: HintNote | null = null;
   if (step !== null && !hushed) {
     const show = { label: 'Show me where', go: ask };
     if (step === 'words') note = { text: level.hint, next: known ? show : undefined };
     else if (!plan || !next) note = { text: failed ? 'That could not be fetched. Try again when you are online.' : 'One moment\u2026' };
-    else if (step === 'more') note = { text: sayMore(plan, next, attempt.inputs.at(-1)?.type === 'rub'), next: show };
+    else if (step === 'more') note = { text: sayMore(plan, next, last === 'rub' || last === 'shot' ? last : undefined), next: show };
     else {
       note = {
         text:
           next.type === 'rub' && !attempt.waiting
             ? WAIT_TO_RUB
+            : next.type === 'pull' && !loaded
+            ? WAIT_TO_PULL
             : `${attempt.waiting ? 'Everything waits for you. ' : ''}${sayWhere(level, plan, next)}`,
         spoken: describe(plan, next),
         next: next.type === 'restart' ? { label: 'Restart and show me', go: restart } : undefined,
-        below: mark && mark.points.length > 0 && noteBelow(mark.points, BOARD_H),
+        below: mark && (mark.pull ? noteBelow([mark.pull.from, mark.pull.to], BOARD_H) : mark.points.length > 0 && noteBelow(mark.points, BOARD_H)),
       };
     }
   }

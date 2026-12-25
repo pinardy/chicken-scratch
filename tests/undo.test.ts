@@ -3,7 +3,7 @@ import { Game } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import type { LevelDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder, lastInput } from '../src/game/undo';
-import { replay, rubDue } from './replay';
+import { act as follow, replay, rubDue } from './replay';
 import type { ScriptedShape } from './shapes';
 import { SOLUTIONS } from './solutions';
 
@@ -67,9 +67,10 @@ function play(first: Attempt, script: ScriptedShape[], meddle: (g: Attempt, step
   for (let i = 0; i < 20 * 60 && !over(g); i++) {
     g = meddle(g, i);
     while (pending.length && g.time >= pending[0].at) {
-      const { points, pins = [], ink = g.inkPick } = pending.shift()!;
-      g.inkPick = ink;
-      expect(g.drawShape(points)).toBe(true);
+      const done = follow(g, pending[0]);
+      if (done === 'wait') break;
+      expect(done).toBe(true);
+      const { pins = [] } = pending.shift()!;
       for (const p of pins) expect(g.tapPin(p)).toBe('pinned');
     }
     expect(rubDue(g, script)).toBe(true);
@@ -135,9 +136,11 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('undo on %s', (id, level) =
     const pending = [...script];
     for (let i = 0; i < 20 * 60 && g.status !== 'lost' && (pending.length || i < 300); i++) {
       while (pending.length && g.time >= pending[0].at) {
-        const { points, pins = [], ink = g.inkPick } = pending.shift()!;
-        g.inkPick = ink;
-        act(() => g.drawShape(points));
+        const { pull, ink = g.inkPick, pins = [] } = pending[0];
+        if (!pull) g.inkPick = ink;
+        else if (!g.slings!.isCalm(pull.sling ?? 0)) break;
+        act(() => follow(g, pending[0]) === true);
+        pending.shift();
         for (const p of pins) act(() => g.tapPin(p) === 'pinned');
       }
       const rubs = g.eraser?.left;

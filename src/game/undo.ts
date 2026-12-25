@@ -1,4 +1,5 @@
 import { Game, PIN_REACH, type DrawnShape, type PinAim, type PinResult } from './engine';
+import type { Pull } from './sling';
 import type { InkChoice, Vec } from './types';
 
 /**
@@ -33,6 +34,8 @@ export type Input = Moment &
     | { type: 'pin'; aim: Input }
     /** A drawn shape rubbed out, by its number. Where it was aimed at doesn't matter, as it goes wherever it is by then. */
     | { type: 'rub'; shape: number }
+    /** A slingshot let go. */
+    | { type: 'shot'; pull: Pull }
   );
 
 /** What undo would take back. */
@@ -122,6 +125,13 @@ export class Attempt extends Game {
     return true;
   }
 
+  override shoot(pull: Pull): boolean {
+    if (!super.shoot(pull)) return false;
+    this.inputs.push({ type: 'shot', ...this.now(), pull });
+    this.waiting = false;
+    return true;
+  }
+
   private now(): Moment {
     return { step: this.steps, picked: this.inkPick };
   }
@@ -152,6 +162,9 @@ export class Attempt extends Game {
         break;
       case 'rub':
         super.rubOut(this.drawn[input.shape]);
+        break;
+      case 'shot':
+        super.shoot(input.pull);
     }
     // The very same record, so that it can be told whether two attempts share a past.
     this.inputs.push(input);

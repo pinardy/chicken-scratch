@@ -243,6 +243,14 @@ export const BONUSES: Record<string, Bonus> = {
   'night-slow': ink(8),
   'night-lighthouse': also('Make the lantern bump against the bridge.', touch('lantern', 'bridge')),
   'night-darkest': straight,
+
+  // ---- slingshot
+  'sling-take-flight': avoid('Don\u2019t let her bump into the right wall.', touch('hen', 'rightWall')),
+  'sling-ammo': dots,
+  'sling-catch': ink(1.45),
+  'sling-bank': pins(1),
+  'sling-relay': { type: 'shapes', max: 0 },
+  'sling-castle': { type: 'shapes', max: 1 },
 };
 
 export function withBonus(level: LevelDef): LevelDef {

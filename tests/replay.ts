@@ -19,6 +19,17 @@ export function rubDue(game: Game, script: ScriptedShape[]): boolean {
   });
 }
 
+/** Do what one line of a script says, as far as shapes and slingshots go. 'wait' if the pouch has yet to fill, false if it can't be done. */
+export function act(game: Game, { points, ink = game.inkPick, pull }: ScriptedShape): boolean | 'wait' {
+  if (pull) {
+    const { sling = 0, to } = pull;
+    // A player lets it come to rest first. Before anything moves there is nothing to wait for.
+    return game.slings?.isCalm(sling) ? game.shoot({ sling, to }) : 'wait';
+  }
+  game.inkPick = ink;
+  return game.inkPick === ink && game.drawShape(points);
+}
+
 /**
  * Play a script against a level through the same drawing calls the UI uses. Shared by the tests
  * and by scripts/, so all of them agree on what "replaying a solution" means.
@@ -32,10 +43,10 @@ export function replay(level: LevelDef, script: ScriptedShape[], seconds = 20, o
   let drawable = true;
   for (let i = 0; i < seconds * 60 && !over(); i++) {
     while (pending.length && game.time >= pending[0].at && !over()) {
-      const { points, pins = [], ink = game.inkPick } = pending.shift()!;
-      game.inkPick = ink;
-      if (game.inkPick !== ink) drawable = false;
-      if (!game.drawShape(points)) drawable = false;
+      const done = act(game, pending[0]);
+      if (done === 'wait') break;
+      const { pins = [] } = pending.shift()!;
+      if (!done) drawable = false;
       for (const p of pins) if (game.tapPin(p) !== 'pinned') drawable = false;
     }
     if (!rubDue(game, script)) drawable = false;
