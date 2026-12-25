@@ -170,6 +170,12 @@ export const sfx = {
     hush(0, 0.09, 2300, 0.05, 1.2);
     hush(0.05, 0.08, 1700, 0.04, 1.2);
   },
+  /** A line in vanishing ink goes: a breath of air, and a small note that slips away upwards. */
+  vanish(): void {
+    hush(0, 0.24, 2400, 0.08, 0.7);
+    note(620, 0, 0.18, 'sine', 0.07, 1500);
+    note(1560, 0.13, 0.12, 'sine', 0.025, 2300);
+  },
   /** Metal reaches a magnet: a soft clank, two notes that don't quite agree. `size` is 0..1. */
   clank(size: number): void {
     note(980, 0, 0.09, 'triangle', 0.03 + 0.05 * size, 900);

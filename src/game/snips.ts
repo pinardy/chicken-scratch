@@ -277,7 +277,7 @@ export class Snips {
 
     d.points = longest;
     bodies.forEach((x, i) => {
-      if (x !== body) board.drawn.push({ body: x, points: bits[i], ink, prev: { ...d.prev }, half: true });
+      if (x !== body) board.drawn.push({ body: x, points: bits[i], ink, prev: { ...d.prev }, half: true, goes: d.goes });
     });
     this.repin(d);
     for (const x of bodies) if (!board.pins.some((p) => p.joint.getBodyB() === x)) x.setAngularDamping(DRAWN_DAMPING);

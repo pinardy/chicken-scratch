@@ -477,4 +477,21 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[2.9, 5.7], [3.6, 5.7], [6.2, 4.78]] },
     { at: 0.8, points: [[5, 2.6], [4.9, 3.4], [4.7, 2.4], [4.35, 2.3], [4.3, 0.8], [3.8, 0.2], [2.85, 0.2]] },
   ],
+  // ---- Vanishing ink
+  'vanish-wait': [{ at: 0, points: [[4.95, 7.78], [6.8, 7.78]] }],
+  'vanish-after-you': [{ at: 0, points: [[4.65, 7.5], [6.2, 7.15]] }],
+  'vanish-return': [{ at: 0, points: [[0.2, 6.6], [3, 6.6]] }],
+  'vanish-door': [{ at: 0, points: loop(7, 4.85, 0.6) }],
+  // The lines may all go in at once, as long as there is time for the egg to land in between.
+  'vanish-steps': [
+    { at: 0, ink: 'vanish', points: [[3.7, 8.7], [6.3, 8.7]] },
+    { at: 0.8, ink: 'vanish', points: [[3.7, 7.5], [6.3, 7.5]] },
+    { at: 1.7, ink: 'vanish', points: [[3.7, 6.3], [6.3, 6.3]] },
+    { at: 2.4, ink: 'normal', points: [[3.7, 5.1], [6.3, 5.1]] },
+  ],
+  'vanish-houdini': [
+    { at: 0, ink: 'vanish', points: [[4.7, 11.62], [6.1, 11.32]] },
+    { at: 0.5, ink: 'normal', points: [[3.05, 4.05], [5.95, 4.05]] },
+    { at: 3, ink: 'vanish', points: [[5.5, 8.2], [3.4, 7.72]] },
+  ],
 };

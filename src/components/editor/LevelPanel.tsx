@@ -4,6 +4,7 @@ import { suggestPar } from '../../editor/ops';
 import type { Solve } from '../../editor/store';
 import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
+import { LASTS } from '../../game/vanish';
 import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
 
@@ -65,6 +66,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         }}
       />
       <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
+      {inks.includes('vanish') && <p className="field-note">Vanishing ink is as solid as plain ink, and gone {LASTS} seconds after it was drawn{level.pins ? ' or let go' : ''}.</p>}
       <Check
         label="Limited ink"
         on={level.inkLimit !== undefined}

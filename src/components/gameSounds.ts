@@ -11,6 +11,7 @@ const AXLE_GAP = 0.8;
 const tally = (game: Game) => ({
   splashes: game.pond?.splashCount,
   ...game.flood?.count,
+  vanished: game.vanish?.count,
   splats: game.mud?.splatCount,
   crunches: game.snow?.crunches,
   clanks: game.magnets?.clankCount,
@@ -59,6 +60,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
 
     if (isNew('stuck')) sfx.stick();
+    if (isNew('vanished')) sfx.vanish();
     if (isNew('flags')) sfx.flag();
 
     if (isNew('press')) sfx.press();

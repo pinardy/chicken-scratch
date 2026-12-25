@@ -8,7 +8,7 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   let n = seed * 7919 + 1;
   const dice = () => (n = (n * 16807) % 2147483647) / 2147483647;
   const among = <T>(list: readonly T[]) => list[Math.floor(dice() * list.length)];
-  const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey'];
+  const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey', 'vanish'];
   const pieces = Array.from({ length: 6 + Math.floor(dice() * 9) }, (_, i): PieceDef => {
     const kind = among(KINDS);
     const p: PieceDef = { ...CATALOG[kind].make(), id: `p${i}`, x: 0.8 + dice() * 8.4, y: 0.6 + dice() * 12 };

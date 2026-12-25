@@ -196,6 +196,10 @@ export class FreeGame extends Attempt {
   private note(shape: DrawnShape, line: Line): void {
     this.lineOf.set(shape, line);
     this.setup.lines.push(line);
+    // Ink that vanishes makes room for more and more of it, but "Again" brings back all there is in the set-up.
+    const { lines } = this.setup;
+    const here = new Set([...this.lineOf].flatMap(([d, l]) => (d.gone ? [] : l)));
+    for (let i = 0; lines.length > MOST_LINES && i < lines.length; ) if (here.has(lines[i])) i++; else lines.splice(i, 1);
   }
 
   /** Why nothing more can be drawn, if that is so. */
