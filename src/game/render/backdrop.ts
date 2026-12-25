@@ -1,10 +1,11 @@
 import type { Game, Pose } from '../engine';
-import { BOARD_W } from '../types';
+import { BOARD_W, type Season } from '../types';
 import { paintBurrows } from './burrow';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
+import { dressFar, dressFloor, dressNear, farmOf, type Farm } from './season';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
@@ -36,7 +37,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const ctx = canvas.getContext('2d', { alpha: false })!;
   toWorldSpace(ctx, view);
   const level = game.level;
-  paintFarm(ctx, hash(level.id), game.height);
+  paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season);
   if (level.water) paintPondBack(ctx, level.water);
 
   if (game.magnets) paintField(ctx, game.magnets.magnets);
@@ -103,8 +104,8 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** The farmyard: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
-function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number): void {
+/** The farmyard, in the colours of `season`: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
+function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number, FARM: Farm, season?: Season): void {
   const rnd = seeded(seed);
 
   const sky = ctx.createLinearGradient(0, height, 0, 0);
@@ -201,8 +202,10 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number):
   }
   ctx.stroke();
   ctx.lineCap = 'round';
+  if (season) dressFar(ctx, season, rnd, far, { barn: [bx, by], fence: from });
 
   hill(near, FARM.hillNear);
+  if (season) dressNear(ctx, season, rnd, near);
 
   // The floor: a band of grass over soil. Its top edge is exactly y = 0, where things come to rest.
   ctx.fillStyle = FARM.soil;
@@ -223,6 +226,7 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number):
   ctx.fill();
   ctx.fillStyle = FARM.grassLight;
   ctx.fillRect(0, -0.04, BOARD_W, 0.04);
+  if (season) dressFloor(ctx, season, rnd);
 }
 
 /** Chicken wire over an area where drawing is not allowed. */

@@ -1,4 +1,5 @@
 import { isBeltPiece } from '../belts';
+import { isIcy } from '../coat';
 import type { Pose } from '../engine';
 import { currentOutfit } from '../flock';
 import { isFollower } from '../followers';
@@ -9,6 +10,7 @@ import { isYardPiece } from '../yard';
 import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintTag } from './flame';
 import { paintHat, paintPlumage } from './hen';
+import { paintIce } from './ice';
 import { paintIron, paintPail } from './magnet';
 import { COLORS, P, SH, TAU } from './theme';
 
@@ -65,6 +67,11 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
     ctx.strokeStyle = edge;
     ctx.lineWidth = 0.05;
     ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (isIcy(def)) {
+    paintIce(ctx, def, pose, () => piecePath(ctx, def));
     ctx.restore();
     return;
   }

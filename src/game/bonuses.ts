@@ -213,6 +213,19 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+  // ---- four seasons
+  'season-splashdown': ink(3),
+  'season-roll': straight,
+  'season-soft-touch': offTheFloor,
+  'season-bottoms-up': time(3),
+  'season-kite': straight,
+  'season-deep-end': time(5.6),
+  'season-combine': ink(4.6),
+  'season-hayloft': circles,
+  'season-carpet': circles,
+  'season-curling': straight,
+  'season-ski-lift': ink(9.3),
+  'season-boss': ink(10),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

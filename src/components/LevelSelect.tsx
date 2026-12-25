@@ -12,6 +12,7 @@ import { DailySign, type DailyPick } from './Daily';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
 import { FairIcon, FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
 import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
+import { SeasonMark } from './SeasonMark';
 import { SettingsButton } from './Settings';
 import { useToday } from './useToday';
 
@@ -238,6 +239,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                           <span className="stall-door">
                             {best && <Mascot />}
                             {!open && <LockIcon />}
+                            {level.season && <SeasonMark season={level.season} />}
                           </span>
                           <span className="stall-num">{i + 1}</span>
                           {feather !== null && (

@@ -4,6 +4,7 @@ import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { Burrows } from './burrows';
+import { isIcy } from './coat';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Eggs } from './eggs';
@@ -216,6 +217,7 @@ export class Game {
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
+    for (const p of this.pieces) if (isIcy(p.def)) this.honey?.know(p.body, 'ice');
     if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
     // In free play a fire can be gone, and what it lit still be burning.

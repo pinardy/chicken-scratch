@@ -8,6 +8,7 @@ import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
+import { CoatField, takesCoat } from './CoatField';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
 import { seconds } from './GoalPanel';
@@ -120,18 +121,19 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
       on={!p.fixed}
       onChange={(on) =>
         // Dark wood is nailed down and pale wood is loose, everywhere in the game.
-        set({ fixed: on ? undefined : true, ...(p.skin === 'timber' || p.skin === 'plank' ? { skin: on ? 'plank' : 'timber' } : {}) }, 'fixed')
+        set({ fixed: on ? undefined : true, coat: undefined, ...(p.skin === 'timber' || p.skin === 'plank' ? { skin: on ? 'plank' : 'timber' } : {}) }, 'fixed')
       }
     />
   );
-  const slippery = <Check label="Slippery" on={(p.friction ?? 0.5) <= SLIPPERY} onChange={(on) => set({ friction: on ? SLIPPERY : undefined }, 'friction')} />;
+  const coat = takesCoat(p) && <CoatField p={p} onChange={onChange} />;
+  const slippery = p.coat !== 'ice' && <Check label="Slippery" on={(p.friction ?? 0.5) <= SLIPPERY} onChange={(on) => set({ friction: on ? SLIPPERY : undefined }, 'friction')} />;
   const lips = s.kind === 'plank' && (
     <Check label="Raised ends" on={Boolean(s.lip)} onChange={(on) => set({ shape: { kind: 'plank', w: s.w, h: s.h, ...(on ? { lip: 0.3 } : {}) } }, 'lip')} />
   );
 
   const burns = !p.metal && (
     <>
-      <Check label="Can burn" on={Boolean(p.burns)} onChange={(on) => set({ burns: on ? 3 : undefined }, 'can burn')} />
+      <Check label="Can burn" on={Boolean(p.burns)} onChange={(on) => set({ burns: on ? 3 : undefined, ...(on ? { coat: undefined } : {}) }, 'can burn')} />
       {p.burns && <Slider label="Burns for" value={p.burns} min={0.5} max={15} step={0.5} show={seconds} onChange={(v) => set({ burns: v }, 'burns')} />}
     </>
   );
@@ -272,6 +274,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
       return (
         <>
           {loose}
+          {coat}
           {slippery}
           {lips}
           {size('Length', 'w', 0.2, 10)}
@@ -284,6 +287,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
     case 'slope':
       return (
         <>
+          {coat}
           {slippery}
           {s.kind === 'poly' && (
             <button type="button" className="btn field" onClick={() => set({ shape: { ...s, points: s.points.map(([x, y]) => [-x, y]) } }, 'flip')}>

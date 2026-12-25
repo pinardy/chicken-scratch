@@ -255,4 +255,23 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[0.45, 2.9], [0.75, 2.45]] },
     { at: 0.5, ink: 'rope', points: [[4.75, 6.75], [8, 7.1]] },
   ],
+
+  // ---- four seasons
+  'season-splashdown': [{ at: 0, points: [[3.1, 6.1], [5.6, 5.15]] }],
+  // It stands on end for a moment, and then falls over the ditch.
+  'season-roll': [{ at: 0, points: [[2.6, 2.7], [3.2, 5.8]] }],
+  'season-soft-touch': [{ at: 0, points: [[4.6, 6.3], [6.8, 2.4]] }],
+  'season-bottoms-up': [{ at: 0, points: [[4.9, 1], [4.9, 4.8]] }],
+  'season-kite': [{ at: 0, points: [[2.6, 4.1], [7.4, 4.7]] }],
+  'season-deep-end': [{ at: 0, points: loop(2.4, 2.6, 0.9) }],
+  'season-combine': [{ at: 0, points: [[1, 5.8], [2.6, 3.4], [1.4, 3.4]] }],
+  'season-hayloft': [{ at: 0, points: loop(1.6, 9.8, 0.6) }],
+  // A ring that is stuck in the gap by the wall.
+  'season-carpet': [{ at: 0, points: loop(6.6, 7.3, 1.1, 24) }],
+  'season-curling': [{ at: 0, points: [[0.4, 8.1], [2.8, 7]] }],
+  'season-ski-lift': [{ at: 0, points: [[3.5, 3.1], [3.5, 8.45], [5.7, 8.45], [5.9, 7.25]] }],
+  'season-boss': [
+    { at: 0, points: [[1.2, 4.9], [1.2, 3.4], [4, 3.4], [4, 4.9]] },
+    { at: 4.5, points: zigzag(0.4, 1.3, 12.6, 13.1, 3) },
+  ],
 };

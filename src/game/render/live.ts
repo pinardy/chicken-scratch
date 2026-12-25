@@ -17,6 +17,7 @@ import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
+import { WeatherPainter } from './weather';
 import { paintYard } from './yard';
 
 /**
@@ -51,6 +52,7 @@ export class LivePainter {
   private readonly sprites = new WeakMap<DrawnShape, Sprite>();
   private readonly pose: Pose = { x: 0, y: 0, a: 0 };
   private readonly ghost: GhostPainter;
+  private readonly weather = new WeatherPainter();
   /**
    * The line being drawn accumulates on its own canvas: each pointer move adds one
    * segment instead of re-stroking the whole line, so a long scribble stays as cheap
@@ -79,6 +81,7 @@ export class LivePainter {
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
+    this.weather.paint(ctx, game, overlay.clock === 0, view.top);
     paintPondAir(ctx, game, this.pose);
     paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
