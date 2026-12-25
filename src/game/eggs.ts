@@ -113,6 +113,13 @@ export class Eggs {
     return this.spill?.egg.body === body || this.mess.some((m) => m.egg.body === body);
   }
 
+  /** It is an egg no longer (hatching.ts). */
+  hatched(body: Body): void {
+    const egg = this.byBody.get(body);
+    if (egg) this.eggs.splice(this.eggs.indexOf(egg), 1);
+    this.byBody.delete(body);
+  }
+
   /** Get over a broken egg, so that others can break as well. True if there was one. */
   carryOn(): boolean {
     if (!this.spill) return false;

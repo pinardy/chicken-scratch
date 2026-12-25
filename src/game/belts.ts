@@ -113,6 +113,11 @@ export class Belts {
     else this.round.delete(body);
   }
 
+  /** Fresh from the egg, it has two feet (hatching.ts). */
+  hatched(body: Body): void {
+    this.round.delete(body);
+  }
+
   /** For a free play board that takes over from another: belts that are still there run on as they did. `twin` has the new body for an old one. */
   adopt(old: Belts, twin: (body: Body) => Body | undefined): void {
     for (const b of this.belts) {

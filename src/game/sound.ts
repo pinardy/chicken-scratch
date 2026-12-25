@@ -275,6 +275,18 @@ export const sfx = {
   peep(): void {
     note(2100, 0, 0.07, 'sine', 0.045, 2900);
   },
+  /** From inside an egg that is getting warm: a tap on the shell. */
+  pip(): void {
+    note(1500, 0, 0.03, 'triangle', 0.05, 1050);
+    note(1700, 0.08, 0.03, 'triangle', 0.035, 1200);
+  },
+  /** Out it comes: the shell gives way, and the first peeps of its life. */
+  hatch(): void {
+    hush(0, 0.09, 3200, 0.13, 1.1);
+    note(900, 0, 0.05, 'triangle', 0.08, 420);
+    [0.14, 0.26, 0.36].forEach((t, i) => note(2100 + i * 260, t, 0.08, 'sine', 0.055, 2900 + i * 200));
+    buzz([12, 40, 12]);
+  },
   /** It has caught up with her: two, and the second settles down. */
   peepHome(): void {
     note(2500, 0, 0.06, 'sine', 0.045, 3000);

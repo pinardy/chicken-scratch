@@ -353,7 +353,8 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.belt).length > MOST.belts) bad('too many belts');
     if (pieces.filter((p) => p.turn).length > MOST.mills) bad('too many mills');
     if (pieces.filter((p) => p.fire).length > MOST.fires) bad('too many fires');
-    if (pieces.filter((p) => p.follows).length > MOST.followers) bad('too many followers');
+    // In free play eggs may have hatched on top of those.
+    if (pieces.filter((p) => p.follows).length > MOST.followers + MOST.hatching) bad('too many followers');
     if (pieces.filter((p) => p.sling).length > MOST.slings) bad('too many slingshots');
     if (pieces.filter((p) => p.snips).length > MOST.snips) bad('too many scissors');
     if (pieces.filter((p) => p.shape.kind === 'cart').length > MOST.carts) bad('too many carts');

@@ -407,7 +407,8 @@ export function defaultGoal(level: LevelDef): string {
       case 'power':
         return `Switch on ${who}`;
       case 'hatch':
-        return `Hatch ${who}`;
+        // That it hatches is said already.
+        return `Hatch ${who.replace('hatching ', '')}`;
       case 'eat':
         return `Let a pig eat ${who}`;
       case 'strike':

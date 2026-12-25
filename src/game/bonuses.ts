@@ -378,6 +378,13 @@ export const BONUSES: Record<string, Bonus> = {
   'circuits-high-and-dry': avoid('Don\u2019t touch the bank with anything you draw.', touch(DRAWN, 'bank')),
   'circuits-crane': time(6),
   'circuits-boss': ink(8.5),
+  // ---- hatching eggs
+  'hatch-toasty': ink(0.6),
+  'hatch-sitting': ink(3.15),
+  'hatch-service': ink(2.8),
+  'hatch-coddled': { type: 'without', ink: 'ice' },
+  'hatch-stairway': ink(2.9),
+  'hatch-boss': straight,
 };
 
 export function withBonus(level: LevelDef): LevelDef {

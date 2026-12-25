@@ -203,6 +203,11 @@ export class Fires {
     return this.puffs.some((p) => this.time - p.time < PUFF_TIME) || Boolean(this.scorched && this.time - this.scorched.at < PUFF_TIME);
   }
 
+  /** An egg is a chick from now on (hatching.ts). */
+  hatched(def: PieceDef, body: Body): void {
+    this.birds.set(body, { def, bird: 'chick' });
+  }
+
   // ----------------------------------------------------------- free play
 
   /** Free play goes on after a bird has touched the fire. Tells which, and the next can come. */

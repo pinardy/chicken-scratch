@@ -206,8 +206,15 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
         </>
       );
     case 'egg':
+    case 'hatcher':
       return (
         <>
+          {p.hatches && (
+            <>
+              <Slider label="Hatches after" value={p.hatches} min={0.5} max={15} step={0.5} show={seconds} onChange={(v) => set({ hatches: v }, 'hatches')} />
+              <p className="field-note">It has to be warm for that long, all told: inside the ring around a fire, or right next to a hen. The chick follows her.</p>
+            </>
+          )}
           {/* A knock is a speed to the engine. How far she can be dropped is easier to picture. */}
           <Slider
             label="Survives"

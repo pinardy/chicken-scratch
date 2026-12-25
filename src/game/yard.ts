@@ -140,6 +140,11 @@ export class Yard {
     return { def, body, dir: foxFacing(def), pause: 0, walked: 0, prey: this.birds, hop: null, minding: false, scare: makeScare(def) };
   }
 
+  /** One more for the fox to be after, fresh from the egg (hatching.ts). */
+  hatched(def: PieceDef, body: Body): void {
+    this.birds.set(body, def);
+  }
+
   /** See how far the wind goes now, for the painter: once the gates are where they start. */
   look(): void {
     for (const w of this.winds) this.cast(w);

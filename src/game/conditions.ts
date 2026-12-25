@@ -64,12 +64,15 @@ export function holds(c: Cond, game: Game): boolean {
       return Boolean(body && game.circuits?.isLive(body));
     }
     // TODO: these are being built.
-    case 'hatched':
     case 'eaten':
       return false;
     case 'struck': {
       const body = game.body(c.a);
       return Boolean(body && game.storm?.wasStruck(body));
+    }
+    case 'hatched': {
+      const body = game.body(c.a);
+      return Boolean(body && game.hatching?.isOut(body));
     }
     case 'melted': {
       const body = game.body(c.a);

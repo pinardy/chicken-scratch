@@ -11,6 +11,7 @@ import { describeBreakables } from '../game/crates';
 import { describeFires } from '../game/fire';
 import { describeFlood, warnOfFlood } from '../game/flood';
 import { describeStorm, warnOfStorm } from '../game/storm';
+import { describeHatching } from '../game/hatching';
 import { describeGates } from '../game/gates';
 import { describeNight } from '../game/lights';
 import { describeIce } from '../game/melt';
@@ -470,6 +471,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.burrows && describeBurrows(game.burrows),
               game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),
+              game.hatching && describeHatching(game.hatching),
               game.rockets && describeRockets(game.rockets),
               game.crates && describeBreakables(game.crates),
               game.ice && describeIce(game.ice),
@@ -487,7 +489,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.crows && describeCrows(game.crows),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
-              game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
+              game.eggs?.eggs[0] && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
             ]
               .filter(Boolean)
               .join(' ')}

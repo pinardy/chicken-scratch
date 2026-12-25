@@ -77,6 +77,7 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   crow: { drops: [99, 0] },
   // No marker for how far it can fall.
   egg: { fragile: undefined },
+  hatcher: { fragile: undefined },
 };
 /** Spacing of the pieces on the sheet, in metres, and its size in pixels. */
 const CELL = { w: 2.5, h: 2.3 };
@@ -117,6 +118,7 @@ function pictures(): Sheet {
   const canvas = document.createElement('canvas');
   const view = makeView(SHEET_W, Math.min(window.devicePixelRatio || 1, MAX_DPR), SHEET_H);
   const game = attempt({ id: 'sheet', tall: SHEET_H, title: '', difficulty: 'easy', goal: '', hint: '', pieces, win: [], hold: 0, par: { time: 1, shapes: 1 } });
+  if (game?.hatching) game.hatching.ring = false;
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
 }
