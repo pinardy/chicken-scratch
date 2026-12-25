@@ -1,4 +1,8 @@
-import type { ShapeDef } from './types';
+import { PolygonShape, Vec2 } from 'planck';
+import type { Body } from 'planck';
+import type { PieceDef, ShapeDef, Vec } from './types';
+
+/** What the goat (goat.ts) and the crow (crow.ts) look like, for the engine and the painters alike. */
 
 /** How tall the goat and the crow are, for each metre of their length. */
 const TALL = { goat: 0.85, crow: 0.7 };
@@ -6,3 +10,69 @@ export type AnimalShape = Extract<ShapeDef, { kind: 'goat' | 'crow' }>;
 
 export const isAnimal = (s: ShapeDef): s is AnimalShape => s.kind === 'goat' || s.kind === 'crow';
 export const animalHeight = ({ kind, w }: AnimalShape): number => TALL[kind] * w;
+
+/** Which way they look: a goat wherever he is told to, and a crow to where he takes things. */
+export const facing = ({ faces, drops, x }: PieceDef): 1 | -1 => ((drops ? drops[0] < x : faces === 'left') ? -1 : 1);
+
+// Convex parts of animals one unit long, centred, facing right.
+
+/** The head comes last, as the painter lowers it. */
+const GOAT_PARTS: Vec[][] = [
+  // Tail.
+  [[-0.42, 0.02], [-0.36, 0.1], [-0.43, 0.2], [-0.5, 0.17]],
+  // Body, with a flat back to stand on.
+  [[-0.42, -0.06], [-0.34, -0.15], [0.14, -0.15], [0.23, -0.02], [0.2, 0.12], [-0.36, 0.12], [-0.42, 0.06]],
+  // Hind and front legs.
+  [[-0.41, -0.08], [-0.37, -0.425], [-0.26, -0.425], [-0.22, -0.12]],
+  [[0.03, -0.12], [0.06, -0.425], [0.17, -0.425], [0.2, -0.1]],
+  // Neck.
+  [[0.06, 0.12], [0.18, -0.07], [0.33, 0.12], [0.3, 0.24], [0.2, 0.26]],
+];
+const GOAT_HEAD: Vec[][] = [
+  // Head, with the muzzle to the right, and the beard.
+  [[0.2, 0.2], [0.28, 0.07], [0.44, 0.02], [0.5, 0.06], [0.49, 0.13], [0.37, 0.26], [0.24, 0.28]],
+  [[0.38, -0.09], [0.44, 0.03], [0.32, 0.07]],
+  // Horns, swept back.
+  [[0.21, 0.25], [0.33, 0.25], [0.27, 0.35], [0.19, 0.4]],
+  [[0.27, 0.32], [0.2, 0.4], [0.08, 0.425], [0.17, 0.33]],
+];
+
+/** A stub of a branch, which is there all the time. */
+const PERCH_PARTS: Vec[][] = [
+  [[-0.4, -0.35], [0.38, -0.35], [0.42, -0.3], [0.38, -0.25], [-0.4, -0.25]],
+];
+/** The crow on it: tail, body, head, beak and legs. */
+const CROW_PARTS: Vec[][] = [
+  [[-0.5, -0.2], [-0.4, -0.23], [-0.14, -0.1], [-0.2, 0.06], [-0.48, -0.12]],
+  [[-0.24, 0], [-0.16, -0.14], [0, -0.19], [0.14, -0.13], [0.23, 0.02], [0.2, 0.15], [0.02, 0.13]],
+  [[0.08, 0.16], [0.12, 0.08], [0.24, 0.05], [0.33, 0.13], [0.33, 0.25], [0.25, 0.33], [0.15, 0.32], [0.08, 0.25]],
+  [[0.31, 0.24], [0.3, 0.12], [0.44, 0.12], [0.5, 0.15], [0.42, 0.21]],
+  [[-0.03, -0.25], [0.1, -0.25], [0.08, -0.15], [-0.01, -0.15]],
+];
+
+const sized = (parts: Vec[][], w: number, dir: 1 | -1): Vec[][] =>
+  parts.map((part) => {
+    const pts = part.map(([x, y]): Vec => [x * w * dir, y * w]);
+    // The painter needs every part wound the same way, and mirroring reverses that.
+    return dir === 1 ? pts : pts.reverse();
+  });
+
+export const goatParts = (w: number, dir: 1 | -1) => ({ trunk: sized(GOAT_PARTS, w, dir), head: sized(GOAT_HEAD, w, dir) });
+export const crowParts = (w: number, dir: 1 | -1) => ({ perch: sized(PERCH_PARTS, w, dir), bird: sized(CROW_PARTS, w, dir) });
+
+/** All of an animal as it sits or stands there before anything has happened. */
+export function animalParts(def: PieceDef): Vec[][] {
+  const { shape } = def;
+  if (!isAnimal(shape)) return [];
+  return Object.values((shape.kind === 'goat' ? goatParts : crowParts)(shape.w, facing(def))).flat();
+}
+
+/** What marks the fixtures of the crow himself, who comes and goes. The perch stays. */
+export const BIRD = 'crow';
+
+export function shapeAnimal(body: Body, def: PieceDef, mat: { friction: number; restitution: number }): void {
+  const perch = def.shape.kind === 'crow' ? PERCH_PARTS.length : Infinity;
+  animalParts(def).forEach((pts, i) => {
+    body.createFixture({ shape: new PolygonShape(pts.map(([x, y]) => new Vec2(x, y))), friction: mat.friction, restitution: mat.restitution, ...(i >= perch && { userData: BIRD }) });
+  });
+}

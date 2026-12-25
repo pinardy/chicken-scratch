@@ -1,7 +1,7 @@
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../game/types';
 import { kindOf } from './catalog';
 import { NUM } from './limits';
-import { itemAt, keepOnBoard, patch, resize, setPiece, setRect, shift, type Sel } from './ops';
+import { RIM, itemAt, keepOnBoard, patch, resize, setPiece, setRect, shift, type Sel } from './ops';
 import { boundsOf, distanceTo, localBox, toBoard, toLocal } from './shapes';
 
 /** The knobs around whatever is selected, and what dragging each of them does. */
@@ -55,7 +55,7 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   thin: ['w', 'turn'],
   iceblock: ['w', 'h', 'turn'],
   goat: ['size'],
-  crow: ['size'],
+  crow: ['to', 'size'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -121,7 +121,7 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         if (def.patrol) out.push({ knob, at: pull([def.patrol.to, def.y]), side: 1 });
         break;
       case 'to':
-        out.push({ knob, at: pull(def.gate!.to), side: 1 });
+        out.push({ knob, at: pull(def.drops ?? def.gate!.to), side: 1 });
     }
   }
   return out;
@@ -193,11 +193,14 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
         return { ...q, patrol: { ...q.patrol!, to: Math.min(BOARD_W - half, Math.max(half, nearest(p[0], 0.05))) } };
       });
     case 'to':
+      if (def.drops) return set((q) => ({ ...q, drops: [within(p[0], BOARD_W), within(p[1], BOARD_H)] }));
       return set((q) => ({ ...q, gate: { to: slideTo(q, p) } }));
     default:
       return from;
   }
 }
+
+const within = (v: number, most: number) => Math.min(most - RIM, Math.max(RIM, nearest(v, 0.05)));
 
 /** Where a gate dragged to p goes. Most slide straight up or along, so it is drawn to those. */
 function slideTo({ x, y }: PieceDef, p: Vec): Vec {

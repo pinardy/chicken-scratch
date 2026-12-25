@@ -7,6 +7,7 @@ import { localBox } from '../../editor/shapes';
 import { henDrop } from '../../game/crates';
 import { METAL_DENSITY } from '../../game/magnets';
 import type { LevelDef, PieceDef } from '../../game/types';
+import { CrowFields, GoatFields } from './AnimalFields';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
 import { CoatField, takesCoat } from './CoatField';
@@ -379,6 +380,10 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
       return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
     case 'snips':
       return <SnipsFields p={p} onChange={onChange} />;
+    case 'goat':
+      return <GoatFields p={p} onChange={onChange} />;
+    case 'crow':
+      return <CrowFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

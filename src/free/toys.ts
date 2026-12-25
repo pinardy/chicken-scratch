@@ -26,6 +26,9 @@ export function noRoomFor(level: LevelDef, kind: Kind): string | null {
   return null;
 }
 
+/** A crow takes things towards the middle, where there is room for them. */
+export const inwards = (p: PieceDef): PieceDef => (p.drops ? patch(p, { drops: [p.x < BOARD_W / 2 ? p.x + 2.5 : p.x - 2.5, Math.max(1, p.y - 2)] }) : p);
+
 /** A new piece as it comes out of the box. */
 function unpack(level: LevelDef, kind: Kind): { level: LevelDef; id: string } | null {
   if (noRoomFor(level, kind)) return null;
@@ -36,7 +39,7 @@ function unpack(level: LevelDef, kind: Kind): { level: LevelDef; id: string } | 
     if (p.shape.kind === 'fox') return patch(p, { patrol: { to: p.x < BOARD_W / 2 ? p.x + 4 : p.x - 4 }, faces: undefined });
     return kind === 'chick' ? patch(p, { follows: 1.2 }) : p.skin === 'hay' ? patch(p, { burns: 4 }) : p;
   };
-  return { level: setPiece(made.level, made.sel, lively), id: made.sel };
+  return { level: setPiece(made.level, made.sel, (p) => inwards(lively(p))), id: made.sel };
 }
 
 /** Add a piece without saying where: loose things drop in from above, the rest finds a place of its own. */
@@ -57,7 +60,7 @@ export function dropIn(game: FreeGame, now: LevelDef, kind: Kind, random: () => 
 /** Add a piece right there. */
 export function putIn(now: LevelDef, kind: Kind, [x, y]: Vec): { level: LevelDef; id: string } | null {
   const made = unpack(now, kind);
-  return made && { level: moveTo(made.level, made.id, x, y), id: made.id };
+  return made && { level: setPiece(moveTo(made.level, made.id, x, y), made.id, inwards), id: made.id };
 }
 
 const onBoard = (p: PieceDef): PieceDef => {
@@ -67,6 +70,9 @@ const onBoard = (p: PieceDef): PieceDef => {
 
 /** Turned by a notch; it stops at every multiple of one. */
 export function turned(p: PieceDef, way: 1 | -1): PieceDef {
+  // A goat turns round, and a crow takes things the other way.
+  if (p.shape.kind === 'goat') return patch(p, { faces: p.faces === 'left' ? undefined : 'left' });
+  if (p.drops) return shift({ ...p, drops: [2 * p.x - p.drops[0], p.drops[1]] }, p.x, p.y);
   const next = Math.round((p.angle ?? 0) / TURN + way) * TURN;
   const angle = ((((next + 180) % 360) + 360) % 360) - 180;
   return onBoard(patch(p, { angle: angle === -180 ? 180 : angle || undefined }));
@@ -83,7 +89,7 @@ export function resized(p: PieceDef, way: 1 | -1): PieceDef {
   const h = ['cup', 'cart', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet || p.sling ? (b.y1 - b.y0) * k : undefined;
   const n = resize(p, { w, h });
   // From the middle, but standing where it stood.
-  return onBoard(p.pivot ? n : shift(n, p.x, n.shape.kind === 'ball' || n.shape.kind === 'fox' ? n.y : p.y + (h ? (localBox(n.shape).y1 - b.y1) : 0)));
+  return onBoard(p.pivot ? n : shift(n, p.x, n.shape.kind === 'ball' || n.shape.kind === 'fox' || n.shape.kind === 'goat' ? n.y : p.y + (h ? (localBox(n.shape).y1 - b.y1) : 0)));
 }
 
 // ------------------------------------------------------------------ surprise
@@ -114,6 +120,8 @@ export function surprise(random: () => number = Math.random): LevelDef {
     return false;
   };
   const dressUp = (p: PieceDef): PieceDef => {
+    if (p.drops) return inwards(p);
+    if (p.shape.kind === 'goat') return patch(p, { faces: pick(['left', undefined]) });
     if (p.wind) return onBoard(patch(p, { angle: pick([90, 90, p.x < BOARD_W / 2 ? undefined : 180]) }));
     if (p.fixed && ['shelf', 'slope', 'trampoline', 'belt'].includes(kindOf(p))) return onBoard(patch(p, { angle: pick(TILTS) || undefined }));
     return p;

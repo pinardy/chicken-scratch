@@ -1,5 +1,5 @@
+import { animalParts, isAnimal } from '../animals';
 import { isBeltPiece } from '../belts';
-import { animalHeight } from '../animals';
 import { isIcy } from '../coat';
 import { isCart } from '../carts';
 import type { Pose } from '../engine';
@@ -38,11 +38,11 @@ function skinOf(def: PieceDef): Skin {
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
  * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, burrow.ts, crate.ts, fire.ts,
- * mill.ts, cart.ts, sling.ts, snips.ts and follower.ts, and live.ts for stars).
+ * mill.ts, cart.ts, sling.ts, snips.ts, animals.ts and follower.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
-  if (isBeltPiece(def) || isFollower(def) || isMill(def) || isCart(def) || def.sling || def.snips) return null;
+  if (isBeltPiece(def) || isFollower(def) || isMill(def) || isCart(def) || def.sling || def.snips || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns ? 'static' : 'live';
 }
 
@@ -302,7 +302,7 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
       break;
     case 'goat':
     case 'crow':
-      ctx.rect(-s.w / 2, -animalHeight(s) / 2, s.w, animalHeight(s));
+      for (const part of animalParts(def)) polygon(ctx, part);
       break;
     case 'cart':
       cartPath(ctx, def);

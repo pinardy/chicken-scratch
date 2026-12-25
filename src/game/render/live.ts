@@ -2,6 +2,7 @@ import type { DrawnShape, Game, Pose } from '../engine';
 import { dist, pathLength } from '../geometry';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
 import { paintCartBacks, paintCarts } from './cart';
@@ -105,6 +106,7 @@ export class LivePainter {
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
+    paintAnimals(ctx, game, overlay.clock === 0, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     paintCarts(ctx, game, this.pose);
     this.paintEggs(game, overlay);
@@ -136,6 +138,8 @@ export class LivePainter {
       guides();
     }
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
+    paintFlight(ctx, game, overlay.clock === 0);
+    paintIntents(ctx, game);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);

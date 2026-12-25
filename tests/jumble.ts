@@ -14,6 +14,7 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     const p: PieceDef = { ...CATALOG[kind].make(), id: `p${i}`, x: 0.8 + dice() * 8.4, y: 0.6 + dice() * 12 };
     if (p.pivot) p.pivot = [p.x, p.y];
     if (p.gate) p.gate = { to: [p.x, p.y + 2] };
+    if (p.drops) p.drops = [dice() * 10, dice() * 13];
     if (kind === 'chick') p.follows = 1.2;
     if (['hay', 'plank', 'basket'].includes(kind) && dice() < 0.6) p.burns = 2;
     if (p.fixed && p.shape.kind !== 'fox' && dice() < 0.4) p.angle = Math.floor(dice() * 24) * 15;

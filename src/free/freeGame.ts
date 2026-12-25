@@ -226,7 +226,7 @@ export class FreeGame extends Attempt {
 
   /** The board as a level: every piece that is still there, where it is now. */
   board(): LevelDef {
-    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? p.def }));
+    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? p.def }, this.crows?.carries(p.body)));
     return { ...this.setup.level, pieces };
   }
 
@@ -567,8 +567,8 @@ function freshLine(lines: Line[]): string {
  * A piece as it is on the board now. What is nailed down or turns on a pivot, or goes to and fro, keeps the place
  * it was given: that is where its nail is, or where it goes back to.
  */
-function whereItIs({ def, body }: PieceInstance): PieceDef {
-  if (!body.isDynamic() || def.pivot) return def;
+function whereItIs({ def, body }: PieceInstance, carried = false): PieceDef {
+  if (!(body.isDynamic() || carried) || def.pivot) return def;
   const { x, y } = body.getPosition();
   const turns = (body.getAngle() / DEG) % 360;
   const angle = turns > 180 ? turns - 360 : turns <= -180 ? turns + 360 : turns;

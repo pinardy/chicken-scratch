@@ -78,14 +78,19 @@ export function patch(p: PieceDef, change: Partial<PieceDef>): PieceDef {
   return out;
 }
 
-/** Move a piece and whatever is tied to its place: its pivot, and the far end of a fox's walk or a gate's track. */
+/** Move a piece and whatever is tied to its place: its pivot, the far end of a fox's walk or a gate's track, and where a crow drops things. */
 export function shift(p: PieceDef, x: number, y: number): PieceDef {
   const out = { ...p, x, y };
   if (p.pivot) out.pivot = [p.pivot[0] + x - p.x, p.pivot[1] + y - p.y];
   if (p.patrol) out.patrol = { ...p.patrol, to: clamp(p.patrol.to + x - p.x, 0, BOARD_W) };
   if (p.gate) out.gate = { to: [clamp(p.gate.to[0] + x - p.x, 0, BOARD_W), clamp(p.gate.to[1] + y - p.y, 0, BOARD_H)] };
+  // Some way in from the edge, where it can be seen and there is room for what falls from it.
+  if (p.drops) out.drops = [clamp(p.drops[0] + x - p.x, RIM, BOARD_W - RIM), clamp(p.drops[1] + y - p.y, RIM, BOARD_H - RIM)];
   return out;
 }
+
+/** How close to the edge of the board a crow can be told to drop things. */
+export const RIM = 0.3;
 
 /**
  * Where a piece may go. Things have to be wholly on the board, except that fixed wood may run off the edge, as

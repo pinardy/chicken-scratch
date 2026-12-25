@@ -8,6 +8,7 @@ import { isIcy } from './coat';
 import { Carts, isCart } from './carts';
 import { holds } from './conditions';
 import { Crates } from './crates';
+import { Crows } from './crow';
 import { Eggs } from './eggs';
 import { Eraser } from './eraser';
 import { Followers, isFollower } from './followers';
@@ -15,6 +16,7 @@ import { Fires } from './fire';
 import { Flags } from './flags';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
+import { Goats } from './goat';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
@@ -202,6 +204,10 @@ export class Game {
   readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
   readonly eraser: Eraser | null;
+  /** Goats, on levels that have them. */
+  readonly goats: Goats | null;
+  /** Crows, on levels that have them. */
+  readonly crows: Crows | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -240,7 +246,7 @@ export class Game {
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
     this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
-    const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox').map((p) => p.body));
+    const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
@@ -258,6 +264,8 @@ export class Game {
     // In free play a fire can be gone, and what it lit still be burning.
     this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
+    this.goats = level.pieces.some((p) => p.shape.kind === 'goat') ? new Goats(this) : null;
+    this.crows = level.pieces.some((p) => p.shape.kind === 'crow') ? new Crows(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -726,6 +734,7 @@ export class Game {
     this.ropes?.before(STEP, clump);
     this.eraser?.before(STEP);
     this.mills?.before(this.status === 'running');
+    this.crows?.before(STEP, this.status === 'running');
     if (this.ropes) this.ropes.step(STEP);
     else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else this.world.step(STEP, 8, 3);
@@ -737,6 +746,7 @@ export class Game {
     this.carts?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
     this.slings?.after(STEP);
+    this.goats?.after(STEP, this.status === 'running');
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
@@ -787,7 +797,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || (this.status === 'running' && this.snips?.busy));
+    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.snow?.melting || this.mud?.splatting || this.yard?.busy || this.goats?.busy || this.crows?.busy || (this.status === 'running' && this.snips?.busy));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

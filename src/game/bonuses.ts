@@ -285,6 +285,15 @@ export const BONUSES: Record<string, Bonus> = {
   'chick-brood': straight,
   'eraser-avalanche': ink(6.5),
   'barnyard-nine-yards': ink(6.7),
+
+  // ---- goat and crow
+  'goat-butt': avoid('Don\u2019t let your drawing touch the goat\u2019s rock.', touch(DRAWN, 'rock')),
+  'crow-flies': ink(0.6),
+  'goat-gunner': ink(1.4),
+  'crow-view': avoid('Don\u2019t let your drawing touch the little shelf.', touch(DRAWN, 'shelf')),
+  'animals-both': ink(2.4),
+  'animals-goat': ink(4.2),
+
   // ---- bosses, first half
   'ink-circus': { type: 'without', ink: 'bouncy' },
   'yard-foxtrot': { type: 'shapes', max: 2 },

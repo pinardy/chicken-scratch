@@ -1,6 +1,6 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
-import { animalHeight } from './animals';
+import { shapeAnimal } from './animals';
 import { BELT_GRIP } from './belts';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
@@ -41,7 +41,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'goat':
     case 'crow':
-      body.createFixture({ shape: new BoxShape(s.w / 2, animalHeight(s) / 2), ...mat });
+      shapeAnimal(body, def, mat);
       break;
     case 'cart':
       zone = shapeCart(body, def.id, s, mat);

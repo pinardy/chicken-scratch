@@ -75,7 +75,8 @@ function flipPiece(def: PieceDef): PieceDef {
     ...(def.pivot && { pivot: flip(def.pivot) }),
     ...(def.gate && { gate: { to: flip(def.gate.to) } }),
     ...(def.patrol && { patrol: { ...def.patrol, to: BOARD_W - def.patrol.to } }),
-    ...(shape.kind === 'fox' && { faces: def.faces === 'left' ? 'right' : 'left' }),
+    ...((shape.kind === 'fox' || shape.kind === 'goat') && { faces: def.faces === 'left' ? 'right' : 'left' }),
+    ...(def.drops && { drops: flip(def.drops) }),
     ...(def.belt && { belt: -def.belt }),
     ...(def.turn && { turn: -def.turn }),
   };

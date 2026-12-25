@@ -39,7 +39,10 @@ export function paintMarks(canvas: HTMLCanvasElement, view: View, { level, sel, 
     ctx.stroke();
     ctx.setLineDash([]);
   });
-  for (const p of level.pieces) if (p.patrol) paintWalk(ctx, p);
+  for (const p of level.pieces) {
+    if (p.patrol) paintWalk(ctx, p);
+    if (p.drops) paintErrand(ctx, p, p.drops);
+  }
   paintTunnels(ctx, level, sel);
 
   const item = itemAt(level, sel);
@@ -162,6 +165,17 @@ function paintWalk(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   ctx.lineTo(to, y);
   ctx.lineTo(to - dir * 0.2, y - 0.16);
   strokeMark(ctx, 0.05);
+}
+
+/** From the crow to the ring where he lets go of things. */
+function paintErrand(ctx: CanvasRenderingContext2D, { x, y }: PieceDef, drops: Vec): void {
+  const d = Math.hypot(drops[0] - x, drops[1] - y);
+  if (d < 1.2) return;
+  const at = (far: number): Vec => [x + ((drops[0] - x) * far) / d, y + ((drops[1] - y) * far) / d];
+  ctx.setLineDash([0.16, 0.14]);
+  line(ctx, at(0.6), at(d - 0.42));
+  strokeMark(ctx, 0.05);
+  ctx.setLineDash([]);
 }
 
 /** Which burrow leads to which: from the one face to the other, with a head where things come out. */

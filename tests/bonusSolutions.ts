@@ -448,4 +448,19 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0.5, points: loop(2.6, 2.6, 0.6) },
     { at: 1.2, points: [[7.4, 1.6], [7.4, 3.2], [9, 3.2], [9, 1.6]] },
   ],
+  // A table that stands in the gap.
+  'goat-butt': [{ at: 0, points: [[3.55, 0.25], [3.55, 3.25], [4.55, 3.35], [4.55, 0.25]] }],
+  'crow-flies': [{ at: 0, points: [[5, 3], [5.54, 3]] }],
+  'goat-gunner': [{ at: 0, points: [[2, 2.6], [3.2, 2.6]] }],
+  // A hat over his eyes.
+  'crow-view': [{ at: 0, points: [[0.4, 6.7], [0.4, 7.7], [2.2, 7.7], [2.2, 6.7]] }],
+  // She bounces off it, straight into the basket.
+  'animals-both': [
+    { at: 0, points: [[4.6, 5], [5.3, 5]] },
+    { at: 0, points: [[9.3, 5.4], [9.8, 6.85]] },
+  ],
+  'animals-goat': [
+    { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
+    { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
+  ],
 };
