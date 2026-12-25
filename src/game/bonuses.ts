@@ -221,7 +221,7 @@ export const BONUSES: Record<string, Bonus> = {
   'belt-factory': straight,
   'mill-big-wheel': ink(3.5),
   'fire-round-the-houses': avoid('Don\u2019t touch the thatch with anything you draw.', [touch(DRAWN, 'roof1'), touch(DRAWN, 'roof2')]),
-  'chick-brood': ink(5),
+  'chick-brood': straight,
   'eraser-avalanche': ink(6.5),
   'barnyard-nine-yards': ink(9.5),
 };

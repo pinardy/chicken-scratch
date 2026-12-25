@@ -285,9 +285,8 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0.5, ink: 'normal', points: [[1.4, 6.2], [2.1, 7.15], [5, 8.65], [7.9, 7.15], [8.5, 6.3]] },
   ],
   'chick-brood': [
-    { at: 0, points: [[2.7, 1], [3.95, 0.95]] },
-    { at: 0.8, points: zigzag(8.9, 9.7, 8.8, 9.2, 2) },
-    { at: 3.4, points: zigzag(8.9, 9.7, 8.8, 9.2, 2) },
+    { at: 0, points: [[2.65, 1], [4.15, 1]] },
+    { at: 1.5, points: [[8.9, 7.5], [8.9, 9.3]] },
   ],
   'eraser-avalanche': [
     { at: 0, points: [[4.45, 10.9], [7.15, 10.9]], rub: 6.8 },

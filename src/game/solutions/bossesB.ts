@@ -1,4 +1,4 @@
-import { loop, zigzag, type ScriptedShape } from './shapes';
+import { zigzag, type ScriptedShape } from './shapes';
 
 export const BOSS_B_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'mill-big-wheel': [
@@ -31,9 +31,8 @@ export const BOSS_B_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 5.5, points: zigzag(4.5, 5.5, 11, 11.6, 3) },
   ],
   'chick-brood': [
-    { at: 0, points: [[2.65, 1], [4.2, 0.95]] },
-    { at: 0.8, points: zigzag(8.7, 9.7, 8, 8.4, 2) },
-    { at: 3.4, points: zigzag(8.7, 9.7, 8, 8.4, 2) },
+    { at: 0, points: [[2.65, 1], [4.3, 1]] },
+    { at: 1.5, points: zigzag(8.5, 9.5, 8, 8.6, 3) },
   ],
   'barnyard-nine-yards': [
     { at: 0, points: [[7, 11.05], [6.45, 10.95], [6.1, 10.6], [3.35, 10.55]] },
