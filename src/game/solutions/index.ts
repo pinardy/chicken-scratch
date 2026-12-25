@@ -16,6 +16,15 @@ import { MILL_SOLUTIONS } from './mills';
 import { FIRE_SOLUTIONS } from './fire';
 import { CHICK_SOLUTIONS } from './chicks';
 import { ERASER_SOLUTIONS } from './eraser';
+import { SLING_SOLUTIONS } from './sling';
+import { SNIPS_SOLUTIONS } from './snips';
+import { SNOW_SOLUTIONS } from './snow';
+import { CART_SOLUTIONS } from './cart';
+import { SEASON_SOLUTIONS } from './seasons';
+import { TALL_SOLUTIONS } from './tall';
+import { NIGHT_SOLUTIONS } from './night';
+import { BOSS_A_SOLUTIONS } from './bossesA';
+import { BOSS_B_SOLUTIONS } from './bossesB';
 import { BARNYARD_SOLUTIONS } from './barnyard';
 import { loop, zigzag, type ScriptedShape } from './shapes';
 
@@ -76,5 +85,14 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...FIRE_SOLUTIONS,
   ...CHICK_SOLUTIONS,
   ...ERASER_SOLUTIONS,
+  ...SLING_SOLUTIONS,
+  ...SNIPS_SOLUTIONS,
+  ...SNOW_SOLUTIONS,
+  ...CART_SOLUTIONS,
+  ...SEASON_SOLUTIONS,
+  ...TALL_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
+  ...NIGHT_SOLUTIONS,
+  ...BOSS_A_SOLUTIONS,
+  ...BOSS_B_SOLUTIONS,
 };

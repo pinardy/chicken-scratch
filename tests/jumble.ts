@@ -17,6 +17,7 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     if (kind === 'chick') p.follows = 1.2;
     if (['hay', 'plank', 'basket'].includes(kind) && dice() < 0.6) p.burns = 2;
     if (p.fixed && p.shape.kind !== 'fox' && dice() < 0.4) p.angle = Math.floor(dice() * 24) * 15;
+    if (['shelf', 'slope'].includes(kind) && dice() < 0.5) p.coat = among(['ice', 'snow'] as const);
     return p;
   });
   const wired = pieces.filter((p) => p.gate || p.belt);
@@ -31,7 +32,7 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     for (let k = Math.floor(dice() * 5); k > 0; k--) points.push([Math.min(9.7, Math.max(0.3, start[0] + (dice() - 0.5) * 5)), Math.min(13.5, Math.max(0.3, start[1] + (dice() - 0.5) * 4))]);
     return { at: i * 0.7, ink: among(inks), points, ...(dice() < 0.5 && { rub: i * 0.7 + 1 + dice() * 3 }) };
   });
-  const level = { inks, erasers: 4, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }) };
+  const level = { inks, erasers: 4, dark: seed % 2 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }) };
   return { level, pieces, shapes };
 }
 
@@ -48,6 +49,8 @@ export function tumble(seed: number, seconds: number): string {
       }
       if (rub !== undefined && i === Math.round(rub * 60) && drawn.has(k)) g.rubOut(drawn.get(k)!);
     });
+    // Now and then every slingshot goes off, whatever happens to lie in it.
+    if (i % 90 === 45) g.slings?.slings.forEach(({ at: [x, y] }, sling) => g.shoot({ sling, to: [x + (i % 4) - 1.5, y - 1.5] }));
     g.step();
     g.check({ type: 'touch', a: DRAWN, b: 'floor' });
     for (const { body } of [...g.pieces, ...g.drawn]) {

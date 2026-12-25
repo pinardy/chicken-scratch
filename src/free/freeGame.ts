@@ -7,6 +7,7 @@ import type { DrawnShape, PieceInstance, Pose } from '../game/engine';
 import { DEG, dist, lerp, nearestOnPath } from '../game/geometry';
 import { outline } from '../game/fire';
 import { INK_IDS } from '../game/inks';
+import type { Pull } from '../game/sling';
 import { shapeFox } from '../game/yard';
 import { DOT_R, HALF, bodiesOf, buildDot, buildLine, copyBody, moveLike } from '../game/stroke';
 import { BOARD_W, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../game/types';
@@ -29,7 +30,7 @@ export interface Line {
 
 /** Where the player put everything, whatever has become of it since. This is what is saved. */
 export interface Setup {
-  /** Only its pieces, water and scenery count. */
+  /** Only its pieces, water, mud and scenery count. */
   level: LevelDef;
   lines: Line[];
 }
@@ -83,6 +84,7 @@ const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef
   hint: '',
   pieces,
   ...(level.water?.length ? { water: level.water } : {}),
+  ...(level.mud?.length ? { mud: level.mud } : {}),
   // Rope is hard work: a board that has it takes three times as long to work out.
   inks: roped ? INK_IDS : INK_IDS.filter((i) => i !== 'rope'),
   win: [],
@@ -99,12 +101,14 @@ export class FreeGame extends Attempt {
   onNews?: (what: News) => void;
   /** A bird has got to some corn. Only a new board can have that gone and her bigger: see `fed`. */
   onFed?: () => void;
-  /** Something has been drawn, on a board that was like this just before. */
+  /** Something has been drawn, or shot off, on a board that was like this just before. */
   onDrawn?: (before: FreeGame) => void;
   /** Which line of the set-up each shape is. */
   readonly lineOf = new Map<DrawnShape, Line>();
 
   private meal: { corn: string; bird: string } | null = null;
+  /** Counts on from board to board, so that no two halves go by the same name. */
+  private halves = 0;
   private pulled: { joint: MouseJoint; body: Body } | null = null;
   /** When each bird last took off, in steps, so that one scare is one hop. */
   private readonly hopped = new Map<Body, number>();
@@ -153,10 +157,17 @@ export class FreeGame extends Attempt {
     this.scare();
     this.singe();
     this.feed();
+    this.nameHalves();
     if (this.eggs?.carryOn()) {
       if (this.eggs.mess.length > MOST_MESS) this.eggs.mess.shift();
       this.onNews?.('crack');
     }
+  }
+
+  /** What scissors have cut off can be picked up like any other line. It isn't part of the set-up, though: "Again" brings back the whole of it. */
+  private nameHalves(): void {
+    if (!this.snips?.count.snipped) return;
+    for (const d of this.drawn) if (d.half && !this.lineOf.has(d)) this.lineOf.set(d, { id: `half:${this.halves++}`, ink: d.ink, points: d.points });
   }
 
   // --------------------------------------------------------------- drawing
@@ -174,6 +185,14 @@ export class FreeGame extends Attempt {
     return true;
   }
 
+  override shoot(pull: Pull): boolean {
+    const earlier = this.onDrawn && this.copy();
+    if (!super.shoot(pull)) return false;
+    if (this.paused) this.waiting = true;
+    if (earlier) this.onDrawn?.(earlier);
+    return true;
+  }
+
   private note(shape: DrawnShape, line: Line): void {
     this.lineOf.set(shape, line);
     this.setup.lines.push(line);
@@ -181,8 +200,9 @@ export class FreeGame extends Attempt {
 
   /** Why nothing more can be drawn, if that is so. */
   get crowded(): boolean {
-    const here = this.drawn.filter((d) => !d.gone);
-    return here.length >= MOST_LINES || (this.inkPick === 'rope' && here.filter((d) => d.rope).length >= MOST_ROPES);
+    const here = this.shapes.filter((d) => !d.gone);
+    // What has been cut up is hardly more to work out than it was. Still, there is an end to it.
+    return here.length >= MOST_LINES || this.drawn.filter((d) => !d.gone).length >= 2 * MOST_LINES || (this.inkPick === 'rope' && here.filter((d) => d.rope).length >= MOST_ROPES);
   }
 
   /** Put a line of the set-up on the board. Unlike one that is being drawn, nothing can be in its way. */
@@ -206,7 +226,7 @@ export class FreeGame extends Attempt {
 
   /** The board as a level: every piece that is still there, where it is now. */
   board(): LevelDef {
-    const pieces = this.pieces.filter((p) => p.body.isActive()).map(whereItIs);
+    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? p.def }));
     return { ...this.setup.level, pieces };
   }
 
@@ -228,6 +248,7 @@ export class FreeGame extends Attempt {
     game.slow = this.slow;
     game.inkPick = this.inkPick;
     game.time = this.time;
+    game.halves = this.halves;
 
     const bodies = new Map<Body, Body>();
     for (const id of ['floor', 'leftWall', 'rightWall']) bodies.set(this.body(id)!, game.body(id)!);
@@ -251,6 +272,7 @@ export class FreeGame extends Attempt {
       const line = this.lineOf.get(d);
       const copy = game.addCopy(d, knots);
       if (line) game.lineOf.set(copy, line);
+      copy.half = d.half;
       bodiesOf(d).forEach((b, i) => bodies.set(b, bodiesOf(copy)[i]));
     }
     game.takeOver(this, twin, (body) => {
@@ -268,6 +290,7 @@ export class FreeGame extends Attempt {
     if (without.length || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
       for (const b of bodies.values()) if (b.isDynamic()) b.setAwake(true);
     }
+    if (this.pull && game.slings?.slings[this.pull.sling]?.def === this.slings!.slings[this.pull.sling].def) game.pull = this.pull;
     // A line that is being drawn meanwhile. Rope or honey that has yet to leave the piece it was begun on can't come along.
     if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting)) {
       game.stroke = this.stroke;
@@ -289,7 +312,7 @@ export class FreeGame extends Attempt {
     });
     pieces.push(...next.pieces.filter((p) => !level.pieces.some((q) => q.id === p.id)));
     const left = without.map((d) => this.lineOf.get(d));
-    return { level: { ...level, water: next.water, pieces }, lines: lines.filter((l) => !left.includes(l)) };
+    return { level: { ...level, water: next.water, mud: next.mud, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }
 
   private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true, whole = true): DrawnShape {
@@ -323,7 +346,8 @@ export class FreeGame extends Attempt {
       const was = old.yard?.foxes.find((f) => twin(f.body) === fox.body);
       if (!was) continue;
       if (was.dir !== fox.dir) shapeFox(fox.body, fox.def, was.dir);
-      Object.assign(fox, { dir: was.dir, pause: was.pause, walked: was.walked });
+      Object.assign(fox, { dir: was.dir, pause: was.pause, walked: was.walked, hop: was.hop, minding: was.minding, scare: was.scare });
+      if (was.scare?.fled) fox.body.setActive(false);
     }
     for (const gate of this.gates?.gates ?? []) {
       const was = old.gates?.gates.find((g) => twin(g.body) === gate.body);
@@ -391,7 +415,7 @@ export class FreeGame extends Attempt {
 
   /** A board with nothing on it but one of the shapes from this one, for carrying it about. */
   justThis(d: DrawnShape): { game: FreeGame; shape: DrawnShape } {
-    const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined }, lines: [] }, [], d.rope !== undefined);
+    const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined, mud: undefined }, lines: [] }, [], d.rope !== undefined);
     return { game, shape: game.addCopy(d, () => undefined, true, false) };
   }
 

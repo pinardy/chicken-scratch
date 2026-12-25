@@ -39,6 +39,21 @@ export const HintIcon = () => (
   </svg>
 );
 
+/** Up, or down, on a board that is taller than the screen. */
+export const LookIcon = ({ down }: { down?: boolean }) => (
+  <svg {...base}>
+    <path d={down ? 'M4.5 7.5l5.5 5.5 5.5-5.5' : 'M4.5 12.5L10 7l5.5 5.5'} />
+  </svg>
+);
+
+/** The way back to the last flag. */
+export const FlagIcon = () => (
+  <svg {...base}>
+    <path d="M6 17V3" />
+    <path d="M6 3.5h9.5l-2.6 3.2 2.6 3.2H6" fill="currentColor" />
+  </svg>
+);
+
 /** Two arrowheads, filled in while time flies. */
 export const FastIcon = ({ on }: { on: boolean }) => (
   <svg {...base} fill={on ? 'currentColor' : 'none'}>
@@ -171,5 +186,15 @@ export const ToysIcon = () => (
     <path d="m43 17 8 3.5-8 3.5z" fill="#e07b2c" stroke="#5a3421" strokeWidth="2.4" />
     <circle cx="36" cy="16.5" r="2.4" fill="#2b1a12" />
     <path d="M18 19c0 7 9 9 12 3" fill="none" stroke="#a87c16" strokeWidth="2.6" />
+  </svg>
+);
+
+export const FairIcon = () => (
+  <svg className="workshop-icon" viewBox="0 0 60 60" aria-hidden strokeLinejoin="round" strokeLinecap="round">
+    <path d="M12 28v26M48 28v26" stroke="#5a3421" strokeWidth="4" />
+    <path d="M10 40h40v14H10z" fill="#c98f4c" stroke="#5a3421" strokeWidth="3" />
+    <path d="M6 26 14 9h32l8 17z" fill="#fff4dc" stroke="#5a3421" strokeWidth="3" />
+    <path d="M6 26 14 9h7l-5 17zM25.5 26 27.5 9h6l2 17zM44 26 39.5 9H46l8 17z" fill="#b5392c" />
+    <path d="M6 26a4.8 4.8 0 0 0 9.6 0 4.8 4.8 0 0 0 9.6 0 4.8 4.8 0 0 0 9.6 0 4.8 4.8 0 0 0 9.6 0 4.8 4.8 0 0 0 9.6 0z" fill="#f0c24f" stroke="#5a3421" strokeWidth="2.6" />
   </svg>
 );

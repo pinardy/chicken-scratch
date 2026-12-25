@@ -90,13 +90,19 @@ export interface View {
   /** Canvas backing-store size in device pixels. */
   width: number;
   height: number;
+  /** What is at the top edge of the canvas, in metres above the floor. */
+  top: number;
 }
 
 export interface Overlay {
+  /** On a board that is taller than the screen: how far up the bottom of what is on screen is, in metres (see camera.ts). */
+  low?: number;
   /** Where the player last tried to start a line somewhere they can't, with a 0..1 fade. */
   deny?: { at: Vec; fade: number };
   /** Seconds since the level opened; drives the "draw here" guide animation. */
   clock: number;
+  /** On a dark level: only just dark, so that it can be worked on. For the editor. */
+  dim?: boolean;
   /** The shapes of the last try. Those the new one has got past are left out when it is painted. */
   ghost?: readonly Mark[];
   /** What a hint points out: where to draw a shape, or with no points only where to put pins. Replaced, never changed. */
@@ -108,15 +114,16 @@ export interface Overlay {
   rub?: { at: Vec; reach: number; shape?: DrawnShape };
 }
 
-export function makeView(cssWidth: number, dpr: number): View {
+/** A canvas as wide as the board that shows `tall` metres of it. */
+export function makeView(cssWidth: number, dpr: number, tall = BOARD_H): View {
   const width = Math.round(cssWidth * dpr);
   const scale = width / BOARD_W;
-  return { scale, width, height: Math.round(scale * (BOARD_H + FLOOR_BAND)) };
+  return { scale, width, height: Math.round(scale * (tall + FLOOR_BAND)), top: tall };
 }
 
 export function toWorldSpace(ctx: CanvasRenderingContext2D, view: View): void {
   // Draw in metres with y pointing up.
-  ctx.setTransform(view.scale, 0, 0, -view.scale, 0, BOARD_H * view.scale);
+  ctx.setTransform(view.scale, 0, 0, -view.scale, 0, view.top * view.scale);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 }

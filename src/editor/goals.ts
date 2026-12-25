@@ -24,6 +24,8 @@ export type GoalKind =
   | 'light'
   | 'burn'
   | 'quench'
+  | 'lit'
+  | 'rout'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
   | 'other';
 
@@ -38,6 +40,8 @@ const TIPPED = 60;
 
 const isStar = (p: PieceDef) => p.shape.kind === 'star';
 const isBird = (p: PieceDef) => ['hen', 'chick', 'egg'].includes(kindOf(p));
+/** Baskets, buckets and houses on wheels: what things can be put into. */
+const isRoom = (p: PieceDef) => p.shape.kind === 'cup' || p.shape.kind === 'cart';
 /** Pieces that can end up somewhere else. */
 const moves = (p: PieceDef) => !p.fixed && !isStar(p) && p.shape.kind !== 'fox';
 
@@ -61,6 +65,10 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
       return 'light';
     case 'burnt':
       return 'burn';
+    case 'lit':
+      return 'lit';
+    case 'fled':
+      return 'rout';
     case 'not':
       if (c.cond.type === 'burning') return 'quench';
       if (c.cond.type !== 'touch') return 'other';
@@ -86,6 +94,8 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'light', label: 'Light it', verb: 'catches fire' },
   { kind: 'burn', label: 'Burn it down', verb: 'burns down' },
   { kind: 'quench', label: 'Put a fire out', verb: 'goes out' },
+  { kind: 'lit', label: 'Get into the light', verb: 'is in the light' },
+  { kind: 'rout', label: 'Scare off a big fox', verb: 'loses his nerve' },
 ];
 
 /** What ends the attempt. The same conditions, asked the other way round. */
@@ -96,6 +106,7 @@ export const LOSES: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'smash', label: 'A crate breaks', verb: 'gets smashed' },
   { kind: 'light', label: 'Something catches fire', verb: 'catches fire' },
   { kind: 'burn', label: 'Something burns down', verb: 'burns down' },
+  { kind: 'lit', label: 'Light falls on something', verb: 'gets into the light' },
 ];
 
 export const verbOf = (kind: GoalKind, losing = false): string =>
@@ -129,10 +140,17 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
   if (kind === 'smash') return level.pieces.filter((p) => kindOf(p) === 'crate').map(option(level));
   if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns).map(option(level));
+  if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
   if (kind === 'tip') {
     const tippable = level.pieces.filter(moves).filter((p) => !isBird(p));
     return tippable.sort((a, b) => Number(b.shape.kind === 'cup') - Number(a.shape.kind === 'cup')).map(option(level));
+  }
+  if (kind === 'lit') {
+    const light = (p: PieceDef) => p.lamp || p.fire || p.burns;
+    if (!level.pieces.some(light)) return [];
+    const foxes = level.pieces.filter((p) => p.shape.kind === 'fox');
+    return [...birds, ...rest.filter((p) => !p.lamp && !p.fire), ...foxes].map(option(level));
   }
   const things = [...birds, ...rest].map(option(level));
   // Corn is mostly for drawing at; everything else is mostly about the birds.
@@ -143,7 +161,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
 export function objects(level: LevelDef, kind: GoalKind, subject?: string): Option[] {
   switch (kind) {
     case 'basket':
-      return level.pieces.filter((p) => p.shape.kind === 'cup' && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
+      return level.pieces.filter((p) => isRoom(p) && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
     case 'zone':
       return (level.zones ?? []).map((z, i, all) => ({ id: z.id, label: all.length > 1 ? `zone ${i + 1}` : 'the zone' }));
     case 'corn':
@@ -197,8 +215,12 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
       return { type: 'burning', a: first.id };
     case 'burn':
       return { type: 'burnt', a: first.id };
+    case 'lit':
+      return { type: 'lit', a: first.id };
     case 'quench':
       return { type: 'not', cond: { type: 'burning', a: first.id } };
+    case 'rout':
+      return { type: 'fled', a: first.id };
     case 'offFloor':
       return { type: 'not', cond: { type: 'touch', a: first.id, b: 'floor' } };
     case 'apart':
@@ -212,7 +234,7 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
 export function missingFor(kind: GoalKind): string {
   switch (kind) {
     case 'basket':
-      return 'Needs a basket or bucket';
+      return 'Needs a basket, bucket or house on wheels';
     case 'corn':
       return 'Needs corn';
     case 'zone':
@@ -224,6 +246,10 @@ export function missingFor(kind: GoalKind): string {
       return 'Needs something that can burn';
     case 'quench':
       return 'Needs a fire';
+    case 'lit':
+      return 'Needs a lantern or a fire';
+    case 'rout':
+      return 'Needs a fox with nerve';
     case 'tip':
       return 'Needs something that can move';
     default:
@@ -318,6 +344,10 @@ export function defaultGoal(level: LevelDef): string {
         return `Burn down ${who}`;
       case 'quench':
         return `Put out ${who}`;
+      case 'lit':
+        return `Bring some light to ${who}`;
+      case 'rout':
+        return `Scare off ${who}`;
       case 'offFloor':
         return `Keep ${who} off the floor`;
       case 'apart':
@@ -350,6 +380,7 @@ export function defaultLost(level: LevelDef): string {
   if (kind === 'smash') return `${who} got smashed.`;
   if (kind === 'light') return `${who} caught fire.`;
   if (kind === 'burn') return `${who} burnt down.`;
+  if (kind === 'lit') return `The light fell on ${one ? phrase(level, [subjectOf(c)]) : 'something'}.`;
   if (kind === 'meet' && one) return `${who} touched ${phrase(level, [objectOf(c)!])}.`;
   return 'That attempt is over.';
 }

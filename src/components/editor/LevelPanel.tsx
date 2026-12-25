@@ -3,7 +3,7 @@ import { TEXT } from '../../editor/limits';
 import { suggestPar } from '../../editor/ops';
 import type { Solve } from '../../editor/store';
 import { INK_IDS } from '../../game/inks';
-import type { InkChoice, InkId, LevelDef } from '../../game/types';
+import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
 import { Check, Choice, Slider, TextField } from './fields';
 import { seconds } from './GoalPanel';
 
@@ -15,6 +15,13 @@ interface Props {
 }
 
 const INKS = INK_IDS.map((ink) => ({ value: ink, label: cap(ink) }));
+const SEASONS: Array<{ value: Season | 'any'; label: string }> = [
+  { value: 'any', label: 'Any day' },
+  { value: 'spring', label: 'Spring' },
+  { value: 'summer', label: 'Summer' },
+  { value: 'autumn', label: 'Autumn' },
+  { value: 'winter', label: 'Winter' },
+];
 const COUNTS = [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n === 0 ? 'None' : String(n) }));
 
 export const shapes = (n: number) => `${n} ${n === 1 ? 'shape' : 'shapes'}`;
@@ -36,6 +43,16 @@ export function LevelPanel({ level, solved, onChange }: Props) {
     <div className="panel-body">
       <TextField label="Name" value={level.title} max={TEXT.title} placeholder="Give it a name" onChange={(title) => onChange({ ...level, title }, 'title')} />
       <TextField label="Hint" value={level.hint} max={TEXT.hint} lines={2} placeholder="A nudge for anyone who gets stuck" onChange={(hint) => onChange({ ...level, hint }, 'hint')} />
+      <Choice
+        label="Season"
+        options={SEASONS}
+        value={level.season ?? 'any'}
+        onChange={(season) => {
+          const { season: _, ...rest } = level;
+          onChange(season === 'any' ? rest : { ...rest, season });
+        }}
+      />
+      <p className="field-note">The scenery and the weather. It makes no difference to play.</p>
 
       <h2 className="panel-title">Drawing</h2>
       <Choice
@@ -82,6 +99,19 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         {level.erasers === undefined
           ? 'How many drawn shapes the player may rub out again. A level has pins or an eraser, not both.'
           : 'Tapping a drawn shape rubs it out, but it still counts as a shape. This takes the place of pins.'}
+      </p>
+      <Check
+        label="At night"
+        on={Boolean(level.dark)}
+        onChange={(on) => {
+          const { dark: _, ...rest } = level;
+          onChange(on ? { ...rest, dark: true } : rest);
+        }}
+      />
+      <p className="field-note">
+        {level.dark
+          ? 'Only lanterns and fires give light. The rest shows as outlines, and foxes who pace keep out of the light. It gets properly dark when you try it.'
+          : 'It gets dark, so that lanterns and fires matter.'}
       </p>
       <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
 

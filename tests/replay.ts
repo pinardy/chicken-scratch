@@ -4,10 +4,20 @@ import { bodiesOf } from '../src/game/stroke';
 import type { LevelDef, Vec } from '../src/game/types';
 import type { ScriptedShape } from './shapes';
 
+/** Boards with several puzzles in a row get longer for them, however long the caller allows. */
+const TALL_SECONDS = 90;
+
+/** Whether it is time for a scripted shape, by the clock or by the flag it waits for. */
+export function isDue(game: Game, { at, flag }: ScriptedShape): boolean {
+  if (!flag) return game.time >= at;
+  const up = game.flags?.flags.flatMap((f) => f.raisedAt ?? []).sort((a, b) => a - b)[flag - 1];
+  return up !== undefined && game.time >= up + at;
+}
+
 /** Rub out whatever the script says is due, the way a player does: by tapping it where it is by now. False if that didn't work. */
 export function rubDue(game: Game, script: ScriptedShape[]): boolean {
   return script.every(({ rub }, i) => {
-    const shape = game.drawn[i];
+    const shape = game.shapes[i];
     if (rub === undefined || game.time < rub || !shape || shape.rubbed) return true;
     const spots = bodiesOf(shape).flatMap((body) =>
       (shape.rope ? [[0, 0] as Vec] : shape.points).map(([x, y]): Vec => {
@@ -17,6 +27,17 @@ export function rubDue(game: Game, script: ScriptedShape[]): boolean {
     );
     return spots.some((p) => game.aimRub(p, 0.01) === shape) && game.rubOut(shape);
   });
+}
+
+/** Do what one line of a script says, as far as shapes and slingshots go. 'wait' if the pouch has yet to fill, false if it can't be done. */
+export function act(game: Game, { points, ink = game.inkPick, pull }: ScriptedShape): boolean | 'wait' {
+  if (pull) {
+    const { sling = 0, to } = pull;
+    // A player lets it come to rest first. Before anything moves there is nothing to wait for.
+    return game.slings?.isCalm(sling) ? game.shoot({ sling, to }) : 'wait';
+  }
+  game.inkPick = ink;
+  return game.inkPick === ink && game.drawShape(points);
 }
 
 /**
@@ -30,12 +51,13 @@ export function replay(level: LevelDef, script: ScriptedShape[], seconds = 20, o
   const pending = [...script];
   const over = () => game.status === 'won' || game.status === 'lost';
   let drawable = true;
-  for (let i = 0; i < seconds * 60 && !over(); i++) {
-    while (pending.length && game.time >= pending[0].at && !over()) {
-      const { points, pins = [], ink = game.inkPick } = pending.shift()!;
-      game.inkPick = ink;
-      if (game.inkPick !== ink) drawable = false;
-      if (!game.drawShape(points)) drawable = false;
+  const most = level.tall ? Math.max(seconds, TALL_SECONDS) : seconds;
+  for (let i = 0; i < most * 60 && !over(); i++) {
+    while (pending.length && isDue(game, pending[0]) && !over()) {
+      const done = act(game, pending[0]);
+      if (done === 'wait') break;
+      const { pins = [] } = pending.shift()!;
+      if (!done) drawable = false;
       for (const p of pins) if (game.tapPin(p) !== 'pinned') drawable = false;
     }
     if (!rubDue(game, script)) drawable = false;

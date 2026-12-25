@@ -185,6 +185,13 @@ export const BONUSES: Record<string, Bonus> = {
   'mill-gap': straight,
   'mill-through': circles,
   'mill-tilt': offTheFloor,
+  // ---- scissors
+  'snips-above': avoid('Don\u2019t touch the small ledge with anything drawn.', touch(DRAWN, 'landing')),
+  'snips-split': ink(6),
+  'snips-bale': avoid('Keep the bale off the right wall.', touch('bale', 'rightWall')),
+  'snips-fine': area('Draw only below the scissors\u2019 handles.', 0, 0, 10, 6.4),
+  'snips-strings': ink(4.1),
+  'snips-madness': ink(3.5),
 
   // ---- barnyard
   'barnyard-soft-boiled': circles,
@@ -213,6 +220,82 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+  // ---- four seasons
+  'season-splashdown': ink(3),
+  'season-roll': straight,
+  'season-soft-touch': offTheFloor,
+  'season-bottoms-up': time(3),
+  'season-kite': straight,
+  'season-deep-end': time(5.6),
+  'season-combine': ink(4.6),
+  'season-hayloft': circles,
+  'season-carpet': circles,
+  'season-curling': straight,
+  'season-ski-lift': ink(9.3),
+  'season-boss': ink(10),
+  // ---- house on wheels
+  'cart-push-off': area('Don\u2019t draw anything to the left of the house.', 2.7, 0, 7.3, 14),
+  'cart-no-brakes': area('Draw only above the slope.', 0, 2.2, 3.8, 11.8),
+  'cart-engine': time(7.4),
+  'cart-handbrake': straight,
+  'cart-counterweight': straight,
+  'cart-moving-day': avoid('Keep your road off the ledge on the far side.', touch(DRAWN, 'far-ledge')),
+
+  // ---- night
+  'night-light': dots,
+  'night-tunnel': ink(1.6),
+  'night-close': { type: 'without', ink: 'ice' },
+  'night-hush': avoid('Don\u2019t touch the basket with your line.', touch(DRAWN, 'cup')),
+  'night-hold': avoid('Don\u2019t touch the beam with your honey.', touch(DRAWN, 'beam')),
+  'night-slow': ink(8),
+  'night-lighthouse': also('Make the lantern bump against the bridge.', touch('lantern', 'bridge')),
+  'night-darkest': straight,
+
+  // ---- slingshot
+  'sling-take-flight': avoid('Don\u2019t let her bump into the right wall.', touch('hen', 'rightWall')),
+  'sling-ammo': dots,
+  'sling-catch': ink(1.45),
+  'sling-bank': pins(1),
+  'sling-relay': { type: 'shapes', max: 0 },
+  'sling-castle': { type: 'shapes', max: 1 },
+
+  // ---- mud and snow
+  'snow-effect': ink(1.5),
+  'snow-mudlark': ink(3.3),
+  'snow-slim': avoid('Don\u2019t let the snowball touch the wall.', touch('snowball', 'rightWall')),
+  'snow-mudbath': time(5.9),
+  'snow-thaw': time(6.3),
+  'snow-avalanche': ink(4.7),
+
+  // ---- taller than the screen
+  'tall-way-down': avoid('Don\u2019t let her set foot on the second plank.', touch('hen', 'far')),
+  'tall-rise-and-shine': ink(11.5),
+  'tall-here-we-go-again': also('Let her go round in a circle first.', touch('hen', 'hole')),
+  'tall-rube-goldbird': time(32),
+  'tall-high-places': { type: 'without', ink: 'normal' },
+  'tall-clucktower': ink(23),
+
+  // ---- bosses, from Crates to Barnyard
+  'crate-fort': avoid('Don\u2019t touch the hen with anything you draw.', touch(DRAWN, 'hen')),
+  'burrow-warren': ink(5.2),
+  'honey-train': ink(2.5),
+  'belt-factory': straight,
+  'mill-big-wheel': ink(3.3),
+  'fire-round-the-houses': avoid('Don\u2019t touch the thatch with anything you draw.', [touch(DRAWN, 'roof1'), touch(DRAWN, 'roof2')]),
+  'chick-brood': straight,
+  'eraser-avalanche': ink(6.5),
+  'barnyard-nine-yards': ink(6.7),
+  // ---- bosses, first half
+  'ink-circus': { type: 'without', ink: 'bouncy' },
+  'yard-foxtrot': { type: 'shapes', max: 2 },
+  'pin-barnstorming': ink(13),
+  'thrift-robber': time(10),
+  'mix-obstacle-course': ink(8.5),
+  'egg-humpty': ink(11.3),
+  'pond-ark': ink(11),
+  'rope-swing': ink(5.8),
+  'magnet-heavy-metal': ink(6),
+  'gates-castle': time(8),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

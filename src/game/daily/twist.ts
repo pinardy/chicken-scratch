@@ -58,6 +58,7 @@ export function mirrored(level: LevelDef): LevelDef {
     ...(level.zones && { zones: level.zones.map((z) => ({ ...z, x: z.on ? -z.x : BOARD_W - z.x })) }),
     ...(level.noDraw && { noDraw: level.noDraw.map(flipRect) }),
     ...(level.water && { water: level.water.map(flipRect) }),
+    ...(level.mud && { mud: level.mud.map(flipRect) }),
     win: level.win.map(flipCond),
     ...(level.lose && { lose: level.lose.map(flipCond) }),
   };

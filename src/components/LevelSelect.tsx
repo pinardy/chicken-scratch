@@ -6,12 +6,14 @@ import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
 import { loadLastLevel, matches, nearestTo, nextUp } from '../game/whatsLeft';
+import { BossTag } from './Boss';
 import { ChapterBar } from './ChapterBar';
 import { ContinueSign } from './ContinueSign';
 import { DailySign, type DailyPick } from './Daily';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
-import { FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
+import { FairIcon, FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
 import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
+import { SeasonMark } from './SeasonMark';
 import { SettingsButton } from './Settings';
 import { useToday } from './useToday';
 
@@ -25,8 +27,9 @@ interface Props {
   onHenhouse: () => void;
   onWorkshop: () => void;
   onFree: () => void;
+  onFair: () => void;
   /** Where the player just came back from (a level or one of the signs); it is scrolled into view and focused. */
-  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | null;
+  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | null;
 }
 
 /**
@@ -36,7 +39,7 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, returnTo }: Props) {
+export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -67,6 +70,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   const daily = useRef<HTMLButtonElement>(null);
   const workshop = useRef<HTMLButtonElement>(null);
   const free = useRef<HTMLButtonElement>(null);
+  const fair = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const showAll = useRef<HTMLButtonElement>(null);
 
@@ -81,7 +85,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
 
   useEffect(() => {
     if (returnTo === null) return;
-    const signs = { henhouse, daily, workshop, free };
+    const signs = { henhouse, daily, workshop, free, fair };
     // The level just played may have dropped out of the filter. Locked stalls can't take the focus.
     const stall = (index: number) => stalls.current[nearestTo(index, shown.filter((i) => !stalls.current[i]?.disabled)) ?? -1];
     const el = typeof returnTo === 'string' ? signs[returnTo].current : (stall(returnTo) ?? showAll.current);
@@ -165,6 +169,13 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                 <span>A yard full of toys, and nothing to solve</span>
               </span>
             </button>
+            <button className="henhouse-sign workshop-sign fair-sign" ref={fair} onClick={onFair}>
+              <FairIcon />
+              <span className="henhouse-sign-text">
+                <strong>Fairground</strong>
+                <span>Three booths, and a best score to beat at each</span>
+              </span>
+            </button>
           </div>
 
           {started && <LevelFilter ref={picker} filter={filter} onChange={setFilter} count={shown.length} />}
@@ -217,18 +228,20 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                           ref={(el) => {
                             stalls.current[i] = el;
                           }}
-                          className={`stall ${state}${i === upNext?.index && !best ? ' stall-next' : ''}`}
+                          className={`stall ${state}${i === upNext?.index && !best ? ' stall-next' : ''}${level.boss ? ' stall-boss' : ''}`}
                           disabled={!open}
                           onClick={() => onPlay(i)}
                           aria-label={
                             open
-                              ? `Level ${i + 1}, ${level.title}, ${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}`
-                              : `Level ${i + 1}, ${tier.label}, locked. Solve an earlier ${tier.label} level to open it.`
+                              ? `Level ${i + 1}, ${level.title}, ${level.boss ? 'boss of ' : ''}${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}`
+                              : `Level ${i + 1}, ${level.boss ? 'boss of ' : ''}${tier.label}, locked. Solve an earlier ${tier.label} level to open it.`
                           }
                         >
                           <span className="stall-door">
                             {best && <Mascot />}
                             {!open && <LockIcon />}
+                            {level.season && <SeasonMark season={level.season} />}
+                            {level.boss && <BossTag size={15} />}
                           </span>
                           <span className="stall-num">{i + 1}</span>
                           {feather !== null && (

@@ -1,4 +1,4 @@
-import { BOARD_H, BOARD_W, type Rect, type Vec } from './types';
+import { BOARD_W, type Rect, type Vec } from './types';
 
 /** One degree, in radians. */
 export const DEG = Math.PI / 180;
@@ -9,11 +9,11 @@ export function turnAngle(a: Vec, b: Vec, c: Vec): number {
   return Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
 }
 
-/** Keep a point at least `margin` inside the board. */
-export function clampToBoard(p: Vec, margin: number): Vec {
+/** Keep a point at least `margin` inside a board of that height. */
+export function clampToBoard(p: Vec, margin: number, height: number): Vec {
   return [
     Math.min(BOARD_W - margin, Math.max(margin, p[0])),
-    Math.min(BOARD_H - margin, Math.max(margin, p[1])),
+    Math.min(height - margin, Math.max(margin, p[1])),
   ];
 }
 

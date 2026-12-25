@@ -4,22 +4,32 @@ import { sfx } from '../game/sound';
 
 /** A sail is heard at most this often (s of the game's own time), however fast the mills turn. */
 const SWEEP_GAP = 1.2;
+/** The same for the axle of a cart. */
+const AXLE_GAP = 0.8;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
   splashes: game.pond?.splashCount,
+  splats: game.mud?.splatCount,
+  crunches: game.snow?.crunches,
   clanks: game.magnets?.clankCount,
   ...game.gates?.count,
   turns: game.belts?.turns,
   stuck: game.honey?.count,
   ...game.mills?.count,
+  squeaks: game.carts?.squeaks,
+  ...game.snips?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
   setOffs: game.followers?.setOffs,
   arrivals: game.followers?.arrivals,
   burrowed: game.burrows?.count,
   ...game.fires?.count,
+  hops: game.yard?.hops,
+  hits: game.yard?.nerves?.hits,
+  flights: game.yard?.nerves?.flights,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
+  flags: game.flags?.reached,
   lost: game.status === 'lost',
 });
 
@@ -30,14 +40,18 @@ const tally = (game: Game) => ({
 export function gameSounds(game: Game): () => void {
   let before = tally(game);
   let swept = -Infinity;
+  let squeaked = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
 
     if (isNew('splashes')) sfx.splash(game.pond!.splashes.at(-1)!.size);
+    if (isNew('splats')) sfx.splat(game.mud!.splats.at(-1)!.size);
+    if (isNew('crunches')) sfx.crunch();
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
 
     if (isNew('stuck')) sfx.stick();
+    if (isNew('flags')) sfx.flag();
 
     if (isNew('press')) sfx.press();
     else if (isNew('release')) sfx.release();
@@ -54,6 +68,14 @@ export function gameSounds(game: Game): () => void {
       swept = game.time;
     }
 
+    if (isNew('squeaks') && game.status === 'running' && game.time - squeaked >= AXLE_GAP) {
+      sfx.axle();
+      squeaked = game.time;
+    }
+    if (isNew('snipped')) sfx.cut();
+    else if (isNew('snaps')) sfx.snip();
+    else if (isNew('quivers')) sfx.tick();
+
     if (isNew('smashed')) sfx.smash();
     else if (isNew('splits')) sfx.split();
 
@@ -63,6 +85,10 @@ export function gameSounds(game: Game): () => void {
     if (isNew('quenched')) sfx.hiss();
     if (isNew('lit')) sfx.ignite();
     else if (isNew('crackle')) sfx.crackle();
+
+    if (isNew('flights')) sfx.yelp(true);
+    else if (isNew('hits')) sfx.yelp(false);
+    else if (isNew('hops')) sfx.leap();
 
     // The knock that breaks an egg has a sound of its own.
     if (isNew('chipped') && game.status === 'running') sfx.chip();

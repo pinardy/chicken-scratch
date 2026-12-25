@@ -1,17 +1,20 @@
 /**
  * Solution search: throw random straight lines at a level and report which ones win.
  * The win rate is a rough difficulty gauge; the winners seed tests/solutions.ts.
- *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--norub] [--bonus]
+ *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig|any|rock] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--norub] [--pulls=1] [--bonus]
  * On pin levels every pin goes to a random spot on the shape; `nopins` leaves them out, which
  * shows whether the level really needs them.
  * On levels with a choice of inks every shape gets a random one; `--ink` sticks to one, which shows
  * whether the choice matters. With `--shapes=2` a second shape follows, half the time straight away.
  * On levels with an eraser, shapes chosen at random are rubbed out at random moments; `--norub` leaves that out.
+ * On levels with a slingshot one is pulled some random way at a random moment, once something lies in it: `--pulls=2` for more,
+ * `--pulls=0` to leave it out. The family `rock` draws something small just above a pouch. With `--shapes=0` nothing is drawn.
  * `--bonus` counts only the wins that meet the level's extra challenge.
  */
 import { Game, PIN_REACH } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import { dist, lerp, pathLength } from '../src/game/geometry';
+import { FULL } from '../src/game/sling';
 import type { InkChoice, Vec } from '../src/game/types';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -27,6 +30,8 @@ const inks = new Game(level).inks;
 if (onlyInk && !inks.includes(onlyInk)) throw new Error(`this level only has ${inks.join(', ')}`);
 const shapeCount = Number(flag('shapes') ?? 1);
 const rubCount = process.argv.includes('--norub') ? 0 : Math.min(level.erasers ?? 0, shapeCount);
+const slingCount = level.pieces.filter((p) => p.sling).length;
+const pullCount = slingCount ? Number(flag('pulls') ?? 1) : 0;
 let seed = 12345;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
@@ -44,7 +49,11 @@ function spotOn(pts: Vec[]): Vec {
 function randomShape(): Vec[] {
   const kind = family === 'any' ? ['line', 'line', 'vee', 'ell', 'zig'][Math.floor(rnd() * 5)] : family;
   let pts: Vec[];
-  if (kind === 'vee') {
+  if (kind === 'rock') {
+    const { at } = new Game(level!).slings!.slings[Math.floor(rnd() * slingCount)];
+    const r = 0.15 + rnd() * 0.3;
+    pts = Array.from({ length: 11 + Math.floor(rnd() * 3) * 10 }, (_, i) => [at[0] + Math.cos(i * 0.628) * r * (1 - i / 60), at[1] + 0.95 + Math.sin(i * 0.628) * r * (1 - i / 60)]);
+  } else if (kind === 'vee') {
     // apex-down wedge
     const ax = rnd() * 6 + 2, ay = rnd() * 6 + 3, hw = rnd() * 3 + 0.4, h = rnd() * 3 + 0.4;
     pts = [[ax - hw, ay + h], [ax, ay], [ax + hw, ay + h]];
@@ -68,18 +77,31 @@ function randomShape(): Vec[] {
 /** One ink per shape. Levels without a choice don't touch the random numbers, so their searches stay repeatable. */
 const randomInk = (): InkChoice => onlyInk ?? (inks.length > 1 ? inks[Math.floor(rnd() * inks.length)] : inks[0]);
 
+/** A pull some way below the pouch, or to its side: nobody shoots at their feet. Every other one is as far as it goes. */
+function randomPull(): Tug {
+  const a = Math.PI * (1 + rnd());
+  const far = FULL * (rnd() < 0.5 ? 1 : 0.4 + 0.6 * rnd());
+  return { at: rnd() < 0.5 ? 0 : rnd() * 6, sling: Math.floor(rnd() * slingCount), by: [Math.cos(a) * far, Math.sin(a) * far] };
+}
+
+interface Tug {
+  at: number;
+  sling: number;
+  /** From the pouch. */
+  by: Vec;
+}
 interface Later {
   at: number;
   ink: InkChoice;
   pts: Vec[];
 }
-const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; t: number }> = [];
+const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; tugs: string[]; t: number }> = [];
 let drawable = 0;
 for (let n = 0; n < tries; n++) {
   const pts = randomShape();
   const g = new Game(level);
   const ink = (g.inkPick = randomInk());
-  if (!g.drawShape(pts)) continue;
+  if (shapeCount && !g.drawShape(pts)) continue;
   drawable++;
   const pins: Vec[] = [];
   while (pins.length < pinCount) {
@@ -88,7 +110,7 @@ for (let n = 0; n < tries; n++) {
     if (pins.every((q) => dist(p, q) > PIN_REACH)) pins.push(p);
     else if (pathLength(pts) < 2 * PIN_REACH * pinCount) break;
   }
-  for (const p of pins) g.tapPin(p);
+  if (shapeCount) for (const p of pins) g.tapPin(p);
   g.start();
   const later: Later[] = [];
   while (later.length < shapeCount - 1) later.push({ at: rnd() < 0.5 ? 0 : rnd() * 4, ink: randomInk(), pts: randomShape() });
@@ -100,16 +122,24 @@ for (let n = 0; n < tries; n++) {
     const i = Math.floor(rnd() * shapeCount);
     rubs[i] ??= (i ? later[i - 1].at : 0) + rnd() * 6;
   }
-  for (let i = 0; i < SECONDS * 60 && g.status === 'running'; i++) {
+  const pulls = Array.from({ length: pullCount }, randomPull).sort((a, b) => a.at - b.at);
+  const tugs: string[] = [];
+  for (let i = 0; i < SECONDS * 60 && (g.status === 'running' || (pulls.length && g.status === 'ready')); i++) {
+    // Nothing moves before something is let go, so there is nothing to wait for either.
+    if (pulls.length && (g.time >= pulls[0].at || g.status === 'ready') && g.slings!.isCalm(pulls[0].sling)) {
+      const { sling, by } = pulls.shift()!;
+      const to: Vec = [0, 1].map((k) => +(g.slings!.slings[sling].at[k] + by[k]).toFixed(2)) as Vec;
+      if (g.shoot({ sling, to })) tugs.push(`${sling} to [${to}] at ${g.time.toFixed(2)}`);
+    } else if (g.status === 'ready') break;
     while (waiting.length && g.time >= waiting[0].at) {
       const next = waiting.shift()!;
       g.inkPick = next.ink;
       g.drawShape(next.pts);
     }
-    rubs.forEach((at, i) => g.time >= at && g.drawn[i] && !g.drawn[i].gone && g.rubOut(g.drawn[i]));
+    rubs.forEach((at, i) => g.time >= at && g.shapes[i] && !g.shapes[i].gone && g.rubOut(g.shapes[i]));
     g.step();
   }
-  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, t: g.time });
+  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, tugs, t: g.time });
 }
 wins.sort((a, b) => a.t - b.t);
 console.log(`${level.id}: ${wins.length}/${drawable} random ${shapeCount > 1 ? 'attempts' : 'lines'} win`);
@@ -118,5 +148,6 @@ for (const w of wins.slice(0, 8)) {
   const name = (ink: InkChoice) => (inks.length > 1 ? `${ink} ` : '');
   const more = w.later.map((s) => `  then at ${s.at.toFixed(1)} ${name(s.ink)}${show(s.pts)}`).join('');
   const gone = w.rubs.map((at, i) => `  rub ${i} at ${at.toFixed(2)}`).join('');
-  console.log(`  t=${w.t.toFixed(2)}  ${name(w.ink)}${show(w.pts)}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}`);
+  const flown = w.tugs.map((s) => `  pull ${s}`).join('');
+  console.log(`  t=${w.t.toFixed(2)}  ${shapeCount ? name(w.ink) + show(w.pts) : ''}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}${flown}`);
 }

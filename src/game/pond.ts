@@ -1,5 +1,6 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
+import { cartPlan } from './carts';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
 
 /**
@@ -113,6 +114,10 @@ export class Pond {
     // What starts out in the water doesn't splash.
     this.place(f);
     f.wet = this.water.some((r) => clipToRect(f.world, r).length > 0);
+    this.insert(f);
+  }
+
+  private insert(f: Floater): void {
     const i = this.floaters.findIndex((o) => o.area < f.area);
     this.floaters.splice(i < 0 ? this.floaters.length : i, 0, f);
   }
@@ -122,6 +127,17 @@ export class Pond {
     const i = this.floaters.findIndex((o) => o.body === body);
     if (i >= 0) this.floaters.splice(i, 1);
     if (points.length) this.addDrawn(body, points, halfWidth, ink);
+  }
+
+  /** A ball has another size than it had (snow.ts), and floats by that. */
+  resize(body: Body, r: number): void {
+    const f = this.floaters.find((o) => o.body === body);
+    if (!f) return;
+    this.floaters.splice(this.floaters.indexOf(f), 1);
+    f.hull = ballOutline(r);
+    f.area = areaOf(f.hull).area;
+    this.place(f);
+    this.insert(f);
   }
 
   /** Is this in the water, and not dry inside a boat? */
@@ -221,20 +237,23 @@ export class Pond {
 
 // ---------------------------------------------------------------- outlines
 
-function circle([x, y]: Vec, r: number, n: number): Vec[] {
+export function circle([x, y]: Vec, r: number, n: number): Vec[] {
   return Array.from({ length: n }, (_, i): Vec => {
     const a = ((i + 0.5) / n) * Math.PI * 2;
     return [x + r * Math.cos(a), y + r * Math.sin(a)];
   });
 }
 
+function ballOutline(r: number): Vec[] {
+  // Slightly outside the circle, so that the many-sided stand-in has the circle's area.
+  const n = 20;
+  return circle([0, 0], r * Math.sqrt((2 * Math.PI) / n / Math.sin((2 * Math.PI) / n)), n);
+}
+
 function pieceOutline({ shape: s }: PieceDef): Vec[] {
   switch (s.kind) {
-    case 'ball': {
-      // Slightly outside the circle, so that the many-sided stand-in has the circle's area.
-      const n = 20;
-      return circle([0, 0], s.r * Math.sqrt((2 * Math.PI) / n / Math.sin((2 * Math.PI) / n)), n);
-    }
+    case 'ball':
+      return ballOutline(s.r);
     case 'poly':
       return s.points;
     case 'box':
@@ -242,6 +261,10 @@ function pieceOutline({ shape: s }: PieceDef): Vec[] {
       return corners(s.w, -s.h / 2, s.h / 2);
     case 'plank':
       return corners(s.w, -s.h / 2, s.h / 2 + (s.lip ?? 0));
+    case 'cart': {
+      const { r, axles, parts } = cartPlan(s);
+      return [...parts.flat(), ...axles.flatMap((at) => circle(at, r, 8))];
+    }
     default:
       return [];
   }
@@ -252,7 +275,7 @@ function corners(w: number, bottom: number, top: number): Vec[] {
 }
 
 /** Andrew's monotone chain. Counter-clockwise. */
-function convexHull(points: Vec[]): Vec[] {
+export function convexHull(points: Vec[]): Vec[] {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const half = (pts: Vec[]) => {
     const out: Vec[] = [];
@@ -271,7 +294,7 @@ function cross(a: Vec, b: Vec, c: Vec): number {
 }
 
 /** Area and centroid of a convex polygon. */
-function areaOf(p: Vec[]): { area: number; at: Vec } {
+export function areaOf(p: Vec[]): { area: number; at: Vec } {
   let area = 0;
   let x = 0;
   let y = 0;

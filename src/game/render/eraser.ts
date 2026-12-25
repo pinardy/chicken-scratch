@@ -47,7 +47,7 @@ function markedShape(game: Game, { rub, hint }: Overlay): DrawnShape | null {
   if (game.rubbing) return game.rubbing.shape;
   const shape = rub ? (rub.shape ?? game.aimRub(rub.at, rub.reach)) : null;
   const { status, eraser } = game;
-  return shape ?? (hint?.rub !== undefined && eraser?.left && status === 'running' ? game.drawn[hint.rub] : null);
+  return shape ?? (hint?.rub !== undefined && eraser?.left && status === 'running' ? game.shapes[hint.rub] : null);
 }
 
 /** Under the shapes: a pale halo with a red rim around the one that would be rubbed out. */

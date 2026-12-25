@@ -399,6 +399,11 @@ export class Honey {
     this.count = count;
   }
 
+  /** Two halves of a line that has just been cut lie end to end, and stay cut even if it was honey. */
+  parted(a: Body, b: Body): void {
+    this.torn.push([a, b]);
+  }
+
   /** Let go of everything that has to do with this body. */
   free(body: Body): void {
     for (const w of this.welds.filter((x) => x.honey === body || x.other === body)) this.world.destroyJoint(w.joint);

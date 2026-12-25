@@ -1,5 +1,5 @@
 import { INK_IDS } from '../game/inks';
-import type { Boundary, Cond, LevelDef, PieceDef, Rect, ShapeDef, Vec, ZoneDef } from '../game/types';
+import type { Boundary, Cond, LevelDef, PieceDef, Rect, Season, ShapeDef, Vec, ZoneDef } from '../game/types';
 import { SKINS } from './catalog';
 import { MOST, NUM, TEXT, fit, type Num } from './limits';
 
@@ -9,6 +9,8 @@ import { MOST, NUM, TEXT, fit, type Num } from './limits';
  * out of known fields only: numbers are clamped, and anything that has no sensible reading (a piece
  * nobody has heard of, a goal about a piece that isn't there) turns the whole level down.
  */
+
+const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
 
 class Bad extends Error {}
 const bad = (why: string): never => {
@@ -106,6 +108,8 @@ function cleanShape(v: unknown, isFan: boolean): ShapeDef {
       return { kind: 'fox', w: num(s.w, NUM.foxW) };
     case 'mill':
       return { kind: 'mill', r: num(s.r, NUM.millR), sails: num(s.sails, NUM.sails) };
+    case 'cart':
+      return { kind: 'cart', w: num(s.w, NUM.cartW), h: num(s.h, NUM.cartH) };
     default:
       return bad('unknown shape');
   }
@@ -123,13 +127,16 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const plain = isBox && !wind && !spring && !magnet && !button && !gate;
   const burrow = plain && r.burrow !== undefined ? record(r.burrow) : undefined;
   const belt = plain && !burrow ? maybe(r.belt, NUM.belt) : undefined;
+  const sling = plain && !burrow && !belt ? maybe(r.sling, NUM.sling) : undefined;
+  const snips = plain && !burrow && !belt && !sling && r.snips !== undefined ? record(r.snips) : undefined;
   const isMill = shape.kind === 'mill';
-  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || isMill);
+  const isCart = shape.kind === 'cart';
+  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || isMill);
   const isFox = shape.kind === 'fox';
   const patrol = isFox && r.patrol !== undefined ? record(r.patrol) : undefined;
-  // Fans, trampolines, magnets, buttons, gates, burrows, belts and mills only work nailed down. A corn target has no weight to fix.
-  const fixed = shape.kind !== 'star' && (r.fixed === true || nailed);
-  const swings = r.pivot !== undefined && !fixed && !isFox && shape.kind !== 'star';
+  // Fans, trampolines, magnets, buttons, gates, burrows, belts, slingshots, scissors and mills only work nailed down. A cart would be no use so. A corn target has no weight to fix.
+  const fixed = shape.kind !== 'star' && !isCart && (r.fixed === true || nailed);
+  const swings = r.pivot !== undefined && !fixed && !isFox && !isCart && shape.kind !== 'star';
 
   const out: PieceDef = { id: cleanId(r.id, used), shape, x: num(r.x, NUM.x), y: num(r.y, NUM.y) };
   const angle = maybe(r.angle, NUM.angle);
@@ -169,6 +176,12 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (burrow) out.burrow = typeof burrow.to === 'string' ? { to: burrow.to } : {};
   if (belt) out.belt = belt;
   if (isMill) out.turn = maybe(r.turn, NUM.turn) || 60;
+  if (sling) out.sling = sling;
+  if (snips) {
+    const every = num(snips.every, NUM.snips);
+    const first = maybe(snips.first, NUM.snips);
+    out.snips = { every, ...(first && first !== every ? { first } : {}) };
+  }
   const solid = !nailed && !isFox && shape.kind !== 'star';
   if (r.fire === true && solid && !out.fragile && !breaks && (isBox || shape.kind === 'ball')) out.fire = true;
   // Birds get singed instead, and iron doesn't mind.
@@ -176,6 +189,16 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (burns) out.burns = burns;
   const follows = solid && !fixed && !swings && !out.fire && !out.metal && shape.kind === 'ball' && skin === 'chick' ? maybe(r.follows, NUM.follows) : undefined;
   if (follows) out.follows = follows;
+  if (r.coat !== undefined && fixed && !nailed && !out.fire && !burns && !breaks && (isBox || shape.kind === 'poly')) {
+    if (r.coat === 'ice' || r.coat === 'snow') out.coat = r.coat;
+  }
+  const lamp = isBox && solid && !out.fire && !burns && !breaks && !out.metal && !out.coat ? maybe(r.lamp, NUM.lamp) : undefined;
+  if (lamp) out.lamp = lamp;
+  if (isFox) {
+    const nerve = maybe(r.nerve, NUM.nerve);
+    if (nerve) out.nerve = nerve;
+    if (r.cunning === true && patrol) out.cunning = true;
+  }
   if (patrol) {
     const speed = maybe(patrol.speed, NUM.speed);
     out.patrol = { to: num(patrol.to, NUM.x), ...(speed ? { speed } : {}) };
@@ -211,7 +234,7 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
     case 'inZone': {
       const zone =
         zones.find((z) => z.id === r.zone)?.id ??
-        pieces.filter((p) => p.shape.kind === 'cup').map((p) => `${p.id}.inside`).find((id) => id === r.zone);
+        pieces.filter((p) => p.shape.kind === 'cup' || p.shape.kind === 'cart').map((p) => `${p.id}.inside`).find((id) => id === r.zone);
       return { type: 'inZone', a: target(r.a), zone: zone ?? bad('no such zone') };
     }
     case 'above':
@@ -224,6 +247,10 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
     case 'burning':
     case 'burnt':
       return { type: r.type, a: pieces.find((p) => p.id === r.a && (p.burns || (p.fire && r.type === 'burning')))?.id ?? bad('nothing that burns') };
+    case 'lit':
+      return { type: 'lit', a: target(r.a) };
+    case 'fled':
+      return { type: 'fled', a: pieces.find((p) => p.id === r.a && p.nerve)?.id ?? bad('no such fox') };
     case 'not':
       if (inside) bad('nested too deep');
       return { type: 'not', cond: cleanCond(r.cond, pieces, zones, true) };
@@ -260,12 +287,17 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.turn).length > MOST.mills) bad('too many mills');
     if (pieces.filter((p) => p.fire).length > MOST.fires) bad('too many fires');
     if (pieces.filter((p) => p.follows).length > MOST.followers) bad('too many followers');
+    if (pieces.filter((p) => p.sling).length > MOST.slings) bad('too many slingshots');
+    if (pieces.filter((p) => p.snips).length > MOST.snips) bad('too many scissors');
+    if (pieces.filter((p) => p.shape.kind === 'cart').length > MOST.carts) bad('too many carts');
+    if (pieces.filter((p) => p.lamp).length > MOST.lamps) bad('too many lamps');
     for (const { id, burrow } of pieces) {
       if (burrow?.to !== undefined && !pieces.some((p) => p.burrow && p.id === burrow.to && p.id !== id)) bad('a burrow to nowhere');
     }
     const zones = list(r.zones, MOST.zones).map((z) => cleanZone(z, used));
     const noDraw = list(r.noDraw, MOST.wire).map(cleanArea);
     const water = list(r.water, MOST.water).map(cleanArea);
+    const mud = list(r.mud, MOST.mud).map(cleanArea);
     const win = list(r.win, MOST.goals).map((c) => cleanCond(c, pieces, zones));
     const lose = list(r.lose, MOST.loses).map((c) => cleanCond(c, pieces, zones));
     if (win.length === 0 && !draft) bad('no goal');
@@ -301,6 +333,10 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (zones.length) out.zones = zones;
     if (noDraw.length) out.noDraw = noDraw;
     if (water.length) out.water = water;
+    if (mud.length) out.mud = mud;
+    if (r.dark === true) out.dark = true;
+    const season = SEASONS.find((s) => s === r.season);
+    if (season) out.season = season;
     if (lose.length) out.lose = lose;
     const lost = cleanText(r.lost, TEXT.lost);
     if (lost) out.lost = lost;

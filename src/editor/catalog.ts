@@ -25,7 +25,12 @@ export type Kind =
   | 'burrow'
   | 'belt'
   | 'mill'
-  | 'fire';
+  | 'fire'
+  | 'sling'
+  | 'snips'
+  | 'snowball'
+  | 'cart'
+  | 'lantern';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -64,21 +69,27 @@ export const CATALOG: Record<Kind, Entry> = {
   belt: { label: 'Conveyor belt', noun: 'belt', plural: 'belts', make: () => ({ shape: { kind: 'box', w: 3, h: 0.5 }, fixed: true, belt: 1.5 }) },
   mill: { label: 'Windmill', noun: 'windmill', plural: 'windmills', make: () => ({ shape: { kind: 'mill', r: 1.5, sails: 4 }, fixed: true, turn: 60 }) },
   fire: { label: 'Campfire', noun: 'fire', plural: 'fires', make: () => ({ shape: { kind: 'box', w: 1.2, h: 0.4 }, fixed: true, fire: true }) },
+  sling: { label: 'Slingshot', noun: 'slingshot', plural: 'slingshots', make: () => ({ shape: { kind: 'box', w: 1.4, h: 1.6 }, fixed: true, sling: 12 }) },
+  snips: { label: 'Scissors', noun: 'scissors', plural: 'scissors', make: () => ({ shape: { kind: 'box', w: 1.8, h: 0.8 }, fixed: true, snips: { every: 2 } }) },
+  snowball: { label: 'Snowball', noun: 'snowball', plural: 'snowballs', make: () => ({ shape: { kind: 'ball', r: 0.3 }, skin: 'snow', density: 0.5 }) },
+  cart: { label: 'House on wheels', noun: 'house on wheels', plural: 'houses on wheels', make: () => ({ shape: { kind: 'cart', w: 2.4, h: 1.6 }, density: 0.5 }) },
+  lantern: { label: 'Lantern', noun: 'lantern', plural: 'lanterns', make: () => ({ shape: { kind: 'box', w: 0.5, h: 0.7 }, density: 0.6, lamp: 3 }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
 
 /** Areas of the board, as opposed to pieces on it. */
-export type Region = 'zone' | 'wire' | 'pond';
+export type Region = 'zone' | 'wire' | 'pond' | 'mud';
 export const REGIONS: Record<Region, { label: string }> = {
   zone: { label: 'Goal zone' },
   wire: { label: 'Chicken wire' },
   pond: { label: 'Pond' },
+  mud: { label: 'Mud' },
 };
 
 /** The skins that make sense on each shape. The first is what a piece without one looks like. */
 export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
-  ball: ['hen', 'chick', 'egg'],
+  ball: ['hen', 'chick', 'egg', 'snow'],
   box: ['hay', 'plank', 'timber'],
   poly: ['timber', 'plank', 'hay'],
   cup: ['basket', 'plank', 'timber'],
@@ -86,6 +97,7 @@ export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
   star: [],
   fox: [],
   mill: [],
+  cart: [],
 };
 
 export function kindOf(def: PieceDef): Kind {
@@ -99,16 +111,22 @@ export function kindOf(def: PieceDef): Kind {
   if (def.burrow) return 'burrow';
   if (def.belt) return 'belt';
   if (def.fire) return 'fire';
+  if (def.sling) return 'sling';
+  if (def.snips) return 'snips';
+  if (def.lamp) return 'lantern';
   switch (def.shape.kind) {
     case 'fox':
       return 'fox';
     case 'mill':
       return 'mill';
+    case 'cart':
+      return 'cart';
     case 'star':
       return 'corn';
     case 'cup':
       return 'basket';
     case 'ball':
+      if (def.skin === 'snow') return 'snowball';
       return def.skin === 'chick' || def.skin === 'egg' ? def.skin : 'hen';
     case 'poly':
       return 'slope';

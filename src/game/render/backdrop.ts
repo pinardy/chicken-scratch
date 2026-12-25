@@ -1,10 +1,16 @@
 import type { Game, Pose } from '../engine';
-import { BOARD_H, BOARD_W } from '../types';
+import { BOARD_H, BOARD_W, type LevelDef, type Season, type Vec } from '../types';
 import { paintBurrows } from './burrow';
+import { paintDusk } from './dusk';
+import { paintFlag, paintTurf } from './golf';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
+import { paintMudBack } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
+import { dressFar, dressFloor, dressNear, farmOf, type Farm } from './season';
+import { paintCutLines } from './snips';
+import { paintHeights, paintPoles } from './tall';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
@@ -36,11 +42,14 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const ctx = canvas.getContext('2d', { alpha: false })!;
   toWorldSpace(ctx, view);
   const level = game.level;
-  paintFarm(ctx, hash(level.id));
+  paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season);
+  if (level.dark) paintDusk(ctx, game.height, sunOf(level));
   if (level.water) paintPondBack(ctx, level.water);
+  if (level.mud) paintMudBack(ctx, level.mud);
 
   if (game.magnets) paintField(ctx, game.magnets.magnets);
   if (game.mills) paintMillPosts(ctx, game.mills);
+  if (game.snips) paintCutLines(ctx, game.snips);
 
   // No-draw areas are fenced off with chicken wire.
   for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h);
@@ -76,6 +85,9 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   }
 
   if (game.burrows) paintBurrows(ctx, game.burrows);
+  if (game.flags) paintPoles(ctx, game.flags);
+
+  if (level.hole) paintFlag(ctx, game);
 
   // Fixed pieces.
   const pose: Pose = { x: 0, y: 0, a: 0 };
@@ -84,6 +96,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
       if (layerOf(piece.def) === 'static') drawPiece(ctx, piece.def, game.pose(piece, pose), pass);
     }
   }
+  if (level.hole) paintTurf(ctx, game);
 }
 
 function hash(text: string): number {
@@ -103,20 +116,24 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** The farmyard: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
-function paintFarm(ctx: CanvasRenderingContext2D, seed: number): void {
+const sunSpot = (rnd: () => number): Vec => [1.4 + rnd() * 7.2, 11.3 + rnd() * 1.5];
+
+/** Where the sun is, and at night the moon. */
+export const sunOf = (level: LevelDef): Vec => sunSpot(seeded(hash(level.id)));
+
+/** The farmyard, in the colours of `season`: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
+function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number, FARM: Farm, season?: Season): void {
   const rnd = seeded(seed);
 
-  const sky = ctx.createLinearGradient(0, BOARD_H, 0, 0);
+  const sky = ctx.createLinearGradient(0, height, 0, 0);
   sky.addColorStop(0, FARM.skyTop);
   sky.addColorStop(0.72, FARM.skyMid);
   sky.addColorStop(1, FARM.skyLow);
   ctx.fillStyle = sky;
-  ctx.fillRect(0, -FLOOR_BAND, BOARD_W, BOARD_H + FLOOR_BAND);
+  ctx.fillRect(0, -FLOOR_BAND, BOARD_W, height + FLOOR_BAND);
 
   // Sun with a soft halo.
-  const sx = 1.4 + rnd() * 7.2;
-  const sy = 11.3 + rnd() * 1.5;
+  const [sx, sy] = sunSpot(rnd);
   const halo = ctx.createRadialGradient(sx, sy, 0.3, sx, sy, 2.4);
   halo.addColorStop(0, 'rgba(255, 246, 205, 0.7)');
   halo.addColorStop(1, 'rgba(255, 246, 205, 0)');
@@ -146,6 +163,8 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number): void {
     }
     ctx.fill();
   }
+
+  if (height > BOARD_H) paintHeights(ctx, seeded(seed + 1), height, FARM);
 
   const ph = [rnd() * TAU, rnd() * TAU, rnd() * TAU, rnd() * TAU];
   const far = (x: number) => 1.95 + 0.55 * Math.sin(x * 0.55 + ph[0]) + 0.2 * Math.sin(x * 1.25 + ph[1]);
@@ -201,8 +220,10 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number): void {
   }
   ctx.stroke();
   ctx.lineCap = 'round';
+  if (season) dressFar(ctx, season, rnd, far, { barn: [bx, by], fence: from });
 
   hill(near, FARM.hillNear);
+  if (season) dressNear(ctx, season, rnd, near);
 
   // The floor: a band of grass over soil. Its top edge is exactly y = 0, where things come to rest.
   ctx.fillStyle = FARM.soil;
@@ -223,6 +244,7 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number): void {
   ctx.fill();
   ctx.fillStyle = FARM.grassLight;
   ctx.fillRect(0, -0.04, BOARD_W, 0.04);
+  if (season) dressFloor(ctx, season, rnd);
 }
 
 /** Chicken wire over an area where drawing is not allowed. */
