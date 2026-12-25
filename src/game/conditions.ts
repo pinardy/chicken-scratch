@@ -49,7 +49,7 @@ export function holds(c: Cond, game: Game): boolean {
     }
     case 'burning': {
       const body = game.body(c.a);
-      return Boolean(body && game.fires?.isBurning(body));
+      return Boolean(body && (game.fires?.isBurning(body) || game.rockets?.isBurning(body)));
     }
     case 'burnt': {
       const body = game.body(c.a);

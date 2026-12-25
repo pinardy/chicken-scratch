@@ -141,7 +141,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const birds = level.pieces.filter(isBird);
   const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
   if (kind === 'smash') return level.pieces.filter((p) => kindOf(p) === 'crate').map(option(level));
-  if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns).map(option(level));
+  if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns || (p.rocket && kind === 'light')).map(option(level));
   if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
   if (kind === 'tip') {

@@ -19,6 +19,7 @@ import { NightPainter } from './night';
 import { paintMudFront } from './mud';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
+import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
 import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
@@ -105,6 +106,7 @@ export class LivePainter {
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
+    paintRockets(ctx, game, overlay.clock, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     paintCarts(ctx, game, this.pose);
     this.paintEggs(game, overlay);
@@ -135,6 +137,7 @@ export class LivePainter {
       }, (dark) => this.paintStars(game, dark));
       guides();
     }
+    paintBangs(ctx, game, overlay.clock === 0);
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);

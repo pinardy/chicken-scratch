@@ -296,6 +296,13 @@ export const BONUSES: Record<string, Bonus> = {
   'rope-swing': ink(5.8),
   'magnet-heavy-metal': ink(6),
   'gates-castle': time(8),
+  // ---- rockets
+  'rocket-fuse': circles,
+  'rocket-cannon': time(3.6),
+  'rocket-corner': ink(3),
+  'rocket-hoist': ink(5),
+  'rocket-relay': ink(5.3),
+  'rocket-finale': { type: 'shapes', max: 2 },
 };
 
 export function withBonus(level: LevelDef): LevelDef {

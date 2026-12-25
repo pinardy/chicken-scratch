@@ -25,6 +25,9 @@ const tally = (game: Game) => ({
   arrivals: game.followers?.arrivals,
   burrowed: game.burrows?.count,
   ...game.fires?.count,
+  fizzes: game.rockets?.count.fizzed,
+  launches: game.rockets?.count.launched,
+  bangs: game.rockets?.count.burst,
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
@@ -85,6 +88,10 @@ export function gameSounds(game: Game): () => void {
     if (isNew('quenched')) sfx.hiss();
     if (isNew('lit')) sfx.ignite();
     else if (isNew('crackle')) sfx.crackle();
+
+    if (isNew('bangs')) sfx.bang();
+    if (isNew('launches')) sfx.whoosh();
+    else if (isNew('fizzes')) sfx.fizz();
 
     if (isNew('flights')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);
