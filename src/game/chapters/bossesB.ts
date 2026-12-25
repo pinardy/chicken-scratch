@@ -236,7 +236,7 @@ export const BOSSES_B: LevelDef[] = [
       { id: 'plank', shape: { kind: 'plank', w: 3, h: 0.2 }, x: 1.8, y: 11.6, pivot: [0.4, 11.6], pivotLimit: 18, density: 0.6 },
       { id: 'hen', shape: { kind: 'ball', r: 0.45 }, x: 1.3, y: 12.15, skin: 'hen' },
       { id: 'ledge1', shape: { kind: 'box', w: 2.4, h: 0.3 }, x: 3.4, y: 10.25, fixed: true },
-      { id: 'hay', shape: { kind: 'box', w: 0.7, h: 1.1 }, x: 2.9, y: 10.95, skin: 'hay', fixed: true, burns: 1 },
+      { id: 'hay', shape: { kind: 'box', w: 0.7, h: 1.1 }, x: 2.95, y: 10.95, skin: 'hay', fixed: true, burns: 1 },
       { id: 'ledge2', shape: { kind: 'box', w: 1.9, h: 0.3 }, x: 6.95, y: 10.25, fixed: true },
       { id: 'fire', shape: { kind: 'box', w: 1.1, h: 0.4 }, x: 7.2, y: 10.6, fixed: true, fire: true },
       { id: 'belt', shape: { kind: 'box', w: 5.2, h: 0.5 }, x: 5.9, y: 8.2, fixed: true, belt: 2.4 },

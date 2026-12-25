@@ -7,7 +7,7 @@ export const BOSS_B_SOLUTIONS: Record<string, ScriptedShape[]> = {
   ],
   'fire-round-the-houses': [
     { at: 0, ink: 'ice', points: [[2, 5.6], [5, 7.4], [8, 5.6]] },
-    { at: 0.5, ink: 'normal', points: [[1.1, 6.35], [1.5, 6.3], [2, 6.1], [5, 7.8], [8.52, 5.97]] },
+    { at: 0.5, ink: 'normal', points: [[1.1, 6.35], [5, 7.8], [9.2, 7.25]] },
   ],
   'honey-train': [
     { at: 0, points: [[0.95, 11.6], [4, 10.5]] },
