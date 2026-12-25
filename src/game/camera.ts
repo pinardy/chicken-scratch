@@ -45,7 +45,7 @@ export class Camera {
 
   /** Move along for `dt` seconds. Returns true if the view changed. */
   follow(game: Game, dt: number): boolean {
-    if (!this.most || game.stroke) return false;
+    if (!this.most || game.stroke || game.pull) return false;
     const to = this.aim(game);
     const gap = to - this.low;
     if (gap === 0) return false;

@@ -7,6 +7,7 @@ import type { DrawnShape, PieceInstance, Pose } from '../game/engine';
 import { DEG, dist, lerp, nearestOnPath } from '../game/geometry';
 import { outline } from '../game/fire';
 import { INK_IDS } from '../game/inks';
+import type { Pull } from '../game/sling';
 import { shapeFox } from '../game/yard';
 import { DOT_R, HALF, bodiesOf, buildDot, buildLine, copyBody, moveLike } from '../game/stroke';
 import { BOARD_W, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../game/types';
@@ -99,7 +100,7 @@ export class FreeGame extends Attempt {
   onNews?: (what: News) => void;
   /** A bird has got to some corn. Only a new board can have that gone and her bigger: see `fed`. */
   onFed?: () => void;
-  /** Something has been drawn, on a board that was like this just before. */
+  /** Something has been drawn, or shot off, on a board that was like this just before. */
   onDrawn?: (before: FreeGame) => void;
   /** Which line of the set-up each shape is. */
   readonly lineOf = new Map<DrawnShape, Line>();
@@ -170,6 +171,14 @@ export class FreeGame extends Attempt {
     const shape = this.drawn[this.drawn.length - 1];
     const points = stroke.map(([x, y]): Vec => [x, y]);
     this.note(shape, { id: freshLine(this.setup.lines), ink, points: isDot(shape) ? points.slice(-1) : points });
+    if (earlier) this.onDrawn?.(earlier);
+    return true;
+  }
+
+  override shoot(pull: Pull): boolean {
+    const earlier = this.onDrawn && this.copy();
+    if (!super.shoot(pull)) return false;
+    if (this.paused) this.waiting = true;
     if (earlier) this.onDrawn?.(earlier);
     return true;
   }
@@ -268,6 +277,7 @@ export class FreeGame extends Attempt {
     if (without.length || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
       for (const b of bodies.values()) if (b.isDynamic()) b.setAwake(true);
     }
+    if (this.pull && game.slings?.slings[this.pull.sling]?.def === this.slings!.slings[this.pull.sling].def) game.pull = this.pull;
     // A line that is being drawn meanwhile. Rope or honey that has yet to leave the piece it was begun on can't come along.
     if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting)) {
       game.stroke = this.stroke;

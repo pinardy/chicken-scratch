@@ -28,6 +28,9 @@ interface Hud {
   pins: number;
   /** Shapes rubbed out. */
   rubs: number;
+  /** Slingshots let go, and whether one has something in its pouch. */
+  shots: number;
+  loaded: boolean;
   /** Held still after an undo. */
   waiting: boolean;
   /** Whether the extra challenge is out of reach, or already done, in this attempt. */
@@ -40,6 +43,8 @@ const hudOf = (game: Attempt): Hud => ({
   settled: game.status === 'running' && !game.waiting && !game.playback && game.held === 0 && game.settledFor > SETTLED_AFTER,
   pins: game.pins.length,
   rubs: game.eraser?.rubbed.length ?? 0,
+  shots: game.slings?.count ?? 0,
+  loaded: game.slings?.loaded ?? false,
   waiting: game.waiting,
   bonus: game.bonus?.missed ? 'missed' : game.bonus?.done ? 'done' : null,
 });
@@ -177,7 +182,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && game.restless;
-      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting || game.eraser?.crumbling || game.rubbing || game.burrows?.puffing || game.fires?.smoking) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.eggs?.spilling || game.crates?.bursting || game.eraser?.crumbling || game.rubbing || game.burrows?.puffing || game.fires?.smoking || game.slings?.twanging) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
@@ -188,7 +193,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       // A belt's surface goes by for as long as there is anything on the board to carry.
       const running = Boolean(game.belts) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
-      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}`;
+      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub)) {
         painter.paint(game, overlay);
         dirty = false;

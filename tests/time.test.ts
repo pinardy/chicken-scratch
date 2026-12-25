@@ -6,6 +6,7 @@ import { FAST, TAP, Throttle, canHurry, hurry } from '../src/game/speed';
 import { bodiesOf } from '../src/game/stroke';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder, lastInput } from '../src/game/undo';
+import { act } from './replay';
 import type { ScriptedShape } from './shapes';
 import { SOLUTIONS } from './solutions';
 
@@ -48,9 +49,11 @@ function win(id: string, move: Mover, between?: (g: Attempt) => Attempt): Attemp
       between = undefined;
     }
     while (pending.length && g.steps >= stepAt(pending[0])) {
-      const { points, pins = [], ink = g.inkPick } = pending.shift()!;
-      g.inkPick = ink;
-      expect(g.drawShape(points)).toBe(true);
+      const done = act(g, pending[0]);
+      // A slingshot that is still empty. Until it isn't, `move` gets no further than the next step.
+      if (done === 'wait') break;
+      expect(done).toBe(true);
+      const { pins = [] } = pending.shift()!;
       for (const p of pins) expect(g.tapPin(p)).toBe('pinned');
     }
     g.start();
@@ -78,6 +81,7 @@ const SAMPLE = [
     ...has((l) => l.pieces.some((p) => p.breaks)),
     ...has((l) => l.pieces.some((p) => p.magnet)),
     ...has((l) => l.pieces.some((p) => p.fire)),
+    ...has((l) => l.pieces.filter((p) => p.sling).length > 1),
     ...has((l) => l.pieces.some((p) => p.shape.kind === 'fox')),
     ...has((l) => Boolean(l.water)),
     ...has((_, s) => new Set(s.map((x) => x.ink)).size > 1),

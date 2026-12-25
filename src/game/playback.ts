@@ -1,5 +1,6 @@
 import type { DrawnShape, PinAim, PinResult } from './engine';
 import { dist, lerp, pathLength } from './geometry';
+import type { Pull } from './sling';
 import type { Vec } from './types';
 import { Attempt, type Input, type Undoable } from './undo';
 
@@ -7,6 +8,8 @@ import { Attempt, type Input, type Undoable } from './undo';
 const PEN_LEAST = 20;
 const PEN_PER_METRE = 4;
 const PEN_MOST = 70;
+/** How long a slingshot is pulled back. */
+const PULL = 40;
 /** How long a shape is gone over with the eraser before it goes. */
 const RUB = 26;
 /** From one thing the player did to the next, at the very least. In the attempt itself they may have come at once. */
@@ -31,7 +34,7 @@ export const penTime = (line: Vec[]) => Math.round(Math.min(PEN_LEAST + PEN_PER_
 export class Playback extends Attempt {
   /** Steps since the last thing that was done. */
   private beat = BREATH - LEAD_IN;
-  /** Steps spent on the line that is being drawn, or on the shape that is being rubbed out. */
+  /** Steps spent on the line that is being drawn, the shape that is being rubbed out or the slingshot that is being pulled. */
   private pen = 0;
   /** The point of that line which the pen has yet to reach. */
   private nib = 0;
@@ -92,6 +95,11 @@ export class Playback extends Attempt {
         if (this.beat >= BREATH && left <= RUB && this.pen < RUB) this.pen++;
         if (left > 0) return true;
         if (this.pen < RUB) return false;
+      } else if (next.type === 'shot') {
+        if (this.beat >= BREATH && left <= PULL && this.pen < PULL) this.tug(next.pull);
+        if (left > 0) return true;
+        if (this.pen < PULL) return false;
+        this.pull = null;
       } else {
         if (left > 0) return true;
         if (this.beat < BREATH) return false;
@@ -135,6 +143,13 @@ export class Playback extends Attempt {
     }
   }
 
+  /** Pull a slingshot back a step further, slower towards the end, where the player took aim. */
+  private tug({ sling, to }: Pull): void {
+    this.pen++;
+    const done = this.calm ? 1 : 1 - (1 - this.pen / PULL) ** 2;
+    this.pull = { sling, to: lerp(this.slings!.slings[sling].at, to, done) };
+  }
+
   /** Nothing to see for a while: the player was thinking, on a board that had come to rest. */
   private get dull(): boolean {
     const { next } = this;
@@ -157,6 +172,18 @@ export class Playback extends Attempt {
   }
 
   override start(): boolean {
+    return false;
+  }
+
+  override beginPull(): boolean {
+    return false;
+  }
+
+  override endPull(): boolean {
+    return false;
+  }
+
+  override shoot(): boolean {
     return false;
   }
 

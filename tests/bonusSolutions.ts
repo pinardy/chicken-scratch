@@ -1,4 +1,4 @@
-import { loop, zigzag, type ScriptedShape } from './shapes';
+import { loop, pull, zigzag, type ScriptedShape } from './shapes';
 
 /** One script per level that wins it with its extra challenge met (src/game/bonuses.ts), by level id. */
 export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -254,5 +254,17 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'fire-lift-off': [
     { at: 0, points: [[0.45, 2.9], [0.75, 2.45]] },
     { at: 0.5, ink: 'rope', points: [[4.75, 6.75], [8, 7.1]] },
+  ],
+
+  // ---- slingshot
+  'sling-take-flight': [pull(1.75, 1.78)],
+  'sling-ammo': [{ at: 0, points: [[2.4, 3.8]] }, pull(0.93, 1.48)],
+  'sling-catch': [{ at: 0, points: [[2.87, 4.1], [4.25, 3.85]] }, pull(4.25, 1.65)],
+  'sling-bank': [{ at: 0, points: [[6.45, 9.5], [6.45, 3.25]], pins: [[6.45, 9.4]] }, pull(1.98, 0.67)],
+  'sling-relay': [pull(1.87, 1.03), pull(8.65, 3.1, 1)],
+  'sling-castle': [
+    { at: 0, points: [[0.63, 11.6], [1.13, 11.6]] },
+    pull(0.7, 10, 1),
+    pull(1.15, 1.05),
   ],
 };

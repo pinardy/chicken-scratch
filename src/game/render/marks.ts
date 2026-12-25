@@ -3,6 +3,7 @@ import { dist, nearestOnPath, pathLength } from '../geometry';
 import { scribbled, type Mark } from '../marks';
 import { DOT_R, STROKE_W } from '../stroke';
 import type { Vec } from '../types';
+import { paintPullGhost, paintPullHint } from './sling';
 import { P, TAU, inkLook, strokeMark, toWorldSpace, type View } from './theme';
 
 /** Shapes that are shown without being there: the ghost of the last try, and the outlines of hints. */
@@ -27,15 +28,19 @@ export class GhostPainter {
 
   paint(ctx: CanvasRenderingContext2D, game: Game, ghost: readonly Mark[] = []): void {
     if (game.status !== 'ready' && game.status !== 'running') return;
-    const done = game.drawn.length;
-    ctx.save();
+    const done = game.drawn.length + (game.slings?.count ?? 0);
     for (let i = ghost.length - 1; i >= done; i--) {
+      if (ghost[i].pull) {
+        paintPullGhost(ctx, ghost[i], i === done ? NEXT : LATER);
+        continue;
+      }
       const { canvas, x, top } = this.pictureOf(ghost[i]);
+      ctx.save();
       ctx.setTransform(1, 0, 0, 1, x, this.pixelsTo(top));
       ctx.globalAlpha = i === done ? NEXT : LATER;
       ctx.drawImage(canvas, 0, 0);
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   /** Over the shapes: once they are up again and held still, the pins they had last time that are not in yet. */
@@ -126,8 +131,10 @@ function hollowPin(ctx: CanvasRenderingContext2D, [x, y]: Vec): void {
 }
 
 /** Where a shape of a known solution goes, dashed like the guide on the first level, and rings where its pins go. */
-export function paintHint(ctx: CanvasRenderingContext2D, game: Game, { points, ink, pins }: Mark): void {
+export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark): void {
   if (game.status !== 'ready' && game.status !== 'running') return;
+  if (mark.pull) return paintPullHint(ctx, mark);
+  const { points, ink, pins } = mark;
   const { edge, fill } = inkLook(ink);
   ctx.save();
   if (points.length > 1) {

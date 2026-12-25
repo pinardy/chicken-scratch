@@ -213,6 +213,14 @@ export const BONUSES: Record<string, Bonus> = {
   'fire-both-ends': ink(6.7),
   'fire-hot-potato': ink(4.6),
   'fire-lift-off': ink(4.1),
+
+  // ---- slingshot
+  'sling-take-flight': avoid('Don\u2019t let her bump into the right wall.', touch('hen', 'rightWall')),
+  'sling-ammo': dots,
+  'sling-catch': ink(1.45),
+  'sling-bank': pins(1),
+  'sling-relay': { type: 'shapes', max: 0 },
+  'sling-castle': { type: 'shapes', max: 1 },
 };
 
 export function withBonus(level: LevelDef): LevelDef {

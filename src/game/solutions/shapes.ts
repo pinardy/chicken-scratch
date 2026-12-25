@@ -1,6 +1,6 @@
 import type { InkChoice, Vec } from '../types';
 
-/** One scripted shape: drawn when the simulation clock reaches `at` seconds. */
+/** One scripted shape: drawn when the simulation clock reaches `at` seconds. Or a pull on a slingshot. */
 export interface ScriptedShape {
   at: number;
   points: Vec[];
@@ -10,7 +10,15 @@ export interface ScriptedShape {
   pins?: Vec[];
   /** On levels with an eraser: this shape is rubbed out again when the clock reaches so many seconds. */
   rub?: number;
+  /**
+   * On levels with a slingshot: no shape at all (leave `points` empty), but a pull back to this place, once something lies still in
+   * the pouch. `sling` says which, where there is more than one, counting from 0 in the order the level has them.
+   */
+  pull?: { to: Vec; sling?: number };
 }
+
+/** Pull the slingshot back to here and let go. */
+export const pull = (x: number, y: number, sling = 0): ScriptedShape => ({ at: 0, points: [], pull: { to: [x, y], sling } });
 
 /** A zig-zag column: a compact way to draw a lot of ink (= a lot of weight). */
 export function zigzag(x0: number, x1: number, y0: number, y1: number, rows: number): Vec[] {

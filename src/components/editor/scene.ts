@@ -73,6 +73,8 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
 /** Spacing of the pieces on the sheet, in metres, and its size in pixels. */
 const CELL = { w: 2.5, h: 2.3 };
 const SHEET_W = 480;
+/** There are more pieces than fit a board, so the sheet goes on above it. */
+const SHEET_H = Math.max(BOARD_H, Math.ceil(KINDS.length / 4) * CELL.h);
 
 interface Sheet {
   canvas: HTMLCanvasElement;
@@ -102,7 +104,7 @@ function pictures(): Sheet {
     return p;
   });
   const canvas = document.createElement('canvas');
-  const view = makeView(SHEET_W, Math.min(window.devicePixelRatio || 1, MAX_DPR));
+  const view = makeView(SHEET_W, Math.min(window.devicePixelRatio || 1, MAX_DPR), SHEET_H);
   const game = attempt({ id: 'sheet', title: '', difficulty: 'easy', goal: '', hint: '', pieces, win: [], hold: 0, par: { time: 1, shapes: 1 } });
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
@@ -115,5 +117,5 @@ export function paintPiece(canvas: HTMLCanvasElement, kind: Kind, size: number):
   const p = at.get(kind)!;
   // Small things look small next to big ones, but not so small that they can't be made out.
   const m = Math.max(p.size, 1.15);
-  canvas.getContext('2d')!.drawImage(from, (p.x - m / 2) * scale, (BOARD_H - p.y - m / 2) * scale, m * scale, m * scale, 0, 0, px, px);
+  canvas.getContext('2d')!.drawImage(from, (p.x - m / 2) * scale, (SHEET_H - p.y - m / 2) * scale, m * scale, m * scale, 0, 0, px, px);
 }

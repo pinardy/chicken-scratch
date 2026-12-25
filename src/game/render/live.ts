@@ -16,6 +16,7 @@ import { paintMills } from './mill';
 import { drawPiece, layerOf } from './pieces';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintRope, paintWetKnots } from './rope';
+import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintYard } from './yard';
 
@@ -86,6 +87,7 @@ export class LivePainter {
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
+    paintForks(ctx, game, overlay.clock === 0);
     this.paintPieces(game);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);
@@ -96,6 +98,7 @@ export class LivePainter {
     if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
     paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
+    paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
     paintFlames(ctx, game, overlay.clock, this.pose);
@@ -107,6 +110,7 @@ export class LivePainter {
     paintRubbing(ctx, game, overlay, this.pose);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
+    paintAim(ctx, game);
     this.paintStroke(game);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
@@ -198,7 +202,7 @@ export class LivePainter {
   private paintGuide(game: Game, overlay: Overlay): boolean {
     const { ctx } = this;
     if (!game.level.guide || game.status !== 'ready' || game.drawn.length > 0) return false;
-    if (!game.stroke) {
+    if (!game.stroke && !game.pull) {
       ctx.save();
       ctx.setLineDash([0.22, 0.2]);
       ctx.lineDashOffset = -overlay.clock * 0.6;

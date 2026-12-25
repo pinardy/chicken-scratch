@@ -8,6 +8,7 @@ import type { Reward } from '../game/flock';
 import { describeFires } from '../game/fire';
 import { describeGates } from '../game/gates';
 import { describeMills } from '../game/mills';
+import { describeSlings } from '../game/sling';
 import { INK_CHOICES } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
@@ -63,17 +64,19 @@ interface Props {
 }
 
 /** What to do next while a pin level is held still. */
-function pinNote(level: LevelDef, shapes: number, pinsLeft: number): string {
+function pinNote(level: LevelDef, shapes: number, pinsLeft: number, loaded: boolean): string {
   if (shapes === 0) return level.intro ?? 'Everything stays put until you let go. Draw a shape first.';
   // Rope holds things together by itself, so a pin may well not be needed.
   if (pinsLeft === level.pins && level.inks?.includes('rope')) return 'Tap a shape to pin it, or press Let\u00a0go.';
   if (pinsLeft === level.pins) return 'Now tap your shape where you want to pin it.';
   if (pinsLeft > 0) return 'Add another pin, or press Let\u00a0go. Tapping a pin takes it out.';
+  if (loaded) return 'Ready? Pull the slingshot. Tapping a pin takes it out.';
   return 'Ready? Press Let\u00a0go. Tapping a pin takes it out.';
 }
 
 /** What to suggest once the board has gone still without a win. */
-function settledNote({ inkOut, drawn, eraser }: Game): string {
+function settledNote({ inkOut, drawn, eraser, slings }: Game): string {
+  if (slings?.loaded) return `Everything has settled. Pull the slingshot, ${inkOut ? '' : 'draw another shape, '}undo or restart.`;
   if (eraser?.left && drawn.some((d) => !d.gone)) return `Everything has settled. Tap a shape to rub it out, ${inkOut ? '' : 'draw another, '}undo the last, or restart.`;
   if (inkOut) return 'Out of ink. Undo a shape to get its ink back, or restart.';
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
@@ -107,11 +110,11 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     setGame(fresh);
   }, [game, level, best, feather, reset, overlayRef]);
 
-  const hint = useHint(game, { shapes: hud.shapes, pins: hud.pins, rubs: hud.rubs, overlayRef, known: !custom || custom.daily !== undefined, restart });
+  const hint = useHint(game, { shapes: hud.shapes + hud.shots, pins: hud.pins, rubs: hud.rubs, loaded: hud.loaded, overlayRef, known: !custom || custom.daily !== undefined, restart });
 
   const { undo, last, told, rewinding } = useUndo(
     game,
-    `${hud.status} ${hud.shapes} ${hud.pins} ${hud.rubs}`,
+    `${hud.status} ${hud.shapes} ${hud.pins} ${hud.rubs} ${hud.shots}`,
     useCallback(
       (next: Attempt) => {
         setInk(next.inkPick);
@@ -207,9 +210,9 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   if (over || hintNote) note = null;
   else if (rewinding) note = { kind: 'info', text: 'Rewinding\u2026' };
   else if (eraser.on) note = { kind: 'info', text: eraserNote(level.inkLimit) };
-  else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : ''}\u00a0again,\u00a0or` };
-  else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft) };
-  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
+  else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : hud.loaded ? ' or pull' : ''}\u00a0again,\u00a0or` };
+  else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft, hud.loaded) };
+  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : 'Nothing moves until your first shape lands.') };
   else if (hud.settled) note = { kind: 'info', text: settledNote(game) };
 
   const noteRef = useRef<HTMLParagraphElement>(null);
@@ -339,6 +342,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.burrows && describeBurrows(game.burrows),
               game.fires && describeFires(game.fires),
               game.mills && describeMills(game.mills),
+              game.slings && describeSlings(game.slings),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,

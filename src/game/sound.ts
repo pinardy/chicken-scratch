@@ -276,6 +276,19 @@ export const sfx = {
     note(640, 0.24, 0.16, 'square', 0.05, 380);
     buzz([12, 30, 20]);
   },
+  /** The bands of a slingshot being pulled: a creak that gets higher. `far` is 0..1. */
+  stretch(far: number): void {
+    note(120 + 130 * far, 0, 0.05, 'sawtooth', 0.018, 150 + 170 * far);
+    hush(0, 0.05, 900 + 900 * far, 0.05, 3);
+    buzz(4);
+  },
+  /** And let go: a twang, and something going past fast. */
+  twang(power: number): void {
+    note(190 + 90 * power, 0, 0.3, 'triangle', 0.13 + 0.08 * power, 95);
+    note(382 + 180 * power, 0.01, 0.16, 'square', 0.022, 190);
+    hush(0.02, 0.24, 1500 + 1400 * power, 0.07 + 0.09 * power, 0.8);
+    buzz([14, 20, 8]);
+  },
   lose(): void {
     if (isSoundOn()) duckMusic();
     note(220, 0, 0.3, 'sawtooth', 0.06, 110);
