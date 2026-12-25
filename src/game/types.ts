@@ -268,6 +268,8 @@ export interface LevelDef {
   erasers?: number;
   /** Every shape is a dot, however far the pointer goes. For the daily puzzle only: never in a link. */
   dots?: boolean;
+  /** Ink golf only: which hole of its course this is. It gives the ground a coat of turf and the nest a flag. Never in a link. */
+  hole?: number;
   /** Free play: nothing to win or lose, whatever `win` says. Never in a link. */
   free?: boolean;
   /** An extra challenge. Built-in levels only: the editor doesn't offer it and links don't carry it. */

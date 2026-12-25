@@ -50,7 +50,7 @@ const sameHud = (a: Hud, b: Hud) => (Object.keys(a) as Array<keyof Hud>).every((
  * Sizes the board, runs the frame loop and paints both canvases for one attempt.
  * Attach the returned refs to the elements they are named after.
  */
-export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: Result) => void) {
+export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: Result, game: Attempt) => void) {
   const stageRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const matRef = useRef<HTMLCanvasElement>(null);
@@ -226,7 +226,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
         sfx.win(r.stars);
         if (r.bonus) sfx.feather();
         setResult(r);
-        onSolved(level.id, r);
+        onSolved(level.id, r, game);
       }
       raf = requestAnimationFrame(frame);
     };

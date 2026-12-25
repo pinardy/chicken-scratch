@@ -8,7 +8,7 @@ import type { Attempt } from '../game/undo';
 
 /** The solutions are of no use to a player who never asks, so they are fetched when a hint is first opened. */
 const loadPlan = (level: LevelDef) =>
-  (isDaily(level.id) ? import('../game/solutions/daily') : import('../game/solutions')).then(({ SOLUTIONS }) => (SOLUTIONS[level.id] ? planOf(level, SOLUTIONS[level.id]) : null));
+  (isDaily(level.id) ? import('../game/solutions/daily') : level.hole ? import('../fair/golf/solutions') : import('../game/solutions')).then(({ SOLUTIONS }) => (SOLUTIONS[level.id] ? planOf(level, SOLUTIONS[level.id]) : null));
 
 export interface HintNote {
   text: string;

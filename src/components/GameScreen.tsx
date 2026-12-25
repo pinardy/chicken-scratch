@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { describeBelts } from '../game/belts';
 import { describeBurrows } from '../game/burrows';
-import { cheerFor } from '../game/cheer';
+import { cheerFor, type Cheer } from '../game/cheer';
 import { safeDrop } from '../game/eggs';
 import type { Game } from '../game/engine';
 import type { Reward } from '../game/flock';
@@ -44,17 +44,36 @@ interface Daily {
   note: ReactNode;
 }
 
+/** Ink golf: ink is what counts, going back has a price, and a hole has readouts and a win card of its own. */
+export interface GolfRules {
+  /** In place of the shapes, time and stars. `spent` goes on what shows the ink (see spentWriter in Bonus.tsx). */
+  stats: (spent: Ref<HTMLSpanElement>) => ReactNode;
+  /** In place of the win card. */
+  card: (win: { extras: ReactNode; cheering: boolean; restart: () => void }) => ReactNode;
+  cheer: Cheer;
+  /** What undoing or starting again costs, in words, if it does. */
+  price?: string;
+  /** Once the hen is in, that is that: no starting again. */
+  final: boolean;
+  /** Whether a hint may show where to draw. */
+  shows: boolean;
+  /** There is ink on the board. */
+  onBegin: () => void;
+  /** Something was taken back, all of it if nothing is `left`. */
+  onGoBack: (left: boolean) => void;
+}
+
 interface Props {
   level: LevelDef;
   /** Its place among the built-in levels. */
   number?: number;
   /** For a level that isn't one of those: what to call it, where its back button leads, and the link to it. */
-  custom?: { label: string; back: string; link?: () => string; daily?: Daily };
+  custom?: { label: string; back: string; link?: () => string; daily?: Daily; golf?: GolfRules };
   best?: Best;
   /** Whether the player has the feather for this level's extra challenge. */
   feather?: boolean;
   onBack: () => void;
-  onSolved: (levelId: string, result: Result) => void;
+  onSolved: (levelId: string, result: Result, game: Game) => void;
   onNext?: () => void;
   /** The way to the levels before and after it, for the top bar. */
   nav?: ReactNode;
@@ -73,7 +92,8 @@ function pinNote(level: LevelDef, shapes: number, pinsLeft: number): string {
 }
 
 /** What to suggest once the board has gone still without a win. */
-function settledNote({ inkOut, drawn, eraser }: Game): string {
+function settledNote({ inkOut, drawn, eraser }: Game, price?: string): string {
+  if (price) return `Everything has settled. Draw another shape, or go back: undo and restart cost ${price} each.`;
   if (eraser?.left && drawn.some((d) => !d.gone)) return `Everything has settled. Tap a shape to rub it out, ${inkOut ? '' : 'draw another, '}undo the last, or restart.`;
   if (inkOut) return 'Out of ink. Undo a shape to get its ink back, or restart.';
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
@@ -96,7 +116,16 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     game.inkPick = ink;
   }, [game, ink]);
 
+  const golf = custom?.golf;
+  const { final = false, onGoBack, onBegin } = golf ?? {};
+  const inkDown = hud.shapes > 0 && !hud.waiting && hud.status !== 'won' && !game.playback;
+  useEffect(() => {
+    if (inkDown) onBegin?.();
+  }, [inkDown, onBegin]);
+
   const restart = useCallback(() => {
+    if (final && ownAttempt(game).status === 'won') return;
+    if (game.drawn.length && ownAttempt(game).status !== 'won') onGoBack?.(false);
     // A retry usually repeats the plan, so it opens with the ink this attempt began with.
     setInk((picked) => ownAttempt(game).drawn[0]?.ink ?? picked);
     bestAtStart.current = best;
@@ -105,9 +134,9 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     const fresh = new Attempt(level);
     reset(fresh);
     setGame(fresh);
-  }, [game, level, best, feather, reset, overlayRef]);
+  }, [game, level, best, feather, reset, overlayRef, final, onGoBack]);
 
-  const hint = useHint(game, { shapes: hud.shapes, pins: hud.pins, rubs: hud.rubs, overlayRef, known: !custom || custom.daily !== undefined, restart });
+  const hint = useHint(game, { shapes: hud.shapes, pins: hud.pins, rubs: hud.rubs, overlayRef, known: !custom || custom.daily !== undefined || golf?.shows === true, restart });
 
   const { undo, last, told, rewinding } = useUndo(
     game,
@@ -116,10 +145,11 @@ export default function GameScreen({ level, number, custom, best, feather = fals
       (next: Attempt) => {
         setInk(next.inkPick);
         overlayRef.current.ghost = ghostAfterUndo(overlayRef.current.ghost ?? [], game);
+        onGoBack?.(next.drawn.length > 0);
         reset(next);
         setGame(next);
       },
-      [game, reset, overlayRef],
+      [game, reset, overlayRef, onGoBack],
     ),
   );
 
@@ -198,7 +228,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     (result.stars > before.stars || (result.stars === before.stars && result.time < before.time - 0.05));
 
   const cheering = useCheering(game, result !== null) && !replay.over;
-  const cheer = result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
+  const cheer = golf ? golf.cheer : result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
 
   // One note at a time sits at the top of the board. It floats over the scene, so showing or
   // hiding it never moves anything else on screen.
@@ -210,10 +240,19 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : ''}\u00a0again,\u00a0or` };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft) };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? 'Nothing moves until your first shape lands.' };
-  else if (hud.settled) note = { kind: 'info', text: settledNote(game) };
+  else if (hud.settled) note = { kind: 'info', text: settledNote(game, golf?.price) };
 
   const noteRef = useRef<HTMLParagraphElement>(null);
   useNoteSpot(noteRef, game, hud.status === 'ready' && hud.shapes === 0 && note ? note.text : null);
+
+  /** Ink golf: what it costs to go back right now. */
+  const priced = golf?.price && hud.shapes > 0 && !over ? `, costs ${golf.price}` : '';
+  const replayButton = (
+    <button className="btn" onClick={replay.start}>
+      <ReplayIcon />
+      Replay
+    </button>
+  );
 
   return (
     <main className={`play${held ? ' play-held' : ''}${replay.playing ? ' play-replay' : replay.over ? ' play-replayed' : ''}${eraser.on ? ' play-erasing' : ''}`}>
@@ -241,7 +280,8 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           ink !== 'normal' && <InkChip ink={ink} />
         )}
 
-        <dl className="stats">
+        {golf?.stats(spentRef)}
+        {!golf && <dl className="stats">
           <div>
             <dt>Shapes</dt>
             <dd>{hud.shapes}</dd>
@@ -273,7 +313,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             <dd>{best ? <Stars count={best.stars} size={17} /> : <span className="dash">Not solved</span>}</dd>
             <dd className="par">{best ? `${best.time.toFixed(1)} s` : '\u00a0'}</dd>
           </div>
-        </dl>
+        </dl>}
 
         {held && (
           <button
@@ -287,8 +327,8 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           </button>
         )}
 
-        <div className="actions">
-          <button className={`btn${hud.settled ? ' btn-nudge' : ''}`} onClick={restart} aria-label="Restart" title="Restart (R)">
+        <div className="actions" data-price={priced ? golf?.price : undefined}>
+          <button className={`btn${hud.settled ? ' btn-nudge' : ''}`} onClick={restart} aria-disabled={(final && hud.status === 'won') || undefined} aria-label={`Restart${priced}`} title={`Restart${priced} (R)`}>
             <RestartIcon />
             <span className="btn-label">Restart</span>
           </button>
@@ -296,8 +336,8 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             className="btn"
             // Not `disabled`, which would drop the keyboard focus on the way to the first shape.
             aria-disabled={last === null}
-            aria-label="Undo"
-            title={`${last ? UNDO_LABEL[last] : 'Nothing to undo'} (U)`}
+            aria-label={`Undo${priced}`}
+            title={`${last ? UNDO_LABEL[last] + priced : 'Nothing to undo'} (U)`}
             onClick={undo}
           >
             <UndoIcon />
@@ -374,9 +414,10 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           </p>
           {replay.playing && <ReplayNote onStop={replay.stop} />}
 
-          {lost && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} />}
+          {lost && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} price={golf?.price} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} />}
           {cheering && cheer && <Confetti cheer={cheer} layer="behind" />}
-          {result && (
+          {result && golf?.card({ extras: replayButton, cheering, restart })}
+          {result && !golf && (
             <ResultSheet
               level={level}
               result={result}
@@ -388,10 +429,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               cheering={cheering}
               extras={
                 <>
-                  <button className="btn" onClick={replay.start}>
-                    <ReplayIcon />
-                    Replay
-                  </button>
+                  {replayButton}
                   <ShareWin game={game} result={result} number={number} link={custom?.link} daily={custom?.daily?.date} />
                 </>
               }
