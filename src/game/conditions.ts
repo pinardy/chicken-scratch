@@ -54,8 +54,11 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.fires?.isBurnt(body));
     }
+    case 'fled': {
+      const body = game.body(c.a);
+      return Boolean(body && game.yard?.hasFled(body));
+    }
     case 'lit':
-    case 'fled':
       return false;
   }
 }
@@ -65,6 +68,6 @@ function targets(name: string, game: Game): Body[] {
   if (name === DRAWN) return game.drawn.filter((d) => !d.gone).flatMap(bodiesOf);
   const body = game.body(name);
   if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
-  // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes.
-  return game.crates?.isBroken(body) || game.fires?.isBurnt(body) ? [] : [body];
+  // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes, and a fox who has run off.
+  return game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.yard?.hasFled(body) ? [] : [body];
 }

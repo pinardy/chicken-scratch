@@ -1,5 +1,6 @@
 import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Contact, Fixture, World } from 'planck';
+import { FLINCH, Nerves, hopOn, makeScare, noseOn, planHop, type Hop, type Scare } from './foxes';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -59,6 +60,13 @@ export interface Fox {
   pause: number;
   /** Metres walked, for the bob in his step. */
   walked: number;
+  /** The birds on the board. They are never in his way. */
+  prey: ReadonlyMap<Body, PieceDef>;
+  /** `cunning` only: what he is in the middle of, and whether he is crouching to look at something in his way. */
+  hop: Hop | null;
+  minding: boolean;
+  /** `nerve` only. */
+  scare: Scare | null;
 }
 
 interface Landing {
@@ -86,6 +94,10 @@ export class Yard {
   caught: PieceDef | null = null;
   /** Seconds of simulation. Unlike `game.time` it runs on after a win, while things are still coming to rest. */
   time = 0;
+  /** How often a fox has hopped over something, for the sounds. */
+  hops = 0;
+  /** Keeps count of the hits, on levels with a fox who can lose his nerve. */
+  readonly nerves: Nerves | null;
 
   /** The level's own pieces, to tell them from drawn lines. */
   private readonly pieces: Set<Body>;
@@ -110,17 +122,28 @@ export class Yard {
         this.trampolines.push({ def, body, up: [up.x, up.y], sprungAt: -Infinity, bounces: new Map() });
       }
       if (def.shape.kind === 'fox') {
-        this.foxes.push({ def, body, dir: foxFacing(def), pause: 0, walked: 0 });
+        this.foxes.push({ def, body, dir: foxFacing(def), pause: 0, walked: 0, prey: this.birds, hop: null, minding: false, scare: makeScare(def) });
       }
     }
     if (this.trampolines.length || this.foxes.length) world.on('begin-contact', (c) => this.onContact(c));
+    this.nerves = this.foxes.some((f) => f.scare) ? new Nerves(world, this.foxes, new Set(this.trampolines.map((t) => t.body))) : null;
     // So the wind can be drawn before anything has moved.
     for (const w of this.winds) this.cast(w);
   }
 
   /** True if anything here keeps moving by itself while an attempt runs. */
   get patrolled(): boolean {
-    return this.foxes.some((f) => f.def.patrol);
+    return this.foxes.some((f) => f.def.patrol && !f.scare?.fled);
+  }
+
+  /** Was this a fox, who has run off for good? Nothing is true of him then. */
+  hasFled(body: Body): boolean {
+    return this.foxes.some((f) => f.body === body && f.scare?.fled);
+  }
+
+  /** True while a fox is in the air, flinching or running off. */
+  get busy(): boolean {
+    return Boolean(this.nerves?.busy) || this.foxes.some((f) => f.hop && !f.scare?.fled);
   }
 
   /**
@@ -130,9 +153,10 @@ export class Yard {
    */
   before(dt: number, running: boolean, still: boolean): void {
     this.time += dt;
+    this.nerves?.before(dt);
     for (const f of this.foxes) {
-      if (!f.def.patrol) continue;
-      if (running) this.walk(f, dt);
+      if (!f.def.patrol || f.scare?.fled) continue;
+      if (running || f.hop) this.walk(f, dt);
       else f.body.setLinearVelocity(new Vec2(0, 0));
     }
     // A still board feels the same wind as it did a step ago, unless a fox is walking through it.
@@ -143,6 +167,7 @@ export class Yard {
   after(clump: (body: Body) => Body[] | null = (body) => [body]): void {
     for (const l of this.landings) this.launch(l, clump(l.body));
     this.landings.length = 0;
+    this.nerves?.after();
   }
 
   // ----------------------------------------------------------------- wind
@@ -279,20 +304,39 @@ export class Yard {
     const hi = Math.max(f.def.x, to);
     const { x } = f.body.getPosition();
     let step = 0;
-    if (f.pause > 0) {
+    if (f.hop) {
+      if (hopOn(f, dt)) f.hop = null;
+      return;
+    }
+    if (f.scare && f.scare.since < FLINCH) {
+      // Too startled to move.
+    } else if (f.pause > 0) {
       f.pause -= dt;
       if (f.pause <= 0) {
         f.pause = 0;
+        if (f.minding && this.dodge(f, f.dir === 1 ? hi : lo)) return;
         f.dir = f.dir === 1 ? -1 : 1;
         shapeFox(f.body, f.def, f.dir);
       }
     } else {
       const left = f.dir === 1 ? hi - x : x - lo;
-      if (left < 1e-6 || this.blocked(f)) f.pause = FOX_PAUSE;
+      f.minding = left >= 1e-6 && Boolean(f.def.cunning);
+      if (left < 1e-6 || this.blocked(f) || (f.minding && noseOn(this.world, f))) f.pause = FOX_PAUSE;
       else step = Math.min(speed * dt, left);
     }
     f.walked += step;
     f.body.setLinearVelocity(new Vec2((f.dir * step) / dt, 0));
+  }
+
+  /** A cunning fox has had a look at what is in his way. True if he doesn't have to turn round for it. */
+  private dodge(f: Fox, end: number): boolean {
+    f.minding = false;
+    // It may be gone by now.
+    if (!this.blocked(f) && !noseOn(this.world, f)) return true;
+    f.hop = planHop(this.world, f, end);
+    if (!f.hop) return false;
+    this.hops++;
+    return true;
   }
 
   private blocked(f: Fox): boolean {

@@ -12,6 +12,7 @@ import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
 import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
+import { FoxFields } from './FoxFields';
 import { MillFields } from './MillFields';
 
 interface Props {
@@ -351,7 +352,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
               set(
                 on
                   ? { fixed: undefined, faces: undefined, patrol: { to: p.x > 5 ? Math.max(w / 2, p.x - 3) : Math.min(10 - w / 2, p.x + 3) } }
-                  : { fixed: true, patrol: undefined, faces: p.patrol!.to < p.x ? 'left' : undefined },
+                  : { fixed: true, patrol: undefined, cunning: undefined, faces: p.patrol!.to < p.x ? 'left' : undefined },
                 'patrol',
               )
             }
@@ -370,6 +371,7 @@ function PieceFields({ p, onChange }: { p: PieceDef; onChange: (change: (p: Piec
             />
           )}
           <Slider label="Size" value={w} min={0.8} max={3} step={0.1} show={m} onChange={(v) => onChange((q) => resize(q, { w: v }), 'w')} />
+          <FoxFields p={p} set={set} />
         </>
       );
     }

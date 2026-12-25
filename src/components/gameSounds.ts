@@ -19,6 +19,9 @@ const tally = (game: Game) => ({
   arrivals: game.followers?.arrivals,
   burrowed: game.burrows?.count,
   ...game.fires?.count,
+  hops: game.yard?.hops,
+  hits: game.yard?.nerves?.hits,
+  flights: game.yard?.nerves?.flights,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   lost: game.status === 'lost',
 });
@@ -63,6 +66,10 @@ export function gameSounds(game: Game): () => void {
     if (isNew('quenched')) sfx.hiss();
     if (isNew('lit')) sfx.ignite();
     else if (isNew('crackle')) sfx.crackle();
+
+    if (isNew('flights')) sfx.yelp(true);
+    else if (isNew('hits')) sfx.yelp(false);
+    else if (isNew('hops')) sfx.hop();
 
     // The knock that breaks an egg has a sound of its own.
     if (isNew('chipped') && game.status === 'running') sfx.chip();

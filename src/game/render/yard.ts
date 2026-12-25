@@ -1,6 +1,7 @@
 import type { Game, Pose } from '../engine';
 import type { PieceDef, Vec } from '../types';
 import { foxParts, type Fox, type Trampoline, type Wind } from '../yard';
+import { dressFox, flinching } from './fox';
 import { COLORS, P, SH, trace } from './theme';
 
 /** Fans, trampolines and the fox. Like every other piece, each is painted inside its collision shape. */
@@ -38,7 +39,7 @@ export function paintYard(ctx: CanvasRenderingContext2D, game: Game, clock: numb
       const fan = yard.winds.find((w) => w.body === piece.body);
       const tramp = yard.trampolines.find((t) => t.body === piece.body);
       const fox = yard.foxes.find((f) => f.body === piece.body);
-      if (!fan && !tramp && !fox) continue;
+      if ((!fan && !tramp && !fox) || fox?.scare?.fled) continue;
       const p = game.pose(piece, pose);
       ctx.save();
       if (pass === 'shadow') ctx.translate(SH[0], SH[1]);
@@ -236,7 +237,7 @@ function edge(ctx: CanvasRenderingContext2D, def: PieceDef, color: string): void
 }
 
 /** The fox: orange coat, dark socks, white muzzle and brush tip, and a look that means it. */
-function paintFox(ctx: CanvasRenderingContext2D, fox: Fox): void {
+export function paintFox(ctx: CanvasRenderingContext2D, fox: Fox): void {
   const { def } = fox;
   if (def.shape.kind !== 'fox') return;
   const u = def.shape.w;
@@ -244,6 +245,9 @@ function paintFox(ctx: CanvasRenderingContext2D, fox: Fox): void {
   ctx.translate(0, 0.025 * Math.abs(Math.sin(fox.walked * 9)));
   // Mirror the drawing instead of repeating it: from here on he always faces right, one unit long.
   ctx.scale(fox.dir * u, u);
+  // Ducking under a blow, with his feet where they are.
+  const duck = 1 - 0.28 * flinching(fox);
+  ctx.transform(1, 0, 0, duck, 0, -0.33 * (1 - duck));
   ctx.beginPath();
   for (const part of foxParts(1, 1)) trace(ctx, part);
   // Edge first: filling over it leaves only the outer half, so the joins between parts don't show.
@@ -313,4 +317,5 @@ function paintFox(ctx: CanvasRenderingContext2D, fox: Fox): void {
   ctx.lineWidth = 0.022;
   ctx.stroke();
   ctx.restore();
+  if (def.nerve || def.cunning) dressFox(ctx, fox);
 }

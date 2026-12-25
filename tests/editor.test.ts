@@ -328,7 +328,7 @@ describe('goals', () => {
 
   it('makes every kind of goal, tells them apart, and puts them into words', () => {
     const full = board();
-    const level = { ...full, pieces: full.pieces.map((p) => (p.skin === 'hay' ? { ...p, burns: 3 } : p)), win: [], goal: '' };
+    const level = { ...full, pieces: full.pieces.map((p) => (p.skin === 'hay' ? { ...p, burns: 3 } : p.shape.kind === 'fox' ? { ...p, nerve: 3 } : p)), win: [], goal: '' };
     const seen = new Set<string>();
     for (const { kind } of [...GOALS, ...LOSES]) {
       const c = makeGoal(level, kind)!;
