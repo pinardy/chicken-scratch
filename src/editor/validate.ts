@@ -205,7 +205,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (belt) out.belt = belt;
   if (ratchet) out.ratchet = ratchet;
   else if (isMill) out.turn = maybe(r.turn, NUM.turn) || 60;
-  if (r.wired === true && (wind || magnet || gate || belt || out.turn)) out.wired = true;
+  if (r.wired === true && (wind || magnet || gate || belt || out.turn || (hub && num(hub.turn, NUM.turn) !== 0))) out.wired = true;
   if (bees) out.bees = bees;
   if (mole) {
     const every = num(mole.every, NUM.moleEvery);

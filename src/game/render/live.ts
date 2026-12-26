@@ -26,6 +26,7 @@ import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
 import { paintDrips } from './iceBlock';
 import { paintLifts } from './lift';
+import { paintGears, paintNuts, paintPlan } from './gears';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
 import { copyAcross, paintStop } from './mirror';
@@ -136,6 +137,7 @@ export class LivePainter {
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
     paintTurnstiles(ctx, game, this.pose);
+    paintGears(ctx, game, this.pose);
     paintLifts(ctx, game, overlay.clock, this.pose);
     paintCartBacks(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
@@ -167,6 +169,7 @@ export class LivePainter {
     paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
     paintSpray(ctx, game, overlay.clock === 0);
+    paintNuts(ctx, game);
     paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
@@ -212,6 +215,7 @@ export class LivePainter {
     else this.paintPinGuide(game, overlay);
     paintAim(ctx, game);
     this.paintStroke(game);
+    paintPlan(ctx, game);
     if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);

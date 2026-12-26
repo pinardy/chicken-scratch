@@ -165,7 +165,7 @@ export interface PieceDef {
   battery?: boolean;
   /** A light bulb, and how far it shines while it is under power. Boxes only, fixed or loose. */
   bulb?: number;
-  /** This fan, magnet, mill or belt only works, and this gate also opens, while it is under power. */
+  /** This fan, magnet, mill, driven hub or belt only works, and this gate also opens, while it is under power. */
   wired?: boolean;
   /** A lightning rod: takes any stroke of lightning without harm. Fixed boxes only. */
   rod?: boolean;

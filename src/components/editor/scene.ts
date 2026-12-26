@@ -117,6 +117,8 @@ function pictures(): Sheet {
     if (p.lift) [p.y, p.lift] = [y - 0.6, { top: y + 0.45 }];
     const b = boundsOf(p);
     if (p.lift) b.y1 = y + 0.95;
+    // The arrows round a motor.
+    if (p.hub) [b.x0, b.x1] = [b.x0 - 0.25, b.x1 + 0.25];
     const x1 = b.x1 + (p.wind?.reach ?? 0);
     // With the jet, which stands over its lower half.
     if (p.geyser) b.y1 = y + 0.95;

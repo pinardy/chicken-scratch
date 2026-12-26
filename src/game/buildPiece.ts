@@ -9,6 +9,7 @@ import { shapeCart } from './carts';
 import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { shapeCone } from './geyser';
+import { isHub } from './gears';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
 import { shapeMound } from './mole';
@@ -66,6 +67,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       else if (def.mole) shapeMound(body, def, mat);
       else if (def.geyser) shapeCone(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
+      else if (isHub(def)) body.createFixture({ shape: new CircleShape(s.w / 2), isSensor: true });
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat, isSensor: Boolean(def.mushroom) });
       break;
     case 'poly':

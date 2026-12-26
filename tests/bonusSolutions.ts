@@ -1,4 +1,10 @@
+import { DEG } from '../src/game/geometry';
+import type { Vec } from '../src/game/types';
 import { loop, pull, stamp, tip, zigzag, type ScriptedShape } from './shapes';
+
+/** A loop with a gap of some 60 degrees in it, that starts in this direction. */
+const unclosed = (x: number, y: number, r: number, from = -60): Vec[] =>
+  Array.from({ length: 19 }, (_, i): Vec => [x + r * Math.cos((from + i * 16.5) * DEG), y + r * Math.sin((from + i * 16.5) * DEG)]);
 
 /** One script per level that wins it with its extra challenge met (src/game/bonuses.ts), by level id. */
 export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -751,5 +757,32 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'geyser-boss': [
     { at: 0, points: [[0.4, 3.4], [1, 2.7], [1.9, 2.3], [2.8, 2.7], [3.4, 3.4]] },
     { at: 0, points: [[6.6, 3.4], [7.2, 2.7], [8.1, 2.3], [9, 2.7], [9.6, 3.4]] },
+  ],
+
+  // ---- gears
+  'gear-ride': [{ at: 0, points: [[2, 5.2], [6, 5.2]] }],
+  // A large wheel on the motor makes a small one spin.
+  'gear-pair': [
+    { at: 0, points: loop(2.6, 4, 1.75) },
+    { at: 0.8, points: loop(5.2, 4, 0.55) },
+  ],
+  'gear-wind': [{ at: 0, points: loop(4, 5.4, 1.9) }],
+  // The larger the one in the middle, the less it takes in all.
+  'gear-idler': [
+    { at: 0, points: loop(2, 5.2, 0.55) },
+    { at: 1, points: loop(4, 6.2, 1.4) },
+    { at: 2, points: loop(6, 5.2, 0.5) },
+  ],
+  // A loop need not be closed to become a wheel.
+  'gear-power': [
+    { at: 0, ink: 'copper', points: unclosed(3.4, 6.2, 1.55, -150) },
+    { at: 1, ink: 'normal', points: unclosed(4.3, 3.4, 0.95) },
+  ],
+  'gear-clockwork': [
+    { at: 0, points: unclosed(8.4, 2.1, 0.77) },
+    { at: 0.5, points: unclosed(6.2, 1.9, 0.97) },
+    { at: 1, points: unclosed(5.4, 4.05, 0.82, 150) },
+    { at: 1.5, points: unclosed(3.6, 5.2, 0.97, -20) },
+    { at: 2, points: unclosed(3.6, 7.7, 1.12) },
   ],
 };
