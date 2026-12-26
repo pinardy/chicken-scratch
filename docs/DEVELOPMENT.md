@@ -883,6 +883,7 @@ src/
     daily/       the daily puzzle: its table, the twists, and which day it is
     solutions/   one known solution per level, for the hints and the tests
     whatsLeft.ts the level to continue with, and the barn's filters
+    chapterGroups.ts  the chapters sorted by subject, for the overview in the barn. A new chapter needs a place in it
     journey.ts, mechanics.ts  the road through some of the levels, and what is in a level
     neighbours.ts  the previous and next level, and whether they are open
     cheer.ts     how much to celebrate, and the confetti's paths

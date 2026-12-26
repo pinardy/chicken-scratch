@@ -134,10 +134,6 @@
   Each difficulty is a floor of the barn. Its heading is the cream beam that floor rests
   under, running the full width of the wall.
 */
-.tier + .tier {
-  margin-top: 1.6rem;
-}
-
 .tier-head {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -483,5 +479,16 @@ html[data-motion='less'] .stall {
 
   .sign-pair .henhouse-sign-text span {
     display: none;
+  }
+}
+
+/* The narrowest phones: closer to the nails, or the two of them stick out of the barn. */
+@media (max-width: 22rem) {
+  .sign-pair .workshop-sign {
+    padding-inline: 0.5rem;
+  }
+
+  .sign-pair .henhouse-sign-text strong {
+    font-size: 1.0625rem;
   }
 }

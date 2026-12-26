@@ -40,9 +40,13 @@ interface Props {
   returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | 'tally' | { chapter: SectionId } | null;
 }
 
+/** The floor looked at last. Outlives the barn, which goes away while a level is played, but not the page. */
+let lastFloor: SectionId | null = null;
+
 /**
- * The level list is the front of a barn, with one floor per difficulty tier or chapter. Each level
- * is a stall, and the stall shows its state:
+ * The level list is the front of a barn, with one floor per difficulty tier or chapter. There are far too many to
+ * show under each other, so there is one at a time, and a bar to get to the others. Each level is a stall, and the
+ * stall shows its state:
  *  - solved: the door is open and a hen looks out over it;
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
@@ -73,10 +77,24 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
       rank,
       stars: all.reduce((n, e) => n + (progress[e.level.id]?.stars ?? 0), 0),
       of: all.length * 3,
+      from: all[0].i + 1,
+      to: all.at(-1)!.i + 1,
       entries: all.filter((e) => matches(filter, e.level, progress, feathers)),
     };
   }).filter((s) => s.entries.length > 0);
   const shown = sections.flatMap((s) => s.entries.map((e) => e.i));
+  const floorOf = (index: number | undefined): SectionId | null => (index === undefined ? null : sectionOf(levels[index]));
+  const [floor, setFloor] = useState<SectionId>(() => {
+    if (typeof returnTo === 'number') return floorOf(nearestTo(returnTo, shown)) ?? 'easy';
+    if (returnTo && typeof returnTo === 'object') return returnTo.chapter;
+    return lastFloor ?? floorOf(upNext?.index) ?? 'easy';
+  });
+  useEffect(() => {
+    lastFloor = floor;
+  }, [floor]);
+  // The filter may leave nothing of that floor. Then it is the next one with something on it.
+  const rankOf = (id: SectionId) => SECTIONS.findIndex((s) => s.id === id);
+  const tier = sections.find((s) => s.rank >= rankOf(floor)) ?? sections.at(-1);
   const stalls = useRef<Array<HTMLButtonElement | null>>([]);
   const henhouse = useRef<HTMLButtonElement>(null);
   const daily = useRef<HTMLButtonElement>(null);
@@ -209,8 +227,8 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
           </div>
 
           {started && <LevelFilter ref={picker} filter={filter} onChange={setFilter} count={shown.length} />}
-          {shown.length > 0 ? (
-            <ChapterBar chapters={sections} tallies={started} />
+          {tier ? (
+            <ChapterBar chapters={sections} current={tier.id} tallies={started} onPick={setFloor} />
           ) : (
             <NothingLeft
               ref={showAll}
@@ -222,83 +240,81 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
             />
           )}
 
-          {sections.map(({ rank, entries, stars, of, ...tier }) => {
-            return (
-              <section className="tier" key={tier.id} aria-labelledby={`tier-${tier.id}`}>
-                <header className="tier-head">
-                  <h2 id={`tier-${tier.id}`} tabIndex={-1}>
-                    {rank < DIFFICULTIES.length && (
-                      <span className="pips" aria-hidden>
-                        {DIFFICULTIES.map((d, k) => (
-                          <i key={d.id} className={k <= rank ? 'pip pip-on' : 'pip'} />
-                        ))}
-                      </span>
-                    )}
-                    {tier.label}
-                  </h2>
-                  <p className="tier-blurb">{tier.blurb}</p>
-                  {started && (
-                    <p className="tier-tally">
-                      <Star on size={14} />
-                      {stars} of {of}
-                    </p>
+          {tier && (
+            <section className="tier" key={tier.id} aria-labelledby={`tier-${tier.id}`}>
+              <header className="tier-head">
+                <h2 id={`tier-${tier.id}`} tabIndex={-1}>
+                  {tier.rank < DIFFICULTIES.length && (
+                    <span className="pips" aria-hidden>
+                      {DIFFICULTIES.map((d, k) => (
+                        <i key={d.id} className={k <= tier.rank ? 'pip pip-on' : 'pip'} />
+                      ))}
+                    </span>
                   )}
-                </header>
+                  {tier.label}
+                </h2>
+                <p className="tier-blurb">{tier.blurb}</p>
+                {started && (
+                  <p className="tier-tally">
+                    <Star on size={14} />
+                    {tier.stars} of {tier.of}
+                  </p>
+                )}
+              </header>
 
-                <ol className="stalls">
-                  {entries.map(({ level, i }) => {
-                    const open = isUnlocked(i, levels, progress);
-                    const best = progress[level.id];
-                    // Like the challenge itself, its feather stays a secret until the level is solved.
-                    const feather = best && level.bonus ? feathers.has(level.id) : null;
-                    const state = best ? 'stall-done' : open ? 'stall-open' : 'stall-locked';
-                    return (
-                      <li key={level.id}>
-                        <button
-                          ref={(el) => {
-                            stalls.current[i] = el;
-                          }}
-                          className={`stall ${state}${i === upNext?.index && !best ? ' stall-next' : ''}${level.boss ? ' stall-boss' : ''}`}
-                          disabled={!open}
-                          onClick={() => onPlay(i)}
-                          aria-label={
-                            open
-                              ? `Level ${i + 1}, ${level.title}, ${level.boss ? 'boss of ' : ''}${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}`
-                              : `Level ${i + 1}, ${level.boss ? 'boss of ' : ''}${tier.label}, locked. Solve an earlier ${tier.label} level to open it.`
-                          }
-                        >
-                          <span className="stall-door">
-                            {best && <Mascot />}
-                            {!open && <LockIcon />}
-                            {level.season && <SeasonMark season={level.season} />}
-                            {level.boss && <BossTag size={15} />}
+              <ol className="stalls">
+                {tier.entries.map(({ level, i }) => {
+                  const open = isUnlocked(i, levels, progress);
+                  const best = progress[level.id];
+                  // Like the challenge itself, its feather stays a secret until the level is solved.
+                  const feather = best && level.bonus ? feathers.has(level.id) : null;
+                  const state = best ? 'stall-done' : open ? 'stall-open' : 'stall-locked';
+                  return (
+                    <li key={level.id}>
+                      <button
+                        ref={(el) => {
+                          stalls.current[i] = el;
+                        }}
+                        className={`stall ${state}${i === upNext?.index && !best ? ' stall-next' : ''}${level.boss ? ' stall-boss' : ''}`}
+                        disabled={!open}
+                        onClick={() => onPlay(i)}
+                        aria-label={
+                          open
+                            ? `Level ${i + 1}, ${level.title}, ${level.boss ? 'boss of ' : ''}${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}`
+                            : `Level ${i + 1}, ${level.boss ? 'boss of ' : ''}${tier.label}, locked. Solve an earlier ${tier.label} level to open it.`
+                        }
+                      >
+                        <span className="stall-door">
+                          {best && <Mascot />}
+                          {!open && <LockIcon />}
+                          {level.season && <SeasonMark season={level.season} />}
+                          {level.boss && <BossTag size={15} />}
+                        </span>
+                        <span className="stall-num">{i + 1}</span>
+                        {feather !== null && (
+                          <span className="stall-feather">
+                            <FeatherIcon on={feather} size={20} />
                           </span>
-                          <span className="stall-num">{i + 1}</span>
-                          {feather !== null && (
-                            <span className="stall-feather">
-                              <FeatherIcon on={feather} size={20} />
-                            </span>
-                          )}
-                          <span className="stall-plate">
-                            <span className="stall-title">{level.title}</span>
-                            {open && <Stars count={best?.stars ?? 0} size={14} />}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-            );
-          })}
+                        )}
+                        <span className="stall-plate">
+                          <span className="stall-title">{level.title}</span>
+                          {open && <Stars count={best?.stars ?? 0} size={14} />}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
         </div>
         <div className="barn-ground" aria-hidden />
       </div>
 
       <footer className="select-foot">
         <p>
-          Every row is open from the start. Solving a level opens the next two in its row, so you can always
-          skip one that has you stuck.
+          Every chapter is open from the start. Solving a level opens the next two in its chapter, so you can
+          always skip one that has you stuck.
         </p>
       </footer>
     </main>
