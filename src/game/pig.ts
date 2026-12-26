@@ -74,7 +74,7 @@ export interface Pig extends Walker {
 interface Corn {
   def: PieceDef;
   body: Body;
-  r: number;
+  readonly r: number;
 }
 
 interface Board {
@@ -118,7 +118,7 @@ export class Pigs {
   constructor(private readonly board: Board) {
     const { world, pieces, level } = board;
     this.weight = weightIn(world);
-    this.wanted = new Set(level.win.flatMap((c) => (c.type === 'not' || c.type === 'eaten' ? [] : 'b' in c ? [c.a, c.b] : [c.a])));
+    this.wanted = new Set(level.win.flatMap((c) => (c.type === 'not' || c.type === 'eaten' || c.type === 'popped' ? [] : 'b' in c ? [c.a, c.b] : [c.a])));
     for (const { def, body } of pieces) {
       if (def.shape.kind === 'star') this.corn.push({ def, body, r: def.shape.r });
       if (def.shape.kind !== 'pig') continue;
@@ -128,6 +128,11 @@ export class Pigs {
       });
     }
     this.legs = new Legs(board, this.pigs, () => BUILD);
+  }
+
+  /** Popcorn is corn to him (popcorn.ts). It can be on the move, and get bigger. */
+  smell({ def, body }: { def: PieceDef; body: Body }): void {
+    this.corn.push({ def, body, get r() { return body.getFixtureList()!.getShape().getRadius(); } });
   }
 
   isEaten(body: Body): boolean {
@@ -227,7 +232,7 @@ export class Pigs {
   /** Which corn he wants, and how near he gets to it. */
   private think(p: Pig): void {
     if (!p.stands || (p.turns >= MOST_TURNS && !this.board.level.free)) return;
-    const all = this.corn.filter((c) => !this.eaten.has(c.body));
+    const all = this.corn.filter((c) => !this.eaten.has(c.body) && c.body.isActive());
     const { x } = p.body.getPosition();
     const had = p.corn;
     p.corn = null;
@@ -292,7 +297,7 @@ export class Pigs {
   // ---------------------------------------------------------------- eating
 
   private munch(p: Pig, dt: number): void {
-    const corn = !p.turning && !p.chewing && this.corn.find((c) => !this.eaten.has(c.body) && this.reaches(p, c));
+    const corn = !p.turning && !p.chewing && this.corn.find((c) => !this.eaten.has(c.body) && c.body.isActive() && this.reaches(p, c));
     if (!corn) {
       p.biting = 0;
       return;

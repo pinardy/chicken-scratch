@@ -9,6 +9,7 @@ import { birdOf, type Bird, type Fires } from './fire';
 import { FLIGHT } from './foxes';
 import type { Ice } from './melt';
 import type { Rockets } from './rockets';
+import type { Popcorn } from './popcorn';
 import type { Snow } from './snow';
 import { bodiesOf } from './stroke';
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from './types';
@@ -71,6 +72,7 @@ interface Board {
   readonly rockets: Rockets | null;
   readonly ice: Ice | null;
   readonly snow: Snow | null;
+  readonly popcorn: Popcorn | null;
   readonly crates: Crates | null;
   readonly crows: Crows | null;
   readonly bees: Bees | null;
@@ -210,6 +212,7 @@ export class Storm {
     rockets?.light(body);
     ice?.strike(body);
     snow?.strike(body);
+    this.board.popcorn?.strike(body);
     crates?.strike(body, at);
   }
 

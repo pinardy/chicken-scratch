@@ -8,6 +8,7 @@ import { henDrop } from '../../game/crates';
 import { safeDrop } from '../../game/eggs';
 import { METAL_DENSITY } from '../../game/magnets';
 import { gravityOf } from '../../game/moon';
+import { PUFF } from '../../game/popcorn';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { CrowFields, DogFields, GoatFields, MoleFields, PigFields, SheepFields } from './AnimalFields';
 import { BellFields } from './BellFields';
@@ -235,6 +236,20 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
           />
           {round}
           {weight}
+        </>
+      );
+    case 'kernel':
+      return (
+        <>
+          <Check label="Popped already" on={!p.pops} onChange={(on) => p.shape.kind === 'ball' && set({ pops: on ? undefined : 2, shape: { kind: 'ball', r: p.shape.r * (on ? PUFF : 1 / PUFF) }, density: (p.density ?? 1) * (on ? 1 / PUFF ** 2 : PUFF ** 2) }, 'popped')} />
+          {p.pops && <Slider label="Pops after" value={p.pops} min={0.5} max={15} step={0.5} show={seconds} onChange={(v) => set({ pops: v }, 'pops')} />}
+          <p className="field-note">
+            {p.pops
+              ? 'It gets hot inside the ring around a fire, and that adds up. Then it jumps, gets twice as wide and pushes away what it touches. The arrow shows which way it would jump.'
+              : 'Light and soft: it floats, burns, and an egg can land on it. The pig likes it as much as corn.'}
+          </p>
+          {round}
+          {p.pops && weight}
         </>
       );
     case 'crate':

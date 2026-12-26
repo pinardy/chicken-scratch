@@ -39,6 +39,7 @@ import { paintSpores } from './mushrooms';
 import { drawPiece, layerOf } from './pieces';
 import { paintPigPlans, paintPigs } from './pig';
 import { paintPondAir, paintPondFront } from './pond';
+import { paintPopcorn, paintPops } from './popcorn';
 import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
 import { paintAim, paintBands, paintForks } from './sling';
@@ -159,6 +160,7 @@ export class LivePainter {
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
     paintHatching(ctx, game, overlay.clock, this.pose);
+    paintPopcorn(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);
     paintShells(ctx, game, overlay.clock === 0);
     this.paintPivots(game);
@@ -182,6 +184,7 @@ export class LivePainter {
     paintScraps(ctx, game, overlay.clock === 0);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     paintDrips(ctx, game, overlay.clock === 0, this.pose);
+    paintPops(ctx, game, overlay.clock === 0);
     if (game.crates) {
       paintBursts(ctx, game.crates, overlay.clock === 0);
       paintShards(ctx, game.crates, overlay.clock === 0);

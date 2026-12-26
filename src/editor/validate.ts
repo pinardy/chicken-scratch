@@ -244,7 +244,9 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const hatches = solid && !fixed && !swings && !out.fire && !out.metal && shape.kind === 'ball' && skin === 'egg' ? maybe(r.hatches, NUM.hatches) : undefined;
   if (hatches) out.hatches = hatches;
   const pops = solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && r.skin === 'kernel' ? maybe(r.pops, NUM.pops) : undefined;
-  if (pops) [out.pops, out.skin] = [pops, 'kernel'];
+  if (pops) out.pops = pops;
+  // Without that it is popcorn from the start.
+  if (solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && r.skin === 'kernel') out.skin = 'kernel';
   if (r.coat !== undefined && fixed && !nailed && !out.fire && !burns && !breaks && (isBox || shape.kind === 'poly')) {
     if (r.coat === 'ice' || r.coat === 'snow') out.coat = r.coat;
   }
@@ -336,7 +338,7 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
     case 'hatched':
       return { type: 'hatched', a: pieces.find((p) => p.id === r.a && p.hatches)?.id ?? bad('no such egg') };
     case 'eaten':
-      return { type: 'eaten', a: pieces.find((p) => p.id === r.a && p.shape.kind === 'star')?.id ?? bad('no such corn') };
+      return { type: 'eaten', a: pieces.find((p) => p.id === r.a && (p.shape.kind === 'star' || p.skin === 'kernel'))?.id ?? bad('no such corn') };
     case 'struck':
       return { type: 'struck', a: piece(r.a) };
     case 'grown':
@@ -344,7 +346,7 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
     case 'spinning':
       return { type: 'spinning', a: pieces.find((p) => p.id === r.a && p.hub)?.id ?? bad('no such hub') };
     case 'popped':
-      return { type: 'popped', a: pieces.find((p) => p.id === r.a && p.pops)?.id ?? bad('no such kernel') };
+      return { type: 'popped', a: pieces.find((p) => p.id === r.a && p.skin === 'kernel')?.id ?? bad('no such kernel') };
     case 'rung':
       return { type: 'rung', a: pieces.find((p) => p.id === r.a && p.bell)?.id ?? bad('no such bell') };
     case 'burning':
@@ -416,7 +418,7 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.pours).length > MOST.cans) bad('too many watering cans');
     if (pieces.filter((p) => p.hub).length > MOST.hubs) bad('too many hubs');
     if (pieces.filter((p) => p.geyser).length > MOST.geysers) bad('too many geysers');
-    if (pieces.filter((p) => p.pops).length > MOST.kernels) bad('too many kernels');
+    if (pieces.filter((p) => p.skin === 'kernel').length > MOST.kernels) bad('too many kernels');
     if (pieces.filter((p) => p.herds).length > MOST.dogs) bad('too many dogs');
     if (pieces.filter((p) => p.shies).length > MOST.sheep) bad('too many sheep');
     if (pieces.filter((p) => p.bell).length > MOST.bells) bad('too many bells');

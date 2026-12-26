@@ -42,6 +42,7 @@ import { Pigs } from './pig';
 import { Mushrooms, isPatch } from './mushrooms';
 import { Oneways, isOneway } from './oneway';
 import { Pond } from './pond';
+import { Popcorn, isCorn } from './popcorn';
 import { Rockets } from './rockets';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
 import { Slings, type Pull } from './sling';
@@ -285,6 +286,8 @@ export class Game {
   readonly tilt: Tilt | null;
   /** Mushrooms that shrink and grow things, on levels that have them. */
   readonly mushrooms: Mushrooms | null;
+  /** Kernels of popcorn, on levels that have them. */
+  readonly popcorn: Popcorn | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -346,7 +349,7 @@ export class Game {
       : null;
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
     for (const p of this.pieces) if (isSlick(p.def)) this.honey?.know(p.body, 'ice');
-    if (this.eggs && this.honey) this.eggs.soft = (body) => this.honey!.has(body);
+    if (this.eggs && (this.honey || level.pieces.some(isCorn))) this.eggs.soft = (body) => Boolean(this.honey?.has(body) || this.popcorn?.isPopped(body));
     this.slings = level.pieces.some((p) => p.sling) ? new Slings(this.world, this.pieces, (body) => (this.honey ? this.honey.clump(body) : [body])) : null;
     this.stamps = level.stamps?.length ? new Stamps(level.stamps, this.world, this.height, level.noDraw ?? [], (f) => this.blocksInk(f), this.mirror) : null;
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
@@ -385,6 +388,7 @@ export class Game {
     this.herd = level.pieces.some(isHerder) ? new Herd(this) : null;
     this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
     this.mushrooms = level.pieces.some(isPatch) ? new Mushrooms(this) : null;
+    this.popcorn = level.pieces.some(isCorn) ? new Popcorn(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -991,6 +995,7 @@ export class Game {
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
     this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far) || this.geysers?.wets(body)));
     this.mushrooms?.after(STEP);
+    this.popcorn?.after(STEP, this.status === 'running');
     this.flags?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
@@ -1039,7 +1044,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

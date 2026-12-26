@@ -499,6 +499,14 @@ export const BONUSES: Record<string, Bonus> = {
   'sheep-leap': ink(2.4),
   'sheep-turn': { type: 'shapes', max: 1 },
   'sheep-trials': time(17),
+
+  // ---- popcorn
+  'popcorn-quiz': ink(2.1),
+  'popcorn-fuse': ink(2.8),
+  'popcorn-jump': ink(0.35),
+  'popcorn-cushion': ink(0.45),
+  'popcorn-full': straight,
+  'popcorn-boss': ink(3.5),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

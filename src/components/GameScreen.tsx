@@ -29,6 +29,7 @@ import { describeMoles } from '../game/mole';
 import { describeMoon, gravityOf } from '../game/moon';
 import { describePigs } from '../game/pig';
 import { describeHerd } from '../game/herd';
+import { describePopcorn } from '../game/popcorn';
 import { describeCrows } from '../game/crow';
 import { describeGoats } from '../game/goat';
 import { describeSlings } from '../game/sling';
@@ -511,6 +512,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),
               game.hatching && describeHatching(game.hatching),
+              game.popcorn && describePopcorn(game.popcorn),
               game.rockets && describeRockets(game.rockets),
               game.crates && describeBreakables(game.crates),
               game.ice && describeIce(game.ice),
