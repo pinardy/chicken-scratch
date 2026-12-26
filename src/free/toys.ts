@@ -1,6 +1,7 @@
 import { CATALOG, KINDS, kindOf, type Kind } from '../editor/catalog';
 import { MOST } from '../editor/limits';
 import { addPiece, full, keepOnBoard, moveTo, patch, resize, setPiece, shift } from '../editor/ops';
+import { fitScale } from '../editor/scales';
 import { boundsOf, localBox, type Box } from '../editor/shapes';
 import { levelId } from '../editor/validate';
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../game/types';
@@ -89,6 +90,8 @@ export const canTurn = (p: PieceDef) => !['ball', 'star', 'fox', 'mill'].include
 export function resized(p: PieceDef, way: 1 | -1): PieceDef {
   const b = localBox(p.shape);
   const k = STEP_UP ** way;
+  // Bigger scales have longer arms.
+  if (p.scale) return fitScale({ ...p, scale: { ...p.scale, arm: Math.round(p.scale.arm * k * 10) / 10 } });
   const w = (b.x1 - b.x0) * k;
   // Flat things get longer, not thicker.
   const h = ['cup', 'cart', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet || p.sling ? (b.y1 - b.y0) * k : undefined;

@@ -1,6 +1,7 @@
 import { animalHeight, animalParts } from '../game/animals';
 import { cartPlan } from '../game/carts';
 import { DEG } from '../game/geometry';
+import { scaleParts } from '../game/scales';
 import { tractorHeight } from '../game/tractor';
 import type { PieceDef, ShapeDef, Vec } from '../game/types';
 import { foxFacing, foxParts } from '../game/yard';
@@ -86,7 +87,8 @@ function localParts(def: PieceDef): Array<Vec[]> {
       return [...parts, ...axles.map(([x, y]) => rect(x - r, y - r, x + r, y + r))];
     }
     default:
-      return [rect(b.x0, b.y0, b.x1, b.y1)];
+      // The beam of a pair of scales and its pans are as much in the way as its post.
+      return [rect(b.x0, b.y0, b.x1, b.y1), ...(def.scale ? scaleParts(def.scale).map((r) => rect(r.x0, b.y1 + r.y0, r.x1, b.y1 + r.y1)) : [])];
   }
 }
 
@@ -136,6 +138,7 @@ export function distanceTo(def: PieceDef, p: Vec): number {
   }
   const b = localBox(def.shape);
   const [x, y] = toLocal(def, p);
+  if (def.scale) return Math.min(...localParts(def).map((pts) => distanceToPoly(pts, [x, y])));
   if (def.shape.kind === 'poly') return distanceToPoly(def.shape.points, [x, y]);
   return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
 }

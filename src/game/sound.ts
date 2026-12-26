@@ -335,6 +335,17 @@ export const sfx = {
     note(330, 0, 0.11, 'triangle', 0.016, 375);
     note(290, 0.09, 0.13, 'triangle', 0.012, 250);
   },
+  /** The beam of a pair of scales goes over: brass on its pin, low and slow, barely there. */
+  sway(): void {
+    note(245, 0, 0.16, 'triangle', 0.016, 205);
+    note(520, 0.03, 0.09, 'sine', 0.006, 470);
+  },
+  /** And comes to hang level: the little bell on the post, once and clear. */
+  trueUp(): void {
+    note(1568, 0, 0.5, 'sine', 0.06, 1560);
+    note(3136, 0, 0.22, 'sine', 0.016, 3130);
+    note(2349, 0.01, 0.3, 'triangle', 0.012, 2340);
+  },
   /** The whole board goes over to one side: the planks groan, and the cowbell on it says so. */
   tipBoard(): void {
     note(165, 0, 0.2, 'triangle', 0.05, 122);

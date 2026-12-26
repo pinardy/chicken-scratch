@@ -78,8 +78,11 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.pigs?.isEaten(body));
     }
-    // TODO: `balanced` is for whoever builds the scales, and `bloomed` for whoever builds the sunbeams.
-    case 'balanced':
+    case 'balanced': {
+      const body = game.body(c.a);
+      return Boolean(body && game.scales?.isBalanced(body));
+    }
+    // TODO: `bloomed` is for whoever builds the sunbeams.
     case 'bloomed':
       return false;
     case 'rung': {

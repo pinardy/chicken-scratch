@@ -1,6 +1,7 @@
 import { BOARD_H, BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../game/types';
 import { animalHeight } from '../game/animals';
 import { HANGER, WHEEL_R, lowestTop } from '../game/lifts';
+import { DIAL_R } from '../game/scales';
 import { tractorHeight } from '../game/tractor';
 import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
@@ -107,7 +108,8 @@ export function keepOnBoard(p: PieceDef, x: number, y: number): Vec {
   const b = boundsOf({ ...p, x: 0, y: 0 });
   if (p.fixed && ['shelf', 'slope', 'plank'].includes(kindOf(p))) return [clamp(x, 0, BOARD_W), clamp(y, 0, BOARD_H)];
   // Its wheel has to be on the board as well.
-  const over = p.lift ? HANGER + 2 * WHEEL_R : 0;
+  // And so does the dial of a pair of scales.
+  const over = p.lift ? HANGER + 2 * WHEEL_R : p.scale ? DIAL_R : 0;
   return [clamp(x, -b.x0, BOARD_W - b.x1), clamp(y, -b.y0, BOARD_H - b.y1 - over)];
 }
 

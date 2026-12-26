@@ -19,6 +19,7 @@ import { describeGears } from '../game/gears';
 import { describeNight } from '../game/lights';
 import { describeIce } from '../game/melt';
 import { describeLifts } from '../game/lifts';
+import { describeScales, readScales } from '../game/scales';
 import { describeMills } from '../game/mills';
 import { describeOneways } from '../game/oneway';
 import { describeTurnstiles } from '../game/turnstile';
@@ -524,6 +525,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.oneways && describeOneways(level.pieces),
               game.mirror && describeMirror(),
               game.lifts && describeLifts(game.lifts),
+              game.scales && describeScales(game.scales),
               level.dark && describeNight(level.pieces),
               level.moon && describeMoon(),
               game.slings && describeSlings(game.slings),
@@ -580,6 +582,11 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           {level.flood && (
             <p className="hidden-text" role="status">
               {!over && (hud.flood === 'rising' ? 'The water is coming up.' : hud.flood === 'full' && 'The water has stopped rising.')}
+            </p>
+          )}
+          {game.scales && (
+            <p className="hidden-text" role="status">
+              {!over && hud.settled && readScales(game.scales)}
             </p>
           )}
           <p className="hidden-text" role="status">

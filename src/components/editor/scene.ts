@@ -80,6 +80,8 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   geyser: { geyser: { every: 4, lasts: 1.5, high: 1.1 } },
   dog: { faces: 'right' },
   sheep: { faces: 'right' },
+  // Smaller than any that can be built, so that all of it fits: post, beam, pans and dial.
+  scale: { shape: { kind: 'box', w: 0.3, h: 1.1 }, scale: { arm: 0.78, drop: 0.5 } },
   // He looks to where he takes things.
   crow: { drops: [99, 0] },
   // No marker for how far it can fall.
@@ -117,8 +119,11 @@ function pictures(): Sheet {
     if (p.geyser) p.y = y - 0.6;
     // With its wheel just above it, and both in the middle of the cell.
     if (p.lift) [p.y, p.lift] = [y - 0.6, { top: y + 0.45 }];
+    // With its dial, which stands over the beam.
+    if (p.scale) p.y = y - 0.5;
     const b = boundsOf(p);
     if (p.lift) b.y1 = y + 0.95;
+    if (p.scale) b.y1 = y + 1.05;
     // The arrows round a motor.
     if (p.hub) [b.x0, b.x1] = [b.x0 - 0.25, b.x1 + 0.25];
     const x1 = b.x1 + (p.wind?.reach ?? 0);

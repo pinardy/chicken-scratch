@@ -850,4 +850,27 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 2.5, points: [[1.85, 5.56], [4.8, 7.4]] },
     { at: 4, points: [[5.4, 8.45], [8.3, 10.8]] },
   ],
+  // ---- scales
+  'scales-fair': [
+    { at: 0, points: [[6.55, 4.2], [7.85, 4.2]] },
+    { at: 1.5, points: [[6.4, 5.1], [7.7, 5.1]] },
+    { at: 3, points: [[6.45, 5.2], [7.85, 5.2]] },
+  ],
+  'scales-makeweight': [
+    { at: 0, points: [[7, 5.05]] },
+    { at: 0, points: [[7.3, 5.05]] },
+    { at: 0, points: [[7.6, 5.05]] },
+    { at: 0, points: [[7.3, 5.35]] },
+  ],
+  'scales-relief': [{ at: 0, ink: 'balloon', points: [[2.2, 4.6], [3.2, 4.6]] }],
+  'scales-tipping': [
+    { at: 0, points: zigzag(6.5, 7.3, 6.9, 7.3, 2) },
+    { at: 3.5, points: zigzag(1.55, 2.35, 7.74, 7.9, 2) },
+  ],
+  'scales-floor': [{ at: 0, points: zigzag(7.5, 9, 9.5, 10.1, 4) }],
+  'scales-weigh-in': [
+    { at: 0, points: [[3.7, 10.5], [4.2, 10.15], [4.7, 10.5]] },
+    { at: 5, points: [[0.55, 10.75], [1.05, 10.4], [1.55, 10.75]] },
+    { at: 7, points: zigzag(3.51, 4.49, 5.7, 6.45, 4) },
+  ],
 };

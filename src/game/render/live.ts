@@ -42,6 +42,7 @@ import { paintPondAir, paintPondFront } from './pond';
 import { paintPopcorn, paintPops } from './popcorn';
 import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
+import { paintScales, paintWeights } from './scales';
 import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintSplinters, paintStrain } from './thin';
@@ -143,6 +144,7 @@ export class LivePainter {
     paintTurnstiles(ctx, game, this.pose);
     paintGears(ctx, game, this.pose);
     paintLifts(ctx, game, overlay.clock, this.pose);
+    paintScales(ctx, game);
     paintCartBacks(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
@@ -225,6 +227,7 @@ export class LivePainter {
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
     paintAim(ctx, game);
+    paintWeights(ctx, game);
     this.paintStroke(game);
     paintPlan(ctx, game);
     if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);
