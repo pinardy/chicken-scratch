@@ -171,3 +171,26 @@ describe('a turnstile', () => {
     expect(game.turnstiles!.turnstiles[0].turned).toBeGreaterThan(0.2);
   });
 });
+
+describe('the prize pig', () => {
+  it('carries a battery on its back, and lights a lamp for as long as it stands under it', () => {
+    const pig: PieceDef = { id: 'pig', shape: { kind: 'pig', w: 1.8 }, x: 2, y: 0.54, density: 1, trots: 1.3 };
+    const battery: PieceDef = { id: 'battery', shape: { kind: 'box', w: 0.8, h: 0.5 }, x: 1.95, y: 1.2, battery: true, density: 0.5 };
+    const bulb: PieceDef = { id: 'bulb', shape: { kind: 'box', w: 0.6, h: 1.1 }, x: 5, y: 1.95, fixed: true, bulb: 3 };
+    const corn: PieceDef = { id: 'corn', shape: { kind: 'star', r: 0.4 }, x: 8.4, y: 0.5 };
+    const game = play([pig, battery, bulb, corn], {}, 8);
+    expect(game.circuits!.count.powerUps).toBe(1);
+    expect(game.circuits!.count.powerDowns).toBe(1);
+  });
+});
+
+describe('a mole', () => {
+  it('can throw a cannonball only once mushrooms have shrunk it', () => {
+    const mole: PieceDef = { id: 'mole', shape: { kind: 'box', w: 1.8, h: 0.7 }, x: 4, y: 0.35, fixed: true, mole: { every: 1, first: 3, kick: 12 } };
+    const iron: PieceDef = { id: 'iron', shape: { kind: 'ball', r: 0.5 }, x: 4, y: 5, metal: true };
+    const patch: PieceDef = { id: 'patch', shape: { kind: 'box', w: 1.6, h: 0.8 }, x: 4, y: 3, fixed: true, mushroom: 'shrink' };
+    expect(play([mole, iron, patch], {}, 3.9).moles!.count.heaves).toBe(1);
+    const big = play([mole, iron], {}, 3.9).moles!.count;
+    expect([big.heaves, big.bonks]).toEqual([0, 1]);
+  });
+});

@@ -481,6 +481,16 @@ export const BONUSES: Record<string, Bonus> = {
   'gear-idler': ink(15.5),
   'gear-power': ink(13.5),
   'gear-clockwork': ink(25),
+
+  // ---- county fair
+  'county-power-hog': ink(1.7),
+  'county-bees-knees': time(7.2),
+  'county-blue': avoid('Don\u2019t touch the beam with anything you draw.', touch(DRAWN, 'sill')),
+  'county-marrow': ink(2.1),
+  'county-striker': straight,
+  'county-coconut': ink(3.3),
+  'county-wheel': time(12.4),
+  'county-best': ink(10.6),
 };
 
 export function withBonus(level: LevelDef): LevelDef {
