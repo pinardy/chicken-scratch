@@ -20,6 +20,7 @@ import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
+import { paintGeysers, paintJetTimes, paintSpray } from './geyser';
 import { paintGlow, paintHatching, paintShells } from './hatching';
 import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
@@ -142,6 +143,7 @@ export class LivePainter {
     paintHives(ctx, game, overlay.clock === 0);
     paintBells(ctx, game, overlay.clock === 0);
     paintMoles(ctx, game, overlay.clock === 0, this.pose);
+    paintGeysers(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
     paintRockets(ctx, game, overlay.clock, this.pose);
     paintStrain(ctx, game, this.pose);
@@ -164,6 +166,7 @@ export class LivePainter {
     if (!game.level.dark) guides();
     paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
+    paintSpray(ctx, game, overlay.clock === 0);
     paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
@@ -199,6 +202,7 @@ export class LivePainter {
     paintRings(ctx, game, overlay.clock === 0);
     if (game.status === 'ready') {
       paintMoleDots(ctx, game);
+      paintJetTimes(ctx, game);
       paintPigPlans(ctx, game);
     }
     this.paintPins(game);

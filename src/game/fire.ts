@@ -2,6 +2,7 @@ import { AABB, BoxShape, CircleShape, Distance, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import type { DrawnShape, Pin, PieceInstance, Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength, turnAngle } from './geometry';
+import type { Geysers } from './geyser';
 import type { Honey } from './honey';
 import { heldTo, jointsOn, moveJoint, undoJoint } from './joints';
 import type { Mushrooms } from './mushrooms';
@@ -42,6 +43,8 @@ export const CATCH = 0.4;
 const HEAT = 0.12;
 /** Anything deeper in the water than this (m) is wet. */
 const DAMP = 0.04;
+/** A bit of line this close (m) to the jet of a geyser is wet, too. */
+const SPRAY = 0.15;
 /** How long a puff of smoke or steam hangs about (s). */
 export const PUFF_TIME = 1.1;
 /** Something that goes on burning can be heard this often (s). */
@@ -118,6 +121,7 @@ interface Board {
   readonly snow: Snow | null;
   readonly rockets: Rockets | null;
   readonly mushrooms: Mushrooms | null;
+  readonly geysers: Geysers | null;
   readonly level: { free?: boolean };
 }
 
@@ -368,7 +372,7 @@ export class Fires {
 
   /** Water puts things out. */
   private quench(): void {
-    if (!this.board.pond) return;
+    if (!this.board.pond && !this.board.geysers) return;
     for (const k of this.kindling) {
       if (k.litAt === null || !this.isWet(k)) continue;
       k.litAt = null;
@@ -390,6 +394,7 @@ export class Fires {
   }
 
   private isWet({ body }: Kindling): boolean {
+    if (this.board.geysers?.wets(body)) return true;
     // The pond knows what is dry inside a boat. What is nailed down isn't in one.
     if (body.isDynamic()) return this.board.pond?.isWet(body) ?? false;
     return (this.board.pond?.water ?? []).some((r) => {
@@ -402,8 +407,9 @@ export class Fires {
   }
 
   private isBitWet(b: Bit): boolean {
-    if (!this.board.pond?.isWet(b.body)) return false;
     const [x, y] = middleOf(b.body, midpoint(b.points));
+    if (this.board.geysers?.reaches([x, y], SPRAY)) return true;
+    if (!this.board.pond?.isWet(b.body)) return false;
     return this.board.pond.water.some((r) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h - DAMP);
   }
 

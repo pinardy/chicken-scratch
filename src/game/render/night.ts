@@ -4,6 +4,7 @@ import { BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec }
 import { isAnimal } from '../animals';
 import { isOneway } from '../oneway';
 import { slingParts } from '../sling';
+import { coneParts } from '../geyser';
 import { moundParts } from '../mole';
 import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
@@ -12,6 +13,7 @@ import { sunOf } from './backdrop';
 import { paintNightSign } from './bell';
 import { MOON_R, disc } from './dusk';
 import { paintFloodMark } from './flood';
+import { paintNightJets, paintPlumes } from './geyser';
 import { paintNightMirror } from './mirror';
 import { onewayMarks } from './oneway';
 import { piecePath } from './pieces';
@@ -70,6 +72,7 @@ export class NightPainter {
     if (!dim) {
       const goals = goalPieces(game.level);
       for (const p of game.pieces) if (!isStill(p.def) && p.body.isActive()) this.outline(n, game, p, goals.has(p.def.id));
+      paintNightJets(n, game);
       corn(n);
       n.globalAlpha = 0.7;
       ink(n);
@@ -131,6 +134,7 @@ export class NightPainter {
     for (const p of game.pieces) if (isStill(p.def)) this.outline(c, game, p, goals.has(p.def.id));
     this.paintGoals(c, game);
     if (game.crows) paintDrops(c, game.crows);
+    if (game.geysers) paintPlumes(c, game, true);
   }
 
   /** Zones and height lines, brighter than they would be under the dark. */
@@ -162,13 +166,14 @@ export class NightPainter {
     else if (def.shape.kind === 'mill') sailsPath(c, piece);
     else if (def.sling) polygons(c, slingParts(def).fork);
     else if (def.mole) polygons(c, moundParts(def));
+    else if (def.geyser) polygons(c, coneParts(def));
     else if (def.snips) polygons(c, [handleOutline(def)]);
     else piecePath(c, def);
     if (isOneway(def)) onewayMarks(c, def);
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();
-    if (fox || def.sling || def.bees || def.bell || def.mole || isAnimal(def.shape) || def.shape.kind === 'mill') {
+    if (fox || def.sling || def.bees || def.bell || def.mole || def.geyser || isAnimal(def.shape) || def.shape.kind === 'mill') {
       // They are made of parts, and only the outer edge is wanted: put the dark back inside.
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';

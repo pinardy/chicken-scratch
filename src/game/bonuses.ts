@@ -465,6 +465,14 @@ export const BONUSES: Record<string, Bonus> = {
   'elastic-toss': also('Tie something to the wall in the middle.', touch(DRAWN, 'wall')),
   'elastic-ejector': also('Tie something to both walls.', [touch(DRAWN, 'leftWall'), touch(DRAWN, 'rightWall')]),
   'elastic-finale': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
+
+  // ---- geysers
+  'geyser-liftoff': ink(1.2),
+  'geyser-hens': avoid('Don\u2019t let the hens touch each other.', touch('hen', 'hen2')),
+  'geyser-shutter': ink(2.6),
+  'geyser-hotfoot': dots,
+  'geyser-relay': straight,
+  'geyser-boss': ink(7.8),
 };
 
 export function withBonus(level: LevelDef): LevelDef {
