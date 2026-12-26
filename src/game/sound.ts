@@ -325,6 +325,22 @@ export const sfx = {
     note(130, 0, 0.3, 'triangle', 0.07, 92);
     note(205, 0.04, 0.24, 'triangle', 0.03, 150);
   },
+  /** The engine of a tractor catches: three coughs, each a little surer than the last. */
+  crank(): void {
+    note(62, 0, 0.09, 'triangle', 0.03, 48);
+    note(70, 0.13, 0.09, 'triangle', 0.04, 52);
+    note(80, 0.24, 0.12, 'triangle', 0.05, 58);
+  },
+  /** And one putt of it as it drives: low and soft, with a little tick of the valve on top. */
+  putter(): void {
+    note(78, 0, 0.08, 'triangle', 0.04, 54);
+    note(190, 0.005, 0.03, 'square', 0.004, 150);
+  },
+  /** And it cuts out: two putts that sink, and no third. */
+  conk(): void {
+    note(70, 0, 0.1, 'triangle', 0.04, 46);
+    note(54, 0.16, 0.16, 'triangle', 0.035, 34);
+  },
   /** An axle that could do with a drop of oil: two thin squeaks, up and down, barely there. */
   axle(): void {
     note(1240, 0, 0.09, 'triangle', 0.014, 1480);

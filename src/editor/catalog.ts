@@ -244,6 +244,12 @@ export function nameOf(level: LevelDef, def: PieceDef): string {
   const alike = level.pieces.filter((p) => kindOf(p) === kind);
   // A bell goes by its sign, as long as it is the only one with it.
   if (def.bell && alike.length > 1 && alike.every((p) => p === def || p.bell !== def.bell)) return `${signOf(def.bell)} bell`;
+  // A tractor without an engine is a trailer.
+  if (kind === 'tractor') {
+    const same = alike.filter((p) => !p.drives === !def.drives);
+    const called = def.drives ? 'tractor' : 'trailer';
+    return same.length > 1 ? `${called} ${same.findIndex((p) => p.id === def.id) + 1}` : called;
+  }
   const { noun } = CATALOG[kind];
   return alike.length > 1 ? `${noun} ${alike.findIndex((p) => p.id === def.id) + 1}` : noun;
 }

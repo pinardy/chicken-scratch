@@ -15,8 +15,8 @@ export function holds(c: Cond, game: Game): boolean {
       const others = new Set(targets(c.b, game));
       return targets(c.a, game).some((body) => {
         for (let e = body.getContactList(); e; e = e.next ?? null) {
-          // What is on its way through a one-way platform doesn't touch it.
-          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other)) return true;
+          // What is on its way through a one-way platform doesn't touch it, nor a bird the wheel of a tractor that turns in front of it.
+          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other) && !game.tractors?.passes(body, e.other)) return true;
         }
         // Neither corn nor a vine can move, and the physics engine keeps no account of those.
         if (game.vines && [...others].some((o) => game.vines!.touches(body, o))) return true;

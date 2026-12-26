@@ -53,6 +53,7 @@ import { Snow, isSnowball } from './snow';
 import { Storm } from './storm';
 import { Stamps, readStamp, stampLine, type StampPose } from './stamps';
 import { Tilt } from './tilt';
+import { Tractors, isTractor } from './tractor';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -242,6 +243,8 @@ export class Game {
   readonly mills: Mills | null;
   /** Hubs and the wheels on them, on levels that have them. */
   readonly gears: Gears | null;
+  /** Tractors, on levels that have them. Their axles are hubs. */
+  readonly tractors: Tractors | null;
   /** Turnstiles, on levels that have them. */
   readonly turnstiles: Turnstiles | null;
   /** One-way platforms, on levels that have them. */
@@ -345,9 +348,10 @@ export class Game {
     this.followers = level.pieces.some((p) => isFollower(p) || hatches(p)) ? new Followers(this.world, this.pieces) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
-    this.gears = level.pieces.some(isHub) ? new Gears(this, this.byId.get('floor')!, this.pieces, (f) => this.blocksInk(f)) : null;
+    this.gears = level.pieces.some((p) => isHub(p) || isTractor(p)) ? new Gears(this, this.byId.get('floor')!, this.pieces, (f) => this.blocksInk(f)) : null;
     // A motor on a hub is as tireless as a mill, so it takes the same eye to tell when all the rest has come to a stop.
     this.mills = level.pieces.some(isMill) || this.gears?.hubs.some((h) => h.speed) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
+    this.tractors = level.pieces.some(isTractor) ? new Tractors(this.world, this.pieces, this.gears!, () => this.ropes) : null;
     this.turnstiles = level.pieces.some(isTurnstile) ? new Turnstiles(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
     this.ropes = this.inks.includes('rope') || this.inks.includes('elastic')
@@ -601,11 +605,14 @@ export class Game {
 
   /** The line without what has got in its way while it was being drawn. */
   private cutShort(line: Vec[], roping: boolean): Vec[] | null {
-    // A stamp has been tried for room right where it is, and goes in whole or not at all.
-    if (this.stamps) return line;
     const half = roping ? -KNOT_SLACK : HALF;
+    // The pen goes across a tractor. What then is no wheel of it has no business there.
+    const off = this.tractors ? this.tractors.trim(line, half, roping) : line;
+    // A stamp has been tried for room right where it is, and goes in whole or not at all.
+    if (this.stamps) return off === line ? line : null;
+    if (!off) return null;
     // A gate may have slid across it. A rope may touch one: it can be tied to it.
-    const past = this.gates ? cutAtGates(line, this.gates.gates, half) : line;
+    const past = this.gates ? cutAtGates(off, this.gates.gates, half) : off;
     // And so may the sail of a mill, or the arm of a turnstile.
     const turning = [...(this.mills?.mills ?? []), ...(this.turnstiles?.turnstiles ?? [])];
     return past && turning.length ? cutAtMills(past, turning, half) : past;
@@ -704,7 +711,7 @@ export class Game {
 
   /** Whether a line has to stop at this. */
   protected blocksInk(f: Fixture): boolean {
-    return !f.isSensor();
+    return !f.isSensor() && !this.tractors?.letsPen(f.getBody());
   }
 
   private pointClear(p: Vec): boolean {
@@ -978,6 +985,7 @@ export class Game {
     this.yard?.after(clump);
     this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf).filter((b) => !this.gears?.isKeptGoing(b))]);
     this.gears?.after(STEP);
+    this.tractors?.after(STEP, this.status === 'running');
     this.turnstiles?.after();
     this.oneways?.after();
     this.followers?.after(STEP);
@@ -1060,6 +1068,7 @@ export class Game {
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
   isMoving(): boolean {
     const running = this.status === 'running';
+    if (running && this.tractors?.busy) return true;
     if (running && (this.mills?.idle || this.geysers?.stale)) return this.busy;
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.

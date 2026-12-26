@@ -1,11 +1,13 @@
-import { AABB, GearJoint, PolygonShape, RevoluteJoint, Transform, Vec2, testOverlap } from 'planck';
+import { AABB, CircleShape, GearJoint, PolygonShape, RevoluteJoint, Transform, Vec2, testOverlap } from 'planck';
 import type { Body, Fixture, Joint, World } from 'planck';
 import type { DrawnShape } from './engine';
 import { isFollower } from './followers';
 import type { Gate, Gates } from './gates';
 import { DEG, dist, lerp, nearestOnPath, pathLength, segmentHitsRect } from './geometry';
+import { weightIn } from './moon';
 import type { Pond } from './pond';
 import { HALF } from './stroke';
+import { GROWS, PUSH, SPROUT, TORQUE, tractorPlan } from './tractor';
 import type { LevelDef, PieceDef, Vec } from './types';
 
 /**
@@ -27,6 +29,9 @@ import type { LevelDef, PieceDef, Vec } from './types';
  *    back lets it down again, so a bar that only swings doesn't get it far. It sinks back slowly once the hub stops.
  *  - A wheel that is cut or burnt through comes off, and so does a bar without the bit that was on the hub.
  *  - Nothing bumps into the hub itself. It is on the wall behind everything.
+ *  - The axles of a tractor are hubs that go where it goes (tractor.ts). What is on one doesn't bump into the tractor, takes no bird
+ *    along, and meshes with nothing: such a wheel only has to keep clear of the others. It starts small and grows, so that it
+ *    lifts the tractor instead of being stuck in the ground.
  */
 
 /** How far the teeth stick out of the line (m), and how far apart they are along it. */
@@ -44,6 +49,13 @@ const ROUND = 285 * DEG;
 /** How lopsided it may be and still be meant as a wheel: least over most reach, and how far off the middle, as a share of its radius. */
 const EVEN = 0.5;
 const OFF_CENTRE = 0.5;
+/**
+ * On an axle, it is enough to go this far round if something solid is in the way of the rest: that is what runs this close along it (m),
+ * or what both its ends stand this close to.
+ */
+const ARCH = 135 * DEG;
+const ALONG = 0.1;
+const FOOT = 0.3;
 /** The least a wheel sticks out beyond its hub (m). */
 const RIM = 0.12;
 /** If there is no room for a wheel, it is made smaller by this share, and again, down to that. */
@@ -52,6 +64,10 @@ const LEAST = 0.7;
 
 /** A wheel keeps this far clear of what is there already (m), or it would grind against it for ever. */
 const SPARE = 0.03;
+/** A wheel on an axle that turns no faster than this (rad/s) is standing still: its tractor leans on something. */
+const STILL = 0.1;
+/** And the teeth of one that doesn't mesh this far from those of the next. */
+const CLEAR = TOOTH + SPARE;
 
 /** What a driven hub can push at a metre from its middle, in metres of drawn line. As much as a mill (mills.ts). */
 const STRENGTH = 16;
@@ -105,6 +121,8 @@ export interface Hub {
   way: number;
   /** It needs power, and has none (circuits.ts). Then it stands still, as firmly as it turns. */
   off?: boolean;
+  /** For the axle of a tractor: where on its body it is. Then `body` is the tractor, and `at` is wherever that has got to. */
+  axle?: Vec;
 }
 
 /** A shape on a hub. */
@@ -117,6 +135,17 @@ export interface Mounted {
   wheel: Wheel | null;
   joint: RevoluteJoint;
   meshed: Array<{ with: Mounted; joint: GearJoint }>;
+  /** A wheel on an axle that is not full size yet: how large it is so far. */
+  grown?: number;
+}
+
+/** A line, the circle that fits it best, and how far it is from being one. */
+interface Seen {
+  points: Vec[];
+  ring: { at: Vec; r: number } | null;
+  even: { least: number; most: number } | null;
+  /** Something solid was in the way of the rest of it. */
+  cut?: boolean;
 }
 
 /** What would become of a line: the hub it goes on, the radius if it makes a wheel, and what that would mesh with. */
@@ -160,6 +189,7 @@ export class Gears {
     });
     for (const { def, body } of pieces) {
       if (def.shape.kind === 'ball' && !isFollower(def)) this.round.add(body);
+      if (def.shape.kind === 'tractor') this.hubs.push(...axlesOf(def, body));
       if (!isHub(def) || def.shape.kind !== 'box') continue;
       const gate = board.gates?.gates.find((g) => g.def.id === def.hub!.opens) ?? null;
       if (gate) gate.wound ??= 0;
@@ -197,9 +227,9 @@ export class Gears {
     });
   }
 
-  /** True while a hub is turned by a motor, with or without something on it. */
+  /** True while a hub is turned by a motor, with or without something on it. An axle only counts while its wheel does turn. */
   get driving(): boolean {
-    return this.hubs.some(isDriven);
+    return this.hubs.some((h) => isDriven(h) && (!h.axle || (h.on !== null && Math.abs(h.on.body.getAngularVelocity() - h.body.getAngularVelocity()) > STILL)));
   }
 
   /** What never stops turning by itself, and so is no reason to wait: whatever a motor has a hold of. */
@@ -222,41 +252,84 @@ export class Gears {
     const ring = circleOf(line);
     const even = ring && reachesOf(line, ring.at);
     const middle = halfway(line);
-    let best: { hub: Hub; loop: boolean; away: number } | null = null;
+    const whole: Seen = { points: line, ring, even };
+    let open: Seen | undefined;
+    let best: { hub: Hub; r: number | null; away: number } | null = null;
     for (const hub of this.hubs) {
       if (hub.on || !hub.body.isActive()) continue;
       const round = Math.abs(sweepOf(line, hub.at)) >= ROUND;
-      const loop = round && ring !== null && even!.least >= EVEN * even!.most && dist(ring.at, hub.at) <= OFF_CENTRE * ring.r;
-      if (!round && dist(hub.at, nearestOnPath(hub.at, line)) > hub.r) continue;
-      const away = dist(hub.at, round && ring ? ring.at : middle);
-      if (!best || away < best.away) best = { hub, loop, away };
+      // A loop round both axles of a tractor is the wheel of neither.
+      if (round && hub.axle && this.hubs.some((h) => h !== hub && h.body === hub.body && Math.abs(sweepOf(line, h.at)) >= ROUND)) continue;
+      // A tractor lies on the ground, which is in the way of the pen. So there a loop is judged by as much of it as could be drawn.
+      const seen = hub.axle ? (open ??= this.openOf(whole, own)) : whole;
+      const over = round || (seen.cut === true && Math.abs(sweepOf(seen.points, hub.at)) >= ARCH);
+      const loop = over && seen.ring !== null && seen.even!.least >= EVEN * seen.even!.most && dist(seen.ring.at, hub.at) <= OFF_CENTRE * seen.ring.r;
+      if (!round && !loop && dist(hub.at, nearestOnPath(hub.at, line)) > hub.r) continue;
+      const away = dist(hub.at, (round || loop) && seen.ring ? seen.ring.at : middle);
+      if (!best || away < best.away) best = { hub, r: loop ? seen.ring!.r : null, away };
     }
     if (!best) return null;
-    const { hub, loop } = best;
-    const fit = loop ? this.fit(hub, ring!.r, own) : null;
+    const { hub, r } = best;
+    const fit = r === null ? null : this.fit(hub, r, own);
     return { hub, r: fit?.r ?? null, meshes: fit?.meshes ?? [] };
+  }
+
+  /**
+   * A line without the stretches that run along something solid, where the pen could go no further out. The line itself if there are none,
+   * unless it ends right next to something on both sides: then it is all there is of it, and `cut` says so too.
+   */
+  private openOf(whole: Seen, own?: Body): Seen {
+    const all = evenly(whole.points);
+    const box = new AABB();
+    const clear = (within: number) => {
+      const near = new CircleShape(within);
+      return ([x, y]: Vec): boolean => {
+        const xf = new Transform(new Vec2(x, y), 0);
+        near.computeAABB(box, xf, 0);
+        let free = true;
+        this.board.world.queryAABB(box, (f) => {
+          const b = f.getBody();
+          if (b === own || !b.isActive() || !this.solid(f)) return true;
+          free = !testOverlap(near, 0, f.getShape(), 0, xf, b.getTransform());
+          return free;
+        });
+        return free;
+      };
+    };
+    const points = all.filter(clear(HALF + ALONG));
+    if (points.length === all.length) return [all[0], all.at(-1)!].some(clear(HALF + FOOT)) ? whole : { ...whole, cut: true };
+    if (points.length < 3) return whole;
+    const ring = circleThrough(points);
+    return { points, ring, even: ring && reachThrough(points, ring.at), cut: true };
   }
 
   /** The best radius for a wheel that was drawn this large. Null if there is no room for it at all. */
   private fit(hub: Hub, drawn: number, own?: Body): { r: number; meshes: Mounted[] } | null {
-    const wheels = this.hubs.flatMap((h) => (h.on?.wheel ? [h.on] : []));
+    const all = this.hubs.flatMap((h) => (h.on?.wheel ? [h.on] : []));
+    // Nothing meshes with a wheel that drives off.
+    const wheels = hub.axle ? [] : all.filter((m) => !m.hub.axle);
+    const apart = hub.axle ? all : all.filter((m) => m.hub.axle);
     const least = hub.r + RIM;
     const r = Math.max(least, drawn);
     const spare = (m: Mounted, x: number) => dist(m.hub.at, hub.at) - m.wheel!.r - MESH - x;
     const snug = wheels.map((m) => r + spare(m, r)).filter((x) => Math.abs(x - r) <= SNAP && x >= least).sort((a, b) => Math.abs(a - r) - Math.abs(b - r));
     const tries = [...snug];
     for (let x = r; x >= Math.max(least, r * LEAST); x *= SHRINK) tries.push(x);
+    // On an axle, the largest that fits next to the other wheel will do, or that leaves room for one where there is none yet.
+    const most = Math.min(...this.hubs.filter((h) => hub.axle && h !== hub && h.body === hub.body && !h.on).map((h) => dist(h.at, hub.at) - (h.r + RIM) - MESH - CLEAR));
+    if (hub.axle) tries.push(...[most, ...apart.map((m) => r + spare(m, r) - CLEAR)].filter((x) => x >= least && x < r));
     for (const x of tries) {
-      if (wheels.some((m) => spare(m, x) < -LOOSE) || !this.hasRoom(hub.at, x, own)) continue;
+      if (x > most || wheels.some((m) => spare(m, x) < -LOOSE) || apart.some((m) => spare(m, x) < CLEAR - 1e-9) || !this.hasRoom(hub, x, own)) continue;
       return { r: x, meshes: wheels.filter((m) => spare(m, x) <= LOOSE) };
     }
     return null;
   }
 
-  private hasRoom(at: Vec, r: number, own?: Body): boolean {
+  private hasRoom({ at, axle }: Hub, r: number, own?: Body): boolean {
     const xf = new Transform(new Vec2(...at), 0);
     const box = new AABB();
-    for (const part of rimParts(r, SPARE)) {
+    // A wheel on an axle makes room for itself as it grows.
+    for (const part of axle ? [] : rimParts(r, SPARE)) {
       const shape = new PolygonShape(part.map(([x, y]) => new Vec2(x, y)));
       shape.computeAABB(box, xf, 0);
       let free = true;
@@ -284,9 +357,10 @@ export class Gears {
     const wheel = r === null ? null : { r, teeth: teethOf(r), phase: 0 };
     if (wheel) {
       body.setTransform(new Vec2(...hub.at), 0);
-      points = shapeWheel(body, wheel.r);
+      points = shapeWheel(body, hub.axle ? Math.min(SPROUT, wheel.r) : wheel.r, wheel.r);
     }
     const m = this.put(hub, body, points, wheel);
+    if (wheel && hub.axle && SPROUT < wheel.r) m.grown = SPROUT;
     if (wheel && meshes.length) {
       wheel.phase = this.phaseFor(m, meshes[0]);
       for (const other of meshes) this.mesh(m, other);
@@ -298,8 +372,9 @@ export class Gears {
   private put(hub: Hub, body: Body, points: Vec[], wheel: Wheel | null): Mounted {
     const joint = new RevoluteJoint(
       // The other end is the floor, which it must still be able to bump into.
-      { enableMotor: true, motorSpeed: 0, maxMotorTorque: hub.speed ? STRENGTH * METRE : DRAG, collideConnected: true },
-      this.ground,
+      // An engine pushes no harder at the rim of a small wheel than that has grip, or it would spin on the spot.
+      { enableMotor: true, motorSpeed: 0, maxMotorTorque: hub.speed ? (hub.axle ? Math.min(TORQUE, wheel ? PUSH * (wheel.r + HALF + TOOTH) : TORQUE) * weightIn(this.board.world) : STRENGTH * METRE) : DRAG, collideConnected: !hub.axle },
+      hub.axle ? hub.body : this.ground,
       body,
       new Vec2(...hub.at),
     );
@@ -370,7 +445,23 @@ export class Gears {
       if (h.on.joint.getMotorSpeed() !== wish) h.on.joint.setMotorSpeed(wish);
       if (h.on.body.isSleepingAllowed() !== (wish === 0)) h.on.body.setSleepingAllowed(wish === 0);
     }
-    for (const h of this.hubs) if (h.on?.wheel) this.carry(h.on, dt, round);
+    for (const h of this.hubs) if (h.on?.wheel && !h.axle) this.carry(h.on, dt, round);
+    // By rights a tractor would feel all that its engine does to a wheel the other way round, and rear up at every wall. It is spared that.
+    for (const h of this.hubs) if (h.axle && h.on && running && isDriven(h)) h.body.applyTorque(h.on.joint.getMotorTorque(1 / round), false);
+    if (running) for (const h of this.hubs) if (h.on?.grown !== undefined) this.grow(h.on, dt);
+  }
+
+  /** A wheel on an axle gets a bit larger. */
+  private grow(m: Mounted, dt: number): void {
+    const { r } = m.wheel!;
+    const to = Math.min(r, m.grown! + GROWS * dt);
+    const d = this.board.drawn.find((x) => x.body === m.body);
+    m.points = shapeWheel(m.body, to, r);
+    if (d) {
+      d.points = m.points;
+      this.board.pond?.reshape(m.body, d.points, HALF, d.ink);
+    }
+    m.grown = to < r ? to : undefined;
   }
 
   /** Take along the birds and balls on a wheel as if they had a flat bottom, and the wheel feels them pull. */
@@ -408,7 +499,7 @@ export class Gears {
     const wound = new Map<Gate, number>();
     for (const h of this.hubs) {
       const driven = this.running && isDriven(h);
-      const spin = h.on ? h.on.body.getAngularVelocity() : driven ? h.speed : 0;
+      const spin = h.on ? h.on.body.getAngularVelocity() - (h.axle ? h.body.getAngularVelocity() : 0) : driven ? h.speed : 0;
       h.angle += spin * dt;
       const was = this.isStuck(h);
       h.held = driven && h.on && spin / h.speed < STUCK_SPEED ? h.held + dt : 0;
@@ -439,7 +530,7 @@ export class Gears {
     Object.assign(this.count, old.count);
     const moved = new Map<Mounted, Mounted>();
     for (const was of old.hubs) {
-      const hub = this.hubs.find((h) => h.body === heir(was.body));
+      const hub = this.hubs.find((h) => h.body === heir(was.body) && h.axle?.[0] === was.axle?.[0]);
       if (!hub) continue;
       Object.assign(hub, { angle: was.angle, prev: was.prev, held: was.held, spun: was.spun, way: was.way });
       if (hub.gate && was.gate?.def.id === hub.gate.def.id) hub.gate.wound = was.gate.wound;
@@ -447,8 +538,9 @@ export class Gears {
       const shape = body && this.board.drawn.find((d) => d.body === body);
       // A hub that is taken away from under its wheel leaves that behind.
       if (!shape || dist(hub.at, was.at) > 1e-6) continue;
-      this.board.pond?.reshape(body, [], HALF);
+      if (!hub.axle) this.board.pond?.reshape(body, [], HALF);
       moved.set(was.on!, this.put(hub, body, shape.points, was.on!.wheel && { ...was.on!.wheel }));
+      hub.on!.grown = was.on!.grown;
     }
     for (const [was, now] of moved) {
       for (const { with: other } of was.meshed) {
@@ -468,13 +560,39 @@ function turnsAgainst(body: Body, [x, y]: Vec): number {
 
 const isDriven = (h: Hub): boolean => h.speed !== 0 && !h.off;
 
+/** The two axles of a tractor, as hubs that are wherever it is. */
+function axlesOf(def: PieceDef, body: Body): Hub[] {
+  if (def.shape.kind !== 'tractor') return [];
+  const { axles, axle: r } = tractorPlan(def.shape, def.drives);
+  return axles.map((axle) => ({
+    def,
+    body,
+    get at(): Vec {
+      const p = body.getWorldPoint(new Vec2(...axle));
+      return [p.x, p.y];
+    },
+    r,
+    speed: (def.drives ?? 0) * DEG,
+    gate: null,
+    on: null,
+    angle: 0,
+    prev: 0,
+    held: 0,
+    spun: 0,
+    way: 0,
+    axle,
+  }));
+}
+
 function isThere(world: World, joint: Joint): boolean {
   for (let j = world.getJointList(); j; j = j.getNext()) if (j === joint) return true;
   return false;
 }
 
 /** What a screen reader is told about them. */
-export function describeGears({ hubs }: Gears): string {
+export function describeGears({ hubs: all }: Gears): string {
+  const hubs = all.filter((h) => !h.axle);
+  if (!hubs.length) return '';
   const driven = hubs.filter((h) => h.speed);
   const free = hubs.length - driven.length;
   const ways = driven.map((h) => (h.speed > 0 ? 'counter-clockwise' : 'clockwise'));
@@ -491,15 +609,15 @@ export function describeGears({ hubs }: Gears): string {
 const teethOf = (r: number): number => Math.max(6, Math.round((2 * Math.PI * (r + MESH / 2)) / PITCH));
 const sidesOf = (r: number): number => Math.round(Math.min(30, Math.max(18, 12 + 8 * r)));
 
-/** A circle as a closed line. */
-function rimPoints(r: number): Vec[] {
-  const n = sidesOf(r);
+/** A circle as a closed line. `full` is how large it will be, if it is still growing. */
+function rimPoints(r: number, full = r): Vec[] {
+  const n = sidesOf(full);
   return Array.from({ length: n + 1 }, (_, i): Vec => (i === n ? [r, 0] : [r * Math.cos((i / n) * 2 * Math.PI), r * Math.sin((i / n) * 2 * Math.PI)]));
 }
 
 /** The rim of a wheel, teeth included, in convex parts. */
-function rimParts(r: number, spare = 0): Vec[][] {
-  const line = rimPoints(r);
+function rimParts(r: number, spare = 0, full = r): Vec[][] {
+  const line = rimPoints(r, full);
   const [lo, hi] = [(r - HALF) / r, (r + HALF + TOOTH + spare) / r];
   return line.slice(1).map((q, i) => {
     const p = line[i];
@@ -508,14 +626,14 @@ function rimParts(r: number, spare = 0): Vec[][] {
 }
 
 /** Make a drawn body into a wheel round its own middle, as heavy as a line of that length. Gives back the line. */
-function shapeWheel(body: Body, r: number): Vec[] {
+function shapeWheel(body: Body, r: number, full = r): Vec[] {
   const first = body.getFixtureList()!;
   const mat = { friction: first.getFriction() < 0.2 ? first.getFriction() : Math.max(GRIP, first.getFriction()), restitution: first.getRestitution() };
   for (let f = body.getFixtureList(); f; f = body.getFixtureList()) body.destroyFixture(f);
-  const parts = rimParts(r).map((p) => body.createFixture({ shape: new PolygonShape(p.map(([x, y]) => new Vec2(x, y))), density: 0, ...mat }));
+  const parts = rimParts(r, 0, full).map((p) => body.createFixture({ shape: new PolygonShape(p.map(([x, y]) => new Vec2(x, y))), density: 0, ...mat }));
   for (const f of parts) f.setDensity((2 * HALF) / (2 * HALF + TOOTH));
   body.resetMassData();
-  return rimPoints(r);
+  return rimPoints(r, full);
 }
 
 // --------------------------------------------------------- reading a loop
@@ -545,7 +663,10 @@ function evenly(line: Vec[]): Vec[] {
 
 /** The circle that fits a line best, by least squares, so that a gap in it does no harm. Null for a straight one. */
 function circleOf(line: Vec[]): { at: Vec; r: number } | null {
-  const pts = evenly(line);
+  return circleThrough(evenly(line));
+}
+
+function circleThrough(pts: Vec[]): { at: Vec; r: number } | null {
   const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
   const my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
   let [uu, vv, uv, uz, vz] = [0, 0, 0, 0, 0];
@@ -566,7 +687,11 @@ function circleOf(line: Vec[]): { at: Vec; r: number } | null {
 }
 
 function reachesOf(line: Vec[], at: Vec): { least: number; most: number } {
-  const far = evenly(line).map((p) => dist(p, at));
+  return reachThrough(evenly(line), at);
+}
+
+function reachThrough(pts: Vec[], at: Vec): { least: number; most: number } {
+  const far = pts.map((p) => dist(p, at));
   return { least: Math.min(...far), most: Math.max(...far) };
 }
 

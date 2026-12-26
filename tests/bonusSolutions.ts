@@ -1,6 +1,7 @@
 import { DEG } from '../src/game/geometry';
 import type { Vec } from '../src/game/types';
 import { loop, pull, stamp, tip, zigzag, type ScriptedShape } from './shapes';
+import { hitch, wheel } from '../src/game/solutions/tractor';
 
 /** A loop with a gap of some 60 degrees in it, that starts in this direction. */
 const unclosed = (x: number, y: number, r: number, from = -60): Vec[] =>
@@ -849,5 +850,38 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[4.66, 12.2], [5.1, 13.7]] },
     { at: 2.5, points: [[1.85, 5.56], [4.8, 7.4]] },
     { at: 4, points: [[5.4, 8.45], [8.3, 10.8]] },
+  ],
+  // ---- the tractor
+  // A bar through an axle is a wheel too, if a bumpy one.
+  'tractor-first': [
+    { at: 0, points: [[0.7, 0.2], [1.6, 0.2]] },
+    { at: 0.8, points: [[2.4, 0.2], [3.3, 0.2]] },
+  ],
+  'tractor-step': [
+    { at: 0, points: wheel(1.06, 0.3) },
+    { at: 0.8, points: wheel(2.74, 0.9) },
+  ],
+  // The front wheel alone drags her under on the tractor's belly.
+  'tractor-beam': [{ at: 0, points: wheel(2.74, 0.5) }],
+  // A tall line felled across the chicken wire makes a ramp, and wheels of one size will do.
+  'tractor-both': [
+    { at: 0, points: [[3.3, 0.2], [3.75, 4.2]] },
+    { at: 3, points: wheel(0.86, 0.5) },
+    { at: 3.8, points: wheel(2.54, 0.5) },
+  ],
+  // The trailer rides on its back wheel alone, its nose hanging in the rope.
+  'tractor-tow': [
+    hitch,
+    { at: 0.9, ink: 'normal', points: wheel(2.1, 0.45, 0, 0.15) },
+    { at: 1.8, points: wheel(3.66, 0.5, 0.2) },
+    { at: 2.7, points: wheel(5.34, 0.5, 0.2) },
+  ],
+  'tractor-boss': [
+    { at: 0, points: loop(6.2, 5.6, 0.6) },
+    { ...hitch, at: 0.6 },
+    { at: 1.2, ink: 'normal', points: wheel(0.7, 0.34, 0, 0.15) },
+    { at: 1.8, points: wheel(2.1, 0.34, 0, 0.15) },
+    { at: 2.4, points: wheel(3.66, 0.5, 0.2) },
+    { at: 3.2, points: wheel(5.34, 0.5, 0.2) },
   ],
 };
