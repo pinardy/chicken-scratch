@@ -795,7 +795,7 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'county-striker': [{ at: 0, points: [[3.7, 3.2], [3.7, 2.8]] }],
   'county-coconut': [
     { at: 0, points: [[3.5, 10], [5.3, 9.9]] },
-    { at: 0, points: [[6.7, 3.35], [8.05, 3.3]] },
+    { at: 0, points: [[6.7, 3.45], [8.2, 3.42]] },
   ],
   'county-wheel': [{ at: 0, points: [[0.25, 3.4], [2.9, 3.5]] }, tip(0, -15), tip(2.2, 15), tip(4, -15)],
   'county-best': [

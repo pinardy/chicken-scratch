@@ -729,7 +729,7 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'popcorn', label: 'Popcorn', blurb: 'Warm the corn, and make some room.' },
   { id: 'sheep', label: 'Sheepdog', blurb: 'The dog follows your lines, and the sheep run from the dog.' },
   { id: 'bells', label: 'Bells', blurb: 'Ring them in the right order, and it is music.' },
-  { id: 'county', label: 'County fair', blurb: 'The newest tricks from all over the farm, mixed together.' },
+  { id: 'county', label: 'County fair', blurb: 'Thunder, bees, mushrooms and moles, all at the same show.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

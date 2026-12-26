@@ -11,7 +11,7 @@ import { inkLeft, newRun, tenths, type Run } from './run';
  */
 
 /** Rows that mix the tricks of the others. No one line can explain what is on the board there to somebody who hasn't been in those rows. */
-const MIXED: readonly ChapterId[] = ['barnyard', 'night', 'seasons'];
+const MIXED: readonly ChapterId[] = ['county', 'barnyard', 'night', 'seasons'];
 /** A level that takes more ink than this, in tenths of a metre, would make the pot all about that one. */
 const MOST = 200;
 
