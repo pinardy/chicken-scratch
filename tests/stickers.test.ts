@@ -100,7 +100,7 @@ const NOTHING: Saved = {
   streak: 0,
   ownLevel: false,
   booths: 0,
-  boothsInAll: 5,
+  boothsInAll: 6,
   golfRound: false,
   golfUnderPar: false,
   gauntletClean: false,
@@ -171,7 +171,7 @@ describe('stickers that what is saved proves', () => {
     gold: [{ chainGold: true }, { booths: 5 }],
     clouds: [{ climb: 100 }, { climb: 99 }],
     company: [{ duo: true }, { booths: 4 }],
-    'grand-tour': [{ booths: 5 }, { booths: 4 }],
+    'grand-tour': [{ booths: 6 }, { booths: 5 }],
     roost: [{ journey: true }, { firstLeg: true }],
     week: [{ streak: 7 }, { streak: 6, dailies: 300 }],
     rows: [{ rows: SECTIONS.length }, { rows: SECTIONS.length - 1 }],
@@ -196,7 +196,7 @@ describe('stickers that what is saved proves', () => {
   });
 
   it('counts the booths that there are, so a new one is part of the grand tour', () => {
-    expect(dueFor({ ...NOTHING, booths: 5, boothsInAll: 6 }, NO_TALLIES)).not.toContain('grand-tour');
+    expect(dueFor({ ...NOTHING, booths: 5 }, NO_TALLIES)).not.toContain('grand-tour');
   });
 });
 
@@ -271,7 +271,10 @@ describe('what the saved progress proves', () => {
     expect(loadSaved().climb).toBe(100);
 
     solvedTogether('meet', 1);
-    expect(loadSaved()).toMatchObject({ duo: true, booths: 5, boothsInAll: 5 });
+    expect(loadSaved()).toMatchObject({ duo: true, booths: 5, boothsInAll: 6 });
+
+    device.set('chicken-scratch.rush.v1', JSON.stringify({ runs: {}, best: { short: { bosses: 5, time: 1200, par: 1000 } }, today: null }));
+    expect(loadSaved()).toMatchObject({ booths: 6, boothsInAll: 6 });
 
     device.set('chicken-scratch.my-levels.v1', JSON.stringify({ levels: [{ id: 'a', code: 'x', at: 1 }] }));
     expect(loadSaved().ownLevel).toBe(false);

@@ -67,6 +67,7 @@ export const SOUND_BOARD: Array<{ heading: string; sounds: BoardSound[] }> = [
       fx('Solved, two stars', 'win', 2),
       fx('Solved, three stars', 'win', 3),
       fx('A feather for the challenge', 'feather'),
+      fx('A new sticker', 'sticker'),
       fx('The attempt is lost', 'lose'),
       fx('A flag goes up', 'flag'),
       fx('Chain reaction, first link', 'link', 1),

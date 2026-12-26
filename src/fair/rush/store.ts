@@ -1,3 +1,4 @@
+import { nudgeStickers } from '../../stickers/store';
 import { fields, isCount, isDay } from '../clean';
 import { bossOf, parOf } from './draw';
 import { beats, comeBack, isOver, outpaces, scoreOf, type Kind, type Run, type Score } from './run';
@@ -98,6 +99,7 @@ export function loadBook(): RushBook {
 export function saveBook(book: RushBook): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(book));
+    nudgeStickers();
   } catch {
     /* play on without saving */
   }

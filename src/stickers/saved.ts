@@ -5,6 +5,7 @@ import { loadDuo } from '../fair/duo/best';
 import { LIVES, STAGES, endOf } from '../fair/gauntlet/run';
 import { loadBook as loadGauntlet } from '../fair/gauntlet/store';
 import { loadBook as loadGolf } from '../fair/golf/book';
+import { loadBook as loadRush } from '../fair/rush/store';
 import { parTo, sum, type CourseId } from '../fair/golf/score';
 import { loadLog } from '../game/daily/calendar';
 import { LEGS, STOPS } from '../game/journey';
@@ -104,6 +105,7 @@ export function loadSaved(): Saved {
     courses.length > 0 || Object.values(golf.holes).some((holes) => holes.some((ink) => ink !== null)),
     Object.keys(duo.stars).length > 0 || duo.matches > 0,
     gauntlet.best !== null,
+    Object.keys(loadRush().best).length > 0,
   ];
   return {
     ...ofProgress(loadProgress()),

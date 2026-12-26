@@ -72,6 +72,7 @@ function played(): Record<string, string> {
     [K('duo')]: text({ stars: { meet: 3, hop: 1 }, wins: [4, 2], next: 3 }),
     [K('gauntlet')]: text({ runs: {}, best: { passed: 3, ink: 40, lives: 1 }, today: { day: 5, best: { passed: 2, ink: 10, lives: 0 } } }),
     [K('rush')]: text({ runs: {}, best: { full: { bosses: 6, time: 2000, par: 1500 } }, today: { day: 5, best: { bosses: 5, time: 900, par: 800 } } }),
+    [K('stickers')]: text({ earned: ['first-win', 'one-dot'], fresh: ['one-dot'], tallies: { kernels: 4, burrows: 0, splashes: 12, ink: 310.25 } }),
     [K('runs')]: text({ nudge: { f: '1biaiiplsy57i', w: 178, n: 1, o: 1, i: [['s', 0, 0, 0, 'zve 1qby b56 -f4j', 2.4348847417854165, 0]] } }),
     [K('free')]: text({ code: level(3, ''), lines: [['normal', [[2, 2], [3, 2.5], [4, 2]]]] }),
   };
@@ -965,28 +966,28 @@ describe('a code from a stranger', () => {
 
 describe('a key that somebody adds', () => {
   it('is not carried until it is in the list', async () => {
-    const a = shelf({ ...played(), [K('stickers')]: '["first-egg"]', [K('boat-race')]: '{"best":3}' });
+    const a = shelf({ ...played(), [K('badges')]: '["first-egg"]', [K('boat-race')]: '{"best":3}' });
     const b = shelf();
     await move(a.store, b.store, 'replace');
-    expect(b.kept.has(K('stickers'))).toBe(false);
+    expect(b.kept.has(K('badges'))).toBe(false);
     expect(b.kept.has(K('boat-race'))).toBe(false);
     // Nor is one that is on the device touched by a load.
-    const c = shelf({ [K('stickers')]: '["first-egg"]' });
+    const c = shelf({ [K('badges')]: '["first-egg"]' });
     await move(a.store, c.store, 'replace');
-    expect(c.kept.get(K('stickers'))).toBe('["first-egg"]');
+    expect(c.kept.get(K('badges'))).toBe('["first-egg"]');
   });
 
   it('is carried with one line, by rules that need not know what is in it', async () => {
     const carried: Carried[] = [
       ...CARRIED,
-      { key: K('stickers'), clean: plainData, merge: records({ sets: ['seen'] }), most: 100_000 },
+      { key: K('badges'), clean: plainData, merge: records({ sets: ['seen'] }), most: 100_000 },
       { key: K('boat-race'), clean: plainData, merge: records({ higher: ['bosses', 'streak'], lower: ['time'] }) },
       { key: K('reels'), clean: plainData, merge: eachBest((a, b) => a.time < b.time), most: 2_000_000, heavy: true, what: 'your best runs' },
     ];
-    const a = shelf({ [K('stickers')]: text({ got: { egg: 5, fox: 9 }, seen: ['egg'] }), [K('boat-race')]: text({ bosses: 4, time: 300, streak: 1, last: 'a' }), [K('reels')]: text({ 'barn-door': { time: 5, inputs: [1, 2, 3] }, yard: { time: 9, inputs: [[1, 2]] } }) });
-    const b = shelf({ [K('stickers')]: text({ got: { egg: 7, hen: 1 }, seen: ['hen'] }), [K('boat-race')]: text({ bosses: 6, time: 400, streak: 0 }), [K('reels')]: text({ 'barn-door': { time: 4, inputs: [9] }, yard: { time: 12, inputs: [7] } }) });
+    const a = shelf({ [K('badges')]: text({ got: { egg: 5, fox: 9 }, seen: ['egg'] }), [K('boat-race')]: text({ bosses: 4, time: 300, streak: 1, last: 'a' }), [K('reels')]: text({ 'barn-door': { time: 5, inputs: [1, 2, 3] }, yard: { time: 9, inputs: [[1, 2]] } }) });
+    const b = shelf({ [K('badges')]: text({ got: { egg: 7, hen: 1 }, seen: ['hen'] }), [K('boat-race')]: text({ bosses: 6, time: 400, streak: 0 }), [K('reels')]: text({ 'barn-door': { time: 4, inputs: [9] }, yard: { time: 12, inputs: [7] } }) });
     expect(await move(a.store, b.store, 'add', carried)).toBe('done');
-    expect(JSON.parse(b.kept.get(K('stickers'))!)).toEqual({ got: { egg: 7, hen: 1, fox: 9 }, seen: ['hen', 'egg'] });
+    expect(JSON.parse(b.kept.get(K('badges'))!)).toEqual({ got: { egg: 7, hen: 1, fox: 9 }, seen: ['hen', 'egg'] });
     expect(JSON.parse(b.kept.get(K('boat-race'))!)).toEqual({ bosses: 6, time: 300, streak: 1, last: 'a' });
     expect(JSON.parse(b.kept.get(K('reels'))!)).toEqual({ 'barn-door': { time: 4, inputs: [9] }, yard: { time: 9, inputs: [[1, 2]] } });
     expect(undo(b.store, carried)).toBe(true);
@@ -1029,10 +1030,10 @@ describe('a key that somebody adds', () => {
   });
 
   it('can not undo a merge that goes wrong into losing what is here', async () => {
-    const carried: Carried[] = [{ key: K('boat-race'), clean: plainData, merge: () => { throw new Error('no'); } }, { key: K('stickers'), clean: plainData, merge: () => null }];
-    const b = shelf({ [K('boat-race')]: '{"best":3}', [K('stickers')]: '[1]' });
-    await move(shelf({ [K('boat-race')]: '{"best":9}', [K('stickers')]: '[2]' }).store, b.store, 'add', carried);
+    const carried: Carried[] = [{ key: K('boat-race'), clean: plainData, merge: () => { throw new Error('no'); } }, { key: K('badges'), clean: plainData, merge: () => null }];
+    const b = shelf({ [K('boat-race')]: '{"best":3}', [K('badges')]: '[1]' });
+    await move(shelf({ [K('boat-race')]: '{"best":9}', [K('badges')]: '[2]' }).store, b.store, 'add', carried);
     expect(b.kept.get(K('boat-race'))).toBe('{"best":3}');
-    expect(b.kept.get(K('stickers'))).toBe('[1]');
+    expect(b.kept.get(K('badges'))).toBe('[1]');
   });
 });

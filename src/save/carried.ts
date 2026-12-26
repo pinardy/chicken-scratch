@@ -16,6 +16,7 @@ import { LEVELS } from '../game/levels';
 import { betterKept, clean as cleanRuns, type Book as RunBook } from '../game/race/runs';
 import { cleanWhereabouts } from '../game/journey';
 import { cleanProgress, isLevelId, type Progress } from '../game/storage';
+import { cleanStickers, mergeStickers } from '../stickers/store';
 import type { Result } from '../game/types';
 
 /*
@@ -258,6 +259,8 @@ export const CARRIED: readonly Carried[] = [
   { key: 'chicken-scratch.duo.v1', clean: cleanDuoKept, merge: mergeDuo },
   { key: 'chicken-scratch.gauntlet.v1', clean: cleanGauntlet, merge: mergeGauntlet },
   { key: 'chicken-scratch.rush.v1', clean: cleanRush, merge: mergeRush },
+  // Stickers: whatever either has earned, and the higher of each running total.
+  { key: 'chicken-scratch.stickers.v1', clean: cleanStickers, merge: mergeStickers, most: 100_000 },
   // Big, and the game is whole without them: the first to be left out of a code that is too long to copy.
   { key: 'chicken-scratch.runs.v1', clean: cleanRuns, merge: mergeRuns, most: 2_000_000, heavy: true, what: 'your best runs' },
   // The free play yard is one board. Merged: the one here stays.
