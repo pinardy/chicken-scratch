@@ -85,6 +85,12 @@ const MECHANICS: Mechanic[] = [
   { name: 'scales', home: ['scales'], in: has('scale') },
   { name: 'sunbeams', home: ['beams'], in: has('beam', 'bud') },
   { name: 'tractor', home: ['tractor'], in: some((p) => p.shape.kind === 'tractor') },
+  { name: 'sleeping dog', home: ['hush'], in: has('naps') },
+  { name: 'bubbles', home: ['bubbles'], in: has('wand') },
+  { name: 'paint', home: ['paint'], in: has('dye', 'takes') },
+  { name: 'dominoes', home: ['tiles'], in: some((p) => p.skin === 'domino') },
+  { name: 'cannon', home: ['cannon'], in: has('cannon') },
+  { name: 'little planets', home: ['planets'], in: has('planet') },
 ];
 
 export const mechanicsOf = (level: LevelDef): Mechanic[] => MECHANICS.filter((m) => m.in(level));

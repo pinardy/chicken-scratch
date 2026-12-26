@@ -1,6 +1,6 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
-import { dogParts, facing, sheepParts } from './animals';
+import { dogParts, facing, isAsleep, sheepParts } from './animals';
 import type { DrawnShape } from './engine';
 import { Legs, TWIG, isOnFeet, shapeWalker, type Build, type Walker, type Way } from './legs';
 import { weightIn } from './moon';
@@ -122,7 +122,7 @@ interface Board {
   readonly level: { free?: boolean };
 }
 
-export const isHerder = ({ shape }: PieceDef): boolean => shape.kind === 'dog' || shape.kind === 'sheep';
+export const isHerder = (def: PieceDef): boolean => (def.shape.kind === 'dog' && !isAsleep(def)) || def.shape.kind === 'sheep';
 
 /** (Re)build one for the way it is facing. */
 export function shapeHerder(body: Body, def: PieceDef, dir: 1 | -1 = facing(def)): void {
@@ -150,7 +150,7 @@ export class Herd {
     this.weight = weightIn(board.world);
     for (const { def, body } of board.pieces) {
       const { shape: s } = def;
-      if (s.kind !== 'dog' && s.kind !== 'sheep') continue;
+      if ((s.kind !== 'dog' && s.kind !== 'sheep') || isAsleep(def)) continue;
       const runner = { def, body, w: s.w, dir: facing(def), pace: 0, stands: true, walked: 0, turning: 0, starts: 0, tries: 0, mark: { x: def.x, at: 0 }, stuck: null };
       if (s.kind === 'dog') this.dogs.push({ ...runner, build: DOG, order: null, pricked: 0, to: def.x, able: true, there: false });
       else this.sheep.push({ ...runner, build: SHEEP, runs: 0, afraid: false, way: null, cornered: false, dithers: 0, leaps: null });

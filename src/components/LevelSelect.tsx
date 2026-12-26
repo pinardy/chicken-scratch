@@ -3,7 +3,7 @@ import { loadLog } from '../game/daily/calendar';
 import { countFeathers, type Feathers } from '../game/feathers';
 import { ITEMS, isEarned, nameInText, nextPrize, totalStars, unseenItems } from '../game/flock';
 import { STOPS, loadWhereabouts, nextStop } from '../game/journey';
-import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
+import { DIFFICULTIES, SECTIONS, sectionOf, type SectionId } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
 import { loadLastLevel, matches, nearestTo, nextUp } from '../game/whatsLeft';
@@ -13,6 +13,7 @@ import { ContinueSign } from './ContinueSign';
 import { DailySign, type DailyPick } from './Daily';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
 import { FairIcon, FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
+import { TallySign } from './stats/TallySign';
 import { StickerSign } from './stickers/StickerSign';
 import { JourneySign } from './Journey';
 import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
@@ -32,10 +33,11 @@ interface Props {
   onFree: () => void;
   onFair: () => void;
   onStickers: () => void;
+  onTally: () => void;
   /** To the journey, or straight to the stop with this level. */
   onJourney: (stop?: string) => void;
-  /** Where the player just came back from (a level or one of the signs); it is scrolled into view and focused. */
-  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | null;
+  /** Where the player just came back from (a level or one of the signs), or the floor they asked for; it is scrolled into view and focused. */
+  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | 'tally' | { chapter: SectionId } | null;
 }
 
 /**
@@ -45,7 +47,7 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, onStickers, onJourney, returnTo }: Props) {
+export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, onStickers, onTally, onJourney, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -83,6 +85,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   const fair = useRef<HTMLButtonElement>(null);
   const stickers = useRef<HTMLButtonElement>(null);
   const journey = useRef<HTMLButtonElement>(null);
+  const tally = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const showAll = useRef<HTMLButtonElement>(null);
 
@@ -97,7 +100,13 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
 
   useEffect(() => {
     if (returnTo === null) return;
-    const signs = { henhouse, daily, workshop, free, fair, journey, stickers };
+    if (typeof returnTo === 'object') {
+      const floor = document.getElementById(`tier-${returnTo.chapter}`);
+      floor?.closest('.tier')!.scrollIntoView({ block: 'start' });
+      floor?.focus({ preventScroll: true });
+      return;
+    }
+    const signs = { henhouse, daily, workshop, free, fair, journey, stickers, tally };
     // The level just played may have dropped out of the filter. Locked stalls can't take the focus.
     const stall = (index: number) => stalls.current[nearestTo(index, shown.filter((i) => !stalls.current[i]?.disabled)) ?? -1];
     const el = typeof returnTo === 'string' ? signs[returnTo].current : (stall(returnTo) ?? showAll.current);
@@ -109,6 +118,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   return (
     <main className="select">
       <div className="select-audio">
+        <TallySign button={tally} onOpen={onTally} />
         <SettingsButton />
       </div>
 

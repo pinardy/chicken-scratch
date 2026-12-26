@@ -70,8 +70,8 @@ function flipPiece(def: PieceDef): PieceDef {
   return {
     ...def,
     x: BOARD_W - def.x,
-    // A fan blows out of its right-hand face and scissors open to the right, so they have to turn round. For all others, up stays up.
-    angle: def.wind || def.snips ? 180 - angle : -angle,
+    // A fan and a cannon point out of their right-hand face and scissors open to the right, so they have to turn round. For all others, up stays up.
+    angle: def.wind || def.snips || def.cannon ? 180 - angle : -angle,
     ...(shape.kind === 'poly' && { shape: { ...shape, points: shape.points.map(([x, y]): Vec => [-x, y]).reverse() } }),
     ...(def.pivot && { pivot: flip(def.pivot) }),
     ...(def.gate && { gate: { to: flip(def.gate.to) } }),
@@ -97,7 +97,7 @@ export const flipShape = <T extends { points: Vec[]; pins?: Vec[] }>(s: T): T =>
 
 // --------------------------------------------------------------------- egg
 
-const isHen = (p: PieceDef) => p.shape.kind === 'ball' && !p.metal && p.fragile === undefined && (p.skin === undefined || p.skin === 'hen');
+const isHen = (p: PieceDef) => p.shape.kind === 'ball' && !p.metal && !p.planet && p.fragile === undefined && (p.skin === undefined || p.skin === 'hen');
 const EGG_WORDS: Array<[RegExp, string]> = [
   [/\bhen\b/g, 'egg'],
   [/\bher(?= (own )?perch)/g, 'its'],

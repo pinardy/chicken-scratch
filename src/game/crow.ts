@@ -89,10 +89,11 @@ interface Board {
   readonly pond: { readonly water: Rect[] } | null;
   readonly height: number;
   readonly honey: { clump(body: Body): Body[] | null } | null;
+  readonly bubbles: { holds(body: Body): boolean } | null;
   readonly level: { free?: boolean; dark?: boolean };
 }
 
-const isHen = ({ shape, metal, fire, skin }: PieceDef) => shape.kind === 'ball' && !metal && !fire && (skin ?? 'hen') === 'hen';
+const isHen = ({ shape, metal, fire, planet, skin }: PieceDef) => shape.kind === 'ball' && !metal && !fire && !planet && (skin ?? 'hen') === 'hen';
 
 export class Crows {
   readonly crows: Crow[] = [];
@@ -224,7 +225,7 @@ export class Crows {
   /** Whether nothing holds it, and it isn't on fire. */
   private isLoose(body: Body): boolean {
     const { fires, honey, drawn, rockets } = this.board;
-    if (!body.isActive() || isHeld(body) || (honey && honey.clump(body)?.length !== 1)) return false;
+    if (!body.isActive() || isHeld(body) || this.board.bubbles?.holds(body) || (honey && honey.clump(body)?.length !== 1)) return false;
     if (fires?.isBurning(body) || rockets?.isBurning(body) || this.defOf(body)?.fire) return false;
     const shape = fires && drawn.find((d) => bodiesOf(d).includes(body));
     return !(shape && fires.fuseOf(shape)?.bits.some((b) => b.body === body && b.litAt !== null));

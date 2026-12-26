@@ -1,5 +1,6 @@
 import type { Game, Pose } from '../engine';
 import type { Follower } from '../followers';
+import { upOn, wayTo } from '../planets';
 import { turnOf } from '../turns';
 import { COLORS, P, SH, TAU } from './theme';
 
@@ -23,6 +24,9 @@ export function paintFollowers(ctx: CanvasRenderingContext2D, game: Game, still:
       const p = game.pose(game.pieces.find((q) => q.body === f.body)!, pose);
       ctx.save();
       ctx.translate(p.x, p.y);
+      // On a little planet it stands with its feet towards that.
+      const up = upOn(f.body);
+      if (up && pass !== 'shadow') ctx.rotate(Math.atan2(-up[0], up[1]));
       if (pass === 'heart') paintHeart(ctx, f, game.status === 'ready', p);
       else if (pass === 'shadow') {
         ctx.beginPath();
@@ -105,8 +109,8 @@ function paintChick(ctx: CanvasRenderingContext2D, f: Follower, still: boolean, 
   // One big eye, and it is on her.
   let look = 0;
   if (f.hen) {
-    const q = f.hen.body.getPosition();
-    look = Math.atan2(over * (q.y - at.y), Math.max(0.01, (q.x - at.x) * f.dir));
+    const [dx, dy] = towards(f, at);
+    look = Math.atan2(over * dy, Math.max(0.01, dx * f.dir));
   }
   blob(0.3, 0.32, 0.3, 0.32, P.eye);
   blob(0.3, 0.32, 0.24, 0.26, '#fff');
@@ -123,6 +127,13 @@ function paintChick(ctx: CanvasRenderingContext2D, f: Follower, still: boolean, 
   ctx.stroke();
 }
 
+/** Where the hen is as this chick sees it, `at` being where it is painted. */
+function towards({ body, hen }: Follower, at: Pose): [number, number] {
+  if (upOn(body)) return wayTo(body, hen!.body);
+  const q = hen!.body.getPosition();
+  return [q.x - at.x, q.y - at.y];
+}
+
 function paintHeart(ctx: CanvasRenderingContext2D, f: Follower, ready: boolean, at: Pose): void {
   const together = f.happy && f.there;
   if (!f.hen || !(ready || together)) return;
@@ -130,8 +141,8 @@ function paintHeart(ctx: CanvasRenderingContext2D, f: Follower, ready: boolean, 
   if (together) ctx.translate(0, f.r + 0.27);
   else {
     // On its way to her: up and out, with two dots trailing back to the chick.
-    const q = f.hen.body.getPosition();
-    const a = Math.min(1.2, Math.max(0.5, Math.atan2(q.y - at.y, Math.abs(q.x - at.x))));
+    const [dx, dy] = towards(f, at);
+    const a = Math.min(1.2, Math.max(0.5, Math.atan2(dy, Math.abs(dx))));
     const [ux, uy] = [f.dir * Math.cos(a), Math.sin(a)];
     for (const [d, r] of [[0.1, 0.035], [0.21, 0.05]]) {
       ctx.beginPath();
@@ -141,6 +152,9 @@ function paintHeart(ctx: CanvasRenderingContext2D, f: Follower, ready: boolean, 
     }
     ctx.translate(ux * (f.r + 0.44), uy * (f.r + 0.44));
   }
+  // The heart itself is always the right way up.
+  const up = upOn(f.body);
+  if (up) ctx.rotate(-Math.atan2(-up[0], up[1]));
   ctx.beginPath();
   ctx.moveTo(0, -size);
   ctx.bezierCurveTo(-1.5 * size, -0.1 * size, -1.1 * size, 1.15 * size, 0, 0.5 * size);

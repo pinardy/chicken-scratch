@@ -4,6 +4,7 @@ import { addPiece, full, keepOnBoard, moveTo, patch, resize, setPiece, shift } f
 import { fitScale } from '../editor/scales';
 import { boundsOf, localBox, type Box } from '../editor/shapes';
 import { levelId } from '../editor/validate';
+import { DYES } from '../game/paint';
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../game/types';
 import type { FreeGame } from './freeGame';
 
@@ -40,9 +41,10 @@ function unpack(level: LevelDef, kind: Kind, setup?: LevelDef): { level: LevelDe
     if (p.shape.kind === 'fox') return patch(p, { patrol: { to: p.x < BOARD_W / 2 ? p.x + 4 : p.x - 4 }, faces: undefined });
     return kind === 'chick' ? patch(p, { follows: 1.2 }) : p.skin === 'hay' ? patch(p, { burns: 4 }) : p;
   };
-  // Every other patch of mushrooms does the opposite.
+  // Every other patch of mushrooms does the opposite, and every pot has the next colour.
   const last = level.pieces.findLast((p) => p.mushroom)?.mushroom;
-  const other = (p: PieceDef): PieceDef => (p.mushroom && last ? patch(p, { mushroom: last === 'grow' ? 'shrink' : 'grow' }) : p);
+  const dye = level.pieces.findLast((p) => p.dye)?.dye;
+  const other = (p: PieceDef): PieceDef => (p.mushroom && last ? patch(p, { mushroom: last === 'grow' ? 'shrink' : 'grow' }) : p.dye && dye ? patch(p, { dye: (dye % DYES.length) + 1 }) : p);
   return { level: setPiece(made.level, made.sel, (p) => inwards(other(lively(p)))), id: made.sel };
 }
 
@@ -94,7 +96,7 @@ export function resized(p: PieceDef, way: 1 | -1): PieceDef {
   if (p.scale) return fitScale({ ...p, scale: { ...p.scale, arm: Math.round(p.scale.arm * k * 10) / 10 } });
   const w = (b.x1 - b.x0) * k;
   // Flat things get longer, not thicker.
-  const h = ['cup', 'cart', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet || p.sling ? (b.y1 - b.y0) * k : undefined;
+  const h = ['cup', 'cart', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet || p.sling || p.cannon ? (b.y1 - b.y0) * k : undefined;
   const n = resize(p, { w, h });
   // From the middle, but standing where it stood.
   return onBoard(p.pivot ? n : shift(n, p.x, n.shape.kind === 'ball' || n.shape.kind === 'fox' || ['goat', 'pig', 'dog', 'sheep', 'tractor'].includes(n.shape.kind) || n.bees || n.hub || n.bell || n.pours ? n.y : p.y + (h ? (localBox(n.shape).y1 - b.y1) : 0)));
@@ -103,7 +105,7 @@ export function resized(p: PieceDef, way: 1 | -1): PieceDef {
 // ------------------------------------------------------------------ surprise
 
 /** How often each kind comes up. Anything that isn't here is as likely as a shelf. */
-const LIKELY: Partial<Record<Kind, number>> = { hen: 4, chick: 3, trampoline: 3, shelf: 2, slope: 2, fox: 1, button: 0.5, gate: 0, corn: 1, basket: 1 };
+const LIKELY: Partial<Record<Kind, number>> = { hen: 4, chick: 3, trampoline: 3, shelf: 2, slope: 2, fox: 1, button: 0.5, gate: 0, corn: 1, basket: 1, planet: 0.4 };
 const TILTS = [0, 0, 0, -15, 15];
 const overlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 

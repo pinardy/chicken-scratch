@@ -20,7 +20,7 @@ import { cleanLevel, cleanText, levelId } from './validate';
 const APART: ReadonlySet<string> = new Set(['id', 'title', 'difficulty', 'chapter', 'boss', 'bonus', 'guide', 'pinGuide', 'goal', 'hint', 'intro', 'lost']);
 
 /** Names that mean something else in a goal. A piece that is called one of them could be mistaken for it. */
-const WALLS: ReadonlySet<string> = new Set(['drawn', 'floor', 'leftWall', 'rightWall']);
+const WALLS: ReadonlySet<string> = new Set(['drawn', 'dominoes', 'floor', 'leftWall', 'rightWall']);
 
 const nothing = (v: unknown): boolean => v === undefined || (Array.isArray(v) && v.length === 0);
 

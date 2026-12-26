@@ -240,7 +240,7 @@ export class FreeGame extends Attempt {
 
   /** The board as a level: every piece that is still there, where it is now. */
   board(): LevelDef {
-    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? this.ice?.asItIs(p.body) ?? p.def }, this.crows?.carries(p.body)));
+    const pieces = this.pieces.filter((p) => p.body.isActive()).map((p) => whereItIs({ ...p, def: this.snow?.asItIs(p.body) ?? this.ice?.asItIs(p.body) ?? p.def }, this.crows?.carries(p.body) || this.cannons?.holds(p.body)));
     return { ...this.setup.level, pieces };
   }
 
@@ -488,11 +488,12 @@ export class FreeGame extends Attempt {
 
   // ----------------------------------------------------------------- birds
 
-  /** A tap makes a bird hop, if there is anything for her to push off from. And it rings a bell. */
+  /** A tap makes a bird hop, if there is anything for her to push off from. And it rings a bell, and wakes a dog. */
   poke(id: string): void {
     const piece = this.piece(id);
     if (piece && isBird(piece.def) && !this.still) this.hop(piece.body, HOP, 0);
     if (piece?.def.bell && !this.still) this.bells?.strike(piece.body);
+    if (piece && !this.still) this.hush?.nudge(piece.body);
   }
 
   /** False if she only just did. */

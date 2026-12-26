@@ -397,3 +397,6 @@ export function pennant(ctx: Ctx, x: number, y: number): void {
   for (const [px, py] of [[0.13, -0.19], [0.2, -0.155], [0.28, -0.165], [0.335, -0.225]]) oval(ctx, px, POLE + py, 0.032, 0.038, COLORS.ink);
   ctx.restore();
 }
+
+/** For the one that is asleep (hush.ts). */
+export { C as DOG, about, fill, line, oval, paintDog };

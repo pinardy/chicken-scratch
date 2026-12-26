@@ -12,6 +12,7 @@ export type Vec = [number, number];
  *  - basket: for `cup`
  *  - snow: for `ball` (a snowball, which grows as it rolls over snow)
  *  - kernel: for `ball` with `pops` (a kernel of popcorn)
+ *  - domino: for `box` that can move (a tall thin tile)
  *  - hay: for `box` (a bale)
  *  - glass: for `box` with `breaks` (a pane, which shatters)
  *  - plank: light wood, for things that move
@@ -19,7 +20,7 @@ export type Vec = [number, number];
  * Fans, trampolines, foxes, magnets, metal things, buttons, gates and crates are dressed by what they do,
  * and ignore `skin`.
  */
-export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber' | 'snow' | 'glass' | 'kernel';
+export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber' | 'snow' | 'glass' | 'kernel' | 'domino';
 
 export type ShapeDef =
   | { kind: 'ball'; r: number }
@@ -43,7 +44,7 @@ export type ShapeDef =
   | { kind: 'crow'; w: number }
   /** A pig, w long. He trots to any corn he can reach and eats it (see `trots`). */
   | { kind: 'pig'; w: number }
-  /** A sheepdog, w long. He runs along the lines the player draws (see `herds`). */
+  /** A sheepdog, w long. He runs along the lines the player draws (see `herds`), unless he is asleep (see `naps`). */
   | { kind: 'dog'; w: number }
   /** A sheep, w long. It runs from any dog or fox that comes near (see `shies`). */
   | { kind: 'sheep'; w: number }
@@ -222,6 +223,31 @@ export interface PieceDef {
   /** Tractors only: degrees per second its axles turn, anticlockwise if positive (as `hub.turn`). Left out, they turn freely. */
   drives?: number;
   /**
+   * Dogs only, and only without `herds`: he is asleep, and this is how hard a knock near him he sleeps through, from 1 (a light sleeper) to
+   * 10 (the deepest sleep). He takes no notice of lines.
+   */
+  naps?: number;
+  /**
+   * Makes a fixed box a bubble wand. Every so many seconds, for the first time after `first` (left out: after `every`), it lets go of a
+   * bubble with a radius of `size` metres, from its top face (turn it with `angle`).
+   */
+  wand?: { every: number; first?: number; size: number };
+  /** Makes a fixed box a paint shower, and which colour it has, 1 to 4 (see paint.ts): it colours whatever passes through or under it. */
+  dye?: number;
+  /** Cups only, and not of metal: it only takes things of this colour, 1 to 4 (see paint.ts). Left out, it takes anything. */
+  takes?: number;
+  /**
+   * Makes a fixed box a cannon, with its mouth at its +x end (turn it with `angle`). Whatever gets into its mouth is fired `fuse` seconds
+   * after the first of it got there. `power` is how fast next to nothing would leave, in m/s: two metres of line are half as fast, and
+   * four a third (see cannon.ts).
+   */
+  cannon?: { power: number; fuse: number };
+  /**
+   * Makes a fixed ball a little planet: it pulls everything within `reach` metres of its centre towards itself. `pull` is how hard at its
+   * surface, in m/s^2: gravity is 10.
+   */
+  planet?: { reach: number; pull: number };
+  /**
    * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
    */
@@ -248,6 +274,8 @@ export interface ZoneDef extends Rect {
 /** A piece id, or `drawn` meaning "any shape the player has drawn". */
 export type Target = string;
 export const DRAWN: Target = 'drawn';
+/** In `toppled`, in place of a piece: all the dominoes there are. */
+export const ROW = 'dominoes';
 export type Boundary = 'floor' | 'leftWall' | 'rightWall';
 
 export type Cond =
@@ -288,13 +316,19 @@ export type Cond =
   | { type: 'balanced'; a: string }
   /** The bud `a` has opened. */
   | { type: 'bloomed'; a: string }
+  /** The sleeping dog `a` has woken up. */
+  | { type: 'woken'; a: string }
+  /** The piece `a` has this colour now, 1 to 4 (see paint.ts). */
+  | { type: 'dyed'; a: string; colour: number }
+  /** The domino `a` has fallen over, at some time. With ROW for `a`: every domino has that isn't meant to stay up (see dominoes.ts). */
+  | { type: 'toppled'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'barnyard' | 'night';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'barnyard' | 'night';
 
 /** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
 export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';

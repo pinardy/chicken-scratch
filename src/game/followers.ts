@@ -3,6 +3,7 @@ import type { Body, Contact, World } from 'planck';
 import { DEG } from './geometry';
 import { HALF } from './stroke';
 import { weightIn } from './moon';
+import { upOn, wayTo } from './planets';
 import { turnOf } from './turns';
 import { upright } from './tilt';
 import type { PieceDef } from './types';
@@ -93,7 +94,7 @@ export function isFollower(def: PieceDef): boolean {
 }
 
 export function isHen(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && !def.metal && !def.fire && (def.skin ?? 'hen') === 'hen';
+  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && (def.skin ?? 'hen') === 'hen';
 }
 
 export class Followers {
@@ -196,7 +197,8 @@ export class Followers {
   after(dt: number): void {
     for (const f of this.followers) {
       if (f.stands && f.pace > 0) {
-        const step = Math.abs(f.body.getLinearVelocity().x) * dt;
+        const v = f.body.getLinearVelocity();
+        const step = Math.abs(upOn(f.body) ? v.length() : v.x) * dt;
         f.walked += step;
         f.since += step;
         if (f.out < PEEP_START && f.out + step >= PEEP_START && this.peep()) this.setOffs++;
@@ -225,7 +227,7 @@ export class Followers {
       return;
     }
     const gap = apart(f, f.hen);
-    const dx = f.hen.body.getPosition().x - f.body.getPosition().x;
+    const [dx] = wayTo(f.body, f.hen.body);
     f.happy = gap < LEAVE;
     // It never dithers: once there it stays until she is well away. But if she has only stopped a little way off, it closes up.
     f.there =
@@ -252,7 +254,7 @@ export class Followers {
     let pace = Math.min(f.def.follows!, slowTo(roomTo(f, f.hen!), 0));
     // Nor does it run into the one in front, who may stop at any moment.
     for (const g of this.followers) {
-      if (isAhead(f, g)) pace = Math.min(pace, slowTo(roomTo(f, g), g.body.getLinearVelocity().x * f.dir));
+      if (isAhead(f, g)) pace = Math.min(pace, slowTo(roomTo(f, g), alongOf(f.body, g.body.getLinearVelocity()) * f.dir));
     }
     return pace;
   }
@@ -267,16 +269,19 @@ export class Followers {
       const f = this.followers.find((x) => x.body === me);
       if (!f || f.pace === 0) continue;
       if (other !== f.hen?.body && !this.followers.some((g) => g.body === other && g.there)) continue;
-      const vx = other.getLinearVelocity().x;
-      if (Math.abs(me.getLinearVelocity().x - vx) < GENTLE) this.halt(f, vx);
+      const v = other.getLinearVelocity();
+      const vx = v.x;
+      if (upOn(me)) {
+        if (Math.hypot(me.getLinearVelocity().x - vx, me.getLinearVelocity().y - v.y) < GENTLE) this.halt(f, vx, v.y);
+      } else if (Math.abs(me.getLinearVelocity().x - vx) < GENTLE) this.halt(f, vx);
     }
   }
 
   /** Stop, and whoever is right behind it as well, before they walk it into her. */
-  private halt(f: Follower, vx: number): void {
+  private halt(f: Follower, vx: number, vy?: number): void {
     f.pace = 0;
-    f.body.setLinearVelocity(new Vec2(vx, f.body.getLinearVelocity().y));
-    for (const g of this.followers) if (g.pace > 0 && isAhead(g, f) && touches(g.body, f.body)) this.halt(g, vx);
+    f.body.setLinearVelocity(new Vec2(vx, vy ?? f.body.getLinearVelocity().y));
+    for (const g of this.followers) if (g.pace > 0 && isAhead(g, f) && touches(g.body, f.body)) this.halt(g, vx, vy);
   }
 
   /** What is under its feet gets to work like a belt. */
@@ -291,11 +296,18 @@ export class Followers {
     const normal = contact.getWorldManifold(null)?.normal;
     if (!normal) return;
     // On a board that is tipped, everything is a slope.
-    const n = upright(this.world, normal);
+    const level = upright(this.world, normal);
+    // And on a little planet, up is away from that.
+    const seenBy = (body: Body) => {
+      const up = upOn(body);
+      return up ? { x: normal.x * up[1] - normal.y * up[0], y: normal.x * up[0] + normal.y * up[1] } : level;
+    };
+    const wayOf = (body: Body) => (upOn(body) ? 1 : turnOf(body));
     // Points from A to B, so up is towards whoever stands on the other. Where things fall up it is down, and the ceiling is the ground.
-    const f = fb && n.y * turnOf(b) > 0 ? fb : fa && n.y * turnOf(a) < 0 ? fa : null;
+    const f = fb && seenBy(b).y * wayOf(b) > 0 ? fb : fa && seenBy(a).y * wayOf(a) < 0 ? fa : null;
     if (!f) return;
-    const over = Math.sign(turnOf(f.body));
+    const n = seenBy(f.body);
+    const over = Math.sign(wayOf(f.body));
     const slope = Math.atan2(Math.abs(n.x), Math.abs(n.y));
     if (slope > f.climbs) return;
     f.stands = true;
@@ -317,6 +329,12 @@ export class Followers {
   }
 }
 
+/** How fast that goes to the right, as seen by this chick. */
+function alongOf(body: Body, v: Vec2): number {
+  const up = upOn(body);
+  return up ? v.x * up[1] - v.y * up[0] : v.x;
+}
+
 /** How far apart two birds are, feather to feather. */
 function apart(f: Bird, g: Bird): number {
   const p = f.body.getPosition();
@@ -326,18 +344,16 @@ function apart(f: Bird, g: Bird): number {
 
 /** How far it can walk before it bumps into the other, or is right above or below it. */
 function roomTo(f: Bird, g: Bird): number {
-  const p = f.body.getPosition();
-  const q = g.body.getPosition();
-  const beside = (f.r + g.r) ** 2 - (q.y - p.y) ** 2;
-  return Math.abs(q.x - p.x) - (beside > 0 ? Math.sqrt(beside) : 0);
+  const [dx, dy] = wayTo(f.body, g.body);
+  const beside = (f.r + g.r) ** 2 - dy ** 2;
+  return Math.abs(dx) - (beside > 0 ? Math.sqrt(beside) : 0);
 }
 
 /** Is g on f's way, at about the same height? */
 function isAhead(f: Follower, g: Follower): boolean {
   if (g === f) return false;
-  const p = f.body.getPosition();
-  const q = g.body.getPosition();
-  return (q.x - p.x) * f.dir > 0 && Math.abs(q.y - p.y) < (f.r + g.r) * 0.8;
+  const [dx, dy] = wayTo(f.body, g.body);
+  return dx * f.dir > 0 && Math.abs(dy) < (f.r + g.r) * 0.8;
 }
 
 function touches(a: Body, b: Body): boolean {

@@ -1,5 +1,6 @@
 import type { DrawnShape, PieceInstance, Pose } from '../engine';
 import type { Shadow } from '../race/shadow';
+import { upOn } from '../planets';
 import { DOT_R, STROKE_W } from '../stroke';
 import type { InkChoice, PieceDef, Vec } from '../types';
 import { drawPiece } from './pieces';
@@ -39,7 +40,7 @@ interface Sprite {
   of: unknown;
 }
 
-const isBird = ({ shape, metal, fire, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && ['hen', 'chick', 'egg'].includes(skin ?? 'hen');
+const isBird = ({ shape, metal, fire, planet, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && ['hen', 'chick', 'egg'].includes(skin ?? 'hen');
 
 /** Paints the shadow on a canvas of its own, over the board. One instance per canvas size. */
 export class ShadowPainter {
@@ -96,7 +97,7 @@ export class ShadowPainter {
       else this.blit(this.lineSprite(d), shadow.pose(d, this.pose));
     }
     ctx.globalAlpha = BIRD;
-    for (const piece of shadow.pieces) if (this.isThere(shadow, piece)) this.blit(this.birdSprite(piece.def), shadow.pose(piece, this.pose), Boolean(piece.def.follows));
+    for (const piece of shadow.pieces) if (this.isThere(shadow, piece)) this.blit(this.birdSprite(piece.def), this.standing(piece, shadow.pose(piece, this.pose)));
     ctx.globalAlpha = 1;
   }
 
@@ -120,12 +121,20 @@ export class ShadowPainter {
     u[3] = Math.max(u[3], Math.ceil(box[3]));
   }
 
-  /** A chick that walks stands `upright` whichever way its body has turned. */
-  private blit(sp: Sprite, p: Pose, upright = false): void {
+  /** A chick that walks stands upright whichever way its body has turned. On a planet up is away from it. */
+  private standing({ def, body }: PieceInstance, p: Pose): Pose {
+    if (def.follows) {
+      const up = upOn(body);
+      p.a = up ? Math.atan2(up[1], up[0]) - Math.PI / 2 : 0;
+    }
+    return p;
+  }
+
+  private blit(sp: Sprite, p: Pose): void {
     const { ctx } = this;
     ctx.save();
     ctx.translate(p.x, p.y);
-    if (!upright) ctx.rotate(p.a);
+    ctx.rotate(p.a);
     ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
     ctx.restore();
     this.mark(p.x, p.y, Math.hypot(Math.max(-sp.x, sp.x + sp.w), Math.max(-sp.y, sp.y + sp.h)));

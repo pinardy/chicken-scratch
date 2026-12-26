@@ -4,6 +4,7 @@ import type { Game, PieceInstance } from './engine';
 import { GLOW } from './hatching';
 import { paceIn } from './moon';
 import { isLoose } from './mushrooms';
+import { fallAt } from './planets';
 import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
@@ -246,7 +247,7 @@ export class Popcorn {
   /** Which way it jumps. */
   private wayOut(body: Body): Vec {
     const { x, y } = body.getPosition();
-    const g = this.game.world.getGravity();
+    const g = fallAt(this.game.world, x, y);
     const down = Math.hypot(g.x, g.y) || 1;
     const turn = turnOf(body) < 0 ? -1 : 1;
     const up: Vec = [(-g.x / down) * turn, (-g.y / down) * turn];

@@ -16,7 +16,7 @@ export function holds(c: Cond, game: Game): boolean {
       return targets(c.a, game).some((body) => {
         for (let e = body.getContactList(); e; e = e.next ?? null) {
           // What is on its way through a one-way platform doesn't touch it, nor a bird the wheel of a tractor that turns in front of it.
-          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other) && !game.tractors?.passes(body, e.other)) return true;
+          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other) && !game.tractors?.passes(body, e.other) && !game.paint?.refuses(body, e.other)) return true;
         }
         // Neither corn nor a vine can move, and the physics engine keeps no account of those.
         if (game.vines && [...others].some((o) => game.vines!.touches(body, o))) return true;
@@ -30,6 +30,8 @@ export function holds(c: Cond, game: Game): boolean {
       if (!z) throw new Error(`Level ${game.level.id}: unknown zone "${c.zone}"`);
       const frame = z.on ? game.body(z.on) : undefined;
       return targets(c.a, game).some((body) => {
+        // A nest with a colour only counts what has it.
+        if (game.paint?.refuses(frame, body)) return false;
         const w = body.getWorldCenter();
         const p = frame ? frame.getLocalPoint(w) : w;
         return Math.abs(p.x - z.x) <= z.w / 2 && Math.abs(p.y - z.y) <= z.h / 2;
@@ -82,6 +84,14 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.scales?.isBalanced(body));
     }
+    case 'woken': {
+      const body = game.body(c.a);
+      return Boolean(body && game.hush?.isAwake(body));
+    }
+    case 'toppled':
+      return Boolean(game.dominoes?.hasToppled(c.a));
+    case 'dyed':
+      return targets(c.a, game).some((b) => game.paint?.colourOf(b) === c.colour);
     case 'rung': {
       const body = game.body(c.a);
       return Boolean(body && game.bells?.hasRung(body));

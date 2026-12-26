@@ -37,7 +37,7 @@ export const queue = (from: Vec, to: Vec, x: number, balls: Part[]): Part[] => {
   });
 };
 export const post = (x: number, base: number, h: number, w = 0.25): Part => box(w, h, x, base + h / 2, { fixed: true, skin: 'timber' });
-export const domino = (x: number, base: number, h = 1.3): Part => box(0.22, h, x, base + h / 2, { skin: 'plank', density: 1 });
+export const domino = (x: number, base: number, h = 1.3): Part => box(0.22, h, x, base + h / 2, { skin: 'domino', density: 1 });
 export const dominoes = (from: number, to: number, n: number, base: number, h = 1.3): Part[] =>
   Array.from({ length: n }, (_, i) => domino(from + ((to - from) * i) / Math.max(1, n - 1), base, h));
 /** Straw on end: it falls over like the others, and burns like a fuse. */

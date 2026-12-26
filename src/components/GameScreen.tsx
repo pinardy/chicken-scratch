@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } fr
 import { describeBeams } from '../game/beams';
 import { describeBees } from '../game/bees';
 import { describeBells } from '../game/bells';
+import { describeDominoes, isRowGoal } from '../game/dominoes';
 import { describeBelts } from '../game/belts';
 import { describeBurrows } from '../game/burrows';
 import { describeCarts } from '../game/carts';
@@ -23,14 +24,19 @@ import { describeLifts } from '../game/lifts';
 import { describeScales, readScales } from '../game/scales';
 import { describeMills } from '../game/mills';
 import { describeOneways } from '../game/oneway';
+import { describePaint } from '../game/paint';
 import { describeTurnstiles } from '../game/turnstile';
 import { describeRockets } from '../game/rockets';
 import { describeMirror } from '../game/mirror';
+import { describeBubbles } from '../game/bubbles';
 import { describeGeysers } from '../game/geyser';
+import { describeCannons } from '../game/cannon';
 import { describeMoles } from '../game/mole';
 import { describeMoon, gravityOf } from '../game/moon';
 import { describePigs } from '../game/pig';
 import { describeHerd } from '../game/herd';
+import { describeHush } from '../game/hush';
+import { describePlanets } from '../game/planets';
 import { describePopcorn } from '../game/popcorn';
 import { describeCans } from '../game/cans';
 import { describeVines } from '../game/vines';
@@ -59,6 +65,7 @@ import { UndoIcon } from './editor/icons';
 import { BonusLine } from './Bonus';
 import { BossPlaque, BossTag } from './Boss';
 import { Confetti, useCheering } from './Confetti';
+import { DominoCount } from './DominoCount';
 import { EraserStat, eraserNote, useEraser } from './Eraser';
 import { FastForwardButton, useFastForward } from './FastForward';
 import { HintNote } from './HintNote';
@@ -74,6 +81,7 @@ import { ReplayNote } from './ReplayNote';
 import { SettingsButton } from './Settings';
 import { ShareWin } from './ShareWin';
 import { StampTray, stampNote } from './StampTray';
+import { useStats } from './stats/useStats';
 import { StickerRow } from './stickers/StickerRow';
 import { useStickers } from './stickers/useStickers';
 import { TallControls, useFlagNote } from './Tall';
@@ -248,6 +256,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     gauntlet ? (onFlag ? 'undo' : true) : false,
   );
   const stickers = useStickers(game, result, hud.status, told, custom);
+  useStats(game, hud.status, told, custom);
 
   const hint = useHint(game, {
     shapes: hud.shapes + hud.shots,
@@ -419,6 +428,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           <h1 className={level.goal.length > LONG_GOAL ? 'goal goal-long' : 'goal'}>{level.goal}</h1>
           {custom?.daily && <p className="bonus-line daily-line">Twist: {custom.daily.twist}</p>}
           {bonus && before && <BonusLine bonus={bonus} feather={feather} state={replay.playing ? null : hud.bonus} spentRef={spentRef} />}
+          {game.dominoes && level.win.some(isRowGoal) && <DominoCount all={game.dominoes.wanted.length} down={hud.tiles} />}
           {game.bells && game.bells.tune.length > 0 && <TuneStrip game={game} played={hud.tune} slips={hud.slips} won={result !== null && !replay.over} />}
         </div>
         {inks.length > 1 ? (
@@ -540,6 +550,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.tractors && describeTractors(game.tractors),
               game.turnstiles && describeTurnstiles(game.turnstiles),
               game.oneways && describeOneways(level.pieces),
+              game.paint && describePaint(game.paint),
               game.mirror && describeMirror(),
               game.lifts && describeLifts(game.lifts),
               game.scales && describeScales(game.scales),
@@ -549,16 +560,21 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.snips && describeSnips(game.snips),
               game.mud && describeMud(),
               game.upside && describeUpside(game.upside),
+              game.planets && describePlanets(game.planets),
               game.snow && describeSnow(game.snow),
               game.yard && describeFoxes(game.yard.foxes),
               game.goats && describeGoats(game.goats),
               game.crows && describeCrows(game.crows),
               game.bees && describeBees(game.bees),
               game.bells && describeBells(game.bells),
+              game.dominoes && describeDominoes(game.dominoes),
               game.moles && describeMoles(game.moles, game.world.getGravity().y),
+              game.cannons && describeCannons(game.cannons),
               game.geysers && describeGeysers(game.geysers),
+              game.bubbles && describeBubbles(game.bubbles),
               game.pigs && describePigs(game.pigs),
               game.herd && describeHerd(game.herd),
+              game.hush && describeHush(game.hush),
               game.cans && describeCans(game.cans),
               game.vines && describeVines(game.vines),
               game.beams && describeBeams(game.beams),

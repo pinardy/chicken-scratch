@@ -35,19 +35,19 @@ export const LEGS: Leg[] = [
     id: 'pond',
     name: 'Down by the pond',
     blurb: 'Hens can\u2019t swim, eggs don\u2019t bounce, and houses roll.',
-    stops: ['pond-boat', 'egg-touchdown', 'pond-sail', 'vine-trellis', 'eraser-halfway', 'cart-push-off', 'cart-no-brakes', 'cart-moving-day'],
+    stops: ['pond-boat', 'egg-touchdown', 'pond-sail', 'bubble-soap', 'vine-trellis', 'eraser-halfway', 'cart-push-off', 'cart-no-brakes', 'cart-moving-day'],
   },
   {
     id: 'machines',
     name: 'In the machine shed',
     blurb: 'Ropes, buttons and belts. Mind your tail feathers.',
-    stops: ['pin-hang', 'gates-open-sesame', 'scales-fair', 'rope-tether', 'belt-gap', 'mill-run', 'mill-winch', 'gear-ride', 'tractor-first', 'snips-above', 'snips-madness'],
+    stops: ['pin-hang', 'gates-open-sesame', 'scales-fair', 'tiles-pushover', 'rope-tether', 'belt-gap', 'mill-run', 'mill-winch', 'gear-ride', 'tractor-first', 'snips-above', 'snips-madness'],
   },
   {
     id: 'sparks',
     name: 'Sparks and bangs',
     blurb: 'Things to smash, to shoot and to set alight.',
-    stops: ['crate-expectations', 'sling-take-flight', 'bells-door', 'fire-beacon', 'fire-crossing', 'popcorn-quiz', 'rocket-fuse', 'rocket-cannon', 'rocket-finale'],
+    stops: ['crate-expectations', 'sling-take-flight', 'bells-door', 'cannon-light-lunch', 'fire-beacon', 'fire-crossing', 'popcorn-quiz', 'rocket-fuse', 'rocket-cannon', 'rocket-finale'],
   },
   {
     id: 'weather',
@@ -59,13 +59,13 @@ export const LEGS: Leg[] = [
     id: 'neighbours',
     name: 'Meet the neighbours',
     blurb: 'They all want something. Mostly, it is in your way.',
-    stops: ['chick-mind-the-gap', 'goat-butt', 'sheep-pen', 'honey-stay', 'bees-line', 'bees-trap', 'mole-hill', 'pig-fence', 'pig-back', 'pig-fly'],
+    stops: ['chick-mind-the-gap', 'goat-butt', 'sheep-pen', 'hush-lie', 'honey-stay', 'bees-line', 'bees-trap', 'mole-hill', 'pig-fence', 'pig-back', 'pig-fly'],
   },
   {
     id: 'beyond',
     name: 'Past the last fence',
     blurb: 'Out here even up and down can\u2019t be trusted.',
-    stops: ['burrow-hatch', 'night-light', 'beam-first', 'mirror-double', 'moon-featherlight', 'flip-upstairs', 'flip-ceiling', 'tall-way-down', 'tall-clucktower'],
+    stops: ['burrow-hatch', 'paint-coat', 'night-light', 'beam-first', 'mirror-double', 'moon-featherlight', 'planets-fall', 'flip-upstairs', 'flip-ceiling', 'tall-way-down', 'tall-clucktower'],
   },
 ];
 

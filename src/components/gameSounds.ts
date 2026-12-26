@@ -16,6 +16,11 @@ const SLIP_GAP = 0.3;
 const MOST_RINGS = 4;
 /** And for the putts of a tractor's engine, however fast it goes. */
 const PUTT_GAP = 0.16;
+/** At most this many dominoes at a time, and this far apart (s). */
+const MOST_CLACKS = 3;
+const CLACK_GAP = 0.055;
+/** Something soft or loud is heard to knock at most this often. */
+const KNOCK_GAP = 0.12;
 /** And for elastic with something bobbing on it. */
 const TWANG_GAP = 0.35;
 
@@ -27,6 +32,7 @@ const tally = (game: Game) => ({
   splats: game.mud?.splatCount,
   crunches: game.snow?.crunches,
   clanks: game.magnets?.clankCount,
+  pulledIn: game.planets?.entries,
   ...game.gates?.count,
   ...game.circuits?.count,
   turns: game.belts?.turns,
@@ -39,6 +45,7 @@ const tally = (game: Game) => ({
   ...game.scales?.count,
   ...game.turnstiles?.count,
   ...game.oneways?.count,
+  ...game.paint?.count,
   squeaks: game.carts?.squeaks,
   ...game.snips?.count,
   ...game.storm?.count,
@@ -61,10 +68,14 @@ const tally = (game: Game) => ({
   ...game.crows?.count,
   ...game.bees?.count,
   ...game.moles?.count,
+  ...game.cannons?.count,
   ...game.pigs?.count,
   bells: game.bells?.log.length,
+  toppled: game.dominoes?.count,
   ...game.geysers?.count,
+  ...game.bubbles?.count,
   ...game.herd?.count,
+  ...game.hush?.count,
   ...game.vines?.count,
   ...game.cans?.count,
   ...game.beams?.count,
@@ -92,6 +103,7 @@ export function gameSounds(game: Game): () => void {
   let slipped = -Infinity;
   let twanged = -Infinity;
   let putted = -Infinity;
+  let knocked = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -103,6 +115,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('snuffed')) sfx.hiss();
     if (isNew('splats')) sfx.splat(game.mud!.splats.at(-1)!.size);
     if (isNew('crunches')) sfx.crunch();
+    if (isNew('pulledIn')) sfx.pullIn(game.planets!.entrySize);
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
 
     if (isNew('stuck')) sfx.stick();
@@ -211,16 +224,40 @@ export function gameSounds(game: Game): () => void {
       rings.slice(-MOST_RINGS).forEach((r, i) => sfx.bell(r.note, r.hard, i * 0.1, r.verdict === 'wrong'));
     }
 
+    if (isNew('toppled')) {
+      const n = now.toppled!;
+      // Each has a note of its own, a step up from the last. Of many at once the last are heard, so that the run gets where it is going.
+      const fresh = Math.min(MOST_CLACKS, Math.max(0, n - before.toppled!));
+      for (let i = 0; i < fresh; i++) sfx.clack(n - fresh + 1 + i, i * CLACK_GAP);
+    }
     if (isNew('bonks')) sfx.moleBonk();
     else if (isNew('peeks')) sfx.moleUp(isNew('heaves'));
     else if (isNew('trembles')) sfx.tremble();
+    if (isNew('booms')) sfx.boom();
+    else if (isNew('primed')) sfx.fizz();
+    if (isNew('rammed')) sfx.ram();
     if (isNew('spouts')) sfx.spout();
     else if (isNew('rumbles')) sfx.rumble();
+    if (isNew('bubblesBurst')) sfx.burstBubble();
+    if (isNew('bubblesFilled')) sfx.fillBubble();
+    else if (isNew('bubblesBlown')) sfx.blowBubble();
     if (isNew('bites')) sfx.munch();
     else if (isNew('meals')) sfx.snort();
     else if (isNew('oinks')) sfx.oink();
     if (isNew('barks')) sfx.bark();
     if (isNew('bleats')) sfx.baa();
+
+    if (isNew('painted')) sfx.daub();
+    if (isNew('washed')) sfx.rinse();
+    if (isNew('refused') && game.status === 'running') sfx.lidShut();
+    if (isNew('knocks') && game.time - knocked >= KNOCK_GAP) {
+      sfx.knock(Math.min(1, game.hush!.rings.at(-1)!.loud / 8));
+      knocked = game.time;
+    }
+    if (isNew('woofs')) sfx.bark();
+    else if (isNew('stirs')) sfx.stir();
+    // Once everything has settled he goes on in silence.
+    else if (isNew('snores') && game.status === 'running' && game.settledFor < 1.4) sfx.snore();
 
     if (isNew('trickles')) sfx.pour();
     if (isNew('blooms')) sfx.bloom();

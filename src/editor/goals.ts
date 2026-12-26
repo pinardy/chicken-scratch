@@ -1,4 +1,5 @@
-import { DRAWN, type Cond, type LevelDef, type PieceDef } from '../game/types';
+import { coloursOn, dyeName } from '../game/paint';
+import { DRAWN, ROW, type Cond, type LevelDef, type PieceDef } from '../game/types';
 import { CATALOG, kindOf, nameOf, type Kind } from './catalog';
 import { TEXT } from './limits';
 import { winsByTune } from './tune';
@@ -38,6 +39,9 @@ export type GoalKind =
   | 'ring'
   | 'balance'
   | 'bloom'
+  | 'wake'
+  | 'dye'
+  | 'topple'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
   | 'other';
 
@@ -49,6 +53,10 @@ export interface Option {
 const INSIDE = '.inside';
 /** A basket counts as tipped over at this many degrees. */
 const TIPPED = 60;
+
+/** What the second place of a goal about paint goes by: a colour is no piece. No id has a colon in it. */
+export const dyeId = (colour: number): string => `dye:${colour}`;
+const dyeOf = (id: string): number => Number(id.slice(4));
 
 const isStar = (p: PieceDef) => p.shape.kind === 'star';
 const isBird = (p: PieceDef) => ['hen', 'chick', 'egg', 'hatcher'].includes(kindOf(p));
@@ -103,6 +111,12 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
       return 'balance';
     case 'bloomed':
       return 'bloom';
+    case 'woken':
+      return 'wake';
+    case 'dyed':
+      return 'dye';
+    case 'toppled':
+      return 'topple';
     case 'not':
       if (c.cond.type === 'burning') return 'quench';
       if (c.cond.type !== 'touch') return 'other';
@@ -141,6 +155,9 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'ring', label: 'Ring a bell', verb: 'rings' },
   { kind: 'balance', label: 'Balance the scales', verb: 'hang level' },
   { kind: 'bloom', label: 'Open a bud', verb: 'opens' },
+  { kind: 'wake', label: 'Wake the dog', verb: 'wakes up' },
+  { kind: 'dye', label: 'Paint something', verb: 'turns' },
+  { kind: 'topple', label: 'Topple the dominoes', verb: 'falls over' },
 ];
 
 /** What ends the attempt. The same conditions, asked the other way round. */
@@ -157,6 +174,9 @@ export const LOSES: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'eat', label: 'A pig eats the corn', verb: 'gets eaten' },
   { kind: 'strike', label: 'Lightning strikes something', verb: 'gets struck by lightning' },
   { kind: 'pop', label: 'A kernel pops', verb: 'pops' },
+  { kind: 'wake', label: 'A sleeping dog wakes up', verb: 'wakes up' },
+  { kind: 'topple', label: 'A domino falls', verb: 'falls over' },
+  { kind: 'dye', label: 'Something gets painted', verb: 'turns' },
 ];
 
 export const verbOf = (kind: GoalKind, losing = false): string =>
@@ -173,6 +193,7 @@ export function subjectOf(c: Cond): string {
 export function objectOf(c: Cond): string | undefined {
   const k = core(c);
   if (k.type === 'inZone') return k.zone;
+  if (k.type === 'dyed') return dyeId(k.colour);
   return k.type === 'touch' && k.b !== 'floor' ? k.b : undefined;
 }
 
@@ -183,6 +204,8 @@ const label = (level: LevelDef, p: PieceDef) => {
 };
 const option = (level: LevelDef) => (p: PieceDef): Option => ({ id: p.id, label: label(level, p) });
 const A_SHAPE: Option = { id: DRAWN, label: 'a drawn shape' };
+const EVERY_TILE: Option = { id: ROW, label: 'every domino' };
+const isTile = (p: PieceDef | undefined) => p?.skin === 'domino';
 
 /** Everything that could stand in the first place of a goal of this kind, likeliest first. */
 export function subjects(level: LevelDef, kind: GoalKind): Option[] {
@@ -200,6 +223,12 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   if (kind === 'ring') return level.pieces.filter((p) => p.bell).map(option(level));
   if (kind === 'balance') return level.pieces.filter((p) => p.scale).map(option(level));
   if (kind === 'bloom') return level.pieces.some((p) => p.beam) ? level.pieces.filter((p) => p.bud).map(option(level)) : [];
+  if (kind === 'wake') return level.pieces.filter((p) => p.naps).map(option(level));
+  if (kind === 'dye') return level.pieces.some((p) => p.dye) ? [...birds, ...rest].map(option(level)) : [];
+  if (kind === 'topple') {
+    const tiles = level.pieces.filter(isTile).map(option(level));
+    return tiles.length > 1 ? [EVERY_TILE, ...tiles] : tiles;
+  }
   if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns || (p.rocket && kind === 'light')).map(option(level));
   if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
@@ -227,6 +256,8 @@ export function objects(level: LevelDef, kind: GoalKind, subject?: string): Opti
       return (level.zones ?? []).map((z, i, all) => ({ id: z.id, label: all.length > 1 ? `zone ${i + 1}` : 'the zone' }));
     case 'corn':
       return level.pieces.filter(isStar).map(option(level));
+    case 'dye':
+      return coloursOn(level.pieces).map((colour) => ({ id: dyeId(colour), label: dyeName(colour) }));
     case 'wall':
       return [
         { id: 'rightWall', label: 'the right wall' },
@@ -244,7 +275,7 @@ export function objects(level: LevelDef, kind: GoalKind, subject?: string): Opti
   }
 }
 
-const TWO_SIDED = new Set<GoalKind>(['basket', 'zone', 'meet', 'corn', 'wall', 'apart']);
+const TWO_SIDED = new Set<GoalKind>(['basket', 'zone', 'meet', 'corn', 'wall', 'apart', 'dye']);
 
 /** Put a goal together. Null if the pieces it needs aren't on the board. */
 export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string, y?: number): Cond | null {
@@ -269,7 +300,9 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
     case 'ground':
       return { type: 'touch', a: first.id, b: 'floor' };
     case 'tip':
-      return { type: 'tilted', a: first.id, min: TIPPED };
+      return isTile(level.pieces.find((p) => p.id === first.id)) ? { type: 'toppled', a: first.id } : { type: 'tilted', a: first.id, min: TIPPED };
+    case 'topple':
+      return { type: 'toppled', a: first.id };
     case 'smash':
       return { type: 'broken', a: first.id };
     case 'light':
@@ -298,6 +331,10 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
       return { type: 'balanced', a: first.id };
     case 'bloom':
       return { type: 'bloomed', a: first.id };
+    case 'wake':
+      return { type: 'woken', a: first.id };
+    case 'dye':
+      return { type: 'dyed', a: first.id, colour: dyeOf(second.id) };
     case 'lit':
       return { type: 'lit', a: first.id };
     case 'quench':
@@ -346,6 +383,12 @@ export function missingFor(kind: GoalKind): string {
       return 'Needs a pair of scales';
     case 'bloom':
       return 'Needs a spotlight and a bud';
+    case 'wake':
+      return 'Needs a sleeping dog';
+    case 'dye':
+      return 'Needs a paint pot';
+    case 'topple':
+      return 'Needs a domino';
     case 'light':
     case 'burn':
       return 'Needs something that can burn';
@@ -397,6 +440,12 @@ function breaking(level: LevelDef, ids: string[]): string {
   return (kinds.size === 1 && BREAK[[...kinds][0]]) || 'Break';
 }
 
+/** The dominoes that a lose rule wants to stay up have a star on them. */
+function butForThese({ lose = [] }: LevelDef): string {
+  const n = new Set(lose.flatMap((c) => (c.type === 'toppled' && c.a !== ROW ? c.a : []))).size;
+  return n > 1 ? ' but those with a star' : n ? ' but the one with a star' : '';
+}
+
 // Putting a fire out is done once, not kept up.
 const isKeepUp = (win: Cond[]) => win.length > 0 && win.every((c) => c.type === 'not' && c.cond.type !== 'burning');
 
@@ -430,7 +479,8 @@ export function defaultGoal(level: LevelDef): string {
   const secs = (n: number) => `${n} ${n === 1 ? 'second' : 'seconds'}`;
   const parts = [...groups.values()].map(({ kind, as, bs, c }) => {
     const who = phrase(level, as);
-    const what = phrase(level, bs.map((b) => b.replace(INSIDE, '')));
+    const takes = kind === 'basket' && level.pieces.find((p) => p.id + INSIDE === bs[0])?.takes;
+    const what = takes ? `the ${dyeName(takes)} basket` : phrase(level, bs.map((b) => b.replace(INSIDE, '')));
     const shapes = as[0] === DRAWN && as.every((a) => a === DRAWN);
     switch (kind) {
       case 'basket':
@@ -451,6 +501,9 @@ export function defaultGoal(level: LevelDef): string {
         return `Make ${who} touch the ${bs[0] === 'leftWall' ? 'left' : 'right'} wall`;
       case 'tip':
         return `Tip ${who} over`;
+      case 'topple':
+        if (as.includes(ROW)) return `Topple all the dominoes${butForThese(level)}`;
+        return as.length > 2 ? 'Topple the dominoes' : `Topple ${who}`;
       case 'smash':
         return `${breaking(level, as)} ${who}`;
       case 'light':
@@ -484,6 +537,10 @@ export function defaultGoal(level: LevelDef): string {
         return `Balance ${who}`;
       case 'bloom':
         return `Shine on ${who} until ${as.length > 1 ? 'they open' : 'it opens'}`;
+      case 'wake':
+        return `Wake ${who}`;
+      case 'dye':
+        return `Paint ${who} ${dyeName(dyeOf(bs[0]))}`;
       case 'lit':
         return `Bring some light to ${who}`;
       case 'rout':
@@ -525,6 +582,9 @@ export function defaultLost(level: LevelDef): string {
   if (kind === 'eat') return `The pig ate ${one ? phrase(level, [subjectOf(c)]) : 'some corn'}.`;
   if (kind === 'strike') return `Lightning struck ${one ? phrase(level, [subjectOf(c)]) : 'something'}.`;
   if (kind === 'pop') return `${who} popped.`;
+  if (kind === 'wake') return `${who} woke up.`;
+  if (kind === 'topple') return `${one ? 'The' : 'A'} domino with a star fell over.`;
+  if (kind === 'dye' && one) return `${who} turned ${dyeName(dyeOf(objectOf(c)!))}.`;
   if (kind === 'lit') return `The light fell on ${one ? phrase(level, [subjectOf(c)]) : 'something'}.`;
   if (kind === 'meet' && one) return `${who} touched ${phrase(level, [objectOf(c)!])}.`;
   return 'That attempt is over.';

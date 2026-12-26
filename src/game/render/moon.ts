@@ -209,7 +209,7 @@ function paintBarn(ctx: Ctx, x: number, y: number): void {
   ctx.fillRect(x - 1.1, y - 0.07, 2.36, 0.1);
 }
 
-const isBird = (def: PieceDef): boolean => def.shape.kind === 'ball' && !def.metal && !def.fire && (!def.skin || def.skin === 'hen' || def.skin === 'chick');
+const isBird = (def: PieceDef): boolean => def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && (!def.skin || def.skin === 'hen' || def.skin === 'chick');
 
 /**
  * Glass bowls over the hens and chicks. They stick out no further than a hat does, and what counts in play is still the bird. A hat

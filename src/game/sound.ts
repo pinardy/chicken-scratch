@@ -111,6 +111,10 @@ function buzz(pattern: number | number[]): void {
 /** The notes of the bells: an octave in the key of the background music, up where the tune of that is. */
 const BELLS = ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map(frequency);
 
+/** The steps of a major scale, for a row of dominoes to climb. After so many it stays where it is, or only dogs would hear the end. */
+const SCALE = [0, 2, 4, 5, 7, 9, 11];
+const TOP_CLACK = 24;
+
 export const sfx = {
   /** A shape has been drawn and dropped. */
   draw(): void {
@@ -230,6 +234,11 @@ export const sfx = {
   clank(size: number): void {
     note(980, 0, 0.09, 'triangle', 0.03 + 0.05 * size, 900);
     note(1530, 0.004, 0.16 + 0.1 * size, 'sine', 0.02 + 0.03 * size, 1480);
+  },
+  /** Something flies into the ring of a little planet: a soft low hum that bends down and comes to rest. `size` is 0..1. */
+  pullIn(size: number): void {
+    note(294, 0, 0.42, 'sine', 0.05 + 0.05 * size, 196);
+    note(441, 0.03, 0.34, 'sine', 0.018 + 0.02 * size, 294);
   },
   /** A pane of glass goes: a crack, and then the bits of it, high and all over the place. */
   shatter(): void {
@@ -559,6 +568,20 @@ export const sfx = {
     [0.12, 0.17, 0.25, 0.31, 0.4].forEach((at, i) => note([1568, 2093, 1760, 2637, 2349][i], at, 0.09, 'sine', 0.035));
     buzz([24, 30, 8]);
   },
+  /** Something slides down the barrel of a cannon: a hollow clunk. */
+  ram(): void {
+    note(240, 0, 0.09, 'triangle', 0.12, 120);
+    note(130, 0.07, 0.14, 'sine', 0.14, 88);
+    buzz(8);
+  },
+  /** The cannon goes off: round and deep, with a soft cough of smoke after it. */
+  boom(): void {
+    note(135, 0, 0.42, 'sine', 0.34, 40);
+    note(230, 0, 0.12, 'triangle', 0.16, 70);
+    hush(0, 0.2, 420, 0.4, 0.5);
+    hush(0.1, 0.55, 900, 0.1, 0.5, 0.12);
+    buzz([30, 20, 14]);
+  },
   /** A bird came too close: a quick hiss and an indignant cluck. */
   singe(): void {
     if (isSoundOn()) duckMusic();
@@ -660,6 +683,17 @@ export const sfx = {
     }
     buzz(wrong ? [10, 60, 22] : 8);
   },
+  /** The so-manyth domino of a row goes over: a click of wood on wood, a step up the scale from the one before. */
+  clack(n: number, at = 0): void {
+    const k = Math.min(TOP_CLACK, Math.max(1, n)) - 1;
+    const f = frequency('C4') * 2 ** (Math.floor(k / 7) + SCALE[k % 7] / 12);
+    // High notes carry further, so they are played more softly.
+    const loud = 1 / (1 + k / 14);
+    note(f, at, 0.17, 'triangle', 0.13 * loud);
+    note(f * 3.9, at, 0.035, 'sine', 0.045 * loud);
+    hush(at, 0.03, 2300, 0.16, 1.1, 0.004);
+    buzz(3);
+  },
   /** The earth trembles before the mole comes: a low grumble that swells. */
   tremble(): void {
     [0, 0.12, 0.24, 0.36, 0.48].forEach((at, i) => note(66 + 4 * i, at, 0.11, 'triangle', 0.05 + 0.02 * i, 54));
@@ -689,6 +723,22 @@ export const sfx = {
     hush(0.04, 0.9, 4200, 0.07, 0.7, 0.1);
     buzz([18, 20, 10]);
   },
+  /** A soft breath, and a round note that goes up. */
+  blowBubble(): void {
+    hush(0, 0.32, 900, 0.05, 0.8, 0.12);
+    note(260, 0.12, 0.26, 'sine', 0.07, 470);
+  },
+  /** Somebody goes inside: two notes under water. */
+  fillBubble(): void {
+    note(330, 0, 0.12, 'sine', 0.1, 520);
+    note(494, 0.09, 0.2, 'sine', 0.09, 740);
+  },
+  /** Thin and wet, and much smaller than a balloon: a tick, and a drop or two. */
+  burstBubble(): void {
+    hush(0, 0.035, 5200, 0.1, 0.9);
+    note(1250, 0, 0.05, 'sine', 0.1, 520);
+    note(1580, 0.07, 0.05, 'sine', 0.04, 2100);
+  },
   /** The pig has smelled corn: two grunts through the nose. */
   oink(): void {
     [0, 0.17].forEach((at, i) => {
@@ -711,6 +761,23 @@ export const sfx = {
     note(520, 0.05, 0.1, 'triangle', 0.12, 170);
     hush(0.01, 0.1, 1100, 0.09, 1.1, 0.01);
   },
+  /** Something knocks where a dog is asleep. `loud` is 0..1. */
+  knock(loud: number): void {
+    note(190 - 60 * loud, 0, 0.1 + 0.08 * loud, 'triangle', 0.05 + 0.17 * loud, 70);
+    hush(0, 0.05, 900 - 300 * loud, 0.03 + 0.12 * loud, 0.9);
+    if (loud > 0.4) buzz(12);
+  },
+  /** He snores: a rasp on the way in, and a soft whistle on the way out. */
+  snore(): void {
+    hush(0, 0.85, 210, 0.09, 2.5, 0.6);
+    hush(0.05, 0.75, 95, 0.1, 3, 0.55);
+    note(560, 1.05, 0.6, 'sine', 0.012, 430);
+  },
+  /** Something has disturbed him: he sniffs, and smacks his lips. */
+  stir(): void {
+    [0.05, 0.2].forEach((at) => hush(at, 0.09, 1500, 0.07, 1.6, 0.05));
+    note(170, 0.36, 0.2, 'triangle', 0.06, 215);
+  },
   /** A sheep takes fright: lower and longer than the goat, and through its nose. */
   baa(): void {
     [0, 0.08, 0.16, 0.24, 0.32, 0.4].forEach((at, i) => {
@@ -722,6 +789,25 @@ export const sfx = {
   pour(): void {
     hush(0, 0.3, 2300, 0.045, 0.7, 0.1);
     note(720 + 380 * Math.random(), 0.05, 0.06, 'sine', 0.03, 1300);
+  },
+  /** Something gets a coat of paint: a soft, wet slap. */
+  daub(): void {
+    hush(0, 0.13, 1150, 0.12, 0.9, 0.01);
+    note(300, 0, 0.12, 'sine', 0.1, 150);
+    note(560, 0.07, 0.07, 'sine', 0.05, 820);
+  },
+  /** And the water takes it off again: two swishes. */
+  rinse(): void {
+    hush(0, 0.16, 1900, 0.08, 0.7, 0.05);
+    hush(0.15, 0.22, 2700, 0.06, 0.7, 0.08);
+  },
+  /** A nest that wants another colour keeps its lid shut: two knocks on wicker, going down. */
+  lidShut(): void {
+    [0, 0.12].forEach((at, i) => {
+      note(270 - 60 * i, at, 0.09, 'triangle', 0.17, 200 - 50 * i);
+      hush(at, 0.05, 900, 0.07, 1.4, 0.005);
+    });
+    buzz([10, 30, 10]);
   },
   /** A seed wakes up: something small pushes its way out. */
   sprout(): void {

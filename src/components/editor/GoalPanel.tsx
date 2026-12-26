@@ -70,7 +70,8 @@ function Rules({ level, list, onChange }: Props & { list: 'win' | 'lose' }) {
       {adding ? (
         <div className="goal-picker" role="group" aria-label={losing ? 'Add a way to lose' : 'Add a goal'}>
           {(losing ? LOSES : GOALS).map(({ kind, label }) => {
-            const c = makeGoal(level, kind);
+            // To win all of the dominoes have to fall, and to lose just the one.
+            const c = makeGoal(level, kind, losing && kind === 'topple' ? subjects(level, kind).at(-1)?.id : undefined);
             return (
               <button
                 key={kind}

@@ -13,6 +13,10 @@ import type { Tallies } from './store';
 /** Where a level is being played. Levels that players build earn nothing here: they could be built for it. */
 export type Mode = 'barn' | 'daily' | 'golf' | 'gauntlet' | 'custom';
 
+/** The same from what the game screen is told. The boss rush goes by the rules of the gauntlet. */
+export const modeOf = (custom?: { daily?: unknown; golf?: unknown; gauntlet?: unknown }): Mode =>
+  !custom ? 'barn' : custom.daily ? 'daily' : custom.golf ? 'golf' : custom.gauntlet ? 'gauntlet' : 'custom';
+
 /** The player's own lines, with how long each was as it left the pen. */
 const lines = (game: Attempt) => game.inputs.flatMap((input) => (input.type === 'shape' ? input : []));
 

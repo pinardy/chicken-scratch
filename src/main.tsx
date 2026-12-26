@@ -26,6 +26,7 @@ import './styles/boss.css';
 import './styles/stamps.css';
 import './styles/tilt.css';
 import './styles/tune.css';
+import './styles/dominoes.css';
 import { App } from './App';
 import { initMusic } from './game/music';
 

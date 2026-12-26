@@ -749,6 +749,16 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[5.65, 4.35], [9.83, 4.9]] },
   ],
 
+  // ---- bubbles
+  'bubble-soap': [{ at: 0, points: [[4.3, 5.4], [5, 6.85], [5.7, 5.4]] }],
+  'bubble-bath': [{ at: 0, points: loop(4.2, 8, 0.6) }],
+  'bubble-soft': [{ at: 0, points: [[5, 5.45]] }],
+  'bubble-draught': [{ at: 0, points: [[2.42, 4.35], [2.6, 7.6]] }],
+  'bubble-slide': [{ at: 0, ink: 'bouncy', points: [[0.93, 0.2], [0.93, 5.6], [9.7, 9.6]] }],
+  'bubble-boss': [
+    { at: 0, points: [[6.45, 2.6], [6.45, 5.6]] },
+    { at: 0, points: [[5.5, 7.55], [5.25, 9.6]] },
+  ],
   // ---- geysers
   'geyser-liftoff': [{ at: 0, points: [[5.8, 2.95], [6.6, 3.7]] }],
   'geyser-hens': [{ at: 0, points: [[3.7, 3.3], [3.95, 2.75], [5, 3.4], [6.05, 2.75], [6.3, 3.3]] }],
@@ -759,6 +769,17 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[0.4, 3.4], [1, 2.7], [1.9, 2.3], [2.8, 2.7], [3.4, 3.4]] },
     { at: 0, points: [[6.6, 3.4], [7.2, 2.7], [8.1, 2.3], [9, 2.7], [9.6, 3.4]] },
   ],
+
+  // ---- paint
+  'paint-coat': [{ at: 0, points: [[3.65, 7.85], [6.12, 7.4]] }],
+  'paint-umbrella': [{ at: 0, points: loop(5.7, 9.7, 1.2) }],
+  'paint-order': [{ at: 0, points: [[3.4, 8.6], [5.4, 9.2], [6.1, 8.5]] }],
+  // Two arms that lie on the lids, so that it stands without going down between the nests.
+  'paint-sort': [{ at: 0, points: [[5, 0.15], [5, 7.6]] }],
+  // Short of the blue until it leans over.
+  'paint-match': [{ at: 0, points: [[3.6, 5], [4.6, 4], [5.6, 6]] }],
+  // Just wide enough at the top, and no higher than it has to be.
+  'paint-boss': [{ at: 0, points: [[3.1, 6.6], [5, 3.2], [6.8, 6.6]] }],
 
   // ---- gears
   'gear-ride': [{ at: 0, points: [[2, 5.2], [6, 5.2]] }],
@@ -921,5 +942,62 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[3.7, 10.5], [4.2, 10.15], [4.7, 10.5]] },
     { at: 5, points: [[0.55, 10.75], [1.05, 10.4], [1.55, 10.75]] },
     { at: 7, points: zigzag(3.51, 4.49, 5.7, 6.45, 4) },
+  ],
+
+  // ---- dominoes
+  'tiles-pushover': [{ at: 0, points: loop(1.62, 5, 0.58) }],
+  'tiles-stand-in': [{ at: 0, points: [[5.45, 0.2], [5.75, 1.5]] }],
+  'tiles-wedge': [{ at: 0, points: [[4.35, 5.7], [5, 5], [5.65, 5.7]] }],
+  'tiles-upstairs': [{ at: 0, points: [[4.2, 0.16], [4.8, 3]] }],
+  'tiles-star': [{ at: 0, points: [[6.4, 0.3], [6.42, 0.3]] }],
+  'tiles-grand-run': [
+    { at: 0, points: [[7.6, 0.3], [7.62, 0.3]] },
+    { at: 1, points: [[4.25, 5.35], [3.95, 6.6]] },
+    { at: 2, points: [[1.2, 9.8], [1.5, 11.9]] },
+  ],
+
+  // ---- hush
+  'hush-lie': [{ at: 0, points: [[3.25, 3.4], [6.35, 3.4]] }],
+  'hush-hay': [{ at: 0, points: [[1.8, 5.2], [5.6, 5.2]] }],
+  'hush-little': [
+    { at: 0, points: [[0.7, 2.6], [1.95, 2.6]] },
+    { at: 1, points: [[0.7, 2.6], [1.95, 2.6]] },
+    { at: 2, points: [[0.7, 2.6], [1.95, 2.6]] },
+    { at: 3, points: [[0.7, 2.6], [1.95, 2.6]] },
+  ],
+  'hush-call': [{ at: 0, points: [[0.4, 7.2], [2.4, 7.2], [0.4, 7.4], [2.4, 7.6]] }],
+  'hush-cart': [
+    { at: 0, points: [[7.4, 1.5], [6.8, 3.2]] },
+    { at: 6, points: [[8.7, 8], [9.7, 8]] },
+  ],
+  'hush-house': [
+    { at: 0, points: [[4.85, 9.66], [8.4, 9.6]] },
+    { at: 0.5, points: [[6.6, 0.18], [4.2, 0.88], [2, 0.18]] },
+    { at: 1.5, points: [[1, 9.4], [2.2, 9.4], [1, 9.6], [2.2, 9.8]] },
+  ],
+
+  // ---- little planets
+  'planets-fall': [{ at: 0, points: [[2.12, 9.03], [3.89, 10.11]] }],
+  'planets-stile': [{ at: 0, points: [[7.18, 7.77], [7.3, 7.44]] }],
+  'planets-bridge': [{ at: 0, points: [[3.25, 10]] }],
+  'planets-orbit': [{ at: 0, points: [[1.54, 11.05], [2.9, 11.94]] }],
+  'planets-egg': [{ at: 0, points: [[8.36, 11.03], [8.46, 12.83]] }],
+  'planets-boss': [
+    { at: 0, points: [[8.36, 10.13], [8.67, 10.06]] },
+    { at: 2.1, points: [[4.26, 8.84], [6.39, 9.51]] },
+  ],
+
+  // ---- cannon
+  'cannon-light-lunch': [{ at: 0, points: [[1.65, 2.8]] }],
+  'cannon-heavy-post': [2.5, 2.8, 3.1, 3.4].map((y) => ({ at: 0, points: [[7.8, y], [9.1, y]] })),
+  'cannon-hen': [
+    { at: 0, points: zigzag(3.95, 4.6, 2.6, 3.4, 7) },
+    { at: 0.6, points: [[1.7, 3.4], [3.3, 2.8]] },
+  ],
+  'cannon-baggage': [{ at: 0, points: [[1.35, 3], [2.4, 3]] }],
+  'cannon-relay': [{ at: 0, points: loop(1.65, 2.8, 0.3) }],
+  'cannon-salute': [
+    { at: 0, points: [[2.35, 2.9], [3, 2.9]] },
+    { at: 3.9, points: zigzag(2.35, 2.95, 2.6, 3.5, 11) },
   ],
 };

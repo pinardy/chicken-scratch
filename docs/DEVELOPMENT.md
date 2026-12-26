@@ -38,7 +38,7 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
   chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs, The pond, Rope, Magnets,
   Gates, Crates, Burrows, Honey ink, Conveyor belts, Windmills, Fire, Little followers, Eraser, Slingshot, Scissors, Mud and snow, House on wheels, Four seasons, Contraptions, Lifts, On the moon, Vanishing ink,
-  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells, Scales, Sunbeams, Tractor. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
+  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells, Scales, Sunbeams, Tractor, Hush, Bubbles, Paint, Dominoes, Cannon, Little planets. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
 - Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`9` pick an ink (where there is a choice), `←` and `→` tip the board (on tilt levels, for as long as they are held), `E` eraser (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
@@ -601,6 +601,75 @@ The shape `tractor` has an axle at each end. A loop drawn round one becomes its 
 - Its wheels don't mesh with those on fixed hubs, and they pass in front of birds, eggs and the ropes tied to it.
 - On the moon, the engine is as much weaker as everything is lighter.
 
+### Dominoes
+
+A piece with the skin `domino` is an ordinary loose box, looked after by `src/game/dominoes.ts`. The condition is `toppled`, for one tile or, with `ROW`, for all that
+stand at the start.
+
+- A tile has fallen once it leans more than 45 degrees either way, and stays fallen. In a close row they come to rest at about 58.
+- Tiles of 0.25 by 1.2 m topple one another when they stand 0.5 to 1.3 m apart, middle to middle. Closer than that, they hold each other up.
+- A tile that is named in a lose condition has a star and must stay up. It doesn't count for `ROW`.
+- `tilted` is still read, but for dominoes the editor makes `toppled`.
+
+### Bubbles
+
+A box with `wand` blows bubbles of `size`, one every so many seconds (`src/game/bubbles.ts`). They leave the way the wand points and then rise at 1.2 m/s, on the farm,
+on the moon and in water alike.
+
+- They are circles that the engine moves, not bodies. So they block no line and push nothing, and undo and replay bring them back exactly.
+- An empty one takes the first loose piece whose middle it gets, if that fits, weighs no more than one and a half hens and isn't tied to anything. Whoever is
+  inside touches nothing and stays dry.
+- Whatever is drawn bursts them, but for bouncy ink, along which they glide as they do along shelves and walls. So do animals, blades, sails, fire and
+  whatever else is loose. After 15 seconds they burst by themselves.
+- A full one bursts at the top of the board, so nobody floats away.
+- The wand goes on blowing without keeping the board from settling, once nobody new could get in.
+
+### Hush
+
+A dog with `naps` is asleep (`src/game/hush.ts`), and how deep is a number from 1 to 10. A knock makes a ring, and if that reaches him he wakes up. The condition is `woken`.
+
+- The ring's radius is the root of 2 * (metres of plain line) * (drop - 0.45), so twice as far takes four times the drop. The first 0.45 m of a fall are silent, and
+  so are rolling, sliding and leaning. Knocks never add up.
+- `naps` 4 is normal. The distance goes with the root of 4 / `naps`.
+- Hay, snow, honey, rope, elastic and balloon ink are silent, whichever of the two is made of them.
+- **A new thing that is loud by itself** calls `hear` or has a line in `listen`, as thunder, rockets, cannons, crates, glass, bells and popcorn do.
+- A real knock on him, being thrown about and water wake him too. A gentle touch doesn't.
+
+### Paint
+
+A fixed box with `dye` is a pot, from which paint falls to the first solid thing (`src/game/paint.ts`). 1 is red, 2 yellow, 3 blue and 4 green. The condition is `dyed`. A nest with
+`takes` has a lid that opens for that colour only.
+
+- Everything loose takes the colour whole, and nothing else about it changes. Yellow and blue make green in either order, and otherwise the new colour covers the old.
+- Falling through counts, standing in it doesn't: whoever gets into two showers at once has the colour of the later one.
+- Water of any kind washes it off, and what is wet or in a bubble takes none.
+- **Never by colour alone:** each has a mark of its own, on the pot, in the shower, on whatever is painted and on the lid. Texts name the colour.
+- The board repaints while the showers run, as it does for belts.
+
+### Cannon
+
+A fixed box with `cannon` fires whatever gets into its mouth, `fuse` seconds after the first thing went in (`src/game/cannon.ts`).
+
+- `power` is the speed at which next to nothing would leave. With so many metres of plain line in the barrel it is power * 2 / (2 + metres), and a hen counts as 4. All that is in
+  there shares the push and leaves by the same way, one after the other.
+- What has its middle in the mouth, or up to 0.45 m in front, is drawn in and held. What is longer than half the barrel stays out, and so does whatever is pinned, roped, in a
+  bubble or on four legs.
+- A flame at the cannon sets it off at once. Under water nothing goes in.
+- What falls back in is fired again, five times at most, so that every attempt ends.
+- The dots show the way of one metre of line, worked out once from how the board is to begin with.
+
+### Little planets
+
+A fixed ball with `planet` pulls whatever is loose towards its middle, inside a ring of `reach` metres (`src/game/planets.ts`).
+
+- Inside the ring its pull takes the place of gravity, and is as strong at the edge as on the ground. It fades over the outermost 0.2 m. Where rings overlap, the planet whose
+  ground is nearer wins. Outside, things fall as they do elsewhere.
+- Every bit of a long line is pulled for itself, so it can lie across two worlds.
+- Thin air brings down whatever goes round, in two or three rounds, and lets rolling things stop.
+- **Whatever asks which way is down** uses `fallAt`, `pullOn` or `upOn`, not the gravity of the world. A chick, a pacing fox, bubbles, paint and dominoes do. Pigs, dogs, sheep
+  and lifts take no notice of planets.
+- Arrows show the pull: one barb is less than 13, two less than 24, three more than that.
+
 ### At night
 
 On a level with `dark: true` only what is near a light can be seen well. A light is a box with `lamp`, how far it reaches in metres, or
@@ -647,7 +716,7 @@ hub shows comes from the small `best.ts` files, which don't load the engine.
 
 ### Journey
 
-A road through some sixty levels for whoever doesn't know where to start (`src/game/journey.ts`). A stop is simply the id of a level, so solving it here counts in the barn as
+A road through some eighty levels for whoever doesn't know where to start (`src/game/journey.ts`). A stop is simply the id of a level, so solving it here counts in the barn as
 well. What is new at a stop is worked out from the levels before it, with the list in `mechanics.ts`. A new field in a level needs a line there.
 `tests/journey.test.ts` has the rules: one new thing at a time, gentle steps, and a boss at the end of each leg.
 
@@ -713,6 +782,16 @@ faintly behind the real one. That board is never more than paint: the real one d
 for what was done long ago; a *tally* is a running total; and a *feat* is noticed as it happens (`feats.ts`, `sitting.ts`). `watch.ts` counts over
 attempts, so that undo and replays count nothing twice. A sticker once earned is never taken away, and a new one is told on the result card, or in a small
 note where there is none. Whatever saves a record that a sticker goes by calls `nudgeStickers()` afterwards. A new booth goes in the list in `saved.ts`.
+
+### Tally board
+
+A page of figures, behind the sign in the top left corner of the barn (`src/stats/`, `src/components/stats/`). It has a chunk of its own, without the engine.
+
+- Whatever other parts of the game save already is read from there: stars, feathers, stickers, the daily streak, metres of ink. Only what nobody else knows is
+  counted under `chicken-scratch.stats.v1`: time, tries, undos, shapes for each ink, and how it went wrong. That begins on the day a player first has this version.
+- Time counts on any board, but not in the editor. It stops with the page hidden or a sheet open, and a minute after the last sign of life.
+- A try begins when things start to move. Undo goes on with the same try, and replays count for nothing.
+- **A new way to lose needs a line** in `CAUSES` (`store.ts`), `causeOf` (`visit.ts`), `CAUSE_TEXT` (`words.ts`) and `CAUSE_ART` (`pictures.tsx`), or it is "something else".
 
 ### Remix
 
@@ -832,6 +911,7 @@ src/
   fair/        the logic of the fairground's games, with no DOM
   save/        the save code: format, what is carried, loading and undoing a load
   stickers/    the sticker book: the stickers, what earns them, running totals
+  stats/       the tally board's figures: counting tries, time and losses
   share/       the picture of a win and the words that go with it
   components/
     editor/              the level editor's screens (Workshop.tsx is the way in)

@@ -1,0 +1,518 @@
+/* --------------------------------------------------------- tally board */
+
+/*
+  What the player has done so far, on slips of cream paper pinned to the barn's page (.select in level-select.css). Charts are
+  cut from the same paper: bars with a dark edge, and what they say beside them in words.
+*/
+
+.tally-board {
+  max-width: 44rem;
+}
+
+.tb-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 0.4rem 0 1.1rem;
+}
+
+.tb-cover canvas {
+  flex: none;
+  width: 5.25rem;
+  height: 5.25rem;
+}
+
+.tb-cover .wordmark {
+  font-size: clamp(2rem, 9.5vw, 3.4rem);
+}
+
+.tb-cover .wordmark:focus-visible {
+  outline: none;
+}
+
+.tb-cover p {
+  max-width: 24rem;
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.tb-slips {
+  display: grid;
+  gap: 1.4rem;
+}
+
+/* A slip of paper, with a strip of tape over its top edge. */
+.tb-slip {
+  position: relative;
+  min-width: 0;
+  padding: 1.35rem 1.1rem 1.2rem;
+  border-radius: 4px;
+  background: #fff6e3;
+  color: var(--dark);
+  box-shadow: 4px 5px 0 var(--cut-shadow);
+}
+
+.tb-slip::before {
+  content: '';
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  width: 5.5rem;
+  height: 1.15rem;
+  background: var(--kraft);
+  transform: translateX(-50%) rotate(-1.5deg);
+  box-shadow: 1px 2px 0 rgba(43, 26, 18, 0.25);
+}
+
+.tb-slip:nth-of-type(even)::before {
+  transform: translateX(-50%) rotate(2deg);
+}
+
+.tb-slip :focus-visible {
+  outline-color: var(--signal);
+}
+
+.tb-slip h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.tb-slip h2 + p {
+  color: #5c463a;
+}
+
+.tb-slip h3 {
+  margin: 1.2rem 0 0.4rem;
+  font-size: 1.125rem;
+}
+
+.tb-slip .btn {
+  border-color: var(--dark);
+}
+
+.tb-slip .btn:not(.btn-primary):hover {
+  background: rgba(43, 26, 18, 0.08);
+}
+
+.tb-slip .star,
+.tb-slip .feather {
+  flex: none;
+}
+
+/* ---- nothing on it yet */
+
+.tb-blank {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding-block: 2rem 1.8rem;
+  text-align: center;
+}
+
+.tb-blank p {
+  max-width: 28rem;
+  text-wrap: pretty;
+}
+
+/* ---- so many of so many */
+
+.tb-bar {
+  display: block;
+  height: 0.9rem;
+  border: 2px solid var(--dark);
+  border-radius: 3px;
+  background: rgba(43, 26, 18, 0.1);
+  overflow: hidden;
+}
+
+.tb-bar i {
+  display: block;
+  height: 100%;
+  background: var(--mark);
+  box-shadow: 2px 0 0 var(--dark);
+}
+
+.tb-shares {
+  display: grid;
+  gap: 0.7rem 1.5rem;
+  margin-top: 0.8rem;
+}
+
+.tb-shares > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  row-gap: 0.2rem;
+}
+
+/* The bar only repeats what is written over it. */
+.tb-shares > div::after {
+  content: '';
+  grid-column: 1 / -1;
+  height: 0.9rem;
+  border: 2px solid var(--dark);
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--mark) var(--share), var(--dark) var(--share) calc(var(--share) + 2px), rgba(43, 26, 18, 0.1) 0);
+}
+
+.tb-shares dt {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.tb-shares dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-shares strong {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+/* ---- single figures */
+
+.tb-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr));
+  gap: 1rem 1.1rem;
+  margin-top: 1.2rem;
+}
+
+.tb-facts:empty {
+  display: none;
+}
+
+.tb-fact {
+  padding-left: 0.65rem;
+  border-left: 3px solid var(--mark);
+  line-height: 1.25;
+}
+
+.tb-fact dt {
+  color: #5c463a;
+  font-size: 0.9375rem;
+}
+
+.tb-fact strong {
+  display: block;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.tb-fact strong::first-letter {
+  text-transform: uppercase;
+}
+
+.tb-fact strong svg {
+  vertical-align: -0.1em;
+}
+
+.tb-note {
+  display: block;
+  color: #5c463a;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* ---- the ink */
+
+.tb-ink {
+  display: grid;
+  align-items: center;
+  gap: 0.5rem 1.2rem;
+  margin-top: 1.3rem;
+}
+
+.tb-trip {
+  display: block;
+  width: 100%;
+  border: 2px solid var(--dark);
+  border-radius: 4px;
+}
+
+.tb-ink strong {
+  display: block;
+  font-size: 1.25rem;
+}
+
+.tb-along {
+  margin-top: 0.4rem;
+}
+
+/* ---- columns */
+
+.tb-chart {
+  position: relative;
+  margin-top: 1.1rem;
+}
+
+.tb-columns {
+  display: flex;
+  height: 8.5rem;
+}
+
+.tb-column {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tb-column-room {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: end;
+  justify-content: center;
+}
+
+.tb-column i {
+  display: block;
+  width: 100%;
+}
+
+/* A slider in all but looks: the columns under it are what is seen. */
+.tb-chart input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+/* As wide as a column, so that it is over the one that is meant. */
+.tb-chart input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100% / var(--n));
+}
+
+.tb-chart input::-moz-range-thumb {
+  border: 0;
+  width: calc(100% / var(--n));
+}
+
+.tb-chart:has(input:focus-visible) {
+  outline: 3px solid var(--signal);
+  outline-offset: 5px;
+}
+
+/* All the chapters there are, on a phone: a few pixels each. */
+.tb-chart-thin .tb-columns {
+  border-bottom: 2px solid var(--dark);
+}
+
+.tb-chart-thin .tb-column-room {
+  margin-inline: clamp(0.5px, 12%, 2px);
+  background: rgba(43, 26, 18, 0.12);
+}
+
+.tb-chart-thin .tb-column i {
+  background: var(--signal);
+}
+
+/* A full one has a dot on top, as its height is hard to tell from nearly full. */
+.tb-chart-thin .tb-column-full::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--dark);
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  margin-left: -2px;
+}
+
+.tb-chart-thin .tb-column-at i {
+  background: var(--dark);
+}
+
+.tb-chart-thin .tb-column-at .tb-column-room {
+  background: rgba(43, 26, 18, 0.35);
+}
+
+.tb-column-at::after {
+  content: '';
+  position: absolute;
+  bottom: -0.8rem;
+  left: 50%;
+  border: 0.4rem solid transparent;
+  border-top: 0;
+  border-bottom: 0.55rem solid var(--dark);
+  transform: translateX(-50%);
+}
+
+.tb-chart-days .tb-columns {
+  height: 9rem;
+}
+
+.tb-chart-days .tb-column-room {
+  border-bottom: 2px solid var(--dark);
+}
+
+.tb-chart-days .tb-column i {
+  width: min(72%, 2rem);
+  border: 2px solid var(--dark);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--mark);
+}
+
+.tb-chart-days .tb-column-at i {
+  background: var(--signal);
+}
+
+/* A day that nobody counted is not a day without play. */
+.tb-chart-days .tb-column-none .tb-column-room::before {
+  content: '?';
+  color: #8d7f72;
+  font-size: 0.8125rem;
+}
+
+.tb-column-foot {
+  padding-top: 0.15rem;
+  color: #5c463a;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.tb-column-at .tb-column-foot {
+  color: var(--dark);
+  font-weight: 700;
+}
+
+.tb-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  margin-top: 1.1rem;
+  line-height: 1.25;
+}
+
+.tb-readout p > span {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-chart-days + .tb-readout {
+  min-height: 0;
+}
+
+.tb-readout .btn {
+  flex: none;
+}
+
+/* ---- every chapter by name */
+
+.tb-more {
+  width: 100%;
+  margin-top: 0.7rem;
+}
+
+.tb-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.8rem;
+}
+
+.tb-rows[hidden] {
+  display: none;
+}
+
+/* The bar lies along the foot of the row, clear of the words. */
+.tb-rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.7rem 0.45rem;
+  border: 2px solid var(--dark);
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--signal) var(--share), rgba(43, 26, 18, 0.14) 0) 0 100% / 100% 0.45rem no-repeat;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tb-rows button:hover {
+  box-shadow: 2px 3px 0 rgba(43, 26, 18, 0.35);
+}
+
+.tb-row-count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-row-count .star {
+  fill: var(--dark);
+  stroke: var(--dark);
+  margin-right: 0.3rem;
+}
+
+/* ---- what went wrong */
+
+.tb-ends {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.tb-ends li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  align-items: center;
+  column-gap: 0.7rem;
+}
+
+.tb-ends svg {
+  grid-row: span 2;
+}
+
+.tb-ends .tb-bar {
+  grid-column: 2 / -1;
+}
+
+/* ---- the small print */
+
+.tb-small {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  margin-top: 1.6rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.tb-small .btn {
+  color: var(--ink);
+}
+
+@media (min-width: 36rem) {
+  .tb-slip {
+    padding: 1.6rem 1.8rem 1.6rem;
+  }
+
+  .tb-shares,
+  .tb-ink {
+    grid-template-columns: 1fr 1fr;
+  }
+}

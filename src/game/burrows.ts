@@ -2,7 +2,8 @@ import { AABB, Rot, Transform, Vec2, testOverlap } from 'planck';
 import type { Body, CircleShape, Fixture, PolygonShape, World } from 'planck';
 import { paceIn } from './moon';
 import { isMudGrip } from './mud';
-import { scaleAt } from './turns';
+import { pullAt } from './planets';
+import { ownScale, scaleAt } from './turns';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -306,7 +307,8 @@ export class Burrows {
     const up = b.body.getWorldVector(new Vec2(0, 1));
     const place = placed(body, exit.at, exit.angle);
     const g = this.world.getGravity();
-    const against = -scaleAt(body, [place.p.x, place.p.y]) * (g.y * up.y + g.x * up.x);
+    const planet = pullAt(this.world, place.p.x, place.p.y);
+    const against = -scaleAt(body, [place.p.x, place.p.y]) * (g.y * up.y + g.x * up.x) - (planet ? ownScale(body) * (planet.x * up.x + planet.y * up.y) : 0);
     const enough = Math.sqrt(2 * Math.max(0, against) * Math.max(0, CLEAR - exit.low));
     const out = Math.max(LEAST, enough, Math.sqrt(1 - share * share) * speed);
 

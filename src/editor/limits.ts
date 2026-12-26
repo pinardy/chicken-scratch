@@ -47,6 +47,12 @@ export const MOST = {
   spotlights: 3,
   buds: 4,
   tractors: 2,
+  sleepers: 2,
+  wands: 3,
+  dyers: 4,
+  dominoes: 24,
+  cannons: 3,
+  planets: 4,
   flip: 4,
   stamps: 8,
   mud: 4,
@@ -150,6 +156,18 @@ export const NUM = {
   beam: { min: 2, max: 40, per: 1 },
   bud: { min: 0.2, max: 10, per: 10 },
   tractorW: { min: 1.6, max: 4, per: 1000 },
+  /** How deep a sleep, from a light one up. */
+  naps: { min: 1, max: 10, per: 10 },
+  wandEvery: { min: 0.5, max: 20, per: 10 },
+  wandSize: { min: 0.3, max: 1.2, per: 100 },
+  /** Which of the colours in paint.ts. */
+  colour: { min: 1, max: 4, per: 1 },
+  cannonPower: { min: 1, max: 30, per: 10 },
+  cannonFuse: { min: 0.3, max: 10, per: 10 },
+  /** Planets can be bigger than other balls. Written as `radius` is, so that has to have the same `per`. */
+  planetR: { min: 0.4, max: 2.5, per: 1000 },
+  planetReach: { min: 1, max: 9, per: 10 },
+  planetPull: { min: 1, max: 40, per: 10 },
   storm: { min: 2, max: 20, per: 10 },
   /** How far the board can be tipped, in degrees. */
   tip: { min: 5, max: 40, per: 1 },

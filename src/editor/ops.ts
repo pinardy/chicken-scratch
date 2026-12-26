@@ -1,12 +1,13 @@
-import { BOARD_H, BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../game/types';
+import { BOARD_H, BOARD_W, ROW, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../game/types';
 import { animalHeight } from '../game/animals';
 import { HANGER, WHEEL_R, lowestTop } from '../game/lifts';
+import { coloursOn } from '../game/paint';
 import { DIAL_R } from '../game/scales';
 import { tractorHeight } from '../game/tractor';
 import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
 import { findPartner, letDown, untied } from './liftLinks';
-import { follow, kindOfGoal, makeGoal, objectOf, subjectOf } from './goals';
+import { dyeId, follow, kindOfGoal, makeGoal, objectOf, subjectOf } from './goals';
 import { MOST, NUM } from './limits';
 import { boundsOf, localBox, restingY, type Box } from './shapes';
 import { freeNote } from './tune';
@@ -157,7 +158,7 @@ function freshId(level: LevelDef, prefix: string, broken: PieceDef[] = []): stri
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor']);
+const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -261,6 +262,12 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   spotlight: MOST.spotlights,
   bud: MOST.buds,
   tractor: MOST.tractors,
+  sleeper: MOST.sleepers,
+  wand: MOST.wands,
+  dyer: MOST.dyers,
+  domino: MOST.dominoes,
+  cannon: MOST.cannons,
+  planet: MOST.planets,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -296,6 +303,8 @@ export function addRegion(level: LevelDef, kind: Region): { level: LevelDef; sel
 function pruneGoals(level: LevelDef): LevelDef {
   const known = new Set(['drawn', 'leftWall', 'rightWall', ...(level.zones ?? []).map((z) => z.id)]);
   for (const p of level.pieces) known.add(p.id).add(`${p.id}.inside`);
+  for (const colour of coloursOn(level.pieces)) known.add(dyeId(colour));
+  if (level.pieces.some((p) => p.skin === 'domino')) known.add(ROW);
   const cold = new Set(level.pieces.filter((p) => !p.burns && !p.fire && !p.rocket).map((p) => p.id));
   const burns = (c: Cond): boolean => (c.type === 'not' ? burns(c.cond) : c.type === 'burning' || c.type === 'burnt');
   const bold = new Set(level.pieces.filter((p) => !p.nerve).map((p) => p.id));
@@ -388,7 +397,8 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
   if (full(level, kindOf(item.def))) return null;
   const id = freshId(level, 'p');
   const b = boundsOf(item.def);
-  const w = b.x1 - b.x0;
+  // A domino goes where the first one knocks it over.
+  const w = kindOf(item.def) === 'domino' ? tileStep(item.def) : b.x1 - b.x0;
   // Beside the original where there is room, so that the copy can be seen.
   const dx = b.x1 + w <= BOARD_W ? w : b.x0 - w >= 0 ? -w : 0.5;
   const at = keepOnBoard(item.def, item.def.x + dx, item.def.y + (Math.abs(dx) === w ? 0 : 0.5));
@@ -398,6 +408,35 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
   if (item.def.bell) return { level: setPiece(next, id, (p) => ({ ...p, bell: freeNote(level.pieces, p.bell) })), sel: id };
   // A second burrow is what a burrow without another end was waiting for.
   return { level: item.def.burrow && !item.def.burrow.to ? pairUp(next, id) : next, sel: id };
+}
+
+// -------------------------------------------------------------- rows of dominoes
+
+/** From the middle of one domino to the next in a row: far enough apart to gather speed, and near enough to pass it on whatever the row stands on. */
+export function tileStep(p: PieceDef): number {
+  const { x1, y1 } = localBox(p.shape);
+  return grid(Math.max(0.6 * 2 * Math.max(x1, y1), 2.4 * 2 * Math.min(x1, y1)));
+}
+
+/** Carry on a row of dominoes from this one, to the right (1) or the left (-1), by up to `n`. It stops at whatever is in the way. */
+export function rowFrom(level: LevelDef, id: string, way: 1 | -1, n: number): { level: LevelDef; added: number } {
+  const from = level.pieces.find((p) => p.id === id)!;
+  const step = tileStep(from) * way;
+  let next = level;
+  let at = from;
+  let added = 0;
+  // On from the last one that stands there already.
+  const beside = () => next.pieces.find((p) => kindOf(p) === 'domino' && Math.abs(p.x - at.x - step) < Math.abs(step) / 2 && Math.abs(p.y - at.y) < 0.3);
+  for (let there = beside(); there && there !== at; there = beside()) at = there;
+  while (added < n && !full(next, 'domino')) {
+    const here = { ...untied(shift(from, at.x + step, at.y)), id: freshId(next, 'p') };
+    const b = boundsOf(here);
+    if (b.x0 < 0 || b.x1 > BOARD_W || next.pieces.some((p) => hits(boundsOf(p), { ...b, y0: b.y0 + 0.02 }))) break;
+    next = { ...next, pieces: [...next.pieces, here] };
+    at = here;
+    added++;
+  }
+  return { level: next, added };
 }
 
 // ------------------------------------------------------------------- snapping
@@ -458,9 +497,9 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
   switch (s.kind) {
     case 'ball':
     case 'star': {
-      const r = lim((size.w ?? size.h ?? 0) / 2, NUM.radius);
-      // A bird on a shelf should still be standing on it when she has grown.
-      return { ...p, shape: { ...s, r }, y: s.kind === 'ball' ? p.y + r - s.r : p.y };
+      const r = lim((size.w ?? size.h ?? 0) / 2, p.planet ? NUM.planetR : NUM.radius);
+      // A bird on a shelf should still be standing on it when she has grown. A planet stands on nothing.
+      return { ...p, shape: { ...s, r }, y: s.kind === 'ball' && !p.planet ? p.y + r - s.r : p.y };
     }
     case 'mill':
       return { ...p, shape: { ...s, r: lim((size.w ?? size.h ?? 0) / 2, NUM.millR) } };

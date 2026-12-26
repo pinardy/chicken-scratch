@@ -2,7 +2,8 @@ import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Contact, World } from 'planck';
 import { DEG, dist } from './geometry';
 import { isMudGrip } from './mud';
-import { scaleAt } from './turns';
+import { pullAt } from './planets';
+import { ownScale, scaleAt } from './turns';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -150,7 +151,7 @@ export function aimOf(def: PieceDef, to: Vec): Aim {
 }
 
 /** Less than half a metre across, one way or the other. */
-function isSlight(body: Body): boolean {
+export function isSlight(body: Body): boolean {
   for (let f = body.getFixtureList(); f; f = f.getNext()) {
     const e = f.getAABB(0).getExtents();
     if (Math.min(e.x, e.y) >= 0.25) return false;
@@ -287,6 +288,8 @@ export class Slings {
         const scale = scaleAt(lead, [x, y]);
         vx += g.x * scale * STEP;
         vy += g.y * scale * STEP;
+        const planet = pullAt(this.world, x, y);
+        if (planet) [vx, vy] = [vx + planet.x * ownScale(lead) * STEP, vy + planet.y * ownScale(lead) * STEP];
         x += vx * STEP;
         y += vy * STEP;
       }

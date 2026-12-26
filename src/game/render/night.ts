@@ -1,11 +1,12 @@
 import type { Game, PieceInstance, Pose } from '../engine';
 import { lightsOf, type Light } from '../lights';
-import { BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../types';
+import { BOARD_W, ROW, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../types';
 import { isAnimal } from '../animals';
 import { isHub } from '../gears';
 import { isOneway } from '../oneway';
 import { slingParts } from '../sling';
 import { coneParts } from '../geyser';
+import { cannonOutline } from '../cannon';
 import { moundParts } from '../mole';
 import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
@@ -14,13 +15,16 @@ import { sunOf } from './backdrop';
 import { paintNightSign } from './bell';
 import { MOON_R, disc } from './dusk';
 import { paintFloodMark } from './flood';
+import { paintBubbleWays } from './bubbles';
 import { paintNightJets, paintPlumes } from './geyser';
 import { paintNightMirror } from './mirror';
 import { hubPath } from './gears';
 import { onewayMarks } from './oneway';
+import { paintNightMarks } from './paint';
 import { piecePath } from './pieces';
 import { outlineScales } from './scales';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
+import { paintRings } from './planets';
 import { paintUpside } from './upside';
 import { outlineVines } from './vine';
 
@@ -79,6 +83,7 @@ export class NightPainter {
       paintNightJets(n, game);
       outlineVines(n, game, N.rim);
       outlineScales(n, game, N.rim);
+      paintNightMarks(n, game, pose);
       corn(n);
       n.globalAlpha = 0.7;
       ink(n);
@@ -135,12 +140,14 @@ export class NightPainter {
     if (level.flood) paintFloodMark(c, level.flood);
     for (const { x, y, w, h } of level.mud ?? []) line(c, [x, y + h], [x + w, y + h], N.mud, 0.07);
     if (level.upside) paintUpside(c, level.upside, true);
+    if (game.planets) paintRings(c, game.planets.planets, true);
     line(c, [0, 0], [BOARD_W, 0], N.rim, 0.05);
     const goals = goalPieces(level);
     for (const p of game.pieces) if (isStill(p.def)) this.outline(c, game, p, goals.has(p.def.id));
     this.paintGoals(c, game);
     if (game.crows) paintDrops(c, game.crows);
     if (game.geysers) paintPlumes(c, game, true);
+    if (game.bubbles) paintBubbleWays(c, game.bubbles, game.height, true);
   }
 
   /** Zones and height lines, brighter than they would be under the dark. */
@@ -173,6 +180,7 @@ export class NightPainter {
     else if (isHub(def)) hubPath(c, def);
     else if (def.sling) polygons(c, slingParts(def).fork);
     else if (def.mole) polygons(c, moundParts(def));
+    else if (def.cannon) polygons(c, [cannonOutline(def)]);
     else if (def.geyser) polygons(c, coneParts(def));
     else if (def.snips) polygons(c, [handleOutline(def)]);
     else piecePath(c, def);
@@ -180,7 +188,7 @@ export class NightPainter {
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();
-    if (fox || def.sling || def.bees || def.bell || def.mole || def.geyser || isAnimal(def.shape) || def.shape.kind === 'mill') {
+    if (fox || def.sling || def.bees || def.bell || def.mole || def.cannon || def.geyser || isAnimal(def.shape) || def.shape.kind === 'mill') {
       // They are made of parts, and only the outer edge is wanted: put the dark back inside.
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';
@@ -204,11 +212,15 @@ export class NightPainter {
     };
     for (const piece of game.pieces) {
       if (!piece.body.isActive()) continue;
-      const { shape, skin, metal, fire } = piece.def;
+      const { shape, skin, metal, fire, planet } = piece.def;
       const p = game.pose(piece, this.pose);
       const fox = game.yard?.foxes.find((f) => f.body === piece.body);
-      if (fox && shape.kind === 'fox') eye([p.x + 0.3 * shape.w * fox.dir, p.y + 0.1 * shape.w], 0.05 * shape.w, '255, 196, 60');
-      if (shape.kind !== 'ball' || metal || fire || (skin && skin !== 'hen' && skin !== 'chick')) continue;
+      if (fox && shape.kind === 'fox') {
+        // On a planet he stands at any angle.
+        const [far, up, c1, s1] = [0.3 * shape.w * fox.dir, 0.1 * shape.w, Math.cos(p.a), Math.sin(p.a)];
+        eye([p.x + far * c1 - up * s1, p.y + far * s1 + up * c1], 0.05 * shape.w, '255, 196, 60');
+      }
+      if (shape.kind !== 'ball' || metal || fire || planet || (skin && skin !== 'hen' && skin !== 'chick')) continue;
       const [c1, s1] = [Math.cos(p.a) * shape.r, Math.sin(p.a) * shape.r];
       eye([p.x + 0.22 * c1 - 0.3 * s1, p.y + 0.22 * s1 + 0.3 * c1], 0.17 * shape.r, '255, 252, 235');
     }
@@ -228,9 +240,11 @@ const isFuse = (l: Light) => l.item === null && !l.pool;
 /** Whether it stays as it is for the whole attempt. */
 const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox' && !isAnimal(def.shape);
 
-function goalPieces({ win }: LevelDef): Set<string> {
+function goalPieces({ win, lose = [], pieces }: LevelDef): Set<string> {
+  const up = new Set(lose.map((c) => (c.type === 'toppled' ? c.a : '')));
+  const tiles = pieces.filter((p) => p.skin === 'domino' && !up.has(p.id)).map((p) => p.id);
   const ids = (c: Cond): string[] =>
-    c.type === 'not' ? ids(c.cond) : c.type === 'inZone' ? [c.a, c.zone.replace(/\.inside$/, '')] : c.type === 'touch' ? [c.a, c.b] : [c.a];
+    c.type === 'not' ? ids(c.cond) : c.type === 'inZone' ? [c.a, c.zone.replace(/\.inside$/, '')] : c.type === 'touch' ? [c.a, c.b] : c.a === ROW ? tiles : [c.a];
   return new Set(win.flatMap(ids));
 }
 

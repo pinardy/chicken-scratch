@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { sfx } from '../../game/sound';
 import type { Result, Status } from '../../game/types';
 import type { Attempt } from '../../game/undo';
-import { winFeats, type Mode } from '../../stickers/feats';
+import { modeOf, winFeats, type Mode } from '../../stickers/feats';
 import { award } from '../../stickers/judge';
 import { sitting } from '../../stickers/sitting';
 import { nudgeStickers, tellStickers } from '../../stickers/store';
@@ -26,7 +26,7 @@ function close(game: Attempt, mode: Mode): void {
  * `told` changes with every undo.
  */
 export function useStickers(game: Attempt, result: Result | null, status: Status, told: string, custom?: { daily?: unknown; golf?: unknown; gauntlet?: unknown }): readonly string[] {
-  const mode: Mode = !custom ? 'barn' : custom.daily ? 'daily' : custom.golf ? 'golf' : custom.gauntlet ? 'gauntlet' : 'custom';
+  const mode = modeOf(custom);
   const house = mode === 'golf' || mode === 'gauntlet';
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   /** How often the player has gone back on this visit to the level. */

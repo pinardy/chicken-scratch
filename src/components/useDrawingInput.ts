@@ -5,6 +5,7 @@ import { FLOOR_BAND, type Overlay } from '../game/render/theme';
 import { pointOn } from '../game/render/tilt';
 import { sfx } from '../game/sound';
 import { BOARD_H, BOARD_W, type Vec } from '../game/types';
+import { usePlayClock } from './stats/usePlayClock';
 
 /** A press that travels no further than this is a tap (metres; about 11 px on a phone). */
 const TAP_SLOP = 0.3;
@@ -47,6 +48,8 @@ interface Options {
  * Spread the result onto the live canvas.
  */
 export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, erasing, onRub }: Options) {
+  // Whoever can draw is playing, whichever board it is.
+  usePlayClock();
   const drawingPointer = useRef<number | null>(null);
   const tap = useRef<Tap | null>(null);
   /** Where the eraser is on its way across the board, until it has met a shape. */
