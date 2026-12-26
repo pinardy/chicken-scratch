@@ -2,6 +2,7 @@ import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck
 import type { Body, World } from 'planck';
 import { shapeAnimal } from './animals';
 import { shapeHive } from './bees';
+import { shapeBell } from './bells';
 import { BELT_GRIP } from './belts';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
@@ -58,6 +59,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'box':
       if (def.bees) shapeHive(body, def, mat);
+      else if (def.bell) shapeBell(body, def, mat);
       else if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);
       else if (def.mole) shapeMound(body, def, mat);

@@ -1,3 +1,4 @@
+import { signOf } from '../game/bells';
 import type { LevelDef, PieceDef, Skin } from '../game/types';
 
 /** The pieces an author can put on the board, and what to call them. */
@@ -227,6 +228,8 @@ export function kindOf(def: PieceDef): Kind {
 export function nameOf(level: LevelDef, def: PieceDef): string {
   const kind = kindOf(def);
   const alike = level.pieces.filter((p) => kindOf(p) === kind);
+  // A bell goes by its sign, as long as it is the only one with it.
+  if (def.bell && alike.length > 1 && alike.every((p) => p === def || p.bell !== def.bell)) return `${signOf(def.bell)} bell`;
   const { noun } = CATALOG[kind];
   return alike.length > 1 ? `${noun} ${alike.findIndex((p) => p.id === def.id) + 1}` : noun;
 }

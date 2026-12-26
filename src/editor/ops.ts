@@ -7,6 +7,7 @@ import { findPartner, letDown, untied } from './liftLinks';
 import { follow, kindOfGoal, makeGoal, objectOf, subjectOf } from './goals';
 import { MOST, NUM } from './limits';
 import { boundsOf, localBox, restingY, type Box } from './shapes';
+import { freeNote } from './tune';
 import { cleanLevel, levelId } from './validate';
 
 /**
@@ -182,7 +183,8 @@ export function addPiece(level: LevelDef, kind: Kind, broken?: PieceDef[]): { le
  * A new button works a gate or belt that has none, if there is one, or else the first. A new gate or belt is worked by the
  * buttons that did nothing.
  */
-function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell }: PieceDef): LevelDef {
+  if (bell) return setPiece(level, id, (p) => ({ ...p, bell: freeNote(level.pieces.filter((q) => q.id !== id)) }));
   if (lift) return findPartner(level, id);
   if (burrow) return pairUp(level, id);
   if (button) {
@@ -371,6 +373,8 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
   const at = keepOnBoard(item.def, item.def.x + dx, item.def.y + (Math.abs(dx) === w ? 0 : 0.5));
   const next = { ...level, pieces: [...level.pieces, { ...untied(shift(item.def, ...at)), id }] };
   if (item.def.lift) return { level: findPartner(next, id), sel: id };
+  // Another with the same note would add nothing.
+  if (item.def.bell) return { level: setPiece(next, id, (p) => ({ ...p, bell: freeNote(level.pieces, p.bell) })), sel: id };
   // A second burrow is what a burrow without another end was waiting for.
   return { level: item.def.burrow && !item.def.burrow.to ? pairUp(next, id) : next, sel: id };
 }
@@ -421,7 +425,7 @@ export function snap(level: LevelDef, sel: Sel, x: number, y: number): { x: numb
 export const HIVE_W = { min: 0.6, max: 1.8 };
 /** The same for a hub, a bell and a watering can. */
 const HUB_W = { min: 0.4, max: 1.4 };
-const BELL_W = { min: 0.5, max: 1.8 };
+export const BELL_W = { min: 0.5, max: 1.8 };
 const CAN_W = { min: 0.7, max: 2 };
 
 /** Give a piece a new width or height (in its own frame), keeping the opposite side where it is. */

@@ -5,6 +5,7 @@ import type { Solve } from '../../editor/store';
 import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
 import { LASTS } from '../../game/vanish';
+import { TuneFields } from './BellFields';
 import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
 import { StampFields } from './StampFields';
@@ -73,6 +74,8 @@ export function LevelPanel({ level, solved, onChange }: Props) {
           <p className="field-note">The scenery and the weather. It makes no difference to play.</p>
         </>
       )}
+
+      <TuneFields level={level} onChange={onChange} />
 
       <h2 className="panel-title">Drawing</h2>
       <Choice

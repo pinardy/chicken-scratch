@@ -10,6 +10,8 @@ const AXLE_GAP = 0.8;
 const CREAK_GAP = 0.5;
 /** And for things that slip through a one-way platform: a rope does so link by link. */
 const SLIP_GAP = 0.3;
+/** At most this many bells at a time. */
+const MOST_RINGS = 4;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
@@ -50,6 +52,7 @@ const tally = (game: Game) => ({
   ...game.bees?.count,
   ...game.moles?.count,
   ...game.pigs?.count,
+  bells: game.bells?.log.length,
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
@@ -160,6 +163,14 @@ export function gameSounds(game: Game): () => void {
     if (isNew('swarms')) sfx.swarm();
     else if (isNew('swarmHums')) sfx.hum();
     if (isNew('swarmed')) sfx.cluck();
+
+    if (isNew('bells')) {
+      const { log, tune } = game.bells!;
+      // Once the tune is over it is played back, and whatever rolls into a bell by then had better not join in.
+      const rings = log.slice(before.bells).filter((r) => game.status === 'running' || !tune.length || r.verdict !== 'plain');
+      // While time flies there can be several since the last time. They come one after the other, as they did on the board.
+      rings.slice(-MOST_RINGS).forEach((r, i) => sfx.bell(r.note, r.hard, i * 0.1, r.verdict === 'wrong'));
+    }
 
     if (isNew('bonks')) sfx.moleBonk();
     else if (isNew('peeks')) sfx.moleUp(isNew('heaves'));

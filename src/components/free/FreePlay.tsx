@@ -21,7 +21,7 @@ import { SettingsButton } from '../Settings';
 import { useDrawingInput } from '../useDrawingInput';
 import { useGameLoop } from '../useGameLoop';
 import { BoardsSheet } from './BoardsSheet';
-import { BiggerIcon, BoardsIcon, CloseIcon, HoldIcon, SlowIcon, SmallerIcon, TurnIcon } from './icons';
+import { BiggerIcon, BoardsIcon, CloseIcon, HoldIcon, NoteIcon, SlowIcon, SmallerIcon, TurnIcon } from './icons';
 import { Top } from './top';
 import { ToyShelf } from './ToyShelf';
 
@@ -643,7 +643,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
             tabIndex={0}
             role="application"
             aria-roledescription="play board"
-            aria-label="The yard. Draw with a finger or the mouse, and drag things about. Tab goes through the things in it, arrow keys move one, square brackets turn it, plus and minus change its size, Delete takes it away. Space holds everything still."
+            aria-label="The yard. Draw with a finger or the mouse, and drag things about. Tab goes through the things in it, arrow keys move one, square brackets turn it or give a bell another note, plus and minus change its size, Delete takes it away. Space holds everything still."
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={(e) => onPointerEnd(e, true)}
@@ -656,8 +656,8 @@ export default function FreePlay({ onBack, onLevel }: Props) {
             <div className="picked" role="toolbar" aria-label={nameOf(sel)}>
               {picked && canTurn(picked.def) && (
                 <>
-                  {button('Turn left', 'Turn left ([)', <TurnIcon way={1} />, () => turn(1))}
-                  {button('Turn right', 'Turn right (])', <TurnIcon way={-1} />, () => turn(-1))}
+                  {picked.def.bell ? button('Lower note', 'Lower note ([)', <NoteIcon way={1} />, () => turn(1)) : button('Turn left', 'Turn left ([)', <TurnIcon way={1} />, () => turn(1))}
+                  {picked.def.bell ? button('Higher note', 'Higher note (])', <NoteIcon way={-1} />, () => turn(-1)) : button('Turn right', 'Turn right (])', <TurnIcon way={-1} />, () => turn(-1))}
                 </>
               )}
               {picked && (

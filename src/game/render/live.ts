@@ -7,6 +7,7 @@ import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintHives, paintSwarmPlans, paintSwarms } from './bees';
+import { paintBells, paintRings } from './bell';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
 import { paintCartBacks, paintCarts } from './cart';
@@ -139,6 +140,7 @@ export class LivePainter {
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     paintHives(ctx, game, overlay.clock === 0);
+    paintBells(ctx, game, overlay.clock === 0);
     paintMoles(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
     paintRockets(ctx, game, overlay.clock, this.pose);
@@ -194,6 +196,7 @@ export class LivePainter {
     paintStorm(ctx, game, overlay);
     paintSwarmPlans(ctx, game);
     paintSwarms(ctx, game, overlay.clock === 0);
+    paintRings(ctx, game, overlay.clock === 0);
     if (game.status === 'ready') {
       paintMoleDots(ctx, game);
       paintPigPlans(ctx, game);

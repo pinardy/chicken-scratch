@@ -434,6 +434,14 @@ export const BONUSES: Record<string, Bonus> = {
   'bees-switch': time(7.5),
   'bees-sting': time(14.8),
 
+  // ---- bells
+  'bells-door': circles,
+  'bells-mice': ink(2.35),
+  'bells-beat': offTheFloor,
+  'bells-cuckoo': ink(4),
+  'bells-buns': ink(4.1),
+  'bells-tower': ink(7.8),
+
   // ---- mole and pig
   'mole-hill': ink(1.8),
   'pig-fence': circles,

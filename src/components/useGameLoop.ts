@@ -46,6 +46,9 @@ interface Hud {
   tips: number;
   /** What the high water is up to. */
   flood: 'coming' | 'rising' | 'full' | null;
+  /** Notes of the tune that have been played, and how many were wrong. */
+  tune: number;
+  slips: number;
 }
 
 /** The part of a tall board that is on screen: its bottom edge in metres, and whether there is more either way. */
@@ -68,6 +71,8 @@ const hudOf = (game: Attempt): Hud => ({
   flags: game.flags?.reached ?? 0,
   tips: game.tilt?.count ?? 0,
   flood: game.flood?.state ?? null,
+  tune: game.bells?.played ?? 0,
+  slips: game.bells?.slips ?? 0,
 });
 
 const sameHud = (a: Hud, b: Hud) => (Object.keys(a) as Array<keyof Hud>).every((k) => a[k] === b[k]);
