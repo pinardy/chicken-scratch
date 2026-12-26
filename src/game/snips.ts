@@ -7,9 +7,11 @@ import { dist, lerp, nearestOnPath, pathLength } from './geometry';
 import type { Honey } from './honey';
 import { heldTo, moveJoint, undoJoint } from './joints';
 import type { Lifts } from './lifts';
+import type { Mushrooms } from './mushrooms';
 import type { Pond } from './pond';
 import type { Rope, Ropes } from './rope';
 import { DRAWN_DAMPING, HALF, STROKE_W, bodiesOf, shapeLine } from './stroke';
+import { ownScale } from './turns';
 import type { InkChoice, PieceDef, Vec } from './types';
 
 /**
@@ -31,6 +33,8 @@ export const CRUMB = 0.2;
 export const LEAST = 0.6;
 /** This much goes at either side of a cut (m), so that the round ends of the two halves just clear each other. */
 const TRIM = HALF + 0.005;
+/** They take a bigger bite out of copper, or a spark would jump the gap (circuits.ts). */
+const WIRE_TRIM = HALF + 0.12;
 /** A line whose ends come this close together is a ring, and holds together there. */
 const RING_GAP = STROKE_W;
 
@@ -78,6 +82,7 @@ interface Board {
   readonly honey: Honey | null;
   readonly fires: Fires | null;
   readonly lifts: Lifts | null;
+  readonly mushrooms: Mushrooms | null;
 }
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 1.8, h: 0.8 });
@@ -239,13 +244,14 @@ export class Snips {
   private cutLine(b: Blades, d: DrawnShape): boolean {
     const { board } = this;
     const { body, points, ink } = d;
+    const trim = ink === 'copper' ? WIRE_TRIM : TRIM;
     const total = pathLength(points);
     const at = total < LEAST ? [] : this.crossings(b, body, points);
     if (at.length === 0) return false;
     for (const s of at) this.scatter(body, along(points, s), ink);
 
-    const stops = [-TRIM, ...at, total + TRIM];
-    let bits = stops.slice(1).map((to, i) => stretch(points, stops[i] + TRIM, to - TRIM));
+    const stops = [-trim, ...at, total + trim];
+    let bits = stops.slice(1).map((to, i) => stretch(points, stops[i] + trim, to - trim));
     // The two ends of a ring are one bit, unless that is where it was cut.
     const [first, last] = [bits[0], bits[bits.length - 1]];
     if (first.length && last.length && dist(points[0], points[points.length - 1]) < RING_GAP) {
@@ -270,6 +276,7 @@ export class Snips {
       x.setAngularVelocity(was.spin);
       x.setAwake(true);
       if (x !== body) board.honey?.know(x, ink);
+      if (x !== body) board.mushrooms?.parted(body, x);
       board.pond?.reshape(x, bits[i], HALF, ink);
       board.belts?.addDrawn(x, bits[i]);
     });
@@ -278,7 +285,7 @@ export class Snips {
     const home = (p: Vec): Body | null => {
       const far = bits.map((x) => dist(p, nearestOnPath(p, x)));
       const near = Math.min(...far);
-      return near <= CRUMB + TRIM ? bodies[far.indexOf(near)] : null;
+      return near <= CRUMB + trim ? bodies[far.indexOf(near)] : null;
     };
     board.honey?.split(body, home);
     bodies.forEach((x, i) => bodies.slice(0, i).forEach((y) => board.honey?.parted(x, y)));
@@ -360,7 +367,7 @@ export class Snips {
       angle: from.getAngle(),
       linearDamping: from.getLinearDamping(),
       angularDamping: from.getAngularDamping(),
-      gravityScale: from.getGravityScale(),
+      gravityScale: ownScale(from),
     });
   }
 

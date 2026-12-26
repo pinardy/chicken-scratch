@@ -101,6 +101,10 @@
 }
 
 @media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  .panel:has(.ink-chip) .let-go {
+    grid-row: 6;
+  }
+
   .panel:has(.ink-pots) .let-go {
     grid-row: 7;
   }
@@ -113,7 +117,7 @@
 /* A phone on its side: the extra rows only fit if something else gives way. */
 @media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
   .panel:has(.ink-pots) {
-    gap: 0.6rem;
+    gap: 0.4rem;
   }
 
   .panel:has(.ink-pots) .bar-tier,
@@ -131,7 +135,7 @@
   }
 
   /* No height left for a row with "Let go" on it: it stands in for "Best", as in portrait. */
-  .panel:has(.ink-pots) .let-go {
+  .panel:has(:is(.ink-pots, .ink-chip)) .let-go {
     grid-area: stats;
     justify-self: end;
     min-height: 3rem;
@@ -139,15 +143,15 @@
     font-size: 1.125rem;
   }
 
-  .play-held .panel:has(.ink-pots) .stats {
+  .play-held .panel:has(:is(.ink-pots, .ink-chip)) .stats {
     gap: 0.8rem;
   }
 
-  .panel:has(.ink-pots) .let-go svg {
+  .panel:has(:is(.ink-pots, .ink-chip)) .let-go svg {
     display: none;
   }
 
-  .play-held .panel:has(.ink-pots) .stat-best {
+  .play-held .panel:has(:is(.ink-pots, .ink-chip)) .stat-best {
     visibility: hidden;
   }
 }
@@ -307,7 +311,23 @@
   }
 }
 
-/* All seven inks: the longest name still fits on its pot. */
+/* Seven inks or more: the longest name still fits on its pot. */
 .play .ink-pots:has(.ink-pot:nth-child(7)) .ink-pot {
   font-size: 0.6875rem;
+}
+
+/* And all eight fit on a narrow phone. */
+.play .ink-pots:has(.ink-pot:nth-child(8)) {
+  max-width: 100%;
+  min-width: 0;
+  gap: min(0.4rem, 0.6vw);
+}
+
+.play .ink-pots:has(.ink-pot:nth-child(8)) .ink-pot {
+  flex: 0 1 2.75rem;
+  min-width: 0;
+}
+
+.play .ink-pots:has(.ink-pot:nth-child(8)) .ink-pot svg {
+  width: min(100%, 2rem);
 }

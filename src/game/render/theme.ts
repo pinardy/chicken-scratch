@@ -45,6 +45,7 @@ export const INK_LOOKS: Record<InkId, InkLook> = {
   rope: { edge: '#6b4a22', fill: '#e0b56c', shine: { color: '#a87a3a', width: 0.05, dash: [0.05, 0.12] } },
   honey: { edge: '#7a4305', fill: '#f2a51f', shine: { color: '#ffe08a', width: 0.05, dash: [0.22, 0.3] } },
   vanish: { edge: '#1f5c50', fill: '#8fd6b8', shine: { color: '#1f5c50', width: 0.035, dash: [0, 0.3] } },
+  copper: { edge: '#7a3d1c', fill: '#d88a4e', shine: { color: '#ffd9b0', width: 0.04, dash: [0.5, 0.12] } },
 };
 
 export function inkLook(ink: InkChoice = 'normal'): InkLook {
@@ -99,6 +100,8 @@ export interface View {
 export interface Overlay {
   /** On a board that is taller than the screen: how far up the bottom of what is on screen is, in metres (see camera.ts). */
   low?: number;
+  /** On levels where the board can be tipped: how far the whole board is turned on screen, in degrees clockwise. */
+  lean?: number;
   /** Where the player last tried to start a line somewhere they can't, with a 0..1 fade. `across` if it was the reflection that couldn't. */
   deny?: { at: Vec; fade: number; across?: boolean };
   /** Seconds since the level opened; drives the "draw here" guide animation. */

@@ -1,6 +1,7 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { shapeAnimal } from './animals';
+import { shapeHive } from './bees';
 import { BELT_GRIP } from './belts';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
@@ -8,7 +9,9 @@ import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
+import { shapeMound } from './mole';
 import { paceIn, weightIn } from './moon';
+import { shapePig } from './pig';
 import { shapeSling } from './sling';
 import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
@@ -24,7 +27,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
   const s = def.shape;
   const isStar = s.kind === 'star';
   const body = world.createBody({
-    type: (s.kind === 'fox' && def.patrol) || def.gate ? 'kinematic' : def.fixed || isStar || s.kind === 'fox' ? 'static' : 'dynamic',
+    type: (s.kind === 'fox' && def.patrol) || def.gate ? 'kinematic' : def.fixed || isStar || def.mushroom || s.kind === 'fox' ? 'static' : 'dynamic',
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
     bullet: s.kind === 'ball',
@@ -45,14 +48,19 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     case 'crow':
       shapeAnimal(body, def, mat);
       break;
+    case 'pig':
+      shapePig(body, def);
+      break;
     case 'cart':
       zone = shapeCart(body, def.id, s, mat);
       break;
     case 'box':
-      if (def.sling) shapeSling(body, def, mat);
+      if (def.bees) shapeHive(body, def, mat);
+      else if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);
+      else if (def.mole) shapeMound(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
-      else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat });
+      else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat, isSensor: Boolean(def.mushroom) });
       break;
     case 'poly':
       body.createFixture({ shape: new PolygonShape(s.points.map(([x, y]) => new Vec2(x, y))), ...mat });

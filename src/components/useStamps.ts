@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { DEG, dist } from '../game/geometry';
 import { FLOOR_BAND, type Overlay } from '../game/render/theme';
+import { pointOn } from '../game/render/tilt';
 import { sfx } from '../game/sound';
 import { onBoard, stampName, stampReach, turnText, type StampPose } from '../game/stamps';
 import { BOARD_H, BOARD_W, type InkChoice, type StampId, type Vec } from '../game/types';
@@ -91,8 +92,8 @@ export function useStamps(game: Attempt, { overlayRef, boardRect, liveRef, ink, 
   const rectOf = useCallback(() => (boardRect.current ??= liveRef.current!.getBoundingClientRect()), [boardRect, liveRef]);
   const toWorld = useCallback(
     ([x, y]: Vec): Vec => {
-      const r = rectOf();
-      return [((x - r.left) / r.width) * BOARD_W, BOARD_H + (overlayRef.current.low ?? 0) - ((y - r.top) / r.height) * (BOARD_H + FLOOR_BAND)];
+      const [u, v] = pointOn(rectOf(), x, y, overlayRef.current.lean);
+      return [u * BOARD_W, BOARD_H + (overlayRef.current.low ?? 0) - v * (BOARD_H + FLOOR_BAND)];
     },
     [overlayRef, rectOf],
   );

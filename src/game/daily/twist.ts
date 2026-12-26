@@ -59,6 +59,7 @@ export function mirrored(level: LevelDef): LevelDef {
     ...(level.noDraw && { noDraw: level.noDraw.map(flipRect) }),
     ...(level.water && { water: level.water.map(flipRect) }),
     ...(level.mud && { mud: level.mud.map(flipRect) }),
+    ...(level.upside && { upside: level.upside.map(flipRect) }),
     win: level.win.map(flipCond),
     ...(level.lose && { lose: level.lose.map(flipCond) }),
   };
@@ -75,10 +76,11 @@ function flipPiece(def: PieceDef): PieceDef {
     ...(def.pivot && { pivot: flip(def.pivot) }),
     ...(def.gate && { gate: { to: flip(def.gate.to) } }),
     ...(def.patrol && { patrol: { ...def.patrol, to: BOARD_W - def.patrol.to } }),
-    ...((shape.kind === 'fox' || shape.kind === 'goat') && { faces: def.faces === 'left' ? 'right' : 'left' }),
+    ...((shape.kind === 'fox' || shape.kind === 'goat' || shape.kind === 'pig') && { faces: def.faces === 'left' ? 'right' : 'left' }),
     ...(def.drops && { drops: flip(def.drops) }),
     ...(def.belt && { belt: -def.belt }),
     ...(def.turn && { turn: -def.turn }),
+    ...(def.ratchet && { ratchet: def.ratchet === 'left' ? 'right' : 'left' }),
   };
 }
 
@@ -136,6 +138,7 @@ const INK_NOTES: Record<InkChoice, string> = {
   rope: 'Rope ink only: it is floppy, and its ends tie on.',
   honey: 'Honey ink only: it sticks to what it touches.',
   vanish: 'Vanishing ink only: what you draw is soon gone again.',
+  copper: 'Copper ink only: heavy as ever, and it carries electricity.',
 };
 
 /** What to look out for, on the board before the first shape. */

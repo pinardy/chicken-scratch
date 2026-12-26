@@ -115,6 +115,29 @@
   font-size: 0.75rem;
 }
 
+/* All eight side by side on a narrow phone. */
+@media (max-width: 27rem) {
+  .free-inks {
+    padding-inline: 0.2rem;
+    min-width: 0;
+  }
+
+  .free .free-inks .ink-pots {
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .free .free-inks .ink-pot {
+    min-width: 0;
+    padding-inline: 0;
+    font-size: clamp(0.6875rem, 3.1vw, 0.75rem);
+  }
+
+  .free .free-inks .ink-pot svg {
+    width: min(100%, 2rem);
+  }
+}
+
 .free .free-inks .ink-pot:hover {
   background: rgba(255, 250, 240, 0.7);
 }

@@ -8,6 +8,7 @@ import { LASTS } from '../../game/vanish';
 import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
 import { StampFields } from './StampFields';
+import { StormFields } from './StormFields';
 
 interface Props {
   level: LevelDef;
@@ -85,6 +86,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       />
       <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
       {inks.includes('vanish') && <p className="field-note">Vanishing ink is as solid as plain ink, and gone {LASTS} seconds after it was drawn{level.pins ? ' or let go' : ''}.</p>}
+      {inks.includes('copper') && <p className="field-note">Copper ink carries power from a battery to light bulbs, and to anything set to need power. Metal does so too.</p>}
       <StampFields level={level} ink={inks[0]} onChange={onChange} />
       {!level.stamps && (
         <Check
@@ -146,8 +148,8 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       />
       <p className="field-note">
         {level.dark
-          ? 'Only lanterns and fires give light. The rest shows as outlines, and foxes who pace keep out of the light. It gets properly dark when you try it.'
-          : 'It gets dark, so that lanterns and fires matter.'}
+          ? 'Only lanterns, fires and light bulbs that are on give light. The rest shows as outlines, and foxes who pace keep out of the light. It gets properly dark when you try it.'
+          : 'It gets dark, so that lanterns, light bulbs and fires matter.'}
       </p>
       <Check
         label="High water"
@@ -168,6 +170,34 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         {level.flood
           ? 'The wavy line on the board is where the water stops. Boats float up with it. A hen, a chick or an egg that goes under for two seconds ends the attempt, and foxes run off.'
           : 'Water that comes up from the floor, all across the board.'}
+      </p>
+      <Check
+        label="Thunderstorm"
+        on={level.storm !== undefined}
+        onChange={(on) => {
+          const { storm: _, ...rest } = level;
+          onChange(on ? { ...rest, storm: { every: 5 } } : rest);
+        }}
+      />
+      {level.storm && <StormFields storm={level.storm} onChange={(storm, tag) => onChange({ ...level, storm }, tag)} />}
+      <p className="field-note">
+        {level.storm
+          ? 'The spark on the board shows what is highest. Hay, planks that can burn and drawn lines catch fire, rockets are lit, ice, snowballs, crates and glass are gone, and foxes and crows run off. A hen, a chick or an egg that is struck ends the attempt. Everything else shrugs it off.'
+          : 'Every few seconds lightning strikes whatever is highest.'}
+      </p>
+      <Check
+        label="Tipping the board"
+        on={level.tilt !== undefined}
+        onChange={(on) => {
+          const { tilt: _, ...rest } = level;
+          onChange(on ? { ...rest, tilt: 20 } : rest);
+        }}
+      />
+      {level.tilt !== undefined && <Slider label="How far" value={level.tilt} min={NUM.tip.min} max={NUM.tip.max} step={1} show={(v) => `${v}° to either side`} onChange={(tilt) => onChange({ ...level, tilt }, 'tilt')} />}
+      <p className="field-note">
+        {level.tilt
+          ? 'The player holds a button, an arrow key or the phone to tip it, and everything rolls that way. The bell hangs in the top left corner. Water stays level with the board. The first shape still sets things going.'
+          : 'The player can tip everything to the left or the right.'}
       </p>
       <TextField label="Opening note" value={level.intro ?? ''} max={TEXT.intro} placeholder="Shown on the board before the first shape" onChange={(intro) => onChange({ ...level, intro }, 'intro')} />
 

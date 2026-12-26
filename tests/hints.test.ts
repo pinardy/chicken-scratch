@@ -128,8 +128,8 @@ describe('hints in steps', () => {
     expect([askAgain(null, false), askAgain('words', false)]).toEqual(['words', null]);
   });
 
-  // Levels with an eraser are followed in eraser.test.ts, as their hints are about the right moment as well.
-  it.each(LEVELS.filter((l) => !l.erasers && !timed(l)).map((l) => [l.id, l] as const))('%s can be followed to the end', (id, level) => {
+  // Levels with an eraser are followed in eraser.test.ts, as their hints are about the right moment as well, and those with tipping in tilt.test.ts.
+  it.each(LEVELS.filter((l) => !l.erasers && !l.tilt && !timed(l)).map((l) => [l.id, l] as const))('%s can be followed to the end', (id, level) => {
     const plan = planFor(id);
     const attempt = new Attempt(level);
     plan.forEach((shape, i) => {
@@ -147,7 +147,7 @@ describe('hints in steps', () => {
   });
 
   // The board is held while the player looks for where the next shape goes, so how long that takes doesn't matter.
-  it.each(LEVELS.filter((l) => !l.pins && !l.erasers && !timed(l) && SOLUTIONS[l.id].length > 1).map((l) => [l.id, l] as const))(
+  it.each(LEVELS.filter((l) => !l.pins && !l.erasers && !l.tilt && !timed(l) && SOLUTIONS[l.id].length > 1).map((l) => [l.id, l] as const))(
     '%s still works at the pace of someone asking for each step',
     (id, level) => {
       for (const pause of [0.3, 1.5, 3]) {

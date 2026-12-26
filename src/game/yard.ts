@@ -41,6 +41,8 @@ export interface Wind {
   /** Where each ray leaves the fan, and how far it gets before something stops it. */
   from: Vec[];
   free: number[];
+  /** It needs power, and has none (circuits.ts). */
+  off?: boolean;
 }
 
 export interface Trampoline {
@@ -95,6 +97,8 @@ export class Yard {
   caught: PieceDef | null = null;
   /** In the dark: whether a fox with his nose here, facing that way, has a light ahead that he won't walk into (see lights.ts). */
   shuns: ((nose: Vec, dir: 1 | -1) => boolean) | null = null;
+  /** Whether the wind goes through this, blowing that way: a one-way platform (see oneway.ts). */
+  lets: ((body: Body, dir: Vec) => boolean) | null = null;
   /** Seconds of simulation. Unlike `game.time` it runs on after a win, while things are still coming to rest. */
   time = 0;
   /** How often a fox has hopped over something, for the sounds. */
@@ -136,6 +140,11 @@ export class Yard {
 
   makeFox(def: PieceDef, body: Body): Fox {
     return { def, body, dir: foxFacing(def), pause: 0, walked: 0, prey: this.birds, hop: null, minding: false, scare: makeScare(def) };
+  }
+
+  /** One more for the fox to be after, fresh from the egg (hatching.ts). */
+  hatched(def: PieceDef, body: Body): void {
+    this.birds.set(body, def);
   }
 
   /** See how far the wind goes now, for the painter: once the gates are where they start. */
@@ -187,6 +196,7 @@ export class Yard {
   /** Send a ray down each row of the stream, noting what it hits first. */
   private cast(w: Wind, hit?: (fixture: Fixture, ray: number, at: Vec2, facing: number) => void): void {
     const [dx, dy] = w.dir;
+    if (w.off) return void w.free.fill(0);
     w.from.forEach(([x, y], i) => {
       let near = 1;
       const met: Fixture[] = [];
@@ -194,7 +204,7 @@ export class Yard {
       const a = new Vec2(x, y);
       const b = new Vec2(x + dx * w.reach, y + dy * w.reach);
       this.world.rayCast(a, b, (f, _point, normal, fraction) => {
-        if (f.isSensor() || f.getBody() === w.body) return -1;
+        if (f.isSensor() || f.getBody() === w.body || this.lets?.(f.getBody(), w.dir)) return -1;
         near = fraction;
         met[0] = f;
         facing = -(normal.x * dx + normal.y * dy);
@@ -208,6 +218,11 @@ export class Yard {
   /** A piece that has only now come about: half a plank (snaps.ts). */
   join(body: Body): void {
     this.pieces.add(body);
+  }
+
+  /** It has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    if (this.birds.has(body)) this.birds.set(body, def);
   }
 
   private blow(): void {
@@ -395,7 +410,7 @@ export function makeWind(def: PieceDef, body: Body, reach: number, s: { w: numbe
     const p = body.getWorldPoint(new Vec2(s.w / 2, -s.h / 2 + ((i + 0.5) * s.h) / n));
     from.push([p.x, p.y]);
   }
-  return { def, body, dir: [d.x, d.y], reach, width: s.h, from, free: from.map(() => reach) };
+  return { def, body, dir: [d.x, d.y], reach, width: s.h, from, free: from.map(() => reach), ...(def.wired && { off: true }) };
 }
 
 function isRound(f: Fixture): boolean {

@@ -47,6 +47,8 @@ export interface Belt {
   /** The buttons that turn it round, and the sign they share with it. */
   buttons: Button[];
   sign: number | null;
+  /** It needs power, and has none (circuits.ts). */
+  off?: boolean;
 }
 
 interface Grip {
@@ -85,7 +87,7 @@ export class Belts {
       // Gates have the first signs.
       const sign = buttons.length ? gates!.gates.length + this.belts.filter((b) => b.sign !== null).length : null;
       for (const b of buttons) b.sign = sign;
-      const belt: Belt = { def, body, usual: def.belt!, speed: 0, run: 0, buttons, sign };
+      const belt: Belt = { def, body, usual: def.belt!, speed: 0, run: 0, buttons, sign, ...(def.wired && { off: true }) };
       belt.speed = wish(belt);
       this.belts.push(belt);
     }
@@ -109,6 +111,11 @@ export class Belts {
     const far = points.map(([x, y]) => Math.hypot(x, y));
     if (points.length < 2 || (isCircle(points) && Math.min(...far) > ROUND * Math.max(...far))) this.round.add(body);
     else this.round.delete(body);
+  }
+
+  /** Fresh from the egg, it has two feet (hatching.ts). */
+  hatched(body: Body): void {
+    this.round.delete(body);
   }
 
   /** For a free play board that takes over from another: belts that are still there run on as they did. `twin` has the new body for an old one. */
@@ -164,9 +171,10 @@ export class Belts {
       const mass = body.getMass();
       const v = body.getLinearVelocity();
       const down = this.world.getGravity().y * body.getGravityScale();
+      const aside = this.world.getGravity().x * body.getGravityScale();
       for (const { way, speed, most: mine } of grips) {
         // What it takes to go exactly as fast as the belt after this step, weight included. Two belts share the work.
-        const need = (mass * ((speed - v.x * way[0] - v.y * way[1]) / dt - down * way[1]) * mine) / most;
+        const need = (mass * ((speed - v.x * way[0] - v.y * way[1]) / dt - down * way[1] - aside * way[0]) * mine) / most;
         const pull = Math.max(-mine, Math.min(mine, need));
         body.applyForceToCenter(new Vec2(way[0] * pull, way[1] * pull), false);
       }
@@ -213,8 +221,8 @@ export class Belts {
   }
 }
 
-/** The speed it should have, given its buttons. */
-const wish = (b: Belt): number => (b.buttons.some((x) => x.down) ? -b.usual : b.usual);
+/** The speed it should have, given its buttons and its power. */
+const wish = (b: Belt): number => (b.off ? 0 : b.buttons.some((x) => x.down) ? -b.usual : b.usual);
 
 /** What a screen reader is told about them. */
 export function describeBelts({ belts }: Belts): string {

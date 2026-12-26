@@ -1,11 +1,13 @@
 import { AABB, BoxShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { Bees } from './bees';
 import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { Burrows } from './burrows';
 import { isSlick } from './coat';
 import { Carts, isCart } from './carts';
+import { Circuits, isElectric } from './circuits';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Crows } from './crow';
@@ -18,6 +20,7 @@ import { Flood } from './flood';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { Goats } from './goat';
+import { Hatching, hatches } from './hatching';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, springOf } from './inks';
@@ -27,8 +30,12 @@ import { Magnets } from './magnets';
 import { Ice } from './melt';
 import { Mills, cutAtMills, isMill } from './mills';
 import { Mirror, across, reflect } from './mirror';
+import { Moles } from './mole';
 import { gravityOf } from './moon';
 import { Mud } from './mud';
+import { Pigs } from './pig';
+import { Mushrooms, isPatch } from './mushrooms';
+import { Oneways, isOneway } from './oneway';
 import { Pond } from './pond';
 import { Rockets } from './rockets';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
@@ -36,7 +43,9 @@ import { Slings, type Pull } from './sling';
 import { Snaps } from './snaps';
 import { Snips } from './snips';
 import { Snow, isSnowball } from './snow';
+import { Storm } from './storm';
 import { Stamps, readStamp, stampLine, type StampPose } from './stamps';
+import { Tilt } from './tilt';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -50,6 +59,8 @@ import {
   type Vec,
   type ZoneDef,
 } from './types';
+import { Upside } from './upside';
+import { Turnstiles, isTurnstile } from './turnstile';
 import { Vanish } from './vanish';
 import { Yard, isYardPiece } from './yard';
 
@@ -189,6 +200,8 @@ export class Game {
   readonly flood: Flood | null;
   /** The mud, on levels that have some. */
   readonly mud: Mud | null;
+  /** Where everything falls up, on levels that have that. */
+  readonly upside: Upside | null;
   /** Snowballs, on levels that have them. */
   readonly snow: Snow | null;
   /** Breakable pieces, on levels that have them. */
@@ -211,12 +224,18 @@ export class Game {
   readonly belts: Belts | null;
   /** Chicks that walk after the hen, on levels that have them. */
   readonly followers: Followers | null;
+  /** Eggs that hatch, on levels that have them. */
+  readonly hatching: Hatching | null;
   /** Holes that lead to each other, on levels that have them. */
   readonly burrows: Burrows | null;
   /** The wheels of hen houses, on levels that have them. */
   readonly carts: Carts | null;
   /** Windmills, on levels that have them. */
   readonly mills: Mills | null;
+  /** Turnstiles, on levels that have them. */
+  readonly turnstiles: Turnstiles | null;
+  /** One-way platforms, on levels that have them. */
+  readonly oneways: Oneways | null;
   /** Lifts on pulleys, on levels that have them. */
   readonly lifts: Lifts | null;
   /** Scissors, on levels that have them. */
@@ -225,6 +244,8 @@ export class Game {
   readonly ropes: Ropes | null;
   /** Honey ink, on levels that offer it. */
   readonly honey: Honey | null;
+  /** Batteries, and what they power, on levels that have any of that. */
+  readonly circuits: Circuits | null;
   /** Slingshots, on levels that have them. */
   readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
@@ -239,6 +260,18 @@ export class Game {
   readonly goats: Goats | null;
   /** Crows, on levels that have them. */
   readonly crows: Crows | null;
+  /** Lightning, on levels with a thunderstorm. */
+  readonly storm: Storm | null;
+  /** Bee hives, on levels that have them. */
+  readonly bees: Bees | null;
+  /** Moles, on levels that have them. */
+  readonly moles: Moles | null;
+  /** Pigs, on levels that have them. */
+  readonly pigs: Pigs | null;
+  /** Which way is down, on levels where the board can be tipped. */
+  readonly tilt: Tilt | null;
+  /** Mushrooms that shrink and grow things, on levels that have them. */
+  readonly mushrooms: Mushrooms | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -262,13 +295,20 @@ export class Game {
     this.inks = level.inks?.length ? level.inks : [level.ink ?? 'normal'];
     this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
+    // Ahead of whatever else listens to contacts, so that they can tell which ones count for nothing.
+    this.oneways = level.pieces.some(isOneway) ? new Oneways(this.world, this.pieces) : null;
     this.mirror = level.mirror ? new Mirror() : null;
     this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
+    if (this.oneways && this.yard) {
+      this.yard.lets = (body, dir) => this.oneways!.isOpenTo(body, dir);
+      this.yard.look();
+    }
     if (level.dark && this.yard) this.yard.shuns = (nose, dir) => shuns(this, nose, dir);
     // A flood swallows the ponds, so then the water is not the level's own list.
     this.pond = level.water?.length || level.flood ? new Pond(this.world, level.flood ? [...(level.water ?? [])] : level.water!, this.pieces) : null;
     this.flood = level.flood ? new Flood(level.flood, this.pond!, this.pieces, this.yard, level.free) : null;
-    this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => isMill(p.def)).map((p) => p.body))) : null;
+    this.mud = level.mud?.length ? new Mud(this.world, level.mud, new Set(this.pieces.filter((p) => p.def.shape.kind === 'mill').map((p) => p.body))) : null;
+    this.upside = level.upside?.length ? new Upside(this.world, level.upside) : null;
     this.eggs = level.pieces.some((p) => p.fragile !== undefined) ? new Eggs(this.world, this.pieces) : null;
     this.magnets = level.pieces.some((p) => p.magnet) ? new Magnets(this.world, this.pieces) : null;
     this.crates = level.pieces.some((p) => p.breaks !== undefined || p.snaps !== undefined)
@@ -278,10 +318,11 @@ export class Game {
     if (this.gates) this.yard?.look();
     this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
     // After the belts: their legs add to what a belt does.
-    this.followers = level.pieces.some(isFollower) ? new Followers(this.world, this.pieces) : null;
+    this.followers = level.pieces.some((p) => isFollower(p) || hatches(p)) ? new Followers(this.world, this.pieces) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
     this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
+    this.turnstiles = level.pieces.some(isTurnstile) ? new Turnstiles(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
@@ -301,7 +342,7 @@ export class Game {
       : null;
     this.rockets = level.pieces.some((p) => p.rocket) ? new Rockets(this.world, this.pieces, this.pond, this.height) : null;
     // In free play a fire can be gone, and what it lit still be burning.
-    this.fires = level.free || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
+    this.fires = level.free || level.storm || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
     this.ice = level.pieces.some((p) => p.melts)
       ? new Ice(this.pieces, (body, outline, share) => {
           this.pond?.resize(body, outline);
@@ -315,6 +356,15 @@ export class Game {
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
     this.goats = level.pieces.some((p) => p.shape.kind === 'goat') ? new Goats(this) : null;
     this.crows = level.pieces.some((p) => p.shape.kind === 'crow') ? new Crows(this) : null;
+    this.storm = level.storm ? new Storm(this, level.storm) : null;
+    this.circuits = level.pieces.some(isElectric) ? new Circuits(this, (at) => this.pointClear(at)) : null;
+    if (this.circuits) this.yard?.look();
+    this.hatching = level.pieces.some(hatches) ? new Hatching(this) : null;
+    this.bees = level.pieces.some((p) => p.bees) ? new Bees(this) : null;
+    this.moles = level.pieces.some((p) => p.mole) ? new Moles(this) : null;
+    this.pigs = level.pieces.some((p) => p.shape.kind === 'pig') ? new Pigs(this) : null;
+    this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
+    this.mushrooms = level.pieces.some(isPatch) ? new Mushrooms(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -392,7 +442,7 @@ export class Game {
     // There a press takes hold of the slingshot.
     if (this.slings && this.slings.gripAt(q) >= 0) return false;
     const holds = this.clingy(this.picked);
-    // Rope and honey can be started right on top of what they are to hold on to.
+    // Rope, honey and copper can be started right on top of what they are to be joined to.
     if (!(holds ? !this.inNoDraw(q) && holds.begin(q) : this.pointClear(q))) return false;
     if (this.pot && !this.pot.begin()) return false;
     this.stroke = [q];
@@ -523,8 +573,9 @@ export class Game {
     const half = roping ? -KNOT_SLACK : HALF;
     // A gate may have slid across it. A rope may touch one: it can be tied to it.
     const past = this.gates ? cutAtGates(line, this.gates.gates, half) : line;
-    // And so may the sail of a mill.
-    return past && this.mills ? cutAtMills(past, this.mills.mills, half) : past;
+    // And so may the sail of a mill, or the arm of a turnstile.
+    const turning = [...(this.mills?.mills ?? []), ...(this.turnstiles?.turnstiles ?? [])];
+    return past && turning.length ? cutAtMills(past, turning, half) : past;
   }
 
   /** `copied` is for a shape from another board, where it has already stuck to what it sticks to. */
@@ -534,6 +585,7 @@ export class Game {
     this.drawn.push({ body, points, ink, prev: poseOf(body), goes: this.vanish?.dueFor(ink) });
     if (copied) this.honey?.know(body, ink);
     else this.honey?.add(body, points, half, ink);
+    if (this.status === 'ready') this.circuits?.look();
   }
 
   private addRope(ropes: Ropes, line: Vec[], ink: InkChoice): void {
@@ -551,9 +603,9 @@ export class Game {
     return this.stroke && this.strokeInk === 'rope' ? this.ropes : null;
   }
 
-  /** The inks that hold on to things, and so can be started on top of them. */
-  private clingy(ink: InkChoice): Ropes | Honey | null {
-    return ink === 'rope' ? this.ropes : ink === 'honey' ? this.honey : null;
+  /** The inks that hold on to things or connect them, and so can be started on top of them. */
+  private clingy(ink: InkChoice): Ropes | Honey | Circuits | null {
+    return ink === 'rope' ? this.ropes : ink === 'honey' ? this.honey : ink === 'copper' ? this.circuits : null;
   }
 
   /** Where the line being drawn would stick to something, or something to it, for the painter. */
@@ -825,6 +877,15 @@ export class Game {
     return null;
   }
 
+  // -------------------------------------------------------------- tipping
+
+  /** On levels with `tilt`: have the board tipped this many degrees, right side down, or left if below 0. It sets nothing going by itself. */
+  tip(angle: number): boolean {
+    if (!this.tilt || this.status === 'won' || this.status === 'lost') return false;
+    this.tilt.aim(angle);
+    return true;
+  }
+
   // ----------------------------------------------------------- simulation
 
   /** Advance by real elapsed seconds, in fixed physics steps. */
@@ -840,7 +901,8 @@ export class Game {
 
   /** Exactly one fixed physics step (1/60 s). */
   step(): void {
-    if (this.status === 'ready') return;
+    if (this.status === 'ready') return this.tilt?.idle();
+    this.tilt?.before();
     this.vanish?.before(STEP, this.status === 'running');
     // First of all, so that nothing is seen to fly across the board from one end to the other.
     this.burrows?.before(STEP, this.pieces, this.drawn);
@@ -848,6 +910,7 @@ export class Game {
     for (const d of this.drawn) copyPose(d.body, d.prev);
     const clump = this.honey ? (body: Body) => this.honey!.clump(body) : undefined;
     const round = this.ropes ? STEP / SUBSTEPS : STEP;
+    this.upside?.before();
     this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)), clump);
     this.belts?.before(STEP, round);
     // Sails change what the wind gets to, and keep things that touch them awake.
@@ -860,6 +923,7 @@ export class Game {
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
     this.followers?.before(STEP);
+    this.pigs?.before(STEP, this.status === 'running');
     this.honey?.before();
     this.fires?.before(STEP);
     this.ropes?.before(STEP, clump);
@@ -867,6 +931,7 @@ export class Game {
     this.eraser?.before(STEP);
     this.mills?.before(this.status === 'running');
     this.crows?.before(STEP, this.status === 'running');
+    this.bees?.before(STEP, this.status === 'running');
     if (this.ropes) this.ropes.step(STEP);
     else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else if (this.lifts) this.world.step(STEP, ...LIFT_ROUNDS);
@@ -875,20 +940,28 @@ export class Game {
     this.honey?.after();
     this.yard?.after(clump);
     this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf)]);
+    this.turnstiles?.after();
+    this.oneways?.after();
     this.followers?.after(STEP);
     this.carts?.after(STEP);
+    this.circuits?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
     this.slings?.after(STEP);
     this.goats?.after(STEP, this.status === 'running');
+    this.moles?.after(this.status === 'running');
+    this.pigs?.after(STEP);
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy || this.rockets?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
+    this.hatching?.after(STEP, this.status === 'running' && !this.fires?.scorched);
     this.lifts?.after(STEP);
     this.snips?.after(this.status === 'running');
+    this.storm?.after(STEP, this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
     this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far)));
+    this.mushrooms?.after(STEP);
     this.flags?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
@@ -897,7 +970,7 @@ export class Game {
     this.bonus?.step(this);
     if (this.level.free) return;
 
-    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.flood?.drowned || this.level.lose?.some((c) => this.check(c))) {
+    if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.flood?.drowned || this.pigs?.robbed || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
@@ -927,12 +1000,12 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return Boolean(this.yard?.patrolled || this.mills || this.snips);
+    return Boolean(this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.snips || this.storm || this.moles);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.flood?.fleeing || (this.status === 'running' && (this.snips?.busy || this.flood?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.pigs?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
@@ -969,10 +1042,13 @@ export class Game {
     if (bird && (!lost || lose?.length)) return `The fox got the ${bird.skin === 'chick' ? 'chick' : 'hen'}.`;
     const broken = this.eggs?.spill?.egg.def;
     if (broken && (!lost || lose?.length)) return broken.skin === 'egg' ? 'The egg cracked.' : 'That was fragile, and it broke.';
+    const bolted = this.storm?.hit;
+    if (bolted && (!lost || lose?.length)) return `Lightning struck the ${bolted}.`;
     const singed = this.fires?.scorched;
     if (singed && (!lost || lose?.length)) return `That was too hot for the ${singed.bird}.`;
     const under = this.flood?.drowned;
     if (under && (!lost || lose?.length)) return `The ${under.bird} went under.`;
+    if (this.pigs?.robbed && (!lost || lose?.length)) return 'The pig ate the corn.';
     return lost ?? 'That attempt is over.';
   }
 

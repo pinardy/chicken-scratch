@@ -7,11 +7,14 @@ const LOW = 0.3;
 
 const metres = (n: number) => `${n.toFixed(1)} m`;
 
-/** How much ink is left on a level with an `inkLimit`. Filled in by `gaugeWriter`, never by React. */
-export function InkGauge({ ref, limit, look }: { ref: RefObject<HTMLDivElement | null>; limit: number; look: InkLook }) {
+/**
+ * How much ink is left on a level with an `inkLimit`. Filled in by `gaugeWriter`, never by React. A `shared` pot was filled for
+ * more than this attempt, with `limit` metres, and says what a line costs while it is being drawn.
+ */
+export function InkGauge({ ref, limit, look, shared }: { ref: RefObject<HTMLDivElement | null>; limit: number; look: InkLook; shared?: boolean }) {
   const colours = { '--ink-fill': look.fill, '--ink-edge': look.edge, '--ink-shine': look.shine?.color ?? 'transparent' };
   return (
-    <div className="ink-gauge" ref={ref} style={colours as CSSProperties}>
+    <div className="ink-gauge" ref={ref} data-shared={shared ? limit : undefined} style={colours as CSSProperties}>
       <div className="ink-gauge-meter" role="meter" aria-label="Ink left" aria-valuemin={0} aria-valuemax={limit}>
         <svg className="ink-gauge-pot" width="16" height="17" viewBox="0 0 16 17" aria-hidden>
           <path d="M4.6 1.2h6.8v2.6H4.6zM5.4 3.8h5.2c0 1.7 4.2 2.4 4.2 6v3.4c0 1.7-1 2.6-2.6 2.6H3.8c-1.6 0-2.6-.9-2.6-2.6V9.8c0-3.6 4.2-4.3 4.2-6z" />
@@ -35,8 +38,9 @@ export function InkGauge({ ref, limit, look }: { ref: RefObject<HTMLDivElement |
  * it writes only when something has changed. `refused` is whether a line has just been turned down.
  */
 export function gaugeWriter(el: HTMLElement | null, game: Game): (refused: boolean) => void {
-  const limit = game.level.inkLimit;
-  if (!el || limit === undefined) return () => {};
+  if (!el || game.level.inkLimit === undefined) return () => {};
+  const shared = el.dataset.shared !== undefined;
+  const limit = shared ? Number(el.dataset.shared) : game.level.inkLimit;
   const find = (name: string) => el.querySelector<HTMLElement>(`.ink-gauge-${name}`)!;
   const meter = find('meter');
   const [fill, state, amount, news] = [find('fill'), find('state'), find('amount'), find('news')];
@@ -44,8 +48,11 @@ export function gaugeWriter(el: HTMLElement | null, game: Game): (refused: boole
   let shown = -1;
   let label = '';
   let shapes = 0;
+  /** What was left before the line in progress. */
+  let before = game.inkLeft;
   return (refused) => {
     const left = game.inkLeft;
+    if (!game.stroke) before = left;
     // Mid-line there may be less than a dot's worth to go, but it can still be drawn with.
     const empty = game.stroke ? left === 0 : game.inkOut;
     if (left !== shown) {
@@ -53,11 +60,13 @@ export function gaugeWriter(el: HTMLElement | null, game: Game): (refused: boole
       fill.style.setProperty('--left', `${left / limit}`);
     }
     const level = empty ? 'empty' : left <= limit * LOW ? 'low' : 'ok';
-    const next = `${level}|${metres(left)}`;
+    const cost = shared && game.stroke ? `\u2212${(before - left).toFixed(1)}` : '';
+    const next = `${level}|${cost}|${metres(left)}`;
     if (next !== label) {
       label = next;
       el.dataset.level = level;
-      state.textContent = level === 'empty' ? 'Empty' : level === 'low' ? 'Low' : '';
+      state.textContent = cost || (level === 'empty' ? 'Empty' : level === 'low' ? 'Low' : '');
+      el.classList.toggle('ink-gauge-paying', cost !== '');
       amount.textContent = metres(left);
       meter.setAttribute('aria-valuenow', left.toFixed(1));
       meter.setAttribute('aria-valuetext', empty ? 'Empty' : `${left.toFixed(1)} of ${limit} metres${level === 'low' ? ', running low' : ''}`);

@@ -15,7 +15,8 @@ export function holds(c: Cond, game: Game): boolean {
       const others = new Set(targets(c.b, game));
       return targets(c.a, game).some((body) => {
         for (let e = body.getContactList(); e; e = e.next ?? null) {
-          if (e.other && others.has(e.other) && e.contact.isTouching()) return true;
+          // What is on its way through a one-way platform doesn't touch it.
+          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other)) return true;
         }
         // A knot counts as touching, whichever way round the two were named.
         if (ropes && [...others].some((o) => ropes.tied(body, o) || ropes.tied(o, body))) return true;
@@ -59,6 +60,22 @@ export function holds(c: Cond, game: Game): boolean {
       const lights = lightsOf(game);
       return targets(c.a, game).some((b) => isLit(lights, [b.getWorldCenter().x, b.getWorldCenter().y]));
     }
+    case 'powered': {
+      const body = game.body(c.a);
+      return Boolean(body && game.circuits?.isLive(body));
+    }
+    case 'struck': {
+      const body = game.body(c.a);
+      return Boolean(body && game.storm?.wasStruck(body));
+    }
+    case 'hatched': {
+      const body = game.body(c.a);
+      return Boolean(body && game.hatching?.isOut(body));
+    }
+    case 'eaten': {
+      const body = game.body(c.a);
+      return Boolean(body && game.pigs?.isEaten(body));
+    }
     case 'melted': {
       const body = game.body(c.a);
       return Boolean(body && game.ice?.isMelted(body));
@@ -76,6 +93,6 @@ function targets(name: string, game: Game): Body[] {
   const body = game.body(name);
   if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
   // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes, for melted snow and ice, for a plank that has snapped, and for a fox who has run off.
-  const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body);
+  const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body) || game.pigs?.isEaten(body);
   return gone ? [] : [body];
 }

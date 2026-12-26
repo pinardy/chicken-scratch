@@ -1,4 +1,6 @@
+import { AABB, Vec2 } from 'planck';
 import type { Game } from './engine';
+import { BADGE, badgeAt } from './storm';
 import { BOARD_H } from './types';
 
 /** All in metres, on the board: the top edge, and how wide and tall the note is. */
@@ -25,6 +27,10 @@ export function clearTop(game: Game, centre: number, { top, w, h }: Note, low = 
     for (let f = body.getFixtureList(); f; f = f.getNext()) out.push(f.getAABB(0));
     return out;
   });
+  if (game.storm?.peak) {
+    const [x, y] = badgeAt(game.storm.peak.at, low);
+    boxes.push(new AABB(new Vec2(x - BADGE, y - BADGE), new Vec2(x + BADGE, y + BADGE)));
+  }
   const covers = (y: number) =>
     boxes.reduce((sum, { lowerBound: a, upperBound: b }) => {
       const across = Math.min(b.x, centre + w / 2 + GAP) - Math.max(a.x, centre - w / 2 - GAP);

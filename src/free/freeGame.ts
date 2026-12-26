@@ -7,6 +7,7 @@ import type { DrawnShape, PieceInstance, Pose } from '../game/engine';
 import { DEG, dist, lerp, nearestOnPath } from '../game/geometry';
 import { outline } from '../game/fire';
 import { INK_IDS } from '../game/inks';
+import { dotSize } from '../game/mushrooms';
 import type { Pull } from '../game/sling';
 import { shapeFox } from '../game/yard';
 import { DOT_R, HALF, bodiesOf, buildDot, buildLine, copyBody, moveLike } from '../game/stroke';
@@ -30,7 +31,7 @@ export interface Line {
 
 /** Where the player put everything, whatever has become of it since. This is what is saved. */
 export interface Setup {
-  /** Only its pieces, water, mud and scenery count. */
+  /** Only its pieces, water, mud, upside-down zones and scenery count. */
   level: LevelDef;
   lines: Line[];
 }
@@ -85,7 +86,9 @@ const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef
   pieces,
   ...(level.water?.length ? { water: level.water } : {}),
   ...(level.mud?.length ? { mud: level.mud } : {}),
+  ...(level.upside?.length ? { upside: level.upside } : {}),
   ...(level.moon ? { moon: true } : {}),
+  ...(level.storm ? { storm: level.storm } : {}),
   // Rope is hard work: a board that has it takes three times as long to work out.
   inks: roped ? INK_IDS : INK_IDS.filter((i) => i !== 'rope'),
   win: [],
@@ -292,12 +295,12 @@ export class FreeGame extends Attempt {
       else game.lineOf.set(game.addCopy(plus.shape, twin, false), line);
     }
     // What rested on something that has gone may have been fast asleep.
-    if (without.length || next.moon !== now.moon || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
+    if (without.length || next.moon !== now.moon || next.upside !== now.upside || this.pieces.some((p) => p.body.isActive() && !twin(p.body))) {
       for (const b of bodies.values()) if (b.isDynamic()) b.setAwake(true);
     }
     if (this.pull && game.slings?.slings[this.pull.sling]?.def === this.slings!.slings[this.pull.sling].def) game.pull = this.pull;
-    // A line that is being drawn meanwhile. Rope or honey that has yet to leave the piece it was begun on can't come along.
-    if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting)) {
+    // A line that is being drawn meanwhile. Rope, honey or copper that has yet to leave the piece it was begun on can't come along.
+    if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting) && !(this.strokeInk === 'copper' && this.circuits?.waiting)) {
       game.stroke = this.stroke;
       game.strokeInk = this.strokeInk;
       game.ink = this.ink;
@@ -318,7 +321,7 @@ export class FreeGame extends Attempt {
     // Half a plank is no such thing: "Again" brings back the whole of it.
     pieces.push(...next.pieces.filter((p) => !p.half && !level.pieces.some((q) => q.id === p.id)));
     const left = without.map((d) => this.lineOf.get(d));
-    return { level: { ...level, water: next.water, mud: next.mud, moon: next.moon, pieces }, lines: lines.filter((l) => !left.includes(l)) };
+    return { level: { ...level, water: next.water, mud: next.mud, upside: next.upside, moon: next.moon, storm: next.storm, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }
 
   private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true, whole = true): DrawnShape {
@@ -326,7 +329,7 @@ export class FreeGame extends Attempt {
       // Burnt in two, it has more than one body.
       const parts = whole ? bodiesOf(d) : [d.body];
       const bodies = parts.map((b) => copyBody(this.world, b));
-      this.addSolid({ body: bodies[parts.indexOf(d.body)], points: d.points }, isDot(d) ? DOT_R : HALF, d.ink, copied);
+      this.addSolid({ body: bodies[parts.indexOf(d.body)], points: d.points }, isDot(d) ? DOT_R * dotSize(d) : HALF, d.ink, copied);
       const shape = this.drawn[this.drawn.length - 1];
       if (bodies.length > 1) shape.links = bodies;
       for (const b of bodies) if (b !== shape.body) this.honey?.know(b, d.ink);
@@ -421,7 +424,7 @@ export class FreeGame extends Attempt {
 
   /** A board with nothing on it but one of the shapes from this one, for carrying it about. */
   justThis(d: DrawnShape): { game: FreeGame; shape: DrawnShape } {
-    const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined, mud: undefined }, lines: [] }, [], d.rope !== undefined);
+    const game = new FreeGame({ level: { ...this.setup.level, pieces: [], water: undefined, mud: undefined, upside: undefined }, lines: [] }, [], d.rope !== undefined);
     return { game, shape: game.addCopy(d, () => undefined, true, false) };
   }
 
@@ -438,7 +441,7 @@ export class FreeGame extends Attempt {
   grab(body: Body, p: Vec): boolean {
     this.letGo();
     // A mill turns, but its hub is nailed down.
-    if (this.still || !body.isDynamic() || !body.isActive() || this.mills?.has(body) || this.honey?.isFast(body)) return false;
+    if (this.still || !body.isDynamic() || !body.isActive() || this.mills?.has(body) || this.turnstiles?.has(body) || this.honey?.isFast(body)) return false;
     const joint = new MouseJoint(
       { maxForce: PULL * Math.max(body.getMass(), 0.3), frequencyHz: 6, dampingRatio: 0.8 },
       this.body('floor')!,

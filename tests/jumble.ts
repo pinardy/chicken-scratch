@@ -24,6 +24,10 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   });
   // Something to light every rocket with.
   pieces.push(...pieces.filter((p) => p.rocket).map((p): PieceDef => ({ ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.85) })));
+  // And to wake every hive with.
+  pieces.push(...pieces.filter((p) => p.bees).map((p): PieceDef => ({ ...CATALOG.cannonball.make(), id: `${p.id}knock`, x: p.x, y: p.y + 1.6 })));
+  // Something to eat for every pig.
+  pieces.push(...pieces.filter((p) => p.shape.kind === 'pig').map((p): PieceDef => ({ ...CATALOG.corn.make(), id: `${p.id}corn`, x: 10 - p.x, y: p.y })));
   const wired = pieces.filter((p) => p.gate || p.belt);
   const holes = pieces.filter((p) => p.burrow);
   const lifts = pieces.filter((p) => p.lift);
@@ -41,8 +45,15 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   // A tray of ready-made shapes in a few of them, thrown last so that the others stay as they were.
   const stamps = seed % 7 === 6 && Array.from({ length: 5 }, () => among(STAMP_IDS));
   if (stamps) shapes.forEach((s, i) => (s.points = stampLine({ id: stamps[i], at: [1.5 + dice() * 7, 2 + dice() * 10], turn: Math.floor(dice() * 24) * 15 })));
-  const level = { ...(stamps && { stamps }), inks, erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }) };
-  return { level, pieces, shapes };
+  // Some copper in a few of them, and whatever can need power does.
+  if (seed % 4 === 1) {
+    for (const s of shapes) if (dice() < 0.6) s.ink = 'copper';
+    for (const p of pieces) if ((p.wind || p.magnet || p.gate || p.belt || p.turn) && dice() < 0.7) p.wired = true;
+    pieces.push({ ...CATALOG.battery.make(), id: 'power', x: shapes[0].points[0][0], y: Math.max(0.4, shapes[0].points[0][1] - 0.6) });
+  }
+  const level = { ...(stamps && { stamps }), inks: [...inks, 'copper' as const], erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }), ...(dice() < 0.4 && { storm: { every: 2 + dice() * 2 } }), ...(seed % 4 === 1 && { upside: [{ x: 1 + dice() * 5, y: dice() * 5, w: 4, h: 3 + dice() * 5 }, { x: 0, y: 5, w: 4, h: 5 }] }) };
+  // And some of them get tipped, to one side and the other (see tumble).
+  return { level: { ...level, ...(seed % 4 === 1 && { tilt: 10 + (seed % 31) }) }, pieces, shapes };
 }
 
 /** Play a jumble for this long, and say how it all ended up. */
@@ -60,6 +71,8 @@ export function tumble(seed: number, seconds: number): string {
     });
     // Now and then every slingshot goes off, whatever happens to lie in it.
     if (i % 90 === 45) g.slings?.slings.forEach(({ at: [x, y] }, sling) => g.shoot({ sling, to: [x + (i % 4) - 1.5, y - 1.5] }));
+    // No two seeds at the same moments, and now and then not all the way.
+    if (level.tilt && i % (50 + (seed % 23)) === 0) g.tip(((i % 3) - 1) * level.tilt * (i % 5 ? 1 : 0.4));
     g.step();
     g.check({ type: 'touch', a: DRAWN, b: 'floor' });
     for (const { body } of [...g.pieces, ...g.drawn]) {

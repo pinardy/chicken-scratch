@@ -1,0 +1,212 @@
+/* ------------------------------------------------------------ the gauntlet */
+
+/* The entrance and the end stand on the paper of ink golf's clubhouse (golf.css), a level is the game's own screen. */
+
+/* ---- lives and levels */
+
+.gt-lives,
+.gt-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.gt-heart {
+  flex: none;
+  fill: #e0705c;
+  stroke: #ffd9c9;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.gt-heart-gone {
+  fill: none;
+  stroke: currentColor;
+  opacity: 0.55;
+}
+
+.gt-step {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1.5px dashed currentColor;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.gt-step-done {
+  border: 0;
+  background: var(--mark);
+  color: var(--dark);
+  font-weight: 700;
+}
+
+/* ---- the entrance */
+
+.gt-news {
+  width: fit-content;
+  margin: 0 auto 1rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 4px;
+  background: var(--mark);
+  color: var(--dark);
+  font-weight: 600;
+  text-align: center;
+}
+
+.gt-under-way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  margin-top: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- on the game screen */
+
+/* What starting over costs hangs on the button, once there is something to lose. */
+.actions[data-life] .btn:first-child {
+  position: relative;
+}
+
+.actions[data-life] .btn:first-child::after {
+  content: '\2212 1 \2665';
+  content: '\2212 1 \2665' / '';
+  position: absolute;
+  right: -0.3rem;
+  /* Just inside the screen where the buttons are along the top of it. */
+  top: -0.3rem;
+  padding: 0.12rem 0.3rem;
+  border-radius: 4px;
+  background: var(--signal);
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.actions[data-life='last'] .btn:first-child::after {
+  content: 'End';
+  content: 'End' / '';
+}
+
+/* What the line in progress costs, next to what is left. */
+.ink-gauge[data-shared].ink-gauge-paying .ink-gauge-state {
+  background: var(--ink);
+  color: var(--dark);
+}
+
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .ink-gauge[data-shared] .ink-gauge-text {
+    width: 5.6rem;
+  }
+}
+
+/* ---- between the levels */
+
+.gt-sheet p {
+  margin-top: 0.4rem;
+  text-wrap: balance;
+}
+
+.gt-sheet > .gt-lives {
+  margin-top: 0.6rem;
+}
+
+.gt-sheet .sheet-actions {
+  margin-top: 0.8rem;
+}
+
+.gt-sheet > .sheet-extras {
+  margin: 0.8rem 0 0;
+}
+
+.gt-next {
+  padding: 0.6rem 0.8rem 0.7rem;
+  border-radius: 4px;
+  background: rgba(43, 26, 18, 0.08);
+  line-height: 1.3;
+}
+
+.gt-next span {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.gt-next strong {
+  display: block;
+  font-size: 1.1875rem;
+}
+
+.gt-paper p {
+  margin-bottom: 1rem;
+}
+
+.gt-paper p:focus {
+  outline: none;
+}
+
+/* ---- the end */
+
+.gt-levels {
+  margin-top: 0.6rem;
+}
+
+.gt-levels li {
+  display: grid;
+  grid-template-columns: 1.7rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(43, 26, 18, 0.22);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.gt-sign {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1.5px dashed rgba(43, 26, 18, 0.4);
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.gt-passed .gt-sign {
+  border: 0;
+  background: #1d7a4f;
+  color: var(--ink);
+}
+
+.gt-failed .gt-sign {
+  border: 0;
+  background: var(--signal);
+  color: var(--ink);
+}
+
+.gt-title small {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+/* On its side a phone has no room beside the heading for the replay button. */
+@container board (max-height: 25rem) {
+  .gt-sheet h2 {
+    font-size: 1.375rem;
+  }
+
+  .gt-sheet p {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+
+  .gt-sheet:has(.sheet-extras) div > p:not(.gt-next) {
+    padding-inline: 1.7rem;
+  }
+}

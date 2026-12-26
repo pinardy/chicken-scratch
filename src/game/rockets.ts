@@ -4,6 +4,7 @@ import type { Pose } from './engine';
 import type { Found } from './fire';
 import { EARTH, paceIn } from './moon';
 import type { Pond } from './pond';
+import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -93,6 +94,14 @@ export class Rockets {
     }
   }
 
+  /** It has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    const r = this.byBody.get(body);
+    if (!r || def.shape.kind !== 'box') return;
+    Object.assign(r, { def, w: def.shape.w, h: def.shape.h });
+    if (r.flying) steady(body);
+  }
+
   // --------------------------------------------------------------- asking
 
   /** True while a fuse fizzes or a rocket burns, so the board has not settled yet. */
@@ -169,8 +178,9 @@ export class Rockets {
     const along = v.x * x + v.y * y;
     const across = v.x * y - v.y * x;
     const push = Math.min(def.rocket!.push, Math.max(0, (TOP_SPEED - along) / dt));
-    // The part of gravity that pulls it aside is -g * x that way.
-    const hold = this.world.getGravity().y * x - across * FINS;
+    // The part of gravity that pulls it aside is -g * x that way, if the board is level.
+    const g = this.world.getGravity();
+    const hold = turnOf(body) * (g.y * x - g.x * y) - across * FINS;
     const m = body.getMass();
     body.applyForce(new Vec2((x * push + y * hold) * m, (y * push - x * hold) * m), body.getWorldCenter(), true);
   }

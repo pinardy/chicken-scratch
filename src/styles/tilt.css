@@ -1,0 +1,169 @@
+/* -------------------------------------------------- tipping the board */
+
+/* A button for either side, held for as long as the board is to be tipped, and between them the switch for the phone. */
+.tilt {
+  grid-area: tilt;
+  position: relative;
+  /* The corners of a board that is tipped come this way. */
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.tilt .btn {
+  min-height: 3.25rem;
+  background-color: #1b4d40;
+  -webkit-touch-callout: none;
+}
+
+.tilt-btn {
+  flex: 1 1 6rem;
+  min-width: 4rem;
+  padding: 0 0.6rem;
+  white-space: nowrap;
+  touch-action: none;
+}
+
+.tilt-btn[aria-label='Tip right'] {
+  flex-direction: row-reverse;
+}
+
+.tilt .tilt-btn-on {
+  border-color: var(--mark);
+  background: var(--ink);
+  color: var(--dark);
+  box-shadow: 0 0 0 2px var(--mark);
+}
+
+.tilt-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tilt-phone {
+  flex: 0 1 auto;
+  gap: 0.35rem;
+  padding: 0 0.6rem;
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.tilt svg {
+  flex: none;
+}
+
+.tilt-state {
+  display: block;
+  font-weight: 700;
+}
+
+/* Landscape: a row of its own, under all the others. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  .tilt {
+    grid-area: auto;
+    max-width: 26rem;
+    margin-top: -0.4rem;
+  }
+
+  .panel:has(.tilt) .let-go {
+    grid-row: auto;
+  }
+
+  .panel:has(.tilt):has(.let-go) {
+    margin-top: clamp(0rem, 14vh - 4rem, 8rem);
+  }
+}
+
+/* A phone on its side has no height for that: they stand in for the readouts, which are on the win card as well. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .panel:has(.tilt) .stats:not(:has(.stat-pins, .stat-eraser)),
+  .panel:has(.tilt) .stats > :not(.stat-pins),
+  .panel:has(.tilt) .bar-tier {
+    display: none;
+  }
+
+  .panel:has(.tilt):has(.let-go, .stamps) {
+    gap: 0.4rem;
+  }
+
+  .tilt {
+    margin-top: 0;
+  }
+
+  .tilt .btn,
+  .panel:has(.tilt) .let-go {
+    min-height: 2.75rem;
+  }
+}
+
+/* Portrait: just under the board, where the thumbs are, and everything else below that. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .play:has(.tilt) {
+    grid-template-rows: auto auto minmax(0, calc((100vw - 1rem) * 1.445));
+    grid-template-areas: 'bar actions' 'goal goal' 'stage stage' 'tilt tilt' 'stats stats';
+  }
+
+  .play:has(.tilt):has(.stamps) {
+    grid-template-areas: 'bar actions' 'goal goal' 'stage stage' 'tilt tilt' 'tray tray' 'stats stats';
+  }
+
+  .tilt {
+    justify-content: space-between;
+    margin-top: calc(0.45rem + var(--gauge, 0rem));
+  }
+
+  .tilt-btn {
+    flex: 1 1 5rem;
+    max-width: 11rem;
+  }
+
+  .play:has(.tilt) .stats,
+  .play:has(.tilt) .ink-pots {
+    margin-top: 0;
+  }
+}
+
+/* The pots of ink have a row of their own on the same phones as without all this (see ink-picker.css). */
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 3/2) and (not ((min-width: 52rem) and (min-aspect-ratio: 1/1))), (max-width: 22rem) and (max-aspect-ratio: 1/2) {
+  .play:has(.tilt):has(.ink-pots):has(.stat-pins),
+  .play:has(.tilt):has(.ink-pot:nth-child(5)) {
+    grid-template-areas: 'bar actions' 'goal goal' 'stage stage' 'tilt tilt' 'pots pots' 'stats stats';
+  }
+
+  .play:has(.tilt):has(.stamps):has(.ink-pots):has(.stat-pins),
+  .play:has(.tilt):has(.stamps):has(.ink-pot:nth-child(5)) {
+    grid-template-areas: 'bar actions' 'goal goal' 'stage stage' 'tilt tilt' 'tray tray' 'pots pots' 'stats stats';
+  }
+}
+
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .play:has(.tilt) {
+    grid-template-areas: 'bar bar' 'goal goal' 'stage stage' 'tilt tilt' 'stats stats' 'actions actions';
+  }
+
+  .play:has(.tilt):has(.stamps) {
+    grid-template-areas: 'bar bar' 'goal goal' 'stage stage' 'tilt tilt' 'tray tray' 'stats stats' 'actions actions';
+  }
+
+  .play:has(.tilt):has(.ink-pots) {
+    grid-template-areas: 'bar bar' 'goal goal' 'stage stage' 'tilt tilt' 'pots pots' 'stats stats' 'actions actions';
+  }
+
+  .play:has(.tilt):has(.stamps):has(.ink-pots) {
+    grid-template-areas: 'bar bar' 'goal goal' 'stage stage' 'tilt tilt' 'tray tray' 'pots pots' 'stats stats' 'actions actions';
+  }
+}
+
+@media (max-width: 30rem), (max-height: 34rem) {
+  .tilt-phone svg {
+    display: none;
+  }
+}
+
+@media (max-width: 23rem) {
+  .tilt:has(.tilt-phone) .btn-label {
+    display: none;
+  }
+}

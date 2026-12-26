@@ -6,9 +6,14 @@ import type { Pose } from '../engine';
 import { currentOutfit } from '../flock';
 import { isFollower } from '../followers';
 import { isGatePiece } from '../gates';
+import { hatches } from '../hatching';
 import { isMill } from '../mills';
+import { isOneway } from '../oneway';
+import { isTurnstile } from '../turnstile';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
+import { paintBattery, paintBulb } from './bulb';
+import { hivePath } from './bees';
 import { cartPath } from './cart';
 import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintTag } from './flame';
@@ -19,6 +24,8 @@ import { paintBlock } from './iceBlock';
 import { paintLantern } from './lantern';
 import { paintIron, paintPail } from './magnet';
 import { paintSnowball, paintSnowCap } from './snow';
+import { paintRod } from './storm';
+import { paintOneway } from './oneway';
 import { COLORS, P, SH, TAU } from './theme';
 import { halfPath, paintHalfNail, paintThin } from './thin';
 
@@ -40,12 +47,12 @@ function skinOf(def: PieceDef): Skin {
 
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
- * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, burrow.ts, crate.ts, glass.ts, fire.ts,
- * mill.ts, cart.ts, sling.ts, snips.ts, rocket.ts, lift.ts, animals.ts and follower.ts, and live.ts for stars).
+ * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, burrow.ts, mushrooms.ts, crate.ts, glass.ts, fire.ts,
+ * mill.ts, turnstile.ts, cart.ts, sling.ts, snips.ts, mole.ts, rocket.ts, lift.ts, animals.ts, follower.ts, bees.ts and hatching.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
-  if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
-  if (isBeltPiece(def) || isFollower(def) || isMill(def) || isCart(def) || def.sling || def.snips || def.rocket || def.lift || isAnimal(def.shape)) return null;
+  if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.mushroom || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
+  if (def.bees || isBeltPiece(def) || isFollower(def) || hatches(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.sling || def.snips || def.mole || def.rocket || def.lift || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';
 }
 
@@ -78,6 +85,11 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
     ctx.restore();
     return;
   }
+  if (isOneway(def)) {
+    paintOneway(ctx, def);
+    ctx.restore();
+    return;
+  }
   if (isIcy(def)) {
     paintIce(ctx, def, pose, () => piecePath(ctx, def));
     ctx.restore();
@@ -92,6 +104,9 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   let edge: string = P.woodEdge;
   ctx.save();
   if (def.lamp && def.shape.kind === 'box') edge = paintLantern(ctx, def);
+  else if (def.rod) edge = paintRod(ctx, def);
+  else if (def.battery) edge = paintBattery(ctx, def);
+  else if (def.bulb) edge = paintBulb(ctx, def);
   else if (def.snaps || def.half) edge = paintThin(ctx, def);
   else switch (skin) {
     case 'hen':
@@ -298,6 +313,7 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   const s = def.shape;
   if (def.skin === 'egg' && !def.metal) return eggPath(ctx, eggRadius(def));
   if (def.half) return halfPath(ctx, def);
+  if (def.bees) return hivePath(ctx, def);
   ctx.beginPath();
   switch (s.kind) {
     case 'ball':
@@ -308,6 +324,7 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
       break;
     case 'goat':
     case 'crow':
+    case 'pig':
       for (const part of animalParts(def)) polygon(ctx, part);
       break;
     case 'cart':

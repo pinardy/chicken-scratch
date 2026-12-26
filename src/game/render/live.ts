@@ -2,12 +2,15 @@ import type { DrawnShape, Game, Pose } from '../engine';
 import { dist, pathLength } from '../geometry';
 import { across, reflect } from '../mirror';
 import { gravityOf } from '../moon';
+import { dotSize } from '../mushrooms';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
+import { paintHives, paintSwarmPlans, paintSwarms } from './bees';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
 import { paintCartBacks, paintCarts } from './cart';
+import { paintCircuits, paintLiveFields } from './circuits';
 import { paintBursts, paintCrates } from './crate';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
@@ -16,6 +19,7 @@ import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
+import { paintGlow, paintHatching, paintShells } from './hatching';
 import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
 import { paintDrips } from './iceBlock';
@@ -23,10 +27,13 @@ import { paintLifts } from './lift';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
 import { copyAcross, paintStop } from './mirror';
+import { paintMoleDots, paintMoles } from './mole';
 import { paintAloft, paintHelmets } from './moon';
 import { NightPainter } from './night';
 import { paintMudFront } from './mud';
+import { paintSpores } from './mushrooms';
 import { drawPiece, layerOf } from './pieces';
+import { paintPigPlans, paintPigs } from './pig';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
@@ -35,8 +42,11 @@ import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, t
 import { paintSplinters, paintStrain } from './thin';
 import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
+import { paintStorm } from './storm';
 import { paintHeldStamp } from './stamp';
 import { paintFlags, paintMap } from './tall';
+import { paintBell } from './tilt';
+import { paintTurnstiles } from './turnstile';
 import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintFox, paintYard } from './yard';
 
@@ -110,29 +120,38 @@ export class LivePainter {
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
+    paintLiveFields(ctx, game, this.pose);
     this.weather.paint(ctx, game, overlay.clock === 0, view.top);
     paintFloodBack(ctx, game, Boolean(overlay.dim));
     paintPondAir(ctx, game, this.pose);
+    paintGlow(ctx, game, overlay.clock, this.pose);
     if (game.flags) paintFlags(ctx, game.flags, overlay.clock === 0);
+    paintBell(ctx, game, view);
     paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
+    paintTurnstiles(ctx, game, this.pose);
     paintLifts(ctx, game, overlay.clock, this.pose);
     paintCartBacks(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
+    paintHives(ctx, game, overlay.clock === 0);
+    paintMoles(ctx, game, overlay.clock === 0, this.pose);
     this.paintPieces(game);
     paintRockets(ctx, game, overlay.clock, this.pose);
     paintStrain(ctx, game, this.pose);
     paintPanes(ctx, game, this.pose);
     paintAnimals(ctx, game, overlay.clock === 0, this.pose);
+    paintPigs(ctx, game, overlay.clock === 0, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
+    paintHatching(ctx, game, overlay.clock, this.pose);
     this.paintEggs(game, overlay);
+    paintShells(ctx, game, overlay.clock === 0);
     this.paintPivots(game);
     this.paintStars(game);
     // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
@@ -146,6 +165,7 @@ export class LivePainter {
     paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
+    if (game.mushrooms) paintSpores(ctx, game.mushrooms, overlay.clock === 0);
     paintFlames(ctx, game, overlay.clock, this.pose);
     paintSinged(ctx, game, overlay.clock, this.pose);
     paintScraps(ctx, game, overlay.clock === 0);
@@ -165,11 +185,19 @@ export class LivePainter {
       }, (dark) => this.paintStars(game, dark));
       guides();
     }
+    paintCircuits(ctx, game, overlay.clock, this.pose);
     paintBangs(ctx, game, overlay.clock === 0);
     paintFloodFront(ctx, game, overlay);
     paintNerves(ctx, game, overlay.clock === 0, this.pose, paintFox);
     paintFlight(ctx, game, overlay.clock === 0);
     paintIntents(ctx, game);
+    paintStorm(ctx, game, overlay);
+    paintSwarmPlans(ctx, game);
+    paintSwarms(ctx, game, overlay.clock === 0);
+    if (game.status === 'ready') {
+      paintMoleDots(ctx, game);
+      paintPigPlans(ctx, game);
+    }
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     paintPoofs(ctx, game, this.pose, this.still);
@@ -233,7 +261,8 @@ export class LivePainter {
   /** Stars, drawn as kernels of corn that light up when touched. */
   private paintStars(game: Game, ctx = this.ctx): void {
     for (const { def, body } of game.pieces) {
-      if (def.shape.kind !== 'star') continue;
+      const left = game.pigs?.leftOf(body) ?? 1;
+      if (def.shape.kind !== 'star' || !left) continue;
       const p = body.getPosition();
       const lit = game.drawn.length > 0 && game.check({ type: 'touch', a: DRAWN, b: def.id });
       ctx.save();
@@ -243,6 +272,7 @@ export class LivePainter {
       ctx.setLineDash([0.16, 0.14]);
       strokeMark(ctx, 0.05);
       ctx.setLineDash([]);
+      ctx.scale(left, left);
       kernelPath(ctx, def.shape.r);
       ctx.fillStyle = lit ? COLORS.mark : 'rgba(240, 194, 79, 0.5)';
       ctx.fill();
@@ -458,7 +488,8 @@ export class LivePainter {
   private spriteFor(d: DrawnShape, stage: number): Sprite {
     let sp = this.sprites.get(d);
     if (sp && sp.of === d.points && sp.stage === stage) return sp;
-    const pad = Math.max(STROKE_W / 2, DOT_R) + 2 / this.view.scale;
+    const big = dotSize(d);
+    const pad = Math.max(STROKE_W / 2, DOT_R * big) + 2 / this.view.scale;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -479,6 +510,7 @@ export class LivePainter {
       const ctx = c.getContext('2d')!;
       // Row 0 of the bitmap is the shape's lowest y, because the board is drawn y-up.
       ctx.setTransform(s, 0, 0, s, -(minX - pad) * s, -(minY - pad) * s);
+      ctx.scale(big, big);
       if (shadow) {
         strokeInk(ctx, d.points, COLORS.shadow, 0);
       } else if (stage) {

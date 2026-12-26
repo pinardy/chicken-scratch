@@ -67,16 +67,21 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   gate: { shape: { kind: 'box', w: 0.5, h: 1.7 } },
   belt: { shape: { kind: 'box', w: 1.9, h: 0.45 } },
   mill: { shape: { kind: 'mill', r: 0.95, sails: 4 } },
+  oneway: { shape: { kind: 'box', w: 1.7, h: 0.26 } },
+  turnstile: { shape: { kind: 'mill', r: 0.95, sails: 4 }, angle: 45 },
   cart: { shape: { kind: 'cart', w: 2, h: 1.6 } },
   lift: { shape: { kind: 'box', w: 1.7, h: 0.25 } },
   snips: { shape: { kind: 'box', w: 1.9, h: 1 } },
   pane: { shape: { kind: 'box', w: 0.45, h: 1.7 } },
   thin: { shape: { kind: 'box', w: 1.9, h: 0.26 } },
   goat: { faces: 'right' },
+  mole: { shape: { kind: 'box', w: 1.9, h: 0.8 } },
+  pig: { faces: 'right' },
   // He looks to where he takes things.
   crow: { drops: [99, 0] },
   // No marker for how far it can fall.
   egg: { fragile: undefined },
+  hatcher: { fragile: undefined },
 };
 /** Spacing of the pieces on the sheet, in metres, and its size in pixels. */
 const CELL = { w: 2.5, h: 2.3 };
@@ -117,6 +122,7 @@ function pictures(): Sheet {
   const canvas = document.createElement('canvas');
   const view = makeView(SHEET_W, Math.min(window.devicePixelRatio || 1, MAX_DPR), SHEET_H);
   const game = attempt({ id: 'sheet', tall: SHEET_H, title: '', difficulty: 'easy', goal: '', hint: '', pieces, win: [], hold: 0, par: { time: 1, shapes: 1 } });
+  if (game?.hatching) game.hatching.ring = false;
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
 }

@@ -37,10 +37,11 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
   the shape target.
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
   chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs, The pond, Rope, Magnets,
-  Gates, Crates, Burrows, Honey ink, Conveyor belts, Windmills, Fire, Little followers, Eraser, Slingshot, Scissors, Mud and snow, House on wheels, Four seasons and Contraptions. Barnyard mixes them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
+  Gates, Crates, Burrows, Honey ink, Conveyor belts, Windmills, Fire, Little followers, Eraser, Slingshot, Scissors, Mud and snow, House on wheels, Four seasons, Contraptions, Lifts, On the moon, Vanishing ink,
+  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig and Tilt. Barnyard mixes them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
-- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`6` pick an ink (where there is a choice), `E` eraser (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
+- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`8` pick an ink (where there is a choice), `←` and `→` tip the board (on tilt levels, for as long as they are held), `E` eraser (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
   `[` and `]` previous and next level, `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
 - Sound effects are synthesised (no audio files). Music, sound effects, vibration and less movement each have a switch
@@ -418,6 +419,88 @@ the line. From then on it is a drawn shape in the level's ink.
 
 `drawShape` takes any line that is one of the stamps left, to within 6 cm, and turns down everything else. `inkLimit` means nothing here.
 
+### Circuits
+
+Copper ink (`ink: 'copper'`) and anything metal carry power from a `battery` to whatever they touch, or nearly touch: gaps of up to 15 cm count
+(`src/game/circuits.ts`). There is no way back to the battery to worry about.
+
+- A `bulb` lights up, and shines as far as it says, like a lamp. A fan, magnet, mill or belt with `wired: true` only works with power, and a gate
+  with it opens either by that or by its button. None of them pass the power on.
+- One bit of copper, metal, bulb or battery under water, and everything joined to it is dead. The spot is marked. Mud does no harm.
+- Power that comes and goes for less than a quarter of a second counts as being there. The condition is `powered`.
+
+### Thunderstorm
+
+`storm: { every, first }` has lightning strike whatever is highest, `first` seconds (or `every`) from the first shape, and every so many seconds
+after that (`src/game/storm.ts`). A spark shows all the time what that is, with a red mark if it is a bird.
+
+- Only solid things count: pieces and drawn shapes, fixed or loose. Not corn, zones, water or mud. Of two that are as high, it is the left one.
+- Hay and ink catch fire, rockets take off, balloons pop, and crates, glass, thin planks, ice blocks and snowballs are gone. Foxes and crows leave for good, bees
+  come out, and a hen, chick or egg is lost. Everything else shrugs it off, a `rod` above all.
+- The condition is `struck`, for pieces. The flash is faint, and left out where the player wants less movement.
+
+### Upside down
+
+In the rectangles of `upside` everything falls upwards (`src/game/upside.ts`), each part of a thing for itself: what is halfway in is held up by one half.
+So the top edge is like the surface of a pond, where things come to float.
+
+- Foxes, goats, crows, the mole and what is nailed down don't care. Chicks walk along ceilings, and eggs crack on them.
+- What a body weighs is set anew at every step. Whoever makes a body from another one uses `ownScale` (`turns.ts`) and not its
+  gravity scale, and whoever needs to know which way it falls asks `turnOf` or `scaleAt`.
+
+### Mushrooms
+
+A box with `mushroom` is a patch that makes whatever is loose half as big (`shrink`) or twice as big (`grow`) as soon as it touches it
+(`src/game/mushrooms.ts`). Nothing gets smaller than half its size, bigger than double, or longer than 14 m.
+
+- It works once, and again when the thing has been away from the patch.
+- Pieces weigh a quarter or four times as much. Lines keep their thickness, so they weigh half or double.
+- Not what is tied, pinned, pivoted, honeyed or on a lift, nor rope, foxes and other animals that walk. Where there is no room, it grows as far as it can and
+  waits.
+- The body stays and only gets new shapes. A mechanic that keeps the size of something for itself has to hear of it in `Mushrooms.resize`.
+
+### One way only
+
+- **Platforms:** a fixed box with `oneway` is solid on top and at its ends, and lets through what comes up against its underside
+  (`src/game/oneway.ts`). That is settled when the two first touch, and holds until they part, so what only gets halfway falls back. Turned by 90 it is a door to
+  the left, by -90 to the right, and by 180 a trapdoor. Lines can't be drawn across it, and going through is no `touch`.
+- **Turnstiles:** a `mill` with `ratchet` (`src/game/turnstile.ts`). Nothing drives it. It can be pushed round the way of its arrows, by about half a metre of line at the
+  tip of an arm, and is as solid as a shelf the other way.
+- `Oneways` has to listen to contacts before anybody else does. A new listener should skip contacts that are switched off, or ask
+  `game.oneways?.isPassing(a, b)`. `isMill` leaves out turnstiles.
+
+### Hatching
+
+An egg with `hatches` comes out as a chick after so many seconds of warmth: within a metre of anything alight, or right up against a hen
+(`src/game/hatching.ts`). The seconds add up and are never lost. Two fires are no quicker than one, and touching the flames loses the egg.
+
+The chick has the egg's id, and walks to the hen as in Little followers. The condition is `hatched`. A mechanic that keeps a list of eggs or birds has to
+hear of it in `Hatching.hatch`.
+
+### Bees
+
+A box with `bees` is a hive, whose swarm is out for that many seconds once something has knocked on it, harder than 1.2 m/s (`src/game/bees.ts`).
+
+- They go for the nearest hen, chick or fox and push it along, away from the side they came from. A fox leaves for good. They end no attempt.
+- Honey ink anywhere on the board is more to their taste. A bird under water is safe, and a hive in smoke or under water stays shut.
+
+### Mole and pig
+
+- **Mole:** a box with `mole: { every, first, kick }` is his hill. Whenever it is time he throws whatever lies on it, with all that is piled on top, at `kick` metres a
+  second, whatever it weighs (`src/game/mole.ts`). More than 10 m of line on his hole keeps him in. The dots show how far a hen would fly.
+- **Pig:** the shape `pig` trots to the nearest corn that he can walk to and eats it, which is the condition `eaten` (`src/game/pig.ts`). If that was the corn of the goal, the
+  attempt is over. He stops for anything that weighs as much as 1.5 m of line, and carries whoever sits on his back.
+- Both give up after a dozen goes that came to nothing, so that a board can come to rest.
+
+### Tilt
+
+With `tilt`, the most degrees it can be, the player tips the board for as long as a button or an arrow key is held, or with the phone itself where it has a sensor
+(`src/game/tilt.ts`, `TiltControls.tsx`, `useDeviceTilt.ts`). Really it is gravity that turns, by a degree a step, and nothing moves before the first shape.
+
+- Tipping is one of the inputs that undo and replays go by. In a solution it is `tip(at, degrees)`.
+- Water and mud stay level with the board. Foxes, goats, crows, gates and lifts don't mind.
+- The picture of the board leans over a little, so whoever turns a pointer into a spot on the board uses `pointOn` from `render/tilt.ts`.
+
 ### At night
 
 On a level with `dark: true` only what is near a light can be seen well. A light is a box with `lamp`, how far it reaches in metres, or
@@ -457,6 +540,10 @@ hub shows comes from the small `best.ts` files, which don't load the engine.
   - *Hen against fox* (`versusBoards.ts`, `match.ts`): the fox draws first, with less ink, and the hen last. Every board is played twice, the
     second time mirrored with the sides changed, and the first to win 3 rounds has the match. The fox can't draw above the nest, as a lid on it
     would win every round. `tests/duoBot.ts` plays both sides at random, to check that neither has it in the bag.
+
+- **Gauntlet** (`src/fair/gauntlet/`): five levels in a row, each as hard as the last or harder, on one pot of ink and three lives. There is no undo, and every attempt that is lost or
+  given up costs a life. `run.ts` has the rules and the score, and `draw.ts` which levels there can be and how full the pot is. New
+  chapters join in by themselves, and then their line from the barn has to explain them. Today's five are the same for everybody.
 
 ### Daily puzzle
 
@@ -519,7 +606,8 @@ setting. Less movement is under `chicken-scratch.motion.v1`, and follows the dev
 
 The days of the daily puzzle are under `chicken-scratch.daily.v1`, and the free play yard under `chicken-scratch.free.v1`. The booths of the
 fairground keep their records under `chicken-scratch.chain.v1`, `chicken-scratch.climb.v1`,
-`chicken-scratch.golf.v1` and `chicken-scratch.duo.v1`.
+`chicken-scratch.golf.v1`, `chicken-scratch.duo.v1` and `chicken-scratch.gauntlet.v1`. Whether tipping the phone tips the board is under
+`chicken-scratch.tilt-phone.v1`.
 
 ## Project layout
 
@@ -535,10 +623,13 @@ src/
     levels.ts    the 30 classic levels, the section list, and LEVELS (everything in play order)
     chapters/    levels for each mechanic: inks, yard, pins, thrift (ink limit), mix (ink choice), eggs, pond,
                  rope, magnets, gates, crates, burrows, honey, belts, mills, fire, chicks, eraser, sling, snips, snow, cart, seasons, tall, lifts, moon, vanish, mirror, rockets, glass, animals, flood, stamps,
+                 circuits, storm, flip (upside down), grow (mushrooms), oneway, hatch, bees, molepig, tilt,
                  barnyard (all mixed), night, bossesA and bossesB
     inks.ts      how each special ink behaves
     inkPot.ts    the ink limit
-    lifts.ts, moon.ts, vanish.ts, mirror.ts, rockets.ts, snaps.ts, melt.ts, flood.ts, stamps.ts, goat.ts, crow.ts  one file per mechanic, too
+    lifts.ts, moon.ts, vanish.ts, mirror.ts, rockets.ts, snaps.ts, melt.ts, flood.ts, stamps.ts, goat.ts, crow.ts, circuits.ts, storm.ts, upside.ts, mushrooms.ts,
+                 oneway.ts, turnstile.ts, hatching.ts, bees.ts, mole.ts, pig.ts, tilt.ts  one file per mechanic, too
+    turns.ts     which way a body falls, for upside-down zones
     yard.ts      fans, trampolines and the fox
     eggs.ts      what breaks an egg
     pond.ts      floating and sinking
@@ -600,6 +691,7 @@ src/
     InkChip.tsx          label for a level's special ink
     InkPicker.tsx        buttons to choose an ink
     InkGauge.tsx         how much ink is left
+    TiltControls.tsx, useDeviceTilt.ts  tipping the board, with buttons or with the phone
     StampTray.tsx, useStamps.ts  ready-made shapes, and holding one over the board
     Eraser.tsx           the eraser's button and count
     Tall.tsx, useLookAround.ts  looking around on a tall board, and going back to a flag
@@ -630,6 +722,7 @@ tests/
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
   mixed.test.ts  mechanics that meet on one board
   together.test.ts, jumble.ts  the newer ones, and boards with everything on them at random
+  meetings.test.ts  where the newest ones meet
   *.test.ts      one file per mechanic, plus undo, sounds, the editor, the collection and the tune
 scripts/
   lab.ts         replay solutions and print a trace       npm run lab -- [levelId]
@@ -702,7 +795,7 @@ at `y = 0`.
   lose: [{ type: 'touch', a: 'ball', b: 'floor' }],           // optional: any ends the attempt
   lost: 'The ball hit the floor.',                            // optional: message for that case
   noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
-  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope | honey | vanish
+  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope | honey | vanish | copper
   inks: ['normal', 'ice'],                                    // optional, instead of ink: the player picks
   inkLimit: 6,                                                // optional: metres of line for the attempt
   water: [{ x: 0, y: 0, w: 10, h: 5 }],                       // optional: ponds
@@ -710,6 +803,9 @@ at `y = 0`.
   stamps: ['pole', 'dot'],                                    // optional: ready-made shapes instead of drawing
   mirror: true,                                               // optional: a mirror down the middle
   moon: true,                                                 // optional: a quarter of the weight
+  storm: { every: 5 },                                        // optional: lightning strikes the highest thing
+  upside: [{ x: 4, y: 0, w: 6, h: 8 }],                       // optional: where everything falls up
+  tilt: 20,                                                   // optional: how far the board can be tipped
   pins: 1,                                                    // optional: how many pins the player has
   erasers: 1,                                                 // optional, not with pins: how many shapes may be rubbed out
   par: { time: 8, shapes: 1 },
@@ -725,7 +821,7 @@ skin is painted inside the collision shape, so the outline you see is exactly wh
 a piece so it can only rotate, e.g. a seesaw.
 
 Conditions: `touch` (piece vs piece, `floor`, `leftWall`, `rightWall`), `inZone`, `above`, `below`,
-`tilted`, `broken` (a crate, a pane or a thin plank), `melted`, `burning`, `burnt`, `lit`, `fled` (a fox), and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
+`tilted`, `broken` (a crate, a pane or a thin plank), `melted`, `burning`, `burnt`, `lit`, `fled` (a fox), `powered`, `struck`, `hatched`, `eaten`, and `not`. Use `'drawn'` as the target to mean "any shape the player drew".
 
 Then add a solution to `src/game/solutions/` (`pins` lists where to tap), which the hints show as well, and run `npm test`. If you don't have one yet,
 `npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is

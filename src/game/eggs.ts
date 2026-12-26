@@ -2,6 +2,7 @@ import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
 import { EARTH } from './moon';
+import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -113,6 +114,19 @@ export class Eggs {
     return this.spill?.egg.body === body || this.mess.some((m) => m.egg.body === body);
   }
 
+  /** It is an egg no longer (hatching.ts). */
+  hatched(body: Body): void {
+    const egg = this.byBody.get(body);
+    if (egg) this.eggs.splice(this.eggs.indexOf(egg), 1);
+    this.byBody.delete(body);
+  }
+
+  /** It has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    const egg = this.byBody.get(body);
+    if (egg) Object.assign(egg, { def, mass: massOf(body) });
+  }
+
   /** Get over a broken egg, so that others can break as well. True if there was one. */
   carryOn(): boolean {
     if (!this.spill) return false;
@@ -159,9 +173,13 @@ export class Eggs {
       }
       if (egg.body.isDynamic()) {
         // Being held up is not a jolt either.
-        const held = blows ? this.world.getGravity().y * dt : 0;
+        const held = blows ? this.world.getGravity().y * dt * turnOf(egg.body) : 0;
         push[1] += held;
         net[1] += held;
+        // On a board that is tipped, part of its weight is to the side.
+        const aside = blows ? this.world.getGravity().x * dt * turnOf(egg.body) : 0;
+        push[0] += aside;
+        net[0] += aside;
         const recent = this.recent.get(egg)!;
         recent.push({ push, net });
         if (recent.length > BLOW_STEPS) recent.shift();
@@ -218,7 +236,7 @@ export class Eggs {
     let on = body;
     let spot = new Vec2(p.x, 0);
     let up = new Vec2(0, 1);
-    this.world.rayCast(new Vec2(p.x, p.y), new Vec2(p.x, -0.5), (f, point, normal, fraction) => {
+    this.world.rayCast(new Vec2(p.x, p.y), new Vec2(p.x, turnOf(body) < 0 ? p.y + 20 : -0.5), (f, point, normal, fraction) => {
       if (f.isSensor() || f.getBody() === body) return -1;
       on = f.getBody();
       spot = point.clone();
