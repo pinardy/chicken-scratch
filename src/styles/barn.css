@@ -265,3 +265,128 @@
 .nothing-left .btn:focus-visible {
   outline-color: var(--barn);
 }
+
+/* ---- the journey */
+
+.select .journey-sign {
+  background-color: #a9c878;
+  transform: rotate(0.4deg);
+}
+
+.select .journey-sign:hover {
+  transform: rotate(0.4deg) translateY(-3px);
+}
+
+.journey-sign .rosette {
+  flex: none;
+}
+
+/* Beside the sign to go on with, where there is room for both. */
+@media (min-width: 40rem) {
+  .way-row:has(.continue-sign) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    width: min(100%, 38rem);
+    margin: 0 auto 1.1rem;
+  }
+
+  .select .way-row:has(.continue-sign) .henhouse-sign {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+/* For somebody new it is the way in. */
+.select .journey-sign-new {
+  width: min(100%, 25rem);
+  padding-block: 0.8rem 0.9rem;
+  background-color: var(--mark);
+}
+
+.select .journey-sign-new canvas {
+  width: 5.25rem;
+  height: 5.25rem;
+}
+
+.select .journey-sign-new strong {
+  font-size: 1.625rem;
+}
+
+.select .journey-sign-new .henhouse-sign-text {
+  gap: 0.2rem;
+  font-size: 1.0625rem;
+}
+
+/* On the win card. */
+.journey-note {
+  margin: -0.35rem 0 0.9rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.journey-note-leg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  text-align: left;
+}
+
+.journey-note strong {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.journey-note .rosette {
+  flex: none;
+}
+
+:root:not([data-motion='less']) .sheet[data-cheering] .journey-note .rosette {
+  animation: rosette-pin 600ms 700ms both cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes rosette-pin {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(-50deg);
+  }
+}
+
+/* No room for more than the news itself on a phone on its side. */
+@container board (max-height: 25rem) {
+  .journey-note-leg {
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .journey-note-leg .rosette {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .journey-note-leg strong {
+    font-size: 1rem;
+    line-height: 1.15;
+  }
+
+  .journey-note-leg span {
+    display: none;
+  }
+}
+
+/* Short phones have the buttons in the same row as the level's name (see play.css): the number of the stop has to do. */
+@media (max-width: 34rem) and (max-aspect-ratio: 3/2) {
+  @media (min-aspect-ratio: 1/2), (max-width: 22rem) {
+    .bar-of {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}

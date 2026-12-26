@@ -122,6 +122,8 @@ interface Props {
   number?: number;
   /** For a level that isn't one of those: what to call it, where its back button leads, and the link to it. */
   custom?: { label: string; back: string; link?: () => string; daily?: Daily; golf?: GolfRules; gauntlet?: GauntletRules };
+  /** On the journey: what to call this stop, the leg it is on, and what the win card says about the way ahead. */
+  journey?: { label: ReactNode; leg: string; note: ReactNode; /** A leg is done now. */ milestone: boolean };
   best?: Best;
   /** Whether the player has the feather for this level's extra challenge. */
   feather?: boolean;
@@ -160,7 +162,7 @@ function settledNote({ inkOut, drawn, eraser, slings, flags }: Game, canGoToFlag
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
 }
 
-export default function GameScreen({ level, number, custom, best, feather = false, onBack, onSolved, onNext, nav, reward }: Props) {
+export default function GameScreen({ level, number, custom, journey, best, feather = false, onBack, onSolved, onNext, nav, reward }: Props) {
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
@@ -333,7 +335,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   const hands = useStamps(game, { overlayRef, boardRect, liveRef, ink, over, onStart });
   const stampsNote = stampNote(game, hands, hud);
 
-  const backTo = custom?.back ?? 'Levels';
+  const backTo = custom?.back ?? (journey ? 'Journey' : 'Levels');
   const before = bestAtStart.current;
   // The extra challenge comes to light once the level has been solved. Player-made levels have none.
   const bonus = custom ? undefined : level.bonus;
@@ -343,7 +345,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     (result.stars > before.stars || (result.stars === before.stars && result.time < before.time - 0.05));
 
   const cheering = useCheering(game, result !== null) && !replay.over;
-  const cheer = house ? house.cheer : result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
+  const cheer = house ? house.cheer : journey?.milestone ? 'burst' : result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
 
   // One note at a time sits at the top of the board. It floats over the scene, so showing or
   // hiding it never moves anything else on screen.
@@ -382,9 +384,9 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             <span className="btn-label">{backTo}</span>
           </button>
           <span className="bar-level">
-            {custom?.label ?? `Level ${number}`} <span className="bar-title">{level.title}</span>
+            {custom?.label ?? journey?.label ?? `Level ${number}`} <span className="bar-title">{level.title}</span>
           </span>
-          {!custom && <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>}
+          {!custom && <span className="bar-tier">{journey?.leg ?? SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>}
         </div>
         {nav}
 
@@ -581,7 +583,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               reward={reward}
               bonus={bonus}
               hadFeather={featherAtStart.current}
-              note={custom?.daily?.note}
+              note={journey?.note ?? custom?.daily?.note}
               cheering={cheering}
               extras={
                 <>
@@ -591,7 +593,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               }
               onRestart={restart}
               onBack={onBack}
-              backLabel={custom?.back}
+              backLabel={journey ? 'To the journey' : custom?.back}
               onNext={onNext}
             />
           )}
