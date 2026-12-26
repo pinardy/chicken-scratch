@@ -1,7 +1,9 @@
 import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import type { Fires } from './fire';
+import type { Paint } from './paint';
 import { DEG } from './geometry';
+import { fallAt, pullAt } from './planets';
 import { turnOf } from './turns';
 import type { LevelDef, PieceDef, Rect, Vec } from './types';
 import type { Vines } from './vines';
@@ -13,7 +15,7 @@ import type { Vines } from './vines';
  *  - A can that is tipped towards its spout by more than TIPPED degrees pours, up to all the way round. Tipped the other way it keeps its water in.
  *  - It pours for so many seconds in all, and goes on where it left off if it is stood up in between.
  *  - The water leaves the end of the spout and falls straight down. The first solid thing it meets stops it: a line is as good a roof as a shelf.
- *  - It wakes the seed in a pot (vines.ts), and puts out whatever is alight and gets some. Nothing else minds a bit of water.
+ *  - It wakes the seed in a pot (vines.ts), puts out whatever is alight and gets some, and washes paint off (paint.ts). Nothing else minds a bit of water.
  *  - In an upside-down zone it falls up, as everything does there.
  */
 
@@ -56,6 +58,7 @@ interface Board {
   readonly pieces: Array<{ def: PieceDef; body: Body }>;
   readonly pond: { readonly water: Rect[] } | null;
   readonly fires: Fires | null;
+  readonly paint: Paint | null;
   readonly vines: Vines | null;
 }
 
@@ -136,13 +139,16 @@ export class Cans {
   /** Which way is down for water at a spot: with the board, or against it in an upside-down zone. */
   private pull(at: Vec): Vec {
     const g = this.board.world.getGravity();
+    const planet = pullAt(this.board.world, ...at);
+    if (planet) return [planet.x, planet.y];
     const way = (this.board.level.upside ?? []).some((r) => inside(at, r)) ? -1 : 1;
     return [g.x * way, g.y * way];
   }
 
   private isTipped({ def, body }: Can['piece']): boolean {
     if (!body.isActive()) return false;
-    const g = this.board.world.getGravity();
+    const { x, y } = body.getPosition();
+    const g = fallAt(this.board.world, x, y);
     const way = turnOf(body) < 0 ? -1 : 1;
     const l = body.getLocalVector(new Vec2(g.x * way, g.y * way));
     const a = Math.atan2(l.x * sideOf(def), -l.y) / DEG;
@@ -183,6 +189,7 @@ export class Cans {
     if (!hit) return;
     this.board.vines?.wet(hit);
     this.board.fires?.sprinkle(hit);
+    this.board.paint?.wash((hit as Fixture).getBody());
   }
 
   /** Free play goes on with another board, where `heir` stands in for a body of this one. */

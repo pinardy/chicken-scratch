@@ -4,6 +4,7 @@ import { isCircle } from './bonus';
 import { WHEEL_ON_BELT, isWheel } from './carts';
 import { isFollower } from './followers';
 import { isHeld, type Button, type Gates } from './gates';
+import { pullOn } from './planets';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -170,8 +171,9 @@ export class Belts {
       if (most <= 0) continue;
       const mass = body.getMass();
       const v = body.getLinearVelocity();
-      const down = this.world.getGravity().y * body.getGravityScale();
-      const aside = this.world.getGravity().x * body.getGravityScale();
+      const planet = pullOn(body);
+      const down = this.world.getGravity().y * body.getGravityScale() + (planet?.y ?? 0);
+      const aside = this.world.getGravity().x * body.getGravityScale() + (planet?.x ?? 0);
       for (const { way, speed, most: mine } of grips) {
         // What it takes to go exactly as fast as the belt after this step, weight included. Two belts share the work.
         const need = (mass * ((speed - v.x * way[0] - v.y * way[1]) / dt - down * way[1] - aside * way[0]) * mine) / most;

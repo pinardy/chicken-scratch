@@ -4,6 +4,7 @@ import { across, reflect } from '../mirror';
 import { gravityOf } from '../moon';
 import { dotSize } from '../mushrooms';
 import { DOT_R, STROKE_W } from '../stroke';
+import { paintKept } from './domino';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintBeams, paintBuds } from './beam';
@@ -11,6 +12,7 @@ import { paintHives, paintSwarmPlans, paintSwarms } from './bees';
 import { paintBells, paintRings } from './bell';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
+import { paintCannonBacks, paintCannonFronts, paintCannonSigns } from './cannon';
 import { paintCartBacks, paintCarts } from './cart';
 import { paintCircuits, paintLiveFields } from './circuits';
 import { paintBursts, paintCrates } from './crate';
@@ -21,8 +23,10 @@ import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
+import { paintBubbles, paintFirstBubbles, paintWands } from './bubbles';
 import { paintGeysers, paintJetTimes, paintSpray } from './geyser';
 import { paintHerd, paintOrders } from './herd';
+import { paintNoise, paintSleepers } from './hush';
 import { paintGlow, paintHatching, paintShells } from './hatching';
 import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
@@ -38,6 +42,7 @@ import { NightPainter } from './night';
 import { paintMudFront } from './mud';
 import { paintSpores } from './mushrooms';
 import { drawPiece, layerOf } from './pieces';
+import { BLOB_ROOM, paintCoats, paintLids, paintNestBacks, paintShowers, paintStained, stainOf } from './paint';
 import { paintPigPlans, paintPigs } from './pig';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintPopcorn, paintPops } from './popcorn';
@@ -88,6 +93,8 @@ interface Sprite {
   of: Vec[];
   /** Vanishing ink: how far gone it is in the picture. */
   stage: number;
+  /** Which colour it was painted in (see paint.ts), or 0. */
+  stain: number;
 }
 
 /** Paints the moving parts of the board. One instance per canvas size. */
@@ -154,10 +161,15 @@ export class LivePainter {
     paintHives(ctx, game, overlay.clock === 0);
     paintBells(ctx, game, overlay.clock === 0);
     paintMoles(ctx, game, overlay.clock === 0, this.pose);
+    paintCannonBacks(ctx, game, overlay.clock === 0);
     paintGeysers(ctx, game, overlay.clock === 0, this.pose);
+    paintWands(ctx, game, this.pose);
     paintVines(ctx, game, overlay.clock);
+    paintNestBacks(ctx, game, this.pose);
+    paintShowers(ctx, game, overlay.clock === 0);
     paintBuds(ctx, game, overlay.clock, this.pose);
     this.paintPieces(game);
+    paintKept(ctx, game, this.pose);
     paintWater(ctx, game, this.pose);
     paintRockets(ctx, game, overlay.clock, this.pose);
     paintStrain(ctx, game, this.pose);
@@ -166,6 +178,7 @@ export class LivePainter {
     paintPigs(ctx, game, overlay.clock === 0, this.pose);
     paintOrders(ctx, game);
     paintHerd(ctx, game, overlay.clock === 0, this.pose);
+    paintSleepers(ctx, game, overlay.clock, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
@@ -173,6 +186,8 @@ export class LivePainter {
     paintPopcorn(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);
     paintShells(ctx, game, overlay.clock === 0);
+    paintCoats(ctx, game, overlay.clock === 0, this.pose);
+    paintLids(ctx, game, overlay.clock === 0, this.pose);
     this.paintPivots(game);
     this.paintStars(game);
     // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
@@ -190,6 +205,7 @@ export class LivePainter {
     paintNuts(ctx, game);
     paintTractorFronts(ctx, game, this.pose, this.still);
     paintBands(ctx, game, overlay.clock === 0);
+    paintCannonFronts(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
     if (game.mushrooms) paintSpores(ctx, game.mushrooms, overlay.clock === 0);
@@ -214,6 +230,7 @@ export class LivePainter {
       paintBeams(ctx, game);
       guides();
     }
+    paintBubbles(ctx, game, overlay.clock === 0);
     paintCircuits(ctx, game, overlay.clock, this.pose);
     paintBangs(ctx, game, overlay.clock === 0);
     paintFloodFront(ctx, game, overlay);
@@ -224,10 +241,13 @@ export class LivePainter {
     paintSwarmPlans(ctx, game);
     paintSwarms(ctx, game, overlay.clock === 0);
     paintRings(ctx, game, overlay.clock === 0);
+    paintNoise(ctx, game, overlay.clock, this.pose);
     paintVineWays(ctx, game);
+    paintCannonSigns(ctx, game);
     if (game.status === 'ready') {
       paintMoleDots(ctx, game);
       paintJetTimes(ctx, game);
+      paintFirstBubbles(ctx, game);
       paintPigPlans(ctx, game);
     }
     this.paintPins(game);
@@ -361,7 +381,7 @@ export class LivePainter {
           paintRope(ctx, game, d.rope, this.pose, pass === 'shadow' ? shadow : undefined);
           continue;
         }
-        const sp = this.spriteFor(d, stageOf(game, d));
+        const sp = this.spriteFor(d, stageOf(game, d), stainOf(game, d));
         const p = game.pose(d, this.pose);
         ctx.save();
         if (pass === 'shadow') ctx.translate(shadow[0], shadow[1]);
@@ -519,11 +539,11 @@ export class LivePainter {
     ctx.restore();
   }
 
-  private spriteFor(d: DrawnShape, stage: number): Sprite {
+  private spriteFor(d: DrawnShape, stage: number, stain: number): Sprite {
     let sp = this.sprites.get(d);
-    if (sp && sp.of === d.points && sp.stage === stage) return sp;
+    if (sp && sp.of === d.points && sp.stage === stage && sp.stain === stain) return sp;
     const big = dotSize(d);
-    const pad = Math.max(STROKE_W / 2, DOT_R * big) + 2 / this.view.scale;
+    const pad = Math.max(STROKE_W / 2, DOT_R * big, stain ? BLOB_ROOM * big : 0) + 2 / this.view.scale;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -556,9 +576,10 @@ export class LivePainter {
         strokeInk(ctx, d.points, fill, INK_INSET);
         if (shine) strokeShine(ctx, d.points, shine);
       }
+      if (stain && !shadow) paintStained(ctx, d.points, stain);
       return c;
     };
-    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points, stage };
+    sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points, stage, stain };
     this.sprites.set(d, sp);
     return sp;
   }

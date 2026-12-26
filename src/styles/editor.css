@@ -918,3 +918,13 @@
   gap: 0.5rem;
   width: min(100%, 15rem);
 }
+
+.dye-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dye-sign {
+  flex: none;
+}

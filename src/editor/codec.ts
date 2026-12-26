@@ -1,4 +1,4 @@
-import type { Boundary, Cond, InkChoice, InkId, LevelDef, PieceDef, Rect, Season, ShapeDef, Skin, StampId, Vec, ZoneDef } from '../game/types';
+import { DRAWN, ROW, type Boundary, type Cond, type InkChoice, type InkId, type LevelDef, type PieceDef, type Rect, type Season, type ShapeDef, type Skin, type StampId, type Vec, type ZoneDef } from '../game/types';
 import { defaultGoal, defaultLost } from './goals';
 import { NUM, type Num } from './limits';
 import { cleanLevel, levelId, sceneOf } from './validate';
@@ -29,10 +29,10 @@ const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
   (Object.keys(numbers) as T[]).sort((a, b) => numbers[a] - numbers[b]);
 
 const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11, dog: 12, sheep: 13, tractor: 14 });
-const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8, kernel: 9 });
+const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8, kernel: 9, domino: 10 });
 const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8 });
 /** "Not" has no number: it is a flag on the others. */
-const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18, balanced: 19, bloomed: 20 });
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18, balanced: 19, bloomed: 20, woken: 21, dyed: 22, toppled: 23 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
 const MUSHROOMS = numbered<NonNullable<PieceDef['mushroom']>>({ shrink: 0, grow: 1 });
 const RATCHETS = numbered<NonNullable<PieceDef['ratchet']>>({ left: 0, right: 1 });
@@ -346,6 +346,31 @@ const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown,
   [p.beam, () => w.num(p.beam!, NUM.beam)],
   [p.bud, () => w.num(p.bud!, NUM.bud)],
   [p.drives, () => w.num(p.drives!, NUM.turn)],
+  [p.naps, () => w.num(p.naps!, NUM.naps)],
+  [
+    p.wand,
+    () => {
+      w.num(p.wand!.every, NUM.wandEvery);
+      w.num(p.wand!.first ?? p.wand!.every, NUM.wandEvery);
+      w.num(p.wand!.size, NUM.wandSize);
+    },
+  ],
+  [p.dye, () => w.num(p.dye!, NUM.colour)],
+  [p.takes, () => w.num(p.takes!, NUM.colour)],
+  [
+    p.cannon,
+    () => {
+      w.num(p.cannon!.power, NUM.cannonPower);
+      w.num(p.cannon!.fuse, NUM.cannonFuse);
+    },
+  ],
+  [
+    p.planet,
+    () => {
+      w.num(p.planet!.reach, NUM.planetReach);
+      w.num(p.planet!.pull, NUM.planetPull);
+    },
+  ],
 ];
 
 function writeVec(w: Writer, [x, y]: Vec): void {
@@ -367,7 +392,8 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     const i = level.pieces.findIndex((p) => p.id === id);
     w.uint(i >= 0 ? NAMED.length + i : NAMED.indexOf(id));
   };
-  ref(inner.a);
+  // Nothing that is drawn is a domino, so there its number stands for all of them.
+  ref(inner.type === 'toppled' && inner.a === ROW ? DRAWN : inner.a);
   switch (inner.type) {
     case 'touch':
       return ref(inner.b);
@@ -397,7 +423,10 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     case 'rung':
     case 'balanced':
     case 'bloomed':
+    case 'woken':
       return;
+    case 'dyed':
+      return w.num(inner.colour, NUM.colour);
   }
 }
 
@@ -586,6 +615,12 @@ function readPiece(r: Reader, i: number): PieceDef {
         () => (p.beam = r.num(NUM.beam)),
         () => (p.bud = r.num(NUM.bud)),
         () => (p.drives = r.num(NUM.turn)),
+        () => (p.naps = r.num(NUM.naps)),
+        () => (p.wand = { every: r.num(NUM.wandEvery), first: r.num(NUM.wandEvery), size: r.num(NUM.wandSize) }),
+        () => (p.dye = r.num(NUM.colour)),
+        () => (p.takes = r.num(NUM.colour)),
+        () => (p.cannon = { power: r.num(NUM.cannonPower), fuse: r.num(NUM.cannonFuse) }),
+        () => (p.planet = { reach: r.num(NUM.planetReach), pull: r.num(NUM.planetPull) }),
       ]),
   ]);
   return p;
@@ -636,7 +671,14 @@ function readCond(r: Reader): Cond {
     case 'rung':
     case 'balanced':
     case 'bloomed':
+    case 'woken':
       c = { type, a };
+      break;
+    case 'toppled':
+      c = { type, a: a === DRAWN ? ROW : a };
+      break;
+    case 'dyed':
+      c = { type, a, colour: r.num(NUM.colour) };
       break;
     default:
       c = { type: 'touch', a, b: ref() as Boundary };

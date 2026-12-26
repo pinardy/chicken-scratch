@@ -51,6 +51,12 @@ import { COUNTY_SOLUTIONS } from './county';
 import { SCALE_SOLUTIONS } from './scales';
 import { BEAM_SOLUTIONS } from './beams';
 import { TRACTOR_SOLUTIONS } from './tractor';
+import { HUSH_SOLUTIONS } from './hush';
+import { BUBBLE_SOLUTIONS } from './bubbles';
+import { PAINT_SOLUTIONS } from './paint';
+import { TILE_SOLUTIONS } from './tiles';
+import { CANNON_SOLUTIONS } from './cannon';
+import { PLANET_SOLUTIONS } from './planets';
 import { NIGHT_SOLUTIONS } from './night';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
@@ -149,6 +155,12 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...SCALE_SOLUTIONS,
   ...BEAM_SOLUTIONS,
   ...TRACTOR_SOLUTIONS,
+  ...HUSH_SOLUTIONS,
+  ...BUBBLE_SOLUTIONS,
+  ...PAINT_SOLUTIONS,
+  ...TILE_SOLUTIONS,
+  ...CANNON_SOLUTIONS,
+  ...PLANET_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
   ...NIGHT_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,

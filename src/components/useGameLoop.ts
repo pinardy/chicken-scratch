@@ -49,6 +49,8 @@ interface Hud {
   /** Notes of the tune that have been played, and how many were wrong. */
   tune: number;
   slips: number;
+  /** Dominoes that have fallen, of those that are to. */
+  tiles: number;
 }
 
 /** The part of a tall board that is on screen: its bottom edge in metres, and whether there is more either way. */
@@ -73,6 +75,7 @@ const hudOf = (game: Attempt): Hud => ({
   flood: game.flood?.state ?? null,
   tune: game.bells?.played ?? 0,
   slips: game.bells?.slips ?? 0,
+  tiles: game.dominoes?.down ?? 0,
 });
 
 const sameHud = (a: Hud, b: Hud) => (Object.keys(a) as Array<keyof Hud>).every((k) => a[k] === b[k]);
@@ -251,19 +254,19 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && game.pacing;
-      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.mushrooms?.puffing || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.popcorn?.bursting || game.slings?.twanging || game.snips?.scattering || game.vines?.stirring || game.cans?.splashing || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.cannons?.smoking || game.mushrooms?.puffing || game.paint?.stirring || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.popcorn?.bursting || game.slings?.twanging || game.snips?.scattering || game.vines?.stirring || game.cans?.splashing || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
-      // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
+      // Fans blow, fires flicker, ponds ripple and a sleeping dog breathes until the board has settled, then rest along with everything else.
       const blowing =
-        Boolean(game.yard?.winds.some((w) => !w.off) || game.circuits?.flowing || game.pond?.water.length || game.fires?.flickering) &&
+        Boolean(game.yard?.winds.some((w) => !w.off) || game.circuits?.flowing || game.pond?.water.length || game.fires?.flickering || game.hush?.dozing) &&
         !reduceMotion &&
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
-      // A belt's surface goes by for as long as there is anything on the board to carry.
+      // A belt's surface goes by for as long as there is anything on the board to carry, and so does the paint out of a pot.
       // So does the weather (see weather.ts), which has died down by the time the board counts as settled.
-      const running = Boolean(game.belts?.belts.some((b) => !b.off) || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
-      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}|${game.geysers?.notch ?? ''}`;
+      const running = Boolean(game.belts?.belts.some((b) => !b.off) || game.paint?.pots.length || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
+      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}|${game.geysers?.notch ?? ''}|${game.bubbles?.notch ?? ''}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub || overlay.stamp !== lastStamp)) {
         painter.paint(game, overlay);
         dirty = false;

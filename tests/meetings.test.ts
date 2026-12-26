@@ -14,6 +14,36 @@ function play(pieces: PieceDef[], level: Partial<LevelDef>, seconds: number): Ga
   return game;
 }
 
+describe('paint', () => {
+  const pot = (x: number, y: number, dye: number): PieceDef => ({ id: `pot${dye}`, shape: { kind: 'box', w: 1.2, h: 0.6 }, x, y, fixed: true, dye });
+
+  it('stays on an egg that hatches, and on the chick', () => {
+    const fire: PieceDef = { id: 'fire', shape: { kind: 'box', w: 1.2, h: 0.4 }, x: 4, y: 0.2, fixed: true, fire: true };
+    const egg: PieceDef = { id: 'egg', shape: { kind: 'ball', r: 0.35 }, x: 5.4, y: 0.35, skin: 'egg', fragile: 5, hatches: 1 };
+    const game = play([fire, egg, pot(5.4, 4, 3), hen(8)], {}, 2);
+    expect(game.hatching!.count.hatched).toBe(1);
+    expect(game.paint!.colourOf(game.body('egg')!)).toBe(3);
+  });
+
+  it('neither puts out a fire nor bends in the wind', () => {
+    const coal: PieceDef = { id: 'coal', shape: { kind: 'ball', r: 0.35 }, x: 5, y: 0.35, fire: true };
+    const fan: PieceDef = { id: 'fan', shape: { kind: 'box', w: 0.8, h: 1.6 }, x: 1, y: 3, fixed: true, wind: { reach: 8, push: 9 } };
+    const game = play([coal, fan, pot(5, 6, 1)], {}, 1);
+    expect(game.fires!.kindling.some((k) => k.litAt !== null)).toBe(true);
+    expect(game.paint!.colourOf(game.body('coal')!)).toBe(1);
+    expect(Math.min(...game.paint!.pots[0].far)).toBeCloseTo(5, 1);
+    expect(Math.max(...game.paint!.pots[0].far)).toBeCloseTo(5.7, 1);
+  });
+
+  it('is on whatever a mushroom has made bigger, and what is bigger still gets into its nest', () => {
+    const cap: PieceDef = { id: 'cap', shape: { kind: 'box', w: 3, h: 0.6 }, x: 5, y: 6, fixed: true, mushroom: 'grow' };
+    const nest: PieceDef = { id: 'nest', shape: { kind: 'cup', w: 3, h: 2, t: 0.2 }, x: 5, y: 1, fixed: true, skin: 'basket', takes: 1 };
+    const game = play([cap, nest, pot(5, 12, 1), hen(5, 9)], {}, 6);
+    expect(game.paint!.colourOf(game.body('hen')!)).toBe(1);
+    expect(game.check({ type: 'inZone', a: 'hen', zone: 'nest.inside' })).toBe(true);
+  });
+});
+
 describe('a thunderstorm', () => {
   it('wakes the bees when it strikes their hive', () => {
     const hive: PieceDef = { id: 'hive', shape: { kind: 'box', w: 0.9, h: 1.1 }, x: 2, y: 9, fixed: true, bees: 5 };
@@ -225,6 +255,30 @@ describe('a geyser', () => {
   });
 });
 
+describe('a bubble', () => {
+  const wand: PieceDef = { ...wall('wand', 4, 0.4, 0.8, 0.8), wand: { every: 20, first: 1, size: 0.7 } };
+
+  it('carries an egg that is about to hatch, and what comes out of it', () => {
+    const egg: PieceDef = { id: 'egg', shape: { kind: 'ball', r: 0.35 }, x: 4, y: 1.16, skin: 'egg', fragile: 5, hatches: 2 };
+    const fires = [1.9, 3.1].map((y, i): PieceDef => ({ ...wall(`fire${i}`, 2.75, y, 0.4, 0.4), fire: true }));
+    const game = play([wand, egg, ...fires, wall('roof', 4, 3.4, 2, 0.2)], {}, 8);
+    expect(game.hatching!.count.hatched).toBe(1);
+    expect(game.body('egg')!.getPosition().y).toBeGreaterThan(2);
+  });
+
+  it('bursts when mushrooms make too much of a hen in it', () => {
+    const patch: PieceDef = { ...wall('patch', 4, 4, 1.6, 1), mushroom: 'grow' };
+    const game = play([wand, hen(4, 1.26), patch], {}, 6);
+    expect(game.bubbles!.count).toMatchObject({ bubblesFilled: 1, bubblesBurst: 1 });
+  });
+
+  it('is no way past a fox, but he only gets the hen once she is out of it', () => {
+    const fox: PieceDef = { id: 'fox', shape: { kind: 'fox', w: 1.5 }, x: 4, y: 5, fixed: true };
+    const game = play([wand, hen(4, 1.26), fox], {}, 6);
+    expect(game.bubbles!.count.bubblesBurst).toBe(1);
+  });
+});
+
 describe('popcorn', () => {
   const fire: PieceDef = { ...wall('fire', 4, 0.2, 1.2, 0.4), fire: true };
 
@@ -334,5 +388,191 @@ describe('a sunbeam', () => {
     game.drawShape([[3.7, 4], [4.3, 4]]);
     for (let i = 0; i < 300; i++) game.step();
     expect(game.isMoving()).toBe(false);
+  });
+});
+
+describe('a row of dominoes', () => {
+  const tile = (i: number, x: number, base = 0): PieceDef => ({ id: `t${i}`, shape: { kind: 'box', w: 0.3, h: 1.2 }, x, y: base + 0.6, skin: 'domino' });
+  const row = (from: number, n = 4) => Array.from({ length: n }, (_, i) => tile(i, from + 0.7 * i));
+  const ramp: PieceDef = { id: 'ramp', shape: { kind: 'box', w: 2, h: 0.3 }, x: 0.85, y: 0.75, fixed: true, angle: -12 };
+  const ball: PieceDef = { id: 'ball', shape: { kind: 'ball', r: 0.35 }, x: 0.5, y: 1.35, metal: true };
+  const down = (g: Game) => g.dominoes!.down;
+
+  it('rings the bell that hangs at its end', () => {
+    const bell: PieceDef = { id: 'bell', shape: { kind: 'box', w: 0.5, h: 0.6 }, x: 5.3, y: 0.9, fixed: true, bell: 3 };
+    expect(play([ramp, ball, ...row(2.4), bell], { tune: ['bell'], win: [{ type: 'rung', a: 'bell' }], hold: 0 }, 6).status).toBe('won');
+  });
+
+  it('is started by a fan', () => {
+    const fan: PieceDef = { id: 'fan', shape: { kind: 'box', w: 0.6, h: 1.2 }, x: 0.8, y: 0.9, fixed: true, wind: { reach: 4, push: 12 } };
+    expect(down(play([fan, ...row(2.4)], {}, 5))).toBe(4);
+  });
+
+  it('has one that mushrooms have made grow stand as it did, and counts it when it falls', () => {
+    const patch: PieceDef = { id: 'patch', shape: { kind: 'box', w: 1.6, h: 0.4 }, x: 5, y: 0.2, fixed: true, mushroom: 'grow' };
+    const g = play([patch, tile(0, 5, 0.4)], {}, 4);
+    const { def, body } = g.pieces[1];
+    expect((def.shape as { h: number }).h).toBeCloseTo(2.4, 1);
+    expect(down(g)).toBe(0);
+    body.setAwake(true);
+    body.setAngularVelocity(-3);
+    body.setLinearVelocity({ x: 3.6, y: 0 });
+    for (let i = 0; i < 180; i++) g.step();
+    expect(down(g)).toBe(1);
+  });
+
+  it('stands on a ceiling, and topples along it', () => {
+    const upside = [{ x: 0, y: 0, w: 10, h: 8 }];
+    const ceiling: PieceDef = { id: 'ceiling', shape: { kind: 'box', w: 10, h: 0.3 }, x: 5, y: 6, fixed: true };
+    const up = row(3, 5).map((p) => ({ ...p, y: 5.25 }));
+    expect(down(play([ceiling, ...up], { upside }, 4))).toBe(0);
+    const g = play([ceiling, ...up, { ...hen(2.6, 1), shape: { kind: 'ball', r: 0.45 } }], { upside }, 5);
+    expect(down(g)).toBeGreaterThan(0);
+  });
+
+  it('does not hurt an egg that it comes to lie against', () => {
+    const egg: PieceDef = { id: 'egg', shape: { kind: 'ball', r: 0.32 }, x: 5.3, y: 0.35, skin: 'egg', fragile: 4 };
+    const g = play([ramp, ball, ...row(2.4), egg], { lose: [{ type: 'broken', a: 'egg' }] }, 6);
+    expect(down(g)).toBe(4);
+    expect(g.status).toBe('running');
+  });
+});
+
+describe('a sleeping dog', () => {
+  const asleep = (x: number, y = 0.46): PieceDef => ({ id: 'rex', shape: { kind: 'dog', w: 1.3 }, x, y, density: 1, naps: 4 });
+  const awake = (g: Game) => g.hush!.isAwake(g.body('rex')!);
+
+  it('is told from a sheepdog on the same board, who does as he always did', () => {
+    const game = play([dog(1), asleep(7)], {}, 0.5);
+    expect([game.herd!.dogs.length, game.hush!.sleepers.length]).toEqual([1, 1]);
+    expect(awake(game)).toBe(false);
+  });
+
+  it('is woken by thunder anywhere on the board', () => {
+    expect(awake(play([asleep(5)], { storm: { every: 2 } }, 1.9))).toBe(false);
+    expect(awake(play([asleep(5)], { storm: { every: 2 } }, 2.3))).toBe(true);
+  });
+
+  it('is woken by what a geyser does to him, and by a flood', () => {
+    expect(awake(play([asleep(5)], { flood: { to: 2, speed: 0.5 } }, 4))).toBe(true);
+    const geyser: PieceDef = { id: 'geyser', shape: { kind: 'box', w: 1.4, h: 0.6 }, x: 5, y: 0.3, fixed: true, geyser: { every: 2, lasts: 1.5, high: 5 } };
+    expect(awake(play([geyser, asleep(5, 1.1)], {}, 4))).toBe(true);
+  });
+
+  it('falls onto the ceiling of an upside-down zone, and stands on it', () => {
+    const game = play([{ id: 'ceiling', shape: { kind: 'box', w: 4, h: 0.3 }, x: 5, y: 6, fixed: true }, asleep(5, 2)], { upside: [{ x: 3, y: 0, w: 4, h: 8 }] }, 5);
+    expect(awake(game)).toBe(true);
+    expect(game.body('rex')!.getPosition().y).toBeGreaterThan(4.5);
+  });
+});
+
+describe('a shower of paint', () => {
+  const pot: PieceDef = { ...wall('pot', 5, 8, 1.2, 0.8), dye: 1 };
+  const wand: PieceDef = { ...wall('wand', 2.6, 3, 0.8, 0.8), angle: -90, wand: { every: 20, first: 1, size: 0.6 } };
+
+  it('runs off a bubble, and leaves the hen in it as she was', () => {
+    // The bubble carries her to the right and up, all the way through the shower.
+    const game = play([{ ...pot, x: 4.7, y: 9 }, wand, wall('ledge', 3.45, 2.45, 0.5, 0.2), hen(3.45, 3.01)], {}, 4);
+    expect(game.bubbles!.holds(game.body('hen')!)).toBe(true);
+    expect(game.body('hen')!.getPosition().y).toBeGreaterThan(5);
+    expect(game.paint!.count.painted).toBe(0);
+  });
+
+  it('colours dominoes and leaves them standing', () => {
+    const tile: PieceDef = { id: 'tile', shape: { kind: 'box', w: 0.3, h: 1.2 }, x: 5, y: 0.6, skin: 'domino' };
+    const game = play([pot, tile], {}, 2);
+    expect(game.paint!.colourOf(game.body('tile')!)).toBe(1);
+    expect(game.dominoes!.down).toBe(0);
+  });
+});
+
+describe('a row of dominoes beside a sleeping dog', () => {
+  it('is heard, and wakes him', () => {
+    const tiles = [0, 1, 2, 3].map((i): PieceDef => ({ id: `t${i}`, shape: { kind: 'box', w: 0.3, h: 1.2 }, x: 2 + i * 0.7, y: 0.6, skin: 'domino' }));
+    const rex: PieceDef = { id: 'rex', shape: { kind: 'dog', w: 1.3 }, x: 6.6, y: 0.46, density: 1, naps: 1 };
+    const game = board([...tiles, rex], {});
+    game.drawShape([[1.2, 1.6], [2, 1.5]]);
+    game.body('t0')!.setAwake(true);
+    game.body('t0')!.setAngularVelocity(-3);
+    game.body('t0')!.setLinearVelocity({ x: 1.8, y: 0 });
+    for (let i = 0; i < 240; i++) game.step();
+    expect(game.dominoes!.down).toBeGreaterThan(2);
+    expect(game.hush!.isAwake(game.body('rex')!)).toBe(true);
+  });
+});
+
+describe('a little planet', () => {
+  const world: PieceDef = { id: 'world', shape: { kind: 'ball', r: 1.2 }, x: 5, y: 7, fixed: true, planet: { reach: 3.5, pull: 12 } };
+
+  it('has bubbles rise away from it, on whichever side they are', () => {
+    const wand: PieceDef = { ...wall('wand', 5, 5.4, 0.8, 0.8), angle: 180, wand: { every: 20, first: 0.5, size: 0.5 } };
+    const y = (game: Game) => game.bubbles!.bubbles[0].at[1];
+    expect(y(play([world, wand], {}, 2))).toBeLessThan(4);
+    expect(y(play([wand], {}, 2))).toBeGreaterThan(y(play([world, wand], {}, 2)));
+  });
+
+  it('has paint fall on it', () => {
+    const pot: PieceDef = { ...wall('pot', 8, 7, 0.6, 1), dye: 3 };
+    const crate: PieceDef = { id: 'crate', shape: { kind: 'box', w: 0.6, h: 0.6 }, x: 6.55, y: 7, density: 1 };
+    const game = play([world, pot, crate], {}, 1);
+    expect(game.paint!.colourOf(game.body('crate')!)).toBe(3);
+    expect(play([pot, crate], {}, 1).paint!.count.painted).toBe(0);
+  });
+
+  it('has a row of dominoes topple round it', () => {
+    const tiles = [0, 1, 2, 3, 4].map((i): PieceDef => {
+      const a = Math.PI / 2 - i * 0.42;
+      const far = 1.8 + 0.45;
+      return { id: `t${i}`, shape: { kind: 'box', w: 0.25, h: 0.9 }, x: 5 + far * Math.cos(a), y: 7 + far * Math.sin(a), angle: (a * 180) / Math.PI - 90, skin: 'domino' };
+    });
+    const game = board([{ ...world, shape: { kind: 'ball', r: 1.8 } }, ...tiles], {});
+    game.drawShape([[0.2, 0.1], [0.4, 0.1]]);
+    for (let i = 0; i < 90; i++) game.step();
+    expect(game.dominoes!.down).toBe(0);
+    const first = game.body('t0')!;
+    first.setAwake(true);
+    first.setAngularVelocity(-4);
+    first.setLinearVelocity({ x: 2, y: 0 });
+    for (let i = 0; i < 300; i++) game.step();
+    expect(game.dominoes!.down).toBeGreaterThan(3);
+  });
+});
+
+describe('a cannon', () => {
+  const cannon = (x: number, y: number, angle: number): PieceDef => ({ ...wall('cannon', x, y, 1.8, 1.2), angle, cannon: { power: 14, fuse: 0.5 } });
+  /** It sits in the mouth of the cannon at 3, 1 that points straight up. */
+  const load = hen(3, 2.1);
+
+  it('goes off with a bang that wakes the dog', () => {
+    const rex: PieceDef = { id: 'rex', shape: { kind: 'dog', w: 1.3 }, x: 8, y: 0.46, density: 1, naps: 4 };
+    const game = play([cannon(3, 1, 90), load, rex], {}, 0.4);
+    expect(game.hush!.isAwake(game.body('rex')!)).toBe(false);
+    for (let i = 0; i < 40; i++) game.step();
+    expect(game.cannons!.count.booms).toBe(1);
+    expect(game.hush!.isAwake(game.body('rex')!)).toBe(true);
+  });
+
+  it('has its dots bend towards a planet', () => {
+    const world: PieceDef = { id: 'world', shape: { kind: 'ball', r: 1 }, x: 6.5, y: 6, fixed: true, planet: { reach: 4, pull: 20 } };
+    const end = (pieces: PieceDef[]) => {
+      const { cannons } = board([cannon(3, 1, 90), ...pieces], {});
+      return cannons!.arcOf(cannons!.cannons[0]).at(-1)!;
+    };
+    expect(end([world])[0]).toBeGreaterThan(end([])[0] + 0.5);
+  });
+
+  it('leaves a hen alone who comes up to its mouth in a bubble', () => {
+    const wand: PieceDef = { ...wall('wand', 3, 0.4, 0.8, 0.8), wand: { every: 20, first: 0.3, size: 0.55 } };
+    const game = play([cannon(3, 6, -90), wand, hen(3, 1.26)], {}, 6);
+    expect(game.bubbles!.holds(game.body('hen')!)).toBe(true);
+    expect(game.body('hen')!.getPosition().y).toBeGreaterThan(4.2);
+    expect(game.cannons!.count.rammed).toBe(0);
+  });
+
+  it('fires what has been painted, and the paint stays on', () => {
+    const pot: PieceDef = { ...wall('pot', 3, 9, 1, 0.8), dye: 2 };
+    const game = play([cannon(3, 1, 90), load, pot], {}, 1.2);
+    expect(game.cannons!.count.booms).toBe(1);
+    expect(game.paint!.colourOf(game.body('hen')!)).toBe(2);
   });
 });

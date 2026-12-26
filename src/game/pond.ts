@@ -93,6 +93,9 @@ export class Pond {
   /** The water that a flood (flood.ts) has brought, and how fast it is coming up right now (m/s). A boat that is all the way under it holds no air. */
   rising: { water: Rect; speed: number } | null = null;
 
+  /** What stays dry wherever it goes: whoever is in a bubble (bubbles.ts). */
+  dry: ((body: Body) => boolean) | null = null;
+
   /** Largest outline first, so whatever could shelter a body comes before it. */
   private readonly floaters: Floater[] = [];
 
@@ -182,7 +185,11 @@ export class Pond {
     this.time += dt;
     if (still) return;
     for (const f of this.floaters) if (f.body.isActive()) this.place(f);
-    for (const f of this.floaters) if (f.body.isActive()) this.float(f, dt);
+    for (const f of this.floaters) {
+      if (!f.body.isActive()) continue;
+      if (this.dry?.(f.body)) [f.wet, f.under, f.felt] = [false, 0, 0];
+      else this.float(f, dt);
+    }
   }
 
   private place(f: Floater): void {

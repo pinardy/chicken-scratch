@@ -5,6 +5,9 @@ import { Mascot } from './Hen';
 /** Outlives the barn, which goes away while a level is played, but not the page. */
 let kept: Filter = 'all';
 
+/** The barn comes back with all of its levels. */
+export const forgetFilter = (): void => void (kept = 'all');
+
 export function useLevelFilter(): [Filter, (filter: Filter) => void] {
   const [filter, setFilter] = useState(kept);
   return [

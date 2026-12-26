@@ -1,3 +1,4 @@
+import { isAsleep } from './animals';
 import { dist, lerp, nearestOnPath, pathLength, simplify } from './geometry';
 import { pairOf, reflect } from './mirror';
 import { pouchAt } from './sling';
@@ -58,7 +59,7 @@ export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[]
 
 /** On levels where it matters which way round a line is drawn. */
 export const endsOf = (level: LevelDef, points: Vec[]): Pick<Mark, 'ends'> =>
-  points.length && level.pieces.some((p) => p.shape.kind === 'dog') ? { ends: points[points.length - 1] } : {};
+  points.length && level.pieces.some((p) => p.shape.kind === 'dog' && !isAsleep(p)) ? { ends: points[points.length - 1] } : {};
 
 /*
   The ghost is the last try, shape by shape. A new attempt goes along with it: once its first shape has landed the

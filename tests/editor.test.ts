@@ -318,6 +318,58 @@ describe('link format', () => {
     expect(cleanLevel({ ...level, pieces: [...level.pieces, { ...level.pieces[3], id: 'p5' }] })).toBeNull();
   });
 
+  it('carries sleeping dogs, bubble wands, paint, dominoes, cannons and planets', () => {
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      pieces: [
+        { id: 'p0', shape: { kind: 'dog', w: 1.3 }, x: 7, y: 0.455, density: 1, naps: 4.5, faces: 'left' },
+        { id: 'p1', shape: { kind: 'box', w: 0.8, h: 0.8 }, x: 1, y: 0.4, angle: 15, fixed: true, wand: { every: 3, first: 1.5, size: 0.65 } },
+        { id: 'p2', shape: { kind: 'box', w: 0.8, h: 0.8 }, x: 2, y: 0.4, fixed: true, wand: { every: 0.5, size: 1.2 } },
+        { id: 'p3', shape: { kind: 'box', w: 1.2, h: 0.6 }, x: 5, y: 9, fixed: true, dye: 4 },
+        { id: 'p4', shape: { kind: 'cup', w: 2.4, h: 1.7, t: 0.2 }, x: 4, y: 0.85, fixed: true, skin: 'basket', takes: 4 },
+        { id: 'p5', shape: { kind: 'box', w: 0.25, h: 1.2 }, x: 6, y: 0.6, skin: 'domino', density: 1 },
+        { id: 'p6', shape: { kind: 'box', w: 1.6, h: 0.9 }, x: 1, y: 5, angle: 45, fixed: true, cannon: { power: 12.5, fuse: 0.3 } },
+        { id: 'p7', shape: { kind: 'ball', r: 0.8 }, x: 8, y: 9, fixed: true, planet: { reach: 4.5, pull: 20 } },
+      ],
+      win: [{ type: 'woken', a: 'p0' }, { type: 'dyed', a: 'p5', colour: 4 }, { type: 'tilted', a: 'p5', min: 60 }],
+      lose: [{ type: 'not', cond: { type: 'dyed', a: 'p5', colour: 1 } }],
+    };
+    expect(opened(encodeLevel(level))).toEqual(level);
+    survive(level, 4);
+    const one = (i: number, more: object) => cleanLevel({ ...level, pieces: [{ ...level.pieces[i], ...more }], win: [{ type: 'above', a: `p${i}`, y: 1 }], lose: [] })!.pieces[0];
+    // A dog with work to do is awake. Each of the others is one thing only, and nailed down.
+    expect(one(0, { herds: 2 })).not.toHaveProperty('naps');
+    expect(one(0, { naps: undefined })).toMatchObject({ herds: 2.5 });
+    expect(one(1, { fixed: false, dye: 2, cannon: { power: 5, fuse: 1 } })).toEqual(level.pieces[1]);
+    expect(one(1, { bud: 2 })).not.toHaveProperty('wand');
+    expect(one(3, { fixed: false, cannon: { power: 5, fuse: 1 }, skin: 'domino' })).toEqual(level.pieces[3]);
+    expect(one(7, { fixed: false, skin: 'hen', metal: true, fire: true, pivot: [1, 1] })).toEqual(level.pieces[7]);
+    expect(one(6, { cannon: { power: 99, fuse: 0 } })).toMatchObject({ cannon: { power: 30, fuse: 0.3 } });
+    // Only what can move is a domino, and iron takes no paint.
+    expect(one(5, { fixed: true })).not.toHaveProperty('skin');
+    expect(one(5, { breaks: 5 })).not.toHaveProperty('skin');
+    expect(one(4, { fixed: false, metal: true })).not.toHaveProperty('takes');
+    // A goal has to be about the right kind of thing.
+    expect(cleanLevel({ ...level, win: [{ type: 'woken', a: 'p5' }] })).toBeNull();
+    expect(cleanLevel({ ...level, win: [{ type: 'dyed', a: 'p3', colour: 1 }] })).toBeNull();
+    expect(cleanLevel({ ...level, win: [{ type: 'dyed', a: 'p5' }] })).toBeNull();
+    const dominoes = (n: number) => cleanLevel({ ...level, win: [level.win[2]], lose: [], pieces: Array.from({ length: n }, (_, i) => ({ ...level.pieces[5], id: `p${i}` })) });
+    expect(dominoes(MOST.dominoes)).not.toBeNull();
+    expect(dominoes(MOST.dominoes + 1)).toBeNull();
+  });
+
+  it('puts goals about paint, dominoes and a sleeping dog into words', () => {
+    let l: LevelDef = { ...starter(4), win: [], goal: '' };
+    for (const k of ['sleeper', 'dyer', 'domino', 'domino', 'domino'] as const) l = finish(l, addPiece(l, k)!.level);
+    const [dog, pot, ...tiles] = l.pieces.slice(-5).map((p) => p.id);
+    const paint = finish(l, { ...l, win: [makeGoal(l, 'dye', 'p1')!], lose: [makeGoal(l, 'wake')!] });
+    expect(paint).toMatchObject({ win: [{ type: 'dyed', a: 'p1', colour: 1 }], goal: 'Paint the hen red.', lose: [{ type: 'woken', a: dog }], lost: 'The sleeping dog woke up.' });
+    // Without a pot of that colour nobody could win.
+    expect(remove(paint, pot).level.win).toEqual([]);
+    const tip = (ids: string[]) => finish(l, { ...l, win: ids.map((id) => makeGoal(l, 'tip', id)!) }).goal;
+    expect([tip(tiles), tip([tiles[2]])]).toEqual(['Topple the dominoes.', 'Topple one of the dominoes.']);
+  });
+
   it('shrugs off random and mangled bytes, and whatever does open is safe to play', () => {
     const { int, of } = dice(20260);
     const bodies = LINKABLE.map((l) => [...Buffer.from(encodeLevel(canonical(l)).slice(0, -1), 'base64url')].slice(3));
@@ -429,7 +481,7 @@ describe('goals', () => {
   const board = () => {
     let level: LevelDef = { ...starter(3), win: [], storm: { every: 5 } };
     // All but some that no goal is ever about: there are more kinds than fit on one board.
-    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom'];
+    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom', 'wand', 'gate', 'cannon', 'planet'];
     for (const k of KINDS.filter((x) => !dull.includes(x))) level = addPiece(level, k)!.level;
     return addRegion(level, 'zone')!.level;
   };

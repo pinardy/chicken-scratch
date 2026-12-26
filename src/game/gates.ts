@@ -3,6 +3,7 @@ import type { Body, Fixture, World } from 'planck';
 import { dist, lerp, segmentHitsRect } from './geometry';
 import { EARTH, weightIn } from './moon';
 import { isMudGrip } from './mud';
+import { pullAt } from './planets';
 import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
@@ -142,8 +143,10 @@ export class Gates {
   }
 
   /** What a metre of line weighs here. On a board that is tipped, how hard it presses on something level: a button feels no difference. */
-  private get metre(): number {
-    return METRE * (-this.world.getGravity().y / EARTH);
+  private metreAt({ body }: Button): number {
+    const { x, y } = body.getPosition();
+    const planet = pullAt(this.world, x, y);
+    return METRE * ((planet ? Math.hypot(planet.x, planet.y) : -this.world.getGravity().y) / EARTH);
   }
 
   /** True while a gate is on its way or a button has yet to make up its mind. */
@@ -166,7 +169,7 @@ export class Gates {
   after(dt: number, round = dt, stuck?: (button: Body, up: Vec) => number): void {
     for (const b of this.buttons) {
       const was = b.down;
-      this.feel(b, stuck ? Math.max(0, this.press(b, round) + stuck(b.body, b.up) / this.metre) : this.press(b, round));
+      this.feel(b, stuck ? Math.max(0, this.press(b, round) + stuck(b.body, b.up) / this.metreAt(b)) : this.press(b, round));
       if (b.down !== was) this.count[b.down ? 'press' : 'release']++;
       b.sunk = towards(b.sunk, b.down ? 1 : 0, dt / CAP_TIME);
       const full = fullness(b);
@@ -197,7 +200,7 @@ export class Gates {
       const { points, pointCount } = e.contact.getManifold();
       for (let i = 0; i < pointCount; i++) sum += points[i].normalImpulse * along;
     }
-    return sum / dt / this.metre;
+    return sum / dt / this.metreAt(b);
   }
 
   private feel(b: Button, reading: number): void {

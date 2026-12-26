@@ -9,6 +9,7 @@ import type { Honey } from './honey';
 import { heldTo, moveJoint, undoJoint } from './joints';
 import type { Lifts } from './lifts';
 import type { Mushrooms } from './mushrooms';
+import type { Paint } from './paint';
 import type { Pond } from './pond';
 import type { Rope, Ropes } from './rope';
 import { DRAWN_DAMPING, HALF, STROKE_W, bodiesOf, shapeLine } from './stroke';
@@ -85,6 +86,7 @@ interface Board {
   readonly fires: Fires | null;
   readonly lifts: Lifts | null;
   readonly mushrooms: Mushrooms | null;
+  readonly paint: Paint | null;
   readonly vines: Vines | null;
 }
 
@@ -289,6 +291,7 @@ export class Snips {
       x.setAwake(true);
       if (x !== body) board.honey?.know(x, ink);
       if (x !== body) board.mushrooms?.parted(body, x);
+      if (x !== body) board.paint?.parted(body, x);
       board.pond?.reshape(x, bits[i], HALF, ink);
       board.belts?.addDrawn(x, bits[i]);
     });

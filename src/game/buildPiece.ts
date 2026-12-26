@@ -1,9 +1,10 @@
 import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, World } from 'planck';
-import { shapeAnimal } from './animals';
+import { isAsleep, shapeAnimal } from './animals';
 import { shapeHive } from './bees';
 import { shapeBell } from './bells';
 import { BELT_GRIP } from './belts';
+import { shapeCannon } from './cannon';
 import { shapeCan } from './cans';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
@@ -12,11 +13,13 @@ import { DEG } from './geometry';
 import { shapeCone } from './geyser';
 import { isHub } from './gears';
 import { shapeHerder } from './herd';
+import { shapeSleeper } from './hush';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
 import { shapeMound } from './mole';
 import { paceIn, weightIn } from './moon';
 import { shapePig } from './pig';
+import { shapeLid } from './paint';
 import { isCorn, rollOf } from './popcorn';
 import { shapeSling } from './sling';
 import { nailOf, shapeHalf } from './snaps';
@@ -57,7 +60,8 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'dog':
     case 'sheep':
-      shapeHerder(body, def);
+      if (isAsleep(def)) shapeSleeper(body, def);
+      else shapeHerder(body, def);
       break;
     case 'pig':
       shapePig(body, def);
@@ -74,6 +78,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       else if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);
       else if (def.mole) shapeMound(body, def, mat);
+      else if (def.cannon) shapeCannon(body, def, mat);
       else if (def.geyser) shapeCone(body, def, mat);
       else if (def.pours) shapeCan(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
@@ -88,6 +93,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       body.createFixture({ shape: new BoxShape(w / 2, t / 2, new Vec2(0, -h / 2 + t / 2)), ...mat });
       body.createFixture({ shape: new BoxShape(t / 2, h / 2, new Vec2(-w / 2 + t / 2, 0)), ...mat });
       body.createFixture({ shape: new BoxShape(t / 2, h / 2, new Vec2(w / 2 - t / 2, 0)), ...mat });
+      if (def.takes && !def.metal) shapeLid(body, s, mat);
       zone = {
         id: `${def.id}.inside`,
         on: def.id,

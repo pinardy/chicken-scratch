@@ -6,6 +6,7 @@ import type { Geysers } from './geyser';
 import type { Honey } from './honey';
 import { heldTo, jointsOn, moveJoint, undoJoint } from './joints';
 import type { Mushrooms } from './mushrooms';
+import type { Paint } from './paint';
 import type { Pond } from './pond';
 import type { Rockets } from './rockets';
 import type { Rope, Ropes } from './rope';
@@ -124,6 +125,7 @@ interface Board {
   readonly snow: Snow | null;
   readonly rockets: Rockets | null;
   readonly mushrooms: Mushrooms | null;
+  readonly paint: Paint | null;
   readonly geysers: Geysers | null;
   readonly vines: Vines | null;
   readonly level: { free?: boolean };
@@ -134,7 +136,7 @@ export type Found = (other: Fixture, at: Vec) => void;
 
 /** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire. */
 export function birdOf(def: PieceDef): Bird | null {
-  if (def.shape.kind !== 'ball' || def.metal || def.fire) return null;
+  if (def.shape.kind !== 'ball' || def.metal || def.fire || def.planet) return null;
   const skin = def.skin ?? 'hen';
   return skin === 'hen' || skin === 'chick' || skin === 'egg' ? skin : null;
 }
@@ -718,6 +720,7 @@ export class Fires {
     }
     this.board.honey?.know(body, ink);
     this.board.mushrooms?.parted(from, body);
+    this.board.paint?.parted(from, body);
     run.flatMap((b) => b.fixtures).forEach((f, i) => f.setDensity(old[i].getDensity()));
     body.resetMassData();
     body.setLinearVelocity(from.getLinearVelocityFromWorldPoint(body.getWorldCenter()));

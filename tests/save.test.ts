@@ -73,6 +73,7 @@ function played(): Record<string, string> {
     [K('gauntlet')]: text({ runs: {}, best: { passed: 3, ink: 40, lives: 1 }, today: { day: 5, best: { passed: 2, ink: 10, lives: 0 } } }),
     [K('rush')]: text({ runs: {}, best: { full: { bosses: 6, time: 2000, par: 1500 } }, today: { day: 5, best: { bosses: 5, time: 900, par: 800 } } }),
     [K('stickers')]: text({ earned: ['first-win', 'one-dot'], fresh: ['one-dot'], tallies: { kernels: 4, burrows: 0, splashes: 12, ink: 310.25 } }),
+    [K('stats')]: text({ since: 2, counts: { time: 5400, tries: 40, wins: 21, 'ink.rope': 6, 'end.fox': 5 }, open: { seesaw: 3 }, toughest: { id: 'nudge', tries: 8 }, days: { 2: [3000, 12], 4: [2400, 9] } }),
     [K('runs')]: text({ nudge: { f: '1biaiiplsy57i', w: 178, n: 1, o: 1, i: [['s', 0, 0, 0, 'zve 1qby b56 -f4j', 2.4348847417854165, 0]] } }),
     [K('free')]: text({ code: level(3, ''), lines: [['normal', [[2, 2], [3, 2.5], [4, 2]]]] }),
   };

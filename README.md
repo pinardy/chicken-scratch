@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **394 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
+- 🧩 **430 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -67,6 +67,12 @@ A draw-to-solve physics puzzle game with chickens.
 - 🧮 **Scales:** draw exactly the right weight, and they hang level
 - 🌻 **Sunbeams:** your lines are mirrors, so send the light round the corner to the bud
 - 🚜 **Tractor:** draw it a pair of wheels, and off it goes
+- 🤫 **Hush:** the dog is asleep, so set everything down gently
+- 🎨 **Paint:** send hens and shapes through the right shower, and mix green from yellow and blue
+- 🀄 **Dominoes:** one push, and the whole row goes, except for the tile with a star
+- 🫧 **Bubbles:** they float up with a hen inside, and burst on whatever you draw
+- 💥 **Cannon:** load it with ink, eggs or a hen. The heavier the load, the shorter the flight
+- 🪐 **Little planets:** each has a pull of its own, so throw a hen round the back of one
 - 🎡 **County fair:** thunder, bees, mushrooms, moles and pigs, all mixed up
 - 📐 **Tilt:** tip the whole board with two buttons, the arrow keys or your phone
 - 🦊 **Boss levels:** a tough one at the end of every chapter, some with a big, clever fox
@@ -78,6 +84,7 @@ A draw-to-solve physics puzzle game with chickens.
 - 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
 - 🏁 **Race your best:** play a level again next to the shadow of your best run
 - 📒 **Sticker book:** 36 stickers for feats, finds and mischief, six of them a secret
+- 📊 **Tally board:** what you have done so far, how it went wrong, and which ink you like best
 - 🎛️ **Remix:** open a level you have solved in the editor and make it your own
 - 💾 **Save code:** back up your game, or take it along to another device
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear

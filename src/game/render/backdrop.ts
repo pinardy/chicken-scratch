@@ -6,6 +6,7 @@ import { paintMushrooms } from './mushrooms';
 import { paintDusk } from './dusk';
 import { paintFlag, paintTurf } from './golf';
 import { paintFloodMark } from './flood';
+import { paintBubbleWays } from './bubbles';
 import { paintPlumes } from './geyser';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
@@ -13,6 +14,7 @@ import { paintMirror } from './mirror';
 import { MOON_WIRE, paintEarth, paintMoonFarm } from './moon';
 import { paintMudBack } from './mud';
 import { drawPiece, layerOf } from './pieces';
+import { paintEvening, paintRings } from './planets';
 import { paintPondBack } from './pond';
 import { dressFar, dressFloor, dressNear, farmOf, type Farm } from './season';
 import { paintCutLines } from './snips';
@@ -52,6 +54,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   toWorldSpace(ctx, view);
   const level = game.level;
   if (level.moon) paintMoonFarm(ctx, seeded(hash(level.id) + 1), game.height, sunOf(level));
+  else if (game.planets && !level.season) paintEvening(ctx, seeded(hash(level.id) + 1), game.height, sunOf(level));
   else paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season);
   if (level.storm) paintStormSky(ctx, game.height);
   if (level.dark) paintDusk(ctx, game.height, sunOf(level));
@@ -61,14 +64,16 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (level.upside) paintUpside(ctx, level.upside);
 
   if (game.mirror) paintMirror(ctx, game.height);
+  if (game.planets) paintRings(ctx, game.planets.planets);
   if (game.magnets) paintField(ctx, game.magnets.magnets);
   if (game.mills) paintMillPosts(ctx, game.mills);
   if (game.turnstiles) paintTurnstileWalls(ctx, game.turnstiles);
   if (game.snips) paintCutLines(ctx, game.snips);
   if (game.geysers) paintPlumes(ctx, game);
+  if (game.bubbles) paintBubbleWays(ctx, game.bubbles, game.height);
 
   // No-draw areas are fenced off with chicken wire.
-  for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h, level.moon ? MOON_WIRE : undefined);
+  for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h, level.moon || (game.planets && !level.season) ? MOON_WIRE : undefined);
 
   // Goal markings: target zones and height lines.
   for (const z of game.zones.values()) {
