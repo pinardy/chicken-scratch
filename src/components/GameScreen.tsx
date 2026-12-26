@@ -92,7 +92,7 @@ interface Daily {
 /** Ink golf: ink is what counts, going back has a price, and a hole has readouts and a win card of its own. */
 export interface GolfRules {
   /** In place of the shapes, time and stars. `spent` goes on what shows the ink (see spentWriter in Bonus.tsx). */
-  stats: (spent: Ref<HTMLSpanElement>, pinsLeft: number) => ReactNode;
+  stats: (spent: Ref<HTMLSpanElement>, pinsLeft: number, more: { time: Ref<HTMLElement>; eraser: ReactNode }) => ReactNode;
   /** In place of the win card. */
   card: (win: { extras: ReactNode; cheering: boolean; restart: () => void }) => ReactNode;
   cheer: Cheer;
@@ -110,8 +110,8 @@ export interface GolfRules {
 
 /** The gauntlet: one pot of ink and a few lives for several levels in a row, so nothing can be taken back. */
 export interface GauntletRules extends Pick<GolfRules, 'stats' | 'card' | 'cheer'> {
-  /** What the pot held when the run began, in metres. The level's `inkLimit` is what was left of it when the attempt did. */
-  pot: number;
+  /** What the pot held when the run began, in metres. The level's `inkLimit` is what was left of it when the attempt did. Left out where each level has its own ink. */
+  pot?: number;
   /** The player has done something, or that attempt was lost. */
   onMove: (attempt: Attempt) => void;
   /** They want to start over: the level to do that with, or null if that is not on. */
@@ -119,10 +119,13 @@ export interface GauntletRules extends Pick<GolfRules, 'stats' | 'card' | 'cheer
   /** What starting over costs once there is something on the board, in words, and whether the run is over then. */
   price: string;
   last: boolean;
-  /** In place of the card for a lost attempt. */
-  lost: (message: string, restart: () => void) => ReactNode;
+  /** In place of the card for a lost attempt. `toFlag` where there is a flag to go on from. */
+  lost: (message: string, restart: () => void, toFlag?: () => void) => ReactNode;
   /** What to suggest once the board has gone still without a win. */
   settled: (game: Attempt) => string;
+  /** The boss rush: nothing is hinted at, and a tall board's flags can be gone back to. `onFlag` gets the attempt that was given up for it. */
+  noHint?: boolean;
+  onFlag?: (attempt: Attempt) => void;
 }
 
 interface Props {
@@ -200,7 +203,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
 
   const gauntlet = custom?.gauntlet;
   const house = golf ?? gauntlet;
-  const { onMove, onAgain } = gauntlet ?? {};
+  const { onMove, onAgain, onFlag } = gauntlet ?? {};
   useEffect(() => {
     if (!game.playback) onMove?.(game);
   }, [game, hud.status, hud.shapes, hud.pins, hud.rubs, hud.shots, onMove]);
@@ -228,13 +231,14 @@ export default function GameScreen({ level, number, custom, journey, best, feath
         setInk(next.inkPick);
         overlayRef.current.ghost = ghostAfterUndo(overlayRef.current.ghost ?? [], game);
         if (flag) cameraRef.current?.release();
+        if (flag) onFlag?.(game);
         onGoBack?.(next.drawn.length > 0);
         reset(next, true);
         setGame(next);
       },
-      [game, reset, overlayRef, cameraRef, onGoBack],
+      [game, reset, overlayRef, cameraRef, onGoBack, onFlag],
     ),
-    gauntlet !== undefined,
+    gauntlet ? (onFlag ? 'undo' : true) : false,
   );
 
   const hint = useHint(game, {
@@ -315,7 +319,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
         letGo();
       } else if ((e.key === 'g' || e.key === 'G') && game.flags) toFlag();
       else if (e.key === 'r' || e.key === 'R') restart();
-      else if (e.key === 'h' || e.key === 'H') hint.ask();
+      else if ((e.key === 'h' || e.key === 'H') && !gauntlet?.noHint) hint.ask();
       else if (e.key >= '1' && e.key <= String(inks.length) && !over) setInk(inks[Number(e.key) - 1]);
       else if (e.key === 'Escape' && eraser.on) eraser.toggle();
       else if (e.key === 'Escape' && hint.on && !over) hint.close();
@@ -327,7 +331,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [game, restart, undo, toFlag, onBack, onNext, result, letGo, inks, over, hint, eraser]);
+  }, [game, restart, undo, toFlag, onBack, onNext, result, letGo, inks, over, hint, eraser, gauntlet?.noHint]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
   const onStart = () => {
@@ -416,7 +420,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
 
         <TiltControls tilt={tilt} />
         <StampTray game={game} hands={hands} ink={ink} wanted={hint.stamp} />
-        {house?.stats(spentRef, pinsLeft)}
+        {house?.stats(spentRef, pinsLeft, { time: timeRef, eraser: eraser.total > 0 && <EraserStat eraser={eraser} /> })}
         {!house && <dl className="stats">
           <div>
             <dt>Shapes</dt>
@@ -471,7 +475,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
             <UndoIcon />
             <span className="btn-label">Undo</span>
           </button>}
-          <button
+          {!gauntlet?.noHint && <button
             className={`btn btn-hint${hint.on ? ' btn-on' : ''}`}
             aria-pressed={hint.on}
             aria-label="Hint"
@@ -481,13 +485,13 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           >
             <HintIcon />
             <span className="btn-label">Hint</span>
-          </button>
+          </button>}
           <FastForwardButton fast={fast} />
           <SettingsButton onOpen={() => fast.throttle.off()} />
         </div>
       </section>
 
-      {level.inkLimit !== undefined && <InkGauge ref={gaugeRef} limit={gauntlet?.pot ?? level.inkLimit} shared={gauntlet !== undefined} look={inkLook(ink)} />}
+      {level.inkLimit !== undefined && <InkGauge ref={gaugeRef} limit={gauntlet?.pot ?? level.inkLimit} shared={gauntlet?.pot !== undefined} look={inkLook(ink)} />}
 
       <section className="stage" ref={stageRef}>
         <div className="board" ref={boardRef}>
@@ -590,7 +594,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           </p>
           {replay.playing && <ReplayNote onStop={replay.stop} />}
 
-          {lost && gauntlet?.lost(game.lostMessage, restart)}
+          {lost && gauntlet?.lost(game.lostMessage, restart, canGoToFlag && !rewinding ? toFlag : undefined)}
           {lost && !gauntlet && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} price={golf?.price} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} onFlag={canGoToFlag && !rewinding ? toFlag : undefined} />}
           {cheering && cheer && <Confetti cheer={cheer} layer="behind" />}
           {result && house?.card({ extras: replayButton, cheering, restart })}

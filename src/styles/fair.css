@@ -70,6 +70,10 @@
   --stripe: #a8641c;
 }
 
+.booth-rush {
+  --stripe: #414a57;
+}
+
 /* Striped cloth with a scalloped hem, a little wider than the stall. */
 .booth-awning {
   height: 3.5rem;

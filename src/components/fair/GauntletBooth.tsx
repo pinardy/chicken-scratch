@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import '../../styles/golf.css';
 import '../../styles/gauntlet.css';
 import { dailyRun, levelAt, randomRun } from '../../fair/gauntlet/draw';
@@ -9,12 +9,11 @@ import type { BoothProps } from './Fairground';
 import { Entrance } from './gauntlet/Entrance';
 import { Finish } from './gauntlet/Finish';
 import { Stage } from './gauntlet/Stage';
+import { placeIn, useBook, usePlace } from './useBooth';
 
 /** Which run the player is at, if not at the entrance. The history entry carries it, so Back and a reload do what they should. */
-function placeNow(): Kind | null {
-  const at = (history.state as { gauntlet?: unknown } | null)?.gauntlet;
-  return at === 'daily' || at === 'random' ? at : null;
-}
+const placeOf = (at: unknown): Kind | null => (at === 'daily' || at === 'random' ? at : null);
+const placeNow = () => placeOf(placeIn('gauntlet'));
 
 const LEFT = 'Welcome back. You left with ink on the board, so that cost a life.';
 
@@ -26,22 +25,12 @@ export default function GauntletBooth({ onBack }: BoothProps) {
     const book = settle(before);
     return { book, lost: book !== before };
   });
-  const [book, setBook] = useState(start.book);
-  const latest = useRef(book);
+  const { book, latest, update } = useBook(start.book, saveBook);
   const [place, setPlace] = useState(placeNow);
   /** The level on screen. After a win that is still the one that was won, while the run is at the next. */
   const [at, setAt] = useState(() => atOf(start.book, placeNow()));
   /** Something was left halfway, which is only news on coming back. */
   const [lost, setLost] = useState(start.lost);
-
-  const update = useCallback((move: (book: GauntletBook) => GauntletBook) => {
-    const next = move(latest.current);
-    if (next === latest.current) return;
-    latest.current = next;
-    saveBook(next);
-    setBook(next);
-  }, []);
-  useEffect(() => saveBook(latest.current), []);
 
   const enter = useCallback(
     (to: Kind | null) => {
@@ -51,31 +40,9 @@ export default function GauntletBooth({ onBack }: BoothProps) {
       setAt(atOf(latest.current, to));
       setPlace(to);
     },
-    [update],
+    [update, latest],
   );
-
-  useEffect(() => {
-    const onPop = () => enter(placeNow());
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, [enter]);
-
-  const go = useCallback(
-    (to: Kind, mode: 'pushState' | 'replaceState' = 'pushState') => {
-      try {
-        history[mode]({ ...(history.state as object | null), gauntlet: to }, '');
-      } catch {
-        /* history unavailable (some embedded contexts): the buttons in here still work */
-      }
-      enter(to);
-    },
-    [enter],
-  );
-
-  const toEntrance = useCallback(() => {
-    if (placeNow()) history.back();
-    else enter(null);
-  }, [enter]);
+  const { go, home: toEntrance } = usePlace('gauntlet', placeOf, enter);
 
   const playNew = useCallback(
     (kind: Kind, mode?: 'replaceState') => {
@@ -95,7 +62,7 @@ export default function GauntletBooth({ onBack }: BoothProps) {
   const onNext = useCallback(() => {
     setLost(false);
     setAt(atOf(latest.current, place));
-  }, [place]);
+  }, [place, latest]);
 
   const run = place && book.runs[place];
   if (!run) {
