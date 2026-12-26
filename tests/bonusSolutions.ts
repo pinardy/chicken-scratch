@@ -704,4 +704,15 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: loop(8.6, 9, 0.5) },
     { at: 1, points: loop(1, 6.5, 0.4) },
   ],
+
+  // ---- geysers
+  'geyser-liftoff': [{ at: 0, points: [[5.8, 2.95], [6.6, 3.7]] }],
+  'geyser-hens': [{ at: 0, points: [[3.7, 3.3], [3.95, 2.75], [5, 3.4], [6.05, 2.75], [6.3, 3.3]] }],
+  'geyser-shutter': [{ at: 0, points: [[2.6, 4.4], [2.64, 6.85]] }],
+  'geyser-hotfoot': [{ at: 0, points: [[7, 1.5]] }],
+  'geyser-relay': [{ at: 0, points: [[5.6, 3.75], [9.4, 3.9]] }],
+  'geyser-boss': [
+    { at: 0, points: [[0.4, 3.4], [1, 2.7], [1.9, 2.3], [2.8, 2.7], [3.4, 3.4]] },
+    { at: 0, points: [[6.6, 3.4], [7.2, 2.7], [8.1, 2.3], [9, 2.7], [9.6, 3.4]] },
+  ],
 };

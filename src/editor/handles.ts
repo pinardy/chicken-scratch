@@ -70,7 +70,7 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   vine: ['w', 'turn'],
   can: ['size', 'turn'],
   hub: ['size'],
-  geyser: ['w', 'turn'],
+  geyser: ['w', 'spring', 'turn'],
   kernel: ['size'],
   dog: ['size'],
   sheep: ['size'],
@@ -134,7 +134,7 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         break;
       }
       case 'spring':
-        out.push({ knob, at: pull(toBoard(def, [0, b.y1 + def.spring!])), side: 1 });
+        out.push({ knob, at: pull(toBoard(def, [0, b.y1 + (def.geyser?.high ?? def.spring!)])), side: 1 });
         break;
       case 'walk':
         if (def.patrol) out.push({ knob, at: pull([def.patrol.to, def.y]), side: 1 });
@@ -209,6 +209,7 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
       if (def.magnet) return set((q) => ({ ...q, magnet: { ...q.magnet!, reach: Math.max(NUM.magnetReach.min, nearest(Math.hypot(...now), 0.1)) } }));
       return set((q) => ({ ...q, wind: { ...q.wind!, reach: Math.max(NUM.reach.min, nearest(now[0] - b.x1, 0.1)) } }));
     case 'spring':
+      if (def.geyser) return set((q) => ({ ...q, geyser: { ...q.geyser!, high: Math.min(NUM.geyserHigh.max, Math.max(NUM.geyserHigh.min, nearest(now[1] - b.y1, 0.1))) } }));
       return set((q) => ({ ...q, spring: Math.max(NUM.spring.min, nearest(now[1] - b.y1, 0.1)) }));
     case 'walk':
       return set((q) => {

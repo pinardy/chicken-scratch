@@ -566,6 +566,18 @@ export const sfx = {
     note(480, 0.1, 0.12, 'triangle', 0.05, 330);
     buzz(14);
   },
+  /** Down in a geyser it begins to boil: a deep gurgle, and bubbles that come faster and faster. */
+  rumble(): void {
+    hush(0, 1, 260, 0.13, 0.9, 0.8);
+    [0, 0.26, 0.46, 0.62, 0.75, 0.86].forEach((at, i) => note(120 + 22 * i, at, 0.09, 'sine', 0.05 + 0.012 * i, 190 + 34 * i));
+  },
+  /** And there it comes: a thump, and a rush of water and steam. */
+  spout(): void {
+    note(95, 0, 0.18, 'triangle', 0.2, 48);
+    hush(0, 1.1, 1300, 0.24, 0.5, 0.06);
+    hush(0.04, 0.9, 4200, 0.07, 0.7, 0.1);
+    buzz([18, 20, 10]);
+  },
   /** The pig has smelled corn: two grunts through the nose. */
   oink(): void {
     [0, 0.17].forEach((at, i) => {

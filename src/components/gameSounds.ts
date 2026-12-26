@@ -50,6 +50,7 @@ const tally = (game: Game) => ({
   ...game.bees?.count,
   ...game.moles?.count,
   ...game.pigs?.count,
+  ...game.geysers?.count,
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
@@ -164,11 +165,13 @@ export function gameSounds(game: Game): () => void {
     if (isNew('bonks')) sfx.moleBonk();
     else if (isNew('peeks')) sfx.moleUp(isNew('heaves'));
     else if (isNew('trembles')) sfx.tremble();
+    if (isNew('spouts')) sfx.spout();
+    else if (isNew('rumbles')) sfx.rumble();
     if (isNew('bites')) sfx.munch();
     else if (isNew('meals')) sfx.snort();
     else if (isNew('oinks')) sfx.oink();
 
-    if (isNew('flights') || isNew('bolts') || isNew('dashes') || isNew('foxStung')) sfx.yelp(true);
+    if (isNew('flights') || isNew('bolts') || isNew('dashes') || isNew('foxStung') || isNew('scalded')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);
     else if (isNew('hops')) sfx.leap();
 

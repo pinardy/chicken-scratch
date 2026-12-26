@@ -16,6 +16,7 @@ import { BatteryNote, BulbFields, NeedsPower } from './CircuitFields';
 import { CoatField, takesCoat } from './CoatField';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
+import { GeyserFields } from './GeyserFields';
 import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
@@ -483,6 +484,8 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <CrowFields p={p} onChange={onChange} />;
     case 'hive':
       return <HiveFields p={p} onChange={onChange} />;
+    case 'geyser':
+      return <GeyserFields p={p} gravity={gravity} onChange={onChange} />;
     case 'mole':
       return <MoleFields p={p} gravity={gravity} onChange={onChange} />;
     case 'pig':

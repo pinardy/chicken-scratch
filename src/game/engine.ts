@@ -19,6 +19,7 @@ import { Flags } from './flags';
 import { Flood } from './flood';
 import { Gates, cutAtGates, isGatePiece } from './gates';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
+import { Geysers } from './geyser';
 import { Goats } from './goat';
 import { Hatching, hatches } from './hatching';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
@@ -266,6 +267,8 @@ export class Game {
   readonly bees: Bees | null;
   /** Moles, on levels that have them. */
   readonly moles: Moles | null;
+  /** Geysers, on levels that have them. */
+  readonly geysers: Geysers | null;
   /** Pigs, on levels that have them. */
   readonly pigs: Pigs | null;
   /** Which way is down, on levels where the board can be tipped. */
@@ -362,6 +365,7 @@ export class Game {
     this.hatching = level.pieces.some(hatches) ? new Hatching(this) : null;
     this.bees = level.pieces.some((p) => p.bees) ? new Bees(this) : null;
     this.moles = level.pieces.some((p) => p.mole) ? new Moles(this) : null;
+    this.geysers = level.pieces.some((p) => p.geyser) ? new Geysers(this) : null;
     this.pigs = level.pieces.some((p) => p.shape.kind === 'pig') ? new Pigs(this) : null;
     this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
     this.mushrooms = level.pieces.some(isPatch) ? new Mushrooms(this) : null;
@@ -914,12 +918,13 @@ export class Game {
     this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)), clump);
     this.belts?.before(STEP, round);
     // Sails change what the wind gets to, and keep things that touch them awake.
-    this.yard?.before(STEP, this.status === 'running', !this.mills && !this.isMoving());
+    this.yard?.before(STEP, this.status === 'running', !this.mills && !this.geysers && !this.isMoving());
     this.flood?.before(STEP, this.status === 'running');
-    this.pond?.before(STEP, !this.mills && !this.isMoving());
+    this.pond?.before(STEP, !this.mills && !this.geysers && !this.isMoving());
     this.mud?.before(STEP);
     this.magnets?.before(STEP);
     this.rockets?.before(STEP, (body) => this.fires?.melt(body));
+    this.geysers?.before(STEP);
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
     this.followers?.before(STEP);
@@ -949,6 +954,7 @@ export class Game {
     this.slings?.after(STEP);
     this.goats?.after(STEP, this.status === 'running');
     this.moles?.after(this.status === 'running');
+    this.geysers?.after(STEP, this.status === 'running');
     this.pigs?.after(STEP);
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy || this.rockets?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
@@ -960,7 +966,7 @@ export class Game {
     this.snips?.after(this.status === 'running');
     this.storm?.after(STEP, this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
-    this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far)));
+    this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far) || this.geysers?.wets(body)));
     this.mushrooms?.after(STEP);
     this.flags?.after(STEP, this.status === 'running');
     this.releaseDrifters();
@@ -1000,18 +1006,23 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return Boolean(this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.snips || this.storm || this.moles);
+    return this.pacing || this.geysers !== null;
+  }
+
+  /** The same, but only while there is something to see of it. */
+  get pacing(): boolean {
+    return Boolean(this.geysers?.showing || this.geysers?.stale || this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.snips || this.storm || this.moles);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.pigs?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.geysers?.busy || this.pigs?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
   isMoving(): boolean {
     const running = this.status === 'running';
-    if (running && this.mills?.idle) return this.busy;
+    if (running && (this.mills?.idle || this.geysers?.stale)) return this.busy;
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
     for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive() && !(running && isMill(p.def))) return true;

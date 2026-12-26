@@ -77,6 +77,7 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   goat: { faces: 'right' },
   mole: { shape: { kind: 'box', w: 1.9, h: 0.8 } },
   pig: { faces: 'right' },
+  geyser: { geyser: { every: 4, lasts: 1.5, high: 1.1 } },
   // He looks to where he takes things.
   crow: { drops: [99, 0] },
   // No marker for how far it can fall.
@@ -111,11 +112,14 @@ function pictures(): Sheet {
     if (p.pivot) p.pivot = [x, y];
     // Without the way it slides.
     if (p.gate) p.gate = { to: [x, y] };
+    if (p.geyser) p.y = y - 0.6;
     // With its wheel just above it, and both in the middle of the cell.
     if (p.lift) [p.y, p.lift] = [y - 0.6, { top: y + 0.45 }];
     const b = boundsOf(p);
     if (p.lift) b.y1 = y + 0.95;
     const x1 = b.x1 + (p.wind?.reach ?? 0);
+    // With the jet, which stands over its lower half.
+    if (p.geyser) b.y1 = y + 0.95;
     at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
     return p;
   });

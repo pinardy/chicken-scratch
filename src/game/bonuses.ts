@@ -449,6 +449,14 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+
+  // ---- geysers
+  'geyser-liftoff': ink(1.2),
+  'geyser-hens': avoid('Don\u2019t let the hens touch each other.', touch('hen', 'hen2')),
+  'geyser-shutter': ink(2.6),
+  'geyser-hotfoot': dots,
+  'geyser-relay': straight,
+  'geyser-boss': ink(7.8),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

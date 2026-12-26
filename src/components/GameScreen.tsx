@@ -22,6 +22,7 @@ import { describeOneways } from '../game/oneway';
 import { describeTurnstiles } from '../game/turnstile';
 import { describeRockets } from '../game/rockets';
 import { describeMirror } from '../game/mirror';
+import { describeGeysers } from '../game/geyser';
 import { describeMoles } from '../game/mole';
 import { describeMoon, gravityOf } from '../game/moon';
 import { describePigs } from '../game/pig';
@@ -523,6 +524,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.crows && describeCrows(game.crows),
               game.bees && describeBees(game.bees),
               game.moles && describeMoles(game.moles, game.world.getGravity().y),
+              game.geysers && describeGeysers(game.geysers),
               game.pigs && describePigs(game.pigs),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,

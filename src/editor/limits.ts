@@ -131,7 +131,7 @@ export const NUM = {
   vine: { min: 1, max: 14, per: 10 },
   pours: { min: 0.5, max: 20, per: 10 },
   geyserEvery: { min: 1, max: 20, per: 10 },
-  geyserLasts: { min: 0.3, max: 10, per: 10 },
+  geyserLasts: { min: 0.5, max: 10, per: 10 },
   geyserHigh: { min: 1, max: 13, per: 10 },
   pops: { min: 0.5, max: 20, per: 10 },
   dogW: { min: 0.8, max: 2.5, per: 1000 },
