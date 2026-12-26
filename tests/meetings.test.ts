@@ -194,3 +194,85 @@ describe('a mole', () => {
     expect([big.heaves, big.bonks]).toEqual([0, 1]);
   });
 });
+
+const wall = (id: string, x: number, y: number, w: number, h: number): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true });
+const geyser = (x: number, extra: Partial<NonNullable<PieceDef['geyser']>> = {}): PieceDef => ({ ...wall('geyser', x, 0.3, 1.4, 0.6), geyser: { every: 4, first: 1, lasts: 2, high: 5, ...extra } });
+const kernel = (x: number, y: number, extra: Partial<PieceDef> = {}): PieceDef => ({ id: 'kernel', shape: { kind: 'ball', r: 0.25 }, x, y, skin: 'kernel', density: 0.8, pops: 1, ...extra });
+const bell = (x: number, y: number): PieceDef => ({ ...wall('bell', x, y, 0.8, 0.8), bell: 1 });
+const dog = (x: number, y = 0.5): PieceDef => ({ id: 'dog', shape: { kind: 'dog', w: 1.3 }, x, y, density: 1, herds: 2.5 });
+const sheep = (x: number, y = 0.5): PieceDef => ({ id: 'sheep', shape: { kind: 'sheep', w: 1.3 }, x, y, density: 0.8, shies: 2 });
+const loop = (x: number, y: number, r: number) => Array.from({ length: 25 }, (_, i): [number, number] => [x + r * Math.cos((i * Math.PI) / 12), y + r * Math.sin((i * Math.PI) / 12)]);
+
+describe('a geyser', () => {
+  it('throws a hen against a bell, and that rings it', () => {
+    const things = [geyser(4), hen(4, 1.05), bell(4, 4.5)];
+    expect(play(things, {}, 0.9).bells!.log).toHaveLength(0);
+    expect(play(things, {}, 2.5).bells!.log.length).toBeGreaterThan(0);
+  });
+
+  it('puts the fire out under a kernel before it can pop', () => {
+    const shelf = [wall('left', 3, 3, 1.2, 0.2), wall('right', 5, 3, 1.2, 0.2)];
+    const fire: PieceDef = { ...wall('fire', 4, 2.4, 0.9, 0.4), fire: true };
+    const corn = kernel(4.7, 3.4, { pops: 2 });
+    const dry = play([...shelf, fire, corn], {}, 4);
+    const wet = play([geyser(4), ...shelf, fire, corn], {}, 4);
+    expect([dry, wet].map((g) => g.popcorn!.isPopped(g.body('kernel')!))).toEqual([true, false]);
+  });
+
+  it('lifts a sheep, who runs on where it sets her down', () => {
+    const game = play([geyser(4, { high: 3 }), wall('step', 6.7, 1.2, 4, 0.3), dog(1), sheep(4, 1.1)], {}, 6);
+    expect(game.body('sheep')!.getPosition().y).toBeGreaterThan(0.3);
+  });
+});
+
+describe('popcorn', () => {
+  const fire: PieceDef = { ...wall('fire', 4, 0.2, 1.2, 0.4), fire: true };
+
+  it('rings a bell as it jumps up against it', () => {
+    const things = [fire, wall('pan', 4, 0.7, 1.2, 0.2), kernel(4, 1.1), bell(4, 2.4)];
+    expect(play(things, {}, 2).bells!.log.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a sheepdog', () => {
+  it('runs to where the line ends that becomes a wheel', () => {
+    const hub: PieceDef = { ...wall('hub', 5, 6, 0.6, 0.6), hub: { turn: 60 } };
+    const game = board([hub, dog(1)]);
+    game.drawShape(loop(5, 6, 1.5));
+    for (let i = 0; i < 300; i++) game.step();
+    expect(game.gears!.count.mounts).toBe(1);
+    expect(Math.abs(game.body('dog')!.getPosition().x - 6.5)).toBeLessThan(0.6);
+  });
+
+  it('is held back by elastic, and comes along when it is made fast', () => {
+    const game = board([dog(4), wall('post', 1, 1, 0.3, 2)], { inks: ['elastic', 'normal'] });
+    game.inkPick = 'elastic';
+    game.drawShape([[1.1, 0.6], [2.4, 0.6], [3.7, 0.6]]);
+    game.inkPick = 'normal';
+    game.drawShape([[8.8, 0.1], [9, 0.1]]);
+    for (let i = 0; i < 300; i++) game.step();
+    expect(game.body('dog')!.getPosition().x).toBeLessThan(7);
+  });
+});
+
+describe('a wheel on a motor', () => {
+  const hub = (turn: number): PieceDef => ({ ...wall('hub', 4, 4, 0.6, 0.6), hub: { turn } });
+
+  it('carries a sheep over the top, and sets her down on the other side', () => {
+    const game = board([hub(-60), sheep(4, 5.9)], {});
+    game.drawShape(loop(4, 4, 1.3));
+    for (let i = 0; i < 180; i++) game.step();
+    expect(game.body('sheep')!.getPosition().x).toBeGreaterThan(5);
+  });
+
+  it('is brought to a stop by elastic to the wall, and lets go of nothing', () => {
+    const game = board([hub(60), wall('post', 8, 4, 0.3, 3)], { inks: ['normal', 'elastic'] });
+    game.inkPick = 'normal';
+    game.drawShape(loop(4, 4, 1.3));
+    game.inkPick = 'elastic';
+    game.drawShape([[5.35, 4], [6.5, 4], [7.85, 4]]);
+    for (let i = 0; i < 900; i++) game.step();
+    const wheel = game.drawn[0].body;
+    expect(Math.abs(wheel.getAngularVelocity())).toBeLessThan(0.3);
+  });
+});
