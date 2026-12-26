@@ -1,5 +1,5 @@
 import { getAudio, pauseAudio, savedSwitch } from './audio';
-import { BPM, notesAt, type Note } from './tune';
+import { BPM, STEPS_PER_BAR, notesAt, type Note } from './tune';
 
 /**
  * Background music, synthesised like the sound effects: nothing to download or cache.
@@ -53,7 +53,7 @@ function play(): void {
   const ctx = getAudio();
   if (!ctx || playing) return;
   const out = ctx.createGain();
-  out.gain.value = VOLUME;
+  out.gain.value = hushed ? 0 : VOLUME;
   out.connect(ctx.destination);
 
   let step = 0;
@@ -81,9 +81,54 @@ function stop(): void {
   window.setTimeout(() => out.disconnect(), 1000);
 }
 
+/** The sound board has the floor: the music waits outside for as long as that is open. */
+let hushed = false;
+
+export function hushMusic(on: boolean): void {
+  hushed = on;
+  if (!playing) return;
+  const { gain, context } = playing.out;
+  gain.cancelScheduledValues(context.currentTime);
+  gain.setTargetAtTime(on ? 0 : VOLUME, context.currentTime, on ? 0.05 : 0.35);
+}
+
+/** The bars the sound board is playing, if any. */
+let taste: GainNode | null = null;
+
+/**
+ * A few bars for the sound board, whatever the setting says. They are all queued at once. Returns how many seconds
+ * they take, or 0 where there is no sound to be had.
+ */
+export function playBars(first: number, bars: number, withDrums = false): number {
+  const ctx = getAudio();
+  if (!ctx) return 0;
+  stopBars();
+  const out = ctx.createGain();
+  out.gain.value = VOLUME;
+  out.connect(ctx.destination);
+  const start = ctx.currentTime + 0.1;
+  const steps = bars * STEPS_PER_BAR;
+  const usual = drums;
+  drums = withDrums;
+  for (let i = 0; i < steps; i++) playStep(ctx, out, first * STEPS_PER_BAR + i, start + i * STEP);
+  drums = usual;
+  taste = out;
+  // The last notes ring on a little.
+  return 0.1 + steps * STEP + 0.5;
+}
+
+/** Cut them short, if they are still going. */
+export function stopBars(): void {
+  if (!taste) return;
+  const out = taste;
+  taste = null;
+  out.gain.setTargetAtTime(0, out.context.currentTime, 0.05);
+  window.setTimeout(() => out.disconnect(), 1000);
+}
+
 /** Dip the music for a moment so a win or loss sound stands out. */
 export function duckMusic(): void {
-  if (!playing) return;
+  if (!playing || hushed) return;
   const { gain, context } = playing.out;
   const t = context.currentTime;
   gain.cancelScheduledValues(t);

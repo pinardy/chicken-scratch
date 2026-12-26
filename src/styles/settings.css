@@ -56,6 +56,16 @@ html[data-motion='less'] .setting-switch::before {
   text-wrap: balance;
 }
 
+/* A row that leads somewhere instead (SoundBoardRow.tsx): a word where the others have their bolt. */
+.setting-open {
+  flex: none;
+  padding: 0.2rem 0.7rem;
+  border: 2px solid var(--dark);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 /* A sliding bolt: over to the right on green is on, back to the left on bare wood is off. */
 .setting-switch {
   position: relative;

@@ -2,6 +2,7 @@ import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { canVibrate } from '../game/sound';
 import { GearIcon, MotionIcon, MusicIcon, SoundIcon, VibrationIcon } from './icons';
 import { PaperDialog } from './PaperDialog';
+import { SoundBoardRow } from './SoundBoardRow';
 import { useLessMotion, useMusic, useSound, useVibration } from './useSound';
 
 /** The gear, and the sheet it opens. The same on every screen. */
@@ -40,6 +41,7 @@ function SettingsSheet({ from, onClose }: { from: RefObject<HTMLElement | null>;
         <Switch icon={<SoundIcon on={sound} />} label="Sound effects" on={sound} onToggle={toggleSound} />
         {canVibrate && <Switch icon={<VibrationIcon />} label="Vibration" on={vibration} onToggle={toggleVibration} />}
         <Switch icon={<MotionIcon />} label="Less movement" note="Stills what only moves for show" on={less} onToggle={toggleLess} />
+        <SoundBoardRow />
       </div>
       <section className="settings-keys">
         <h3>Keys while playing</h3>

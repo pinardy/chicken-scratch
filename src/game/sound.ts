@@ -28,8 +28,26 @@ export function setVibrationOn(value: boolean): void {
   if (value) buzz(20);
 }
 
+/**
+ * Set while the sound board plays one of these to be listened to: then the setting doesn't count, nothing buzzes, and
+ * how long it all takes is noted.
+ */
+let audition: { ends: number } | null = null;
+
+/** Play something from `sfx` whether or not the sound is on, as the sound board does. Returns how many seconds it runs. */
+export function listenTo(play: () => void): number {
+  const mine = (audition = { ends: 0 });
+  try {
+    play();
+  } finally {
+    audition = null;
+  }
+  return mine.ends;
+}
+
 function note(freq: number, at: number, length: number, type: OscillatorType, peak: number, slideTo?: number): void {
-  if (!isSoundOn()) return;
+  if (audition) audition.ends = Math.max(audition.ends, at + length);
+  else if (!isSoundOn()) return;
   try {
     const audio = getAudio();
     if (!audio) return;
@@ -55,7 +73,8 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
  * (Hz), `swell` how long it takes to get loud (s).
  */
 function hush(at: number, length: number, tone: number, peak: number, narrow = 1, swell = Math.min(0.02, length / 4)): void {
-  if (!isSoundOn()) return;
+  if (audition) audition.ends = Math.max(audition.ends, at + length);
+  else if (!isSoundOn()) return;
   try {
     const audio = getAudio();
     if (!audio) return;
@@ -81,7 +100,7 @@ function hush(at: number, length: number, tone: number, peak: number, narrow = 1
 }
 
 function buzz(pattern: number | number[]): void {
-  if (!isVibrationOn()) return;
+  if (!isVibrationOn() || audition) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
