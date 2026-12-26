@@ -2,6 +2,7 @@ import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Contact, Fixture, World } from 'planck';
 import { FLINCH, Nerves, hopOn, makeScare, noseOn, planHop, type Hop, type Scare } from './foxes';
 import { paceIn } from './moon';
+import { goRound, pullAt, type Round } from './planets';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -68,6 +69,8 @@ export interface Fox {
   /** `cunning` only: what he is in the middle of, and whether he is crouching to look at something in his way. */
   hop: Hop | null;
   minding: boolean;
+  /** The little planet he stands on, if he does. */
+  round?: Round | null;
   /** `nerve` only. */
   scare: Scare | null;
 }
@@ -81,7 +84,7 @@ interface Landing {
 
 /** Hens and chicks are what the fox is after. A ball with no skin is a hen, unless it is made of iron or fire. */
 function isBird(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && !def.metal && !def.fire && ['hen', 'chick'].includes(def.skin ?? 'hen');
+  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && ['hen', 'chick'].includes(def.skin ?? 'hen');
 }
 
 /** Fan, trampoline or fox. They are painted by render/yard.ts instead of the usual piece painters. */
@@ -177,8 +180,12 @@ export class Yard {
     this.nerves?.before(dt);
     for (const f of this.foxes) {
       if (!f.def.patrol || f.scare?.fled) continue;
-      if (running || f.hop) this.walk(f, dt);
-      else f.body.setLinearVelocity(new Vec2(0, 0));
+      if (running && f.round) this.circle(f, f.round, dt);
+      else if (running || f.hop) this.walk(f, dt);
+      else {
+        f.body.setLinearVelocity(new Vec2(0, 0));
+        if (f.round) f.body.setAngularVelocity(0);
+      }
     }
     // A still board feels the same wind as it did a step ago, unless a fox is walking through it.
     if (this.winds.length && !(still && !this.patrolled)) this.blow();
@@ -312,7 +319,10 @@ export class Yard {
       tramp.bounces.set(body, past);
     }
     const height = tramp.def.spring! * SPRING_FADE ** (past.count - 1);
-    const out = Math.sqrt(-2 * this.world.getGravity().y * height);
+    const { x, y } = tramp.body.getPosition();
+    // On a little planet, as high above that.
+    const g = pullAt(this.world, x, y);
+    const out = Math.sqrt((g ? 2 * Math.hypot(g.x, g.y) : -2 * this.world.getGravity().y) * height);
     if (out < least) return;
     const [ux, uy] = tramp.up;
     const v = body.getLinearVelocity();
@@ -362,6 +372,24 @@ export class Yard {
     f.body.setLinearVelocity(new Vec2((f.dir * step) / dt, 0));
   }
 
+  /** The same on a little planet, where there are no ends. */
+  private circle(f: Fox, round: Round, dt: number): void {
+    let step = 0;
+    if (f.scare && f.scare.since < FLINCH) {
+      // Too startled to move.
+    } else if (f.pause > 0) {
+      f.pause -= dt;
+      if (f.pause <= 0) {
+        f.pause = 0;
+        f.dir = f.dir === 1 ? -1 : 1;
+        shapeFox(f.body, f.def, f.dir);
+      }
+    } else if (this.blocked(f)) f.pause = FOX_PAUSE;
+    else step = (f.def.patrol!.speed ?? FOX_SPEED) * dt;
+    f.walked += step;
+    goRound(round, f.body, f.dir * step, dt);
+  }
+
   /** A cunning fox has had a look at what is in his way. True if he doesn't have to turn round for it. */
   private dodge(f: Fox, end: number): boolean {
     f.minding = false;
@@ -377,11 +405,12 @@ export class Yard {
   }
 
   private blocked(f: Fox): boolean {
+    const ahead = f.round && f.body.getWorldVector(new Vec2(1, 0));
     for (let e = f.body.getContactList(); e; e = e.next ?? null) {
       if (!e.contact.isTouching()) continue;
       const m = e.contact.getWorldManifold(null);
       const side = e.contact.getFixtureA().getBody() === f.body ? 1 : -1;
-      if (m && m.normal.x * side * f.dir > 0.5) return true;
+      if (m && (ahead ? m.normal.x * ahead.x + m.normal.y * ahead.y : m.normal.x) * side * f.dir > 0.5) return true;
     }
     return this.gates.some((g) => meets(f, g.body));
   }

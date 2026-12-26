@@ -91,10 +91,11 @@ interface Board {
   readonly fires: Fires | null;
   readonly followers: Followers | null;
   readonly herd: Herd | null;
+  readonly bubbles: { holds(body: Body): boolean } | null;
   readonly level: { free?: boolean };
 }
 
-const isBird = ({ shape, metal, fire, skin = 'hen' }: PieceDef) => shape.kind === 'ball' && !metal && !fire && (skin === 'hen' || skin === 'chick');
+const isBird = ({ shape, metal, fire, planet, skin = 'hen' }: PieceDef) => shape.kind === 'ball' && !metal && !fire && !planet && (skin === 'hen' || skin === 'chick');
 
 export class Bees {
   readonly hives: Hive[] = [];
@@ -155,7 +156,7 @@ export class Bees {
   }
 
   private isOpen({ body, fox }: Victim): boolean {
-    return body.isActive() && !fox?.scare?.fled && (this.board.pond?.sunk(body) ?? 0) < UNDER;
+    return body.isActive() && !fox?.scare?.fled && !this.board.bubbles?.holds(body) && (this.board.pond?.sunk(body) ?? 0) < UNDER;
   }
 
   /** The nearest spot on any honey that isn't in the water. */

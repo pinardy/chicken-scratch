@@ -1,3 +1,4 @@
+import { isAsleep } from '../game/animals';
 import { signOf } from '../game/bells';
 import type { LevelDef, PieceDef, Skin } from '../game/types';
 
@@ -60,7 +61,13 @@ export type Kind =
   | 'scale'
   | 'spotlight'
   | 'bud'
-  | 'tractor';
+  | 'tractor'
+  | 'sleeper'
+  | 'wand'
+  | 'dyer'
+  | 'domino'
+  | 'cannon'
+  | 'planet';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -133,6 +140,12 @@ export const CATALOG: Record<Kind, Entry> = {
   spotlight: { label: 'Spotlight', noun: 'spotlight', plural: 'spotlights', make: () => ({ shape: { kind: 'box', w: 0.7, h: 0.7 }, fixed: true, beam: 20 }) },
   bud: { label: 'Sunflower bud', noun: 'bud', plural: 'buds', make: () => ({ shape: { kind: 'box', w: 0.7, h: 0.7 }, fixed: true, bud: 2 }) },
   tractor: { label: 'Tractor', noun: 'tractor', plural: 'tractors', make: () => ({ shape: { kind: 'tractor', w: 2.4 }, density: 1, drives: -120 }) },
+  sleeper: { label: 'Sleeping dog', noun: 'sleeping dog', plural: 'sleeping dogs', make: () => ({ shape: { kind: 'dog', w: 1.3 }, density: 1, naps: 4, faces: 'left' }) },
+  wand: { label: 'Bubble wand', noun: 'bubble wand', plural: 'bubble wands', make: () => ({ shape: { kind: 'box', w: 0.8, h: 0.8 }, fixed: true, wand: { every: 3, size: 0.6 } }) },
+  dyer: { label: 'Paint pot', noun: 'paint pot', plural: 'paint pots', make: () => ({ shape: { kind: 'box', w: 1.2, h: 0.6 }, fixed: true, dye: 1 }) },
+  domino: { label: 'Domino', noun: 'domino', plural: 'dominoes', make: () => ({ shape: { kind: 'box', w: 0.25, h: 1.2 }, skin: 'domino', density: 1 }) },
+  cannon: { label: 'Cannon', noun: 'cannon', plural: 'cannons', make: () => ({ shape: { kind: 'box', w: 1.8, h: 1.2 }, angle: 60, fixed: true, cannon: { power: 12, fuse: 1.5 } }) },
+  planet: { label: 'Little planet', noun: 'little planet', plural: 'little planets', make: () => ({ shape: { kind: 'ball', r: 0.8 }, fixed: true, planet: { reach: 4, pull: 20 } }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -201,6 +214,11 @@ export function kindOf(def: PieceDef): Kind {
   if (def.scale) return 'scale';
   if (def.beam) return 'spotlight';
   if (def.bud) return 'bud';
+  if (def.wand) return 'wand';
+  if (def.dye) return 'dyer';
+  if (def.cannon) return 'cannon';
+  if (def.planet) return 'planet';
+  if (def.skin === 'domino') return 'domino';
   if (def.pops || def.skin === 'kernel') return 'kernel';
   switch (def.shape.kind) {
     case 'fox':
@@ -216,7 +234,7 @@ export function kindOf(def: PieceDef): Kind {
     case 'pig':
       return 'pig';
     case 'dog':
-      return 'dog';
+      return isAsleep(def) ? 'sleeper' : 'dog';
     case 'sheep':
       return 'sheep';
     case 'tractor':

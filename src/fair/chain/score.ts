@@ -23,6 +23,7 @@ export type Verb =
   | 'splashed'
   | 'bounced'
   | 'burrowed'
+  | 'fired'
   | 'pressed'
   | 'opened'
   | 'turned'
@@ -40,6 +41,7 @@ export const POINTS: Record<Verb, number> = {
   splashed: 10,
   bounced: 20,
   burrowed: 20,
+  fired: 20,
   pressed: 20,
   opened: 20,
   turned: 20,
@@ -95,10 +97,10 @@ export const canScore = (p: PieceDef, all: readonly PieceDef[]): boolean => {
   if (p.magnet) return all.some((q) => q.metal && !q.fixed);
   if (p.belt) return all.some((q) => q.button?.opens === p.id);
   if (p.burrow) return p.burrow.to !== undefined;
-  return !p.fixed || Boolean(p.spring || p.button || p.gate || p.breaks || p.burns);
+  return !p.fixed || Boolean(p.spring || p.cannon || p.button || p.gate || p.breaks || p.burns);
 };
 
-export const isBird = (p: PieceDef): boolean => p.shape.kind === 'ball' && !p.metal && !p.fire && (p.skin ?? 'hen') !== 'egg' && p.skin !== 'snow' && p.skin !== 'kernel';
+export const isBird = (p: PieceDef): boolean => p.shape.kind === 'ball' && !p.metal && !p.fire && !p.planet && (p.skin ?? 'hen') !== 'egg' && p.skin !== 'snow' && p.skin !== 'kernel';
 
 interface Watched {
   piece: PieceInstance;
@@ -277,6 +279,7 @@ export class ChainScore {
     };
     for (const t of game.yard?.trampolines ?? []) for (const by of t.bounces.keys()) if (this.links.has(by)) sentOn(t.body, by, 'bounced');
     for (const b of game.burrows?.burrows ?? []) for (const by of b.passes.keys()) if (this.links.has(by)) sentOn(b.body, by, 'burrowed');
+    for (const c of game.cannons?.cannons ?? []) for (const by of c.shots.keys()) if (this.links.has(by)) sentOn(c.body, by, 'fired');
     for (const b of game.gates?.buttons ?? []) if (b.down && this.cause(b.body)) this.score(b.body, 'pressed');
     for (const g of game.gates?.gates ?? []) {
       const by = this.pressed(g.buttons);

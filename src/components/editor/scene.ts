@@ -74,10 +74,13 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   snips: { shape: { kind: 'box', w: 1.9, h: 1 } },
   pane: { shape: { kind: 'box', w: 0.45, h: 1.7 } },
   thin: { shape: { kind: 'box', w: 1.9, h: 0.26 } },
+  domino: { shape: { kind: 'box', w: 0.5, h: 1.7 }, angle: -14 },
   goat: { faces: 'right' },
   mole: { shape: { kind: 'box', w: 1.9, h: 0.8 } },
   pig: { faces: 'right' },
+  cannon: { angle: 40 },
   geyser: { geyser: { every: 4, lasts: 1.5, high: 1.1 } },
+  wand: { wand: { every: 3, size: 0.45 } },
   dog: { faces: 'right' },
   sheep: { faces: 'right' },
   // Smaller than any that can be built, so that all of it fits: post, beam, pans and dial.
@@ -119,11 +122,16 @@ function pictures(): Sheet {
     // Without the way it slides.
     if (p.gate) p.gate = { to: [x, y] };
     if (p.geyser) p.y = y - 0.6;
+    if (p.wand) p.y = y - 0.45;
+    if (p.dye) p.y = y + 0.6;
     // With its wheel just above it, and both in the middle of the cell.
     if (p.lift) [p.y, p.lift] = [y - 0.6, { top: y + 0.45 }];
     // With its dial, which stands over the beam.
     if (p.scale) p.y = y - 0.5;
+    // With the Zs over his head.
+    if (p.naps) [p.x, p.y] = [x + 0.35, y - 0.6];
     const b = boundsOf(p);
+    if (p.naps) [b.x0, b.y1] = [x - 0.9, y + 0.85];
     if (p.lift) b.y1 = y + 0.95;
     if (p.scale) b.y1 = y + 1.05;
     // The arrows round a motor.
@@ -133,6 +141,9 @@ function pictures(): Sheet {
     if (p.geyser) b.y1 = y + 0.95;
     // With a stub of its beam.
     if (p.beam) [b.x1, b.y1] = [b.x1 + 0.35, b.y1 + 0.45];
+    if (p.wand) b.y1 += 0.95;
+    // And the shower, that only gets as far as the end of its cell.
+    if (p.dye) b.y0 = y - 0.95;
     at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
     return p;
   });
@@ -143,6 +154,7 @@ function pictures(): Sheet {
   if (game?.popcorn) game.popcorn.ring = false;
   if (game?.vines) game.vines.pictured = true;
   if (game?.beams) game.beams.pictured = true;
+  for (const pot of game?.paint?.pots ?? []) pot.far.fill(1.1);
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
 }

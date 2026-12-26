@@ -474,6 +474,21 @@ export const BONUSES: Record<string, Bonus> = {
   'geyser-relay': straight,
   'geyser-boss': ink(7.8),
 
+  // ---- bubbles
+  'bubble-soap': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
+  'bubble-bath': circles,
+  'bubble-soft': dots,
+  'bubble-draught': ink(3.5),
+  'bubble-slide': avoid('Don\u2019t touch the lower peg with anything you draw.', touch(DRAWN, 'peg1')),
+  'bubble-boss': ink(5.3),
+  // ---- paint
+  'paint-coat': ink(2.6),
+  'paint-umbrella': circles,
+  'paint-order': avoid('Don\u2019t touch the peg with anything you draw.', touch(DRAWN, 'peg')),
+  'paint-sort': straight,
+  'paint-match': also('Let the shape turn yellow first.', { type: 'dyed', a: DRAWN, colour: 2 }),
+  'paint-boss': ink(8.5),
+
   // ---- gears
   'gear-ride': straight,
   'gear-pair': time(6.8),
@@ -537,6 +552,34 @@ export const BONUSES: Record<string, Bonus> = {
   'tractor-both': avoid('Keep the tractor from tipping past 25\u00b0.', { type: 'tilted', a: 'tractor', min: 25 }),
   'tractor-tow': { type: 'shapes', max: 4 },
   'tractor-boss': time(8.5),
+  // ---- dominoes
+  'tiles-pushover': circles,
+  'tiles-stand-in': straight,
+  'tiles-wedge': ink(2.3),
+  'tiles-upstairs': time(5.3),
+  'tiles-star': dots,
+  'tiles-grand-run': straight,
+  // ---- hush
+  'hush-lie': ink(3.2),
+  'hush-hay': straight,
+  'hush-little': { type: 'shapes', max: 4 },
+  'hush-call': time(1.2),
+  'hush-cart': ink(3),
+  'hush-house': avoid('Don\u2019t let the hen touch the top right shelf.', touch('hen', 'landing')),
+  // ---- little planets
+  'planets-fall': avoid('Keep all your lines off the further peg.', touch(DRAWN, 'off')),
+  'planets-stile': ink(0.7),
+  'planets-bridge': dots,
+  'planets-orbit': avoid('Keep all your lines off the further peg.', touch(DRAWN, 'off')),
+  'planets-egg': time(6),
+  'planets-boss': straight,
+  // ---- cannon
+  'cannon-light-lunch': dots,
+  'cannon-heavy-post': straight,
+  'cannon-hen': also('Fire something of yours into the basket too.', touch(DRAWN, 'cup')),
+  'cannon-baggage': ink(1.2),
+  'cannon-relay': circles,
+  'cannon-salute': time(14.8),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

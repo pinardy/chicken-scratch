@@ -1,5 +1,5 @@
 import type { Body } from 'planck';
-import { animalParts, crowParts, dogParts, goatParts, pigParts, sheepParts } from '../animals';
+import { animalParts, crowParts, dogParts, facing, goatParts, pigParts, sheepParts } from '../animals';
 import type { Crow, Crows } from '../crow';
 import type { Game, PieceInstance, Pose } from '../engine';
 import { TELL, LUNGE, goatDots, type Goat } from '../goat';
@@ -107,6 +107,7 @@ export function outlineOf(game: Game, { def, body }: PieceInstance): Vec[][] {
   if (dog) return dogParts(dog.w, dog.dir);
   const sheep = game.herd?.sheep.find((s) => s.body === body);
   if (sheep) return sheepParts(sheep.w, sheep.dir);
+  if (game.hush?.isAwake(body) && def.shape.kind === 'dog') return dogParts(def.shape.w, facing(def));
   const goat = game.goats?.goats.find((g) => g.body === body);
   return goat && butting(goat, true).down ? goatParts(goat.w, goat.dir).trunk : animalParts(def);
 }

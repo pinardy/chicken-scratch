@@ -21,6 +21,7 @@ import { bellPath } from './bell';
 import { hivePath } from './bees';
 import { paintCan } from './can';
 import { cartPath } from './cart';
+import { paintDomino } from './domino';
 import { eggPath, eggRadius, paintEgg } from './egg';
 import { paintTag } from './flame';
 import { paintHat, paintPlumage } from './hen';
@@ -32,6 +33,7 @@ import { paintIron, paintPail } from './magnet';
 import { paintSnowball, paintSnowCap } from './snow';
 import { paintRod } from './storm';
 import { paintOneway } from './oneway';
+import { paintPlanet } from './planets';
 import { cornPath } from './popcorn';
 import { COLORS, P, SH, TAU } from './theme';
 import { halfPath, paintHalfNail, paintThin } from './thin';
@@ -56,11 +58,11 @@ function skinOf(def: PieceDef): Skin {
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
  * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, burrow.ts, mushrooms.ts, crate.ts, glass.ts, fire.ts,
- * mill.ts, turnstile.ts, gears.ts, cart.ts, sling.ts, snips.ts, mole.ts, geyser.ts, rocket.ts, lift.ts, scales.ts, animals.ts, follower.ts, bees.ts, bell.ts, beam.ts, hatching.ts, vine.ts and popcorn.ts, and live.ts for stars).
+ * mill.ts, turnstile.ts, gears.ts, cart.ts, sling.ts, snips.ts, mole.ts, geyser.ts, bubbles.ts, rocket.ts, lift.ts, scales.ts, animals.ts, hush.ts, follower.ts, bees.ts, bell.ts, beam.ts, hatching.ts, vine.ts, paint.ts and popcorn.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.mushroom || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
-  if (def.vine || def.bees || def.bell || def.bud || isBeltPiece(def) || isFollower(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.geyser || def.rocket || def.lift || def.scale || isHub(def) || isAnimal(def.shape)) return null;
+  if (def.dye || def.vine || def.bees || def.bell || def.bud || isBeltPiece(def) || isFollower(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.cannon || def.geyser || def.wand || def.rocket || def.lift || def.scale || isHub(def) || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';
 }
 
@@ -90,6 +92,11 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
     ctx.strokeStyle = edge;
     ctx.lineWidth = 0.05;
     ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (def.planet) {
+    paintPlanet(ctx, def);
     ctx.restore();
     return;
   }
@@ -133,6 +140,9 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
       break;
     case 'hay':
       edge = paintHay(ctx, def);
+      break;
+    case 'domino':
+      edge = paintDomino(ctx, def);
       break;
     case 'plank':
       edge = paintPlank(ctx, def);

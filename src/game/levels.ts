@@ -51,6 +51,12 @@ import { COUNTY_LEVELS } from './chapters/county';
 import { SCALE_LEVELS } from './chapters/scales';
 import { BEAM_LEVELS } from './chapters/beams';
 import { TRACTOR_LEVELS } from './chapters/tractor';
+import { HUSH_LEVELS } from './chapters/hush';
+import { BUBBLE_LEVELS } from './chapters/bubbles';
+import { PAINT_LEVELS } from './chapters/paint';
+import { TILE_LEVELS } from './chapters/tiles';
+import { CANNON_LEVELS } from './chapters/cannon';
+import { PLANET_LEVELS } from './chapters/planets';
 import { NIGHT_LEVELS } from './chapters/night';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
@@ -672,6 +678,12 @@ export const LEVELS: LevelDef[] = [
   SCALE_LEVELS,
   BEAM_LEVELS,
   TRACTOR_LEVELS,
+  HUSH_LEVELS,
+  BUBBLE_LEVELS,
+  PAINT_LEVELS,
+  TILE_LEVELS,
+  CANNON_LEVELS,
+  PLANET_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -739,6 +751,12 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'scales', label: 'Scales', blurb: 'A pan on either side. Get the weight just right, and they hang level.' },
   { id: 'beams', label: 'Sunbeams', blurb: 'Light bounces off your lines. Send it round the corner, to the sunflowers.' },
   { id: 'tractor', label: 'Tractor', blurb: 'It has an engine, and no wheels. Draw them on, and off it goes.' },
+  { id: 'hush', label: 'Hush', blurb: 'The dog is asleep. Set things down gently, and he stays that way.' },
+  { id: 'bubbles', label: 'Bubbles', blurb: 'Up they float, with a hen inside if you like. They burst on anything you draw.' },
+  { id: 'paint', label: 'Paint', blurb: 'Under the shower and out in red. Every nest wants its own colour.' },
+  { id: 'tiles', label: 'Dominoes', blurb: 'Tip the first one, and the rest sort themselves out.' },
+  { id: 'cannon', label: 'Cannon', blurb: 'In at the mouth, and out again with a bang.' },
+  { id: 'planets', label: 'Little planets', blurb: 'Every one of them has a pull of its own, and down is wherever it is.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

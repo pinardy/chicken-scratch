@@ -2,6 +2,7 @@ import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
 import { EARTH } from './moon';
+import { planetAt, pullOn } from './planets';
 import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
@@ -180,6 +181,8 @@ export class Eggs {
         const aside = blows ? this.world.getGravity().x * dt * turnOf(egg.body) : 0;
         push[0] += aside;
         net[0] += aside;
+        const planet = blows && pullOn(egg.body);
+        if (planet) for (const sum of [push, net]) [sum[0], sum[1]] = [sum[0] + planet.x * dt, sum[1] + planet.y * dt];
         const recent = this.recent.get(egg)!;
         recent.push({ push, net });
         if (recent.length > BLOW_STEPS) recent.shift();
@@ -236,7 +239,8 @@ export class Eggs {
     let on = body;
     let spot = new Vec2(p.x, 0);
     let up = new Vec2(0, 1);
-    this.world.rayCast(new Vec2(p.x, p.y), new Vec2(p.x, turnOf(body) < 0 ? p.y + 20 : -0.5), (f, point, normal, fraction) => {
+    const world = planetAt(this.world, p.x, p.y);
+    this.world.rayCast(new Vec2(p.x, p.y), world ? new Vec2(...world.at) : new Vec2(p.x, turnOf(body) < 0 ? p.y + 20 : -0.5), (f, point, normal, fraction) => {
       if (f.isSensor() || f.getBody() === body) return -1;
       on = f.getBody();
       spot = point.clone();

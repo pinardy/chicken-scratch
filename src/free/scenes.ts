@@ -150,5 +150,17 @@ export const SCENES: Scene[] = [
     ]),
     { x: 5, y: 1.5, w: 5, h: 10 },
   ),
+  scene('worlds', 'Little worlds', 97, [
+    ['planet', 3, 8.2, { shape: { kind: 'ball', r: 1.2 }, planet: { reach: 2.8, pull: 14 } }],
+    ['planet', 7, 5.4, { shape: { kind: 'ball', r: 1.6 }, planet: { reach: 3, pull: 20 } }],
+    ['hen', 3.1, 9.9],
+    ['chick', 1.7, 7.2],
+    ['hen', 7.4, 3.35],
+    ['chick', 5.2, 6.3],
+    ['hay', 4.5, 12.4],
+    ['cannonball', 1.6, 12.6],
+    ['egg', 8.6, 0.4],
+    ['trampoline', 3, 0.4, mat(2.4, 7, -6)],
+  ]),
   scene('empty', 'Empty yard', 2, []),
 ];

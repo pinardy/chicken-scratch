@@ -2,6 +2,7 @@ import { NUM } from '../../editor/limits';
 import { RIM, patch, resize } from '../../editor/ops';
 import { LID, tossHeight } from '../../game/mole';
 import { SHY } from '../../game/herd';
+import { HAND, carries, describeNap, loudness } from '../../game/hush';
 import { TWIG } from '../../game/legs';
 import { BOARD_H, BOARD_W, type PieceDef, type Vec } from '../../game/types';
 import { seconds } from './GoalPanel';
@@ -103,6 +104,17 @@ export function DogFields({ p, onChange }: Props) {
     <>
       <p className="field-note">Every line and every dot calls him to where it ends. He walks, and never jumps. Anything in his way that is heavier than {TWIG} metres of line stops him.</p>
       <Slider label="Speed" value={p.herds ?? 2.5} min={NUM.herds.min} max={NUM.herds.max} step={0.1} show={(v) => `${v.toFixed(1)} m/s`} onChange={(herds) => onChange((q) => ({ ...q, herds }), 'herds')} />
+      <Faces p={p} onChange={onChange} />
+      <Size p={p} onChange={onChange} min={NUM.dogW.min} max={NUM.dogW.max} />
+    </>
+  );
+}
+
+export function SleeperFields({ p, onChange }: Props) {
+  return (
+    <>
+      <p className="field-note">A knock makes a ring, and if that reaches him, he wakes up. He hears a hen fall 2 metres from {carries(loudness(4, 2), p.naps ?? 4).toFixed(1)} metres away. Drops of less than {HAND} metres make no noise, and neither do hay, snow, honey, rope, elastic, balloons and popcorn.</p>
+      <Slider label="Sleep" value={p.naps ?? 4} min={NUM.naps.min} max={NUM.naps.max} step={0.5} show={describeNap} onChange={(naps) => onChange((q) => ({ ...q, naps }), 'naps')} />
       <Faces p={p} onChange={onChange} />
       <Size p={p} onChange={onChange} min={NUM.dogW.min} max={NUM.dogW.max} />
     </>

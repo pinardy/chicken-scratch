@@ -1,4 +1,5 @@
 import { CRACK_AT, SPILL_TIME, safeDrop, type Egg, type Eggs } from '../eggs';
+import { planetAt, pullOn, upOn } from '../planets';
 import { turnOf } from '../turns';
 import type { PieceDef } from '../types';
 import { COLORS, P, SH, TAU, strokeMark } from './theme';
@@ -112,6 +113,33 @@ export function paintCracks(ctx: Ctx, egg: Egg): void {
 export function paintSafeDrop(ctx: Ctx, { body, def, limit }: Egg, gravity: number): void {
   const r = eggRadius(def);
   const { x, y } = body.getPosition();
+  const up = upOn(body);
+  const planet = up && planetAt(body.getWorld(), x, y);
+  if (planet) {
+    // The same as below, seen from the planet, which stops it if it is nearer than that.
+    const pull = pullOn(body)!;
+    const drop = safeDrop(limit, Math.hypot(pull.x, pull.y));
+    const ground = Math.hypot(x - planet.at[0], y - planet.at[1]) - planet.r;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(up[1], up[0]) - Math.PI / 2);
+    ctx.setLineDash([0.1, 0.12]);
+    ctx.lineCap = 'butt';
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(0, -Math.max(r, Math.min(ground, drop - r)));
+    strokeMark(ctx, 0.05, 'ink');
+    if (drop <= ground - r) {
+      ctx.translate(0, -drop);
+      eggPath(ctx, r);
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.45)';
+      ctx.fill();
+      strokeMark(ctx, 0.05, 'ink');
+    }
+    ctx.restore();
+    return;
+  }
   // Where things fall up it hangs above.
   const way = turnOf(body) < 0 ? -1 : 1;
   const low = y - way * safeDrop(limit, gravity);

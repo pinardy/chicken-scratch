@@ -3,13 +3,14 @@ import type { DailyPick } from './components/Daily';
 import { Henhouse } from './components/Henhouse';
 import { JourneyNote } from './components/Journey';
 import { LevelNav, LevelNews } from './components/LevelNav';
+import { forgetFilter } from './components/LevelFilter';
 import { LevelSelect } from './components/LevelSelect';
 import { LINK_PREFIX, type Place } from './components/editor/place';
 import type { Booth } from './components/fair/booths';
 import { countFeathers, loadFeathers, saveFeathers } from './game/feathers';
 import { keepEarned, keepFeathered, rewardFor, totalStars, type Reward } from './game/flock';
 import { LEGS, STOPS, arrive, legOf, neighbourStop, rememberStop, type Arrival } from './game/journey';
-import { LEVELS } from './game/levels';
+import { LEVELS, type SectionId } from './game/levels';
 import { neighbour } from './game/neighbours';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
 import type { Result } from './game/types';
@@ -26,12 +27,14 @@ const FreePlay = lazy(() => import('./components/free/FreePlay'));
 const JourneyScreen = lazy(() => import('./components/JourneyScreen'));
 const Fairground = lazy(() => import('./components/fair/Fairground'));
 const StickerBook = lazy(() => import('./components/stickers/StickerBook'));
+const TallyBoard = lazy(() => import('./components/stats/TallyBoard'));
 
 /** History entries carry the open screen, so the browser/Android back button returns to the level list. */
 interface NavState {
   level?: number;
   henhouse?: boolean;
   stickers?: boolean;
+  tally?: boolean;
   /** Not the date: whoever comes back to it the next morning gets the new one. */
   daily?: DailyPick;
   /** Somewhere among the player's own levels, or a level someone sent them. */
@@ -79,6 +82,7 @@ export function App() {
   // Survives a reload, because the history entry does.
   const [inHenhouse, setInHenhouse] = useState(() => (history.state as NavState | null)?.henhouse === true);
   const [inStickers, setInStickers] = useState(() => (history.state as NavState | null)?.stickers === true);
+  const [inTally, setInTally] = useState(() => (history.state as NavState | null)?.tally === true);
   const [daily, setDaily] = useState(dailyPick);
   const [workshop, setWorkshop] = useState(workshopPlace);
   const [inFree, setInFree] = useState(() => (history.state as NavState | null)?.free === true);
@@ -91,7 +95,7 @@ export function App() {
   const latest = useRef(progress);
   const latestFeathers = useRef(feathers);
   /** Where the player was last; the level list puts focus back there. */
-  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | null>(journeyPlace() ? 'journey' : fairPlace() ? 'fair' : dailyPick() && 'daily');
+  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | 'tally' | { chapter: SectionId } | null>(journeyPlace() ? 'journey' : fairPlace() ? 'fair' : dailyPick() && 'daily');
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 300));
@@ -99,9 +103,11 @@ export function App() {
     // What the saved progress has earned already goes into the sticker book, without a word.
     idle(() => void import('./components/stickers/StickerToasts').then((m) => m.startStickers()));
     const onPop = (e: PopStateEvent) => {
-      const { level, henhouse, free, stickers } = (e.state as NavState | null) ?? {};
+      const { level, henhouse, free, stickers, tally } = (e.state as NavState | null) ?? {};
       setInStickers(stickers === true);
       if (stickers) cameFrom.current = 'stickers';
+      setInTally(tally === true);
+      if (tally) cameFrom.current = 'tally';
       setInFree(free === true);
       if (free) cameFrom.current = 'free';
       setInHenhouse(henhouse === true);
@@ -163,6 +169,12 @@ export function App() {
     setInStickers(true);
   }, []);
 
+  const openTally = useCallback(() => {
+    cameFrom.current = 'tally';
+    navigate('push', { tally: true });
+    setInTally(true);
+  }, []);
+
   const openDaily = useCallback((pick: DailyPick) => {
     cameFrom.current = 'daily';
     navigate('push', { daily: pick });
@@ -214,7 +226,7 @@ export function App() {
 
   const back = useCallback(() => {
     const state = history.state as NavState | null;
-    if (typeof state?.level === 'number' || state?.henhouse || state?.stickers || state?.daily || state?.free || state?.fair || state?.journey) history.back();
+    if (typeof state?.level === 'number' || state?.henhouse || state?.stickers || state?.tally || state?.daily || state?.free || state?.fair || state?.journey) history.back();
     else {
       setInFree(false);
       setFair(null);
@@ -222,9 +234,20 @@ export function App() {
       setPlaying(null);
       setInHenhouse(false);
       setInStickers(false);
+      setInTally(false);
       setDaily(null);
     }
   }, []);
+
+  /** From the tally board to a floor of the barn, whatever the filter was set to. */
+  const toChapter = useCallback(
+    (chapter: SectionId) => {
+      cameFrom.current = { chapter };
+      forgetFilter();
+      back();
+    },
+    [back],
+  );
 
   const onSolved = useCallback((levelId: string, result: Result) => {
     const before = latest.current;
@@ -338,6 +361,14 @@ export function App() {
     );
   }
 
+  if (playing === null && inTally) {
+    return (
+      <Suspense fallback={<main className="select" aria-busy="true" />}>
+        <TallyBoard onBack={back} onChapter={toChapter} onBegin={() => open(0)} />
+      </Suspense>
+    );
+  }
+
   if (playing === null) {
     return (
       <LevelSelect
@@ -351,6 +382,7 @@ export function App() {
         onFree={openFree}
         onFair={() => openFair('hub')}
         onStickers={openStickers}
+        onTally={openTally}
         onJourney={openJourney}
         returnTo={cameFrom.current}
       />

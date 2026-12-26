@@ -273,6 +273,23 @@ describe('free play', () => {
     expect(game.piece('hen')!.body.getPosition().y).toBeLessThan(1);
   });
 
+  it('keeps hens in their bubbles when the board changes, and has them burst when somebody pulls', () => {
+    const wand: PieceDef = { id: 'wand', shape: { kind: 'box', w: 0.8, h: 0.8 }, x: 5, y: 0.4, fixed: true, wand: { every: 20, first: 1, size: 0.6 } };
+    const plain = yard([wand, hen('hen', 5, 1.26)]);
+    let game = yard([wand, hen('hen', 5, 1.26)]);
+    run(plain, 5);
+    run(game, 3);
+    const now = game.board();
+    game = game.changed({ now, next: putIn(now, 'shelf', [1, 9])!.level });
+    run(game, 2);
+    const at = (g: FreeGame) => g.piece('hen')!.body.getPosition();
+    expect(game.bubbles!.holds(game.piece('hen')!.body)).toBe(true);
+    expect(at(game).y).toBeCloseTo(at(plain).y, 6);
+    expect(game.grab(game.piece('hen')!.body, [at(game).x, at(game).y])).toBe(true);
+    run(game, 0.1);
+    expect(game.bubbles!.count.bubblesBurst).toBe(1);
+  });
+
   it('feeds corn to hens, who grow by it', () => {
     let game = yard([hen('hen', 5, 6), { id: 'corn', shape: { kind: 'star', r: 0.45 }, x: 5, y: 3 }]);
     let fed = 0;

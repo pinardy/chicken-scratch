@@ -3,6 +3,7 @@ import { nameOf } from '../../editor/catalog';
 import type { Handle } from '../../editor/handles';
 import { itemAt, type Guides, type Sel } from '../../editor/ops';
 import { boundsOf, localBox, toBoard } from '../../editor/shapes';
+import { walkRound } from '../../game/planets';
 import { COLORS, P, strokeMark, toWorldSpace, type View } from '../../game/render/theme';
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../../game/types';
 
@@ -40,7 +41,7 @@ export function paintMarks(canvas: HTMLCanvasElement, view: View, { level, sel, 
     ctx.setLineDash([]);
   });
   for (const p of level.pieces) {
-    if (p.patrol) paintWalk(ctx, p);
+    if (p.patrol) paintWalk(ctx, p, walkRound(level.pieces, p)?.planet);
     if (p.drops) paintErrand(ctx, p, p.drops);
   }
   paintTunnels(ctx, level, sel);
@@ -53,7 +54,7 @@ export function paintMarks(canvas: HTMLCanvasElement, view: View, { level, sel, 
       ctx.fillStyle = 'rgba(240, 194, 79, 0.4)';
       ctx.fill();
     } else if (item.type === 'piece') {
-      outline(ctx, item.def);
+      outline(ctx, { ...item.def, angle: walkRound(level.pieces, item.def)?.angle ?? item.def.angle });
       if (item.def.spring) paintBounce(ctx, item.def);
       if (item.def.lamp) paintReach(ctx, item.def, item.def.lamp);
     } else {
@@ -151,11 +152,31 @@ function paintBounce(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   }
 }
 
-/** The fox's beat, along his feet. */
-function paintWalk(ctx: CanvasRenderingContext2D, def: PieceDef): void {
+/** The fox's beat, along his feet. On a planet it goes all the way round. */
+function paintWalk(ctx: CanvasRenderingContext2D, def: PieceDef, round?: PieceDef): void {
   const y = boundsOf(def).y0 + 0.12;
   const { to } = def.patrol!;
   const dir = to < def.x ? -1 : 1;
+  if (round?.shape.kind === 'ball') {
+    const r = round.shape.r + 0.12;
+    const start = Math.atan2(def.y - round.y, def.x - round.x);
+    ctx.save();
+    ctx.translate(round.x, round.y);
+    ctx.rotate(start);
+    ctx.setLineDash([0.16, 0.14]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, -dir * (Math.PI * 2 - 0.5), dir > 0);
+    strokeMark(ctx, 0.05);
+    ctx.setLineDash([]);
+    ctx.rotate(dir * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(r + 0.16, dir * 0.2);
+    ctx.lineTo(r, 0);
+    ctx.lineTo(r - 0.16, dir * 0.2);
+    strokeMark(ctx, 0.05);
+    ctx.restore();
+    return;
+  }
   ctx.setLineDash([0.16, 0.14]);
   line(ctx, [def.x, y], [to, y]);
   strokeMark(ctx, 0.05);

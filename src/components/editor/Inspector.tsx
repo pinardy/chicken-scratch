@@ -8,9 +8,10 @@ import { henDrop } from '../../game/crates';
 import { safeDrop } from '../../game/eggs';
 import { METAL_DENSITY } from '../../game/magnets';
 import { gravityOf } from '../../game/moon';
+import { ringOf } from '../../game/planets';
 import { PUFF } from '../../game/popcorn';
 import type { LevelDef, PieceDef } from '../../game/types';
-import { CrowFields, DogFields, GoatFields, MoleFields, PigFields, SheepFields } from './AnimalFields';
+import { CrowFields, DogFields, GoatFields, MoleFields, PigFields, SheepFields, SleeperFields } from './AnimalFields';
 import { BudFields, SpotlightFields } from './BeamFields';
 import { BellFields } from './BellFields';
 import { CanFields, VineFields } from './VineFields';
@@ -20,6 +21,8 @@ import { BatteryNote, BulbFields, NeedsPower } from './CircuitFields';
 import { CoatField, takesCoat } from './CoatField';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
+import { CannonFields } from './CannonFields';
+import { DominoFields } from './DominoFields';
 import { GeyserFields } from './GeyserFields';
 import { ScaleFields } from './ScaleFields';
 import { seconds } from './GoalPanel';
@@ -31,10 +34,12 @@ import { HubFields } from './HubFields';
 import { MillFields } from './MillFields';
 import { MushroomFields } from './MushroomFields';
 import { OnewayFields, TurnstileFields } from './OnewayFields';
+import { DyerFields, TakesField } from './PaintFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
 import { TractorFields } from './TractorFields';
+import { WandFields } from './WandFields';
 
 interface Props {
   level: LevelDef;
@@ -103,6 +108,8 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
           <BurrowFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.lift ? (
           <LiftFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' && item.def.skin === 'domino' ? (
+          <DominoFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' ? (
           <PieceFields p={item.def} gravity={gravityOf(level)} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
         ) : item.type === 'line' ? (
@@ -315,6 +322,7 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
           {loose}
           {size('Width', 'w', kind === 'basket' ? 0.8 : 0.3, 5)}
           {size('Height', 'h', kind === 'basket' ? 0.5 : 0.3, 5)}
+          {kind === 'basket' && <TakesField p={p} onChange={onChange} />}
           {angle}
           {weight}
           {burns}
@@ -511,14 +519,22 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <HiveFields p={p} onChange={onChange} />;
     case 'bell':
       return <BellFields p={p} onChange={onChange} />;
+    case 'dyer':
+      return <DyerFields p={p} onChange={onChange} />;
+    case 'cannon':
+      return <CannonFields p={p} gravity={gravity} onChange={onChange} />;
     case 'geyser':
       return <GeyserFields p={p} gravity={gravity} onChange={onChange} />;
+    case 'wand':
+      return <WandFields p={p} onChange={onChange} />;
     case 'mole':
       return <MoleFields p={p} gravity={gravity} onChange={onChange} />;
     case 'pig':
       return <PigFields p={p} onChange={onChange} />;
     case 'dog':
       return <DogFields p={p} onChange={onChange} />;
+    case 'sleeper':
+      return <SleeperFields p={p} onChange={onChange} />;
     case 'sheep':
       return <SheepFields p={p} onChange={onChange} />;
     case 'vine':
@@ -531,6 +547,19 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <SpotlightFields p={p} onChange={onChange} />;
     case 'bud':
       return <BudFields p={p} onChange={onChange} />;
+    case 'planet': {
+      const { pull, reach } = p.planet!;
+      const word = (v: number) => (v < 8 ? 'gentle' : v < 13 ? 'as on the farm' : v < 24 ? 'strong' : 'very strong');
+      return (
+        <>
+          <p className="field-note">Inside the ring everything falls towards the planet. Where two rings overlap, the nearer planet wins.</p>
+          <Slider label="Pull" value={pull} min={NUM.planetPull.min} max={NUM.planetPull.max} step={1} show={(v) => `${v}, ${word(v)}`} onChange={(v) => set({ planet: { reach, pull: v } }, 'pull')} />
+          <Slider label="Ring" value={ringOf(p)} min={NUM.planetReach.min} max={NUM.planetReach.max} step={0.1} show={(v) => `${m(v)} from the middle`} onChange={(v) => set({ planet: { reach: Math.max(v, ringOf({ ...p, planet: { reach: 0, pull } })), pull } }, 'reach')} />
+          <Slider label="Size" value={w / 2} min={NUM.planetR.min} max={NUM.planetR.max} step={0.05} show={(v) => m(v * 2)} onChange={(r) => onChange((q) => resize(q, { w: r * 2 }), 'w')} />
+          <p className="field-note">A fox who paces walks right round it, if you stand him on it. Pigs, sheep, dogs and lifts take no notice of it.</p>
+        </>
+      );
+    }
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

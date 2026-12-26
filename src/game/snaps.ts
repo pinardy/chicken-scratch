@@ -8,6 +8,7 @@ import type { Honey } from './honey';
 import { heldTo, moveJoint } from './joints';
 import { EARTH, weightIn } from './moon';
 import type { Mushrooms } from './mushrooms';
+import type { Paint } from './paint';
 import type { Pond } from './pond';
 import type { Ropes } from './rope';
 import type { PieceDef, Vec } from './types';
@@ -52,6 +53,7 @@ interface Board {
   readonly honey: Honey | null;
   readonly fires: Fires | null;
   readonly mushrooms: Mushrooms | null;
+  readonly paint: Paint | null;
 }
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 1, h: 0.15 });
@@ -141,6 +143,7 @@ export class Snaps {
       board.pond?.join(half, piece.body);
       board.yard?.join(piece.body);
       board.mushrooms?.parted(body, piece.body);
+      board.paint?.parted(body, piece.body);
       return { piece, middle };
     });
 
