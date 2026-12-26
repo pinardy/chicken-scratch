@@ -109,9 +109,9 @@ export class Hatching {
   }
 
   private warmth(body: Body): Clutch['by'] {
-    const { fires, rockets, pond, pieces } = this.game;
+    const { fires, rockets, geysers, pond, pieces } = this.game;
     if (pond?.isWet(body)) return null;
-    if (fires?.warms(body, GLOW) || rockets?.warms(body, GLOW)) return 'fire';
+    if (fires?.warms(body, GLOW) || rockets?.warms(body, GLOW) || geysers?.wets(body)) return 'fire';
     const { x, y } = body.getPosition();
     const cosy = pieces.some((p) => {
       if (!isHen(p.def) || !p.body.isActive()) return false;

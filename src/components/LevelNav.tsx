@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { neighbour, type Way } from '../game/neighbours';
-import type { Progress } from '../game/storage';
-import type { LevelDef } from '../game/types';
+import type { Neighbour, Way } from '../game/neighbours';
 import { LockIcon } from './icons';
 
 interface Props {
-  levels: LevelDef[];
-  index: number;
-  progress: Progress;
+  /** What is on either side: of a level in the barn, or of a stop on the journey. */
+  find: (way: Way) => Neighbour;
+  /** How many there are in all. */
+  count: number;
   onGo: (index: number) => void;
 }
 
@@ -17,11 +16,11 @@ let focused: Way | null = null;
 const KEY: Record<Way, string> = { prev: '[', next: ']' };
 
 /** Two arrow boards, as on a signpost, with the numbers of the levels they lead to. */
-export function LevelNav({ levels, index, progress, onGo }: Props) {
+export function LevelNav({ find, count, onGo }: Props) {
   const arrows = useRef<Partial<Record<Way, HTMLButtonElement | null>>>({});
 
   const go = (way: Way) => {
-    const { index: to, open } = neighbour(levels, index, way, progress);
+    const { index: to, open } = find(way);
     if (!open) return;
     focused = document.activeElement === arrows.current[way] ? way : null;
     onGo(to);
@@ -48,8 +47,8 @@ export function LevelNav({ levels, index, progress, onGo }: Props) {
   return (
     <nav className="level-nav" aria-label="Neighbouring levels">
       {(['prev', 'next'] as const).map((way) => {
-        const { index: to, open, label } = neighbour(levels, index, way, progress);
-        const exists = to >= 0 && to < levels.length;
+        const { index: to, open, label } = find(way);
+        const exists = to >= 0 && to < count;
         return (
           <button
             key={way}
@@ -75,8 +74,7 @@ export function LevelNav({ levels, index, progress, onGo }: Props) {
 }
 
 /** Tells screen readers which level they are on now. It stays put while the levels change around it. */
-export function LevelNews({ number, title }: { number: number; title: string }) {
-  const now = `Level ${number}, ${title}`;
+export function LevelNews({ now }: { now: string }) {
   const told = useRef(now);
   const [news, setNews] = useState('');
   useEffect(() => {

@@ -26,8 +26,19 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   pieces.push(...pieces.filter((p) => p.rocket).map((p): PieceDef => ({ ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.85) })));
   // And to wake every hive with.
   pieces.push(...pieces.filter((p) => p.bees).map((p): PieceDef => ({ ...CATALOG.cannonball.make(), id: `${p.id}knock`, x: p.x, y: p.y + 1.6 })));
+  // Something to ring every bell with, and a tune for them all.
+  const bells = pieces.filter((p) => p.bell);
+  bells.forEach((p, i) => (p.bell = 1 + ((3 * i) % 8)));
+  pieces.push(...bells.map((p): PieceDef => ({ ...CATALOG.cannonball.make(), id: `${p.id}knock`, x: p.x + 0.1, y: p.y + 1.8 })));
+  // And to pop every kernel with, a few of them at once.
+  pieces.push(...pieces.filter((p) => p.pops).flatMap((p): PieceDef[] => [
+    ...[1, 2, 3].map((i): PieceDef => ({ ...p, id: `${p.id}k${i}`, y: p.y + i * 0.52 })),
+    { ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.9) },
+  ]));
   // Something to eat for every pig.
   pieces.push(...pieces.filter((p) => p.shape.kind === 'pig').map((p): PieceDef => ({ ...CATALOG.corn.make(), id: `${p.id}corn`, x: 10 - p.x, y: p.y })));
+  // And water for every pot, from a can that is upside down for as long as it falls.
+  pieces.push(...pieces.filter((p) => p.vine).map((p): PieceDef => ({ ...CATALOG.can.make(), id: `${p.id}can`, x: p.x, y: Math.min(13, p.y + 2.5), angle: -120 })));
   const wired = pieces.filter((p) => p.gate || p.belt);
   const holes = pieces.filter((p) => p.burrow);
   const lifts = pieces.filter((p) => p.lift);
@@ -51,7 +62,16 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     for (const p of pieces) if ((p.wind || p.magnet || p.gate || p.belt || p.turn) && dice() < 0.7) p.wired = true;
     pieces.push({ ...CATALOG.battery.make(), id: 'power', x: shapes[0].points[0][0], y: Math.max(0.4, shapes[0].points[0][1] - 0.6) });
   }
-  const level = { ...(stamps && { stamps }), inks: [...inks, 'copper' as const], erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }), ...(dice() < 0.4 && { storm: { every: 2 + dice() * 2 } }), ...(seed % 4 === 1 && { upside: [{ x: 1 + dice() * 5, y: dice() * 5, w: 4, h: 3 + dice() * 5 }, { x: 0, y: 5, w: 4, h: 5 }] }) };
+  // In a few of them a motor and a hub that winds up a gate or needs power, with a wheel drawn on each.
+  if (seed % 6 === 5) {
+    const at: Vec = [1.5 + dice() * 5, 2 + dice() * 9];
+    const opens = pieces.find((p) => p.gate)?.id;
+    pieces.push({ ...CATALOG.hub.make(), id: 'motor', x: at[0], y: at[1], hub: { turn: dice() < 0.5 ? 90 : -200 }, wired: seed % 4 === 1 }, { ...CATALOG.hub.make(), id: 'winder', x: at[0] + 2, y: at[1], hub: { turn: 0, ...(opens && { opens }) } });
+    if (!stamps) [0, 1].forEach((i) => (shapes[i].points = Array.from({ length: 13 }, (_, k): Vec => [at[0] + 2 * i + (0.7 + 0.3 * dice()) * Math.cos(k * 0.52), at[1] + 0.9 * Math.sin(k * 0.52)])));
+  }
+  const level = { ...(stamps && { stamps }), ...(bells.length && { tune: bells.map((p) => p.id) }), inks: [...inks, 'copper' as const, 'elastic' as const], erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }), ...(dice() < 0.4 && { storm: { every: 2 + dice() * 2 } }), ...(seed % 4 === 1 && { upside: [{ x: 1 + dice() * 5, y: dice() * 5, w: 4, h: 3 + dice() * 5 }, { x: 0, y: 5, w: 4, h: 5 }] }) };
+  // Elastic in a few of them, thrown for after all the rest so that that stays as it was.
+  if (seed % 5 === 2) for (const s of shapes) if (dice() < 0.6) s.ink = 'elastic';
   // And some of them get tipped, to one side and the other (see tumble).
   return { level: { ...level, ...(seed % 4 === 1 && { tilt: 10 + (seed % 31) }) }, pieces, shapes };
 }

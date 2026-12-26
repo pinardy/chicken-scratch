@@ -1,6 +1,8 @@
 import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
+import { facing, sheepParts } from './animals';
 import { cartPlan } from './carts';
+import { isRope } from './inks';
 import { paceIn, weightIn } from './moon';
 import { turnOf } from './turns';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
@@ -117,7 +119,7 @@ export class Pond {
     const round = points.length === 1;
     const edge = points.flatMap((p) => circle(p, halfWidth, 8));
     // Rope joins link by link. Each sinks like the short line it is, and none of them holds water out.
-    this.add(body, edge, ink === 'ice' ? ICE_LIFT : INK_LIFT, round, !round && ink !== 'rope');
+    this.add(body, edge, ink === 'ice' ? ICE_LIFT : INK_LIFT, round, !round && !isRope(ink));
   }
 
   private add(body: Body, points: Vec[], lift: number, round: boolean, vessel = !round): void {
@@ -281,7 +283,8 @@ function ballOutline(r: number): Vec[] {
   return circle([0, 0], r * Math.sqrt((2 * Math.PI) / n / Math.sin((2 * Math.PI) / n)), n);
 }
 
-function pieceOutline({ shape: s }: PieceDef): Vec[] {
+function pieceOutline(def: PieceDef): Vec[] {
+  const s = def.shape;
   switch (s.kind) {
     case 'ball':
       return ballOutline(s.r);
@@ -296,6 +299,9 @@ function pieceOutline({ shape: s }: PieceDef): Vec[] {
       const { r, axles, parts } = cartPlan(s);
       return [...parts.flat(), ...axles.flatMap((at) => circle(at, r, 8))];
     }
+    // Wool floats. No other animal does.
+    case 'sheep':
+      return sheepParts(s.w, facing(def)).flat();
     default:
       return [];
   }

@@ -1,4 +1,5 @@
 import type { Game } from '../engine';
+import { isRope } from '../inks';
 import { across, reflect } from '../mirror';
 import { DOT_R, HALF, STROKE_W } from '../stroke';
 import { stampLine, type StampPose } from '../stamps';
@@ -55,7 +56,7 @@ function paintHeld(ctx: CanvasRenderingContext2D, game: Game, { ink, fits }: Hel
     }
     // What it would stick or be tied to.
     if (game.honey) paintWetSpots(ctx, game.honey.preview(line, line.length > 1 ? HALF : DOT_R, ink), ink === 'honey' ? line : []);
-    if (game.ropes && ink === 'rope') paintWetKnots(ctx, line, game.ropes.preview(line));
+    if (game.ropes && isRope(ink)) paintWetKnots(ctx, line, game.ropes.preview(line, ink === 'elastic'), ink);
   } else {
     const { globalAlpha } = ctx;
     ctx.globalAlpha = globalAlpha * 0.55;

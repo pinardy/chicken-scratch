@@ -11,6 +11,7 @@ export type Vec = [number, number];
  *  - egg: for `ball`; give it `fragile` so that it can break
  *  - basket: for `cup`
  *  - snow: for `ball` (a snowball, which grows as it rolls over snow)
+ *  - kernel: for `ball` with `pops` (a kernel of popcorn)
  *  - hay: for `box` (a bale)
  *  - glass: for `box` with `breaks` (a pane, which shatters)
  *  - plank: light wood, for things that move
@@ -18,7 +19,7 @@ export type Vec = [number, number];
  * Fans, trampolines, foxes, magnets, metal things, buttons, gates and crates are dressed by what they do,
  * and ignore `skin`.
  */
-export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber' | 'snow' | 'glass';
+export type Skin = 'hen' | 'chick' | 'egg' | 'basket' | 'hay' | 'plank' | 'timber' | 'snow' | 'glass' | 'kernel';
 
 export type ShapeDef =
   | { kind: 'ball'; r: number }
@@ -41,7 +42,11 @@ export type ShapeDef =
   /** A crow, w long. He fetches the nearest small thing and drops it somewhere else (see `drops`). */
   | { kind: 'crow'; w: number }
   /** A pig, w long. He trots to any corn he can reach and eats it (see `trots`). */
-  | { kind: 'pig'; w: number };
+  | { kind: 'pig'; w: number }
+  /** A sheepdog, w long. He runs along the lines the player draws (see `herds`). */
+  | { kind: 'dog'; w: number }
+  /** A sheep, w long. It runs from any dog or fox that comes near (see `shies`). */
+  | { kind: 'sheep'; w: number };
 
 export interface PieceDef {
   id: string;
@@ -160,7 +165,7 @@ export interface PieceDef {
   battery?: boolean;
   /** A light bulb, and how far it shines while it is under power. Boxes only, fixed or loose. */
   bulb?: number;
-  /** This fan, magnet, mill or belt only works, and this gate also opens, while it is under power. */
+  /** This fan, magnet, mill, driven hub or belt only works, and this gate also opens, while it is under power. */
   wired?: boolean;
   /** A lightning rod: takes any stroke of lightning without harm. Fixed boxes only. */
   rod?: boolean;
@@ -178,12 +183,34 @@ export interface PieceDef {
   mole?: { every: number; first?: number; kick: number };
   /** Pigs only: how fast he trots, in metres per second. */
   trots?: number;
+  /** A pot with a seed in it. Once it has been watered, a vine this many metres long climbs out of it, up whatever it finds to hold on to. Fixed boxes only. */
+  vine?: number;
+  /** A watering can, and how many seconds it pours for once it has been tipped. Boxes that can move only. */
+  pours?: number;
+  /**
+   * Makes a fixed box a hub, as round as it is wide: whatever is drawn over its middle turns on it. It turns at `turn` degrees per second,
+   * anticlockwise if positive. With 0 it turns freely, and only as something else drives it. While it goes round, it winds open the gate with the id `opens`.
+   */
+  hub?: { turn: number; opens?: string };
+  /**
+   * Makes a fixed box a geyser. Every so many seconds, for the first time after `first` (left out: after `every`), a jet of water shoots out of its
+   * top face (turn it with `angle`) for `lasts` seconds, and carries things `high` metres away from it.
+   */
+  geyser?: { every: number; first?: number; lasts: number; high: number };
+  /** Kernels only (skin `kernel`): seconds next to a fire until it pops, and is popcorn from then on. */
+  pops?: number;
+  /** Dogs only: how fast he runs, in metres per second. */
+  herds?: number;
+  /** Sheep only: how fast it runs from a dog, in metres per second. */
+  shies?: number;
+  /** Makes a fixed box a bell, and which note it has: 1 is the lowest. A knock rings it. */
+  bell?: number;
   /**
    * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
    */
   half?: { broken: 1 | -1; along: boolean; hangs?: boolean };
-  /** Foxes, goats and pigs only: which way he faces when he stands still. */
+  /** Foxes, goats, pigs, dogs and sheep only: which way he faces when he stands still. And for a watering can, which side its spout is on. */
   faces?: 'left' | 'right';
 }
 
@@ -233,13 +260,21 @@ export type Cond =
   | { type: 'eaten'; a: string }
   /** Lightning has struck the piece `a` at least once. */
   | { type: 'struck'; a: string }
+  /** The vine in the pot `a` has grown to its full length. */
+  | { type: 'grown'; a: string }
+  /** The hub `a` is going round right now, or for a free one: something is driving it round. */
+  | { type: 'spinning'; a: string }
+  /** The kernel `a` has popped. The popcorn goes by the same name. */
+  | { type: 'popped'; a: string }
+  /** The bell `a` has rung as often as it comes in the level's `tune`, each time in its turn. Without a tune: it has rung at all. */
+  | { type: 'rung'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'barnyard' | 'night';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'barnyard' | 'night';
 
 /** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
 export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';
@@ -247,7 +282,7 @@ export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
 
@@ -323,6 +358,8 @@ export interface LevelDef {
   upside?: Rect[];
   /** The player can tip the board, by this many degrees at most to either side. */
   tilt?: number;
+  /** The bells to ring, by their ids and in this order. The same one may come more than once. */
+  tune?: string[];
   /** How tall the board is, in metres, if that is more than BOARD_H. Then only part of it is on screen (see camera.ts). Never in a link. */
   tall?: number;
   /** Areas (corner-based) to get the hen to on the way. After a loss the player can go on from the last one. For `tall` levels. */

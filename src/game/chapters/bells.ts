@@ -1,0 +1,165 @@
+import type { Cond, LevelDef, PieceDef } from '../types';
+
+const bell = (id: string, note: number, x: number, y: number, w = 1.2): PieceDef => ({ id, shape: { kind: 'box', w, h: w }, x, y, fixed: true, bell: note });
+const box = (id: string, x: number, y: number, w: number, h: number, angle = 0): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true, ...(angle && { angle }) });
+const hen = (id: string, x: number, y: number): PieceDef => ({ id, shape: { kind: 'ball', r: 0.45 }, x, y, skin: 'hen' });
+const all = (...ids: string[]): Cond[] => ids.map((a) => ({ type: 'rung', a }));
+
+/** One half of the bell tower: a chick, three bells on the way down, and a gap before the second. */
+function side(k: 'L' | 'R', notes: [number, number, number]): PieceDef[] {
+  const [s, X] = k === 'R' ? [-1, (x: number) => 10 - x] : [1, (x: number) => x];
+  const shelf = (id: string, x: number, y: number, w: number, angle = 0) => box(id + k, X(x), y, w, 0.25, angle * s);
+  return [
+    { id: `chick${k}`, shape: { kind: 'ball', r: 0.3 }, x: X(1.45), y: k === 'L' ? 10.05 : 12.75, skin: 'chick' },
+    shelf('run', 1.2, 9.7, 2.4, -8),
+    bell(`high${k}`, notes[0], X(3.5), 8.3, 1),
+    shelf('near', 4.2, 6.9, 0.8, 8),
+    shelf('far', 2.15, 6.7, 0.6, 8),
+    bell(`mid${k}`, notes[1], X(0.5), 5.2, 1),
+    shelf('slide', 2, 3.7, 1.6, -8),
+    bell(`low${k}`, notes[2], X(4.15), 2.6, 1),
+  ];
+}
+
+/** Chapter: bells. Gentlest first. Solutions live in solutions/bells.ts. */
+export const BELL_LEVELS: LevelDef[] = [
+  {
+    id: 'bells-door',
+    title: 'Ding dong',
+    chapter: 'bells',
+    difficulty: 'easy',
+    goal: 'Play the tune on the bells.',
+    hint: 'Drop a dot on the upper bell, a little to the right of its middle. It rolls off that way and falls on the lower one.',
+    intro: 'A knock rings a bell. The tune under the goal shows which one comes first.',
+    guide: [[3.45, 10.3], [4.15, 10.3]],
+    pieces: [bell('hi', 3, 3.4, 8, 1.4), bell('lo', 1, 6, 4, 1.4)],
+    tune: ['hi', 'lo'],
+    win: all('hi', 'lo'),
+    hold: 0,
+    par: { time: 5, shapes: 1 },
+  },
+  {
+    id: 'bells-mice',
+    title: 'Three blind mice',
+    chapter: 'bells',
+    difficulty: 'easy',
+    goal: 'Play the tune. No drawing behind the chicken wire.',
+    hint: 'The hen rings them all on her way down, if she gets that far. Lay a line across the gap for her.',
+    pieces: [
+      box('ledge', 1.3, 11.4, 2.6, 0.3, -8),
+      hen('hen', 0.8, 12.1),
+      bell('three', 3, 3.5, 9.2),
+      box('left', 4.2, 6.6, 1.6, 0.3, -8),
+      box('right', 7.3, 6, 0.6, 0.3, -8),
+      bell('two', 2, 9.4, 5.8),
+      bell('one', 1, 7.8, 1.6),
+    ],
+    tune: ['three', 'two', 'one'],
+    noDraw: [{ x: 0, y: 8.4, w: 10, h: 5.6 }, { x: 0, y: 0, w: 10, h: 5.4 }, { x: 8, y: 5.4, w: 2, h: 3 }],
+    win: all('three', 'two', 'one'),
+    hold: 0,
+    par: { time: 8, shapes: 1 },
+  },
+  {
+    id: 'bells-beat',
+    title: 'Keep the beat',
+    chapter: 'bells',
+    difficulty: 'medium',
+    goal: 'Play the tune on the bells.',
+    hint: 'The mole plays every other note, one every three seconds. Yours go in between, one at a time.',
+    pieces: [
+      box('left', 4.2, 3, 0.3, 6),
+      box('right', 5.8, 3, 0.3, 6),
+      box('lid', 5, 6.15, 1.9, 0.3),
+      { id: 'hill', shape: { kind: 'box', w: 1.3, h: 0.5 }, x: 5, y: 0.25, fixed: true, mole: { every: 3, kick: 11 } },
+      { id: 'ball', shape: { kind: 'ball', r: 0.35 }, metal: true, x: 5, y: 0.85 },
+      bell('one', 1, 5, 5.2),
+      bell('three', 3, 2, 5),
+      bell('five', 5, 8, 5),
+    ],
+    tune: ['three', 'one', 'five', 'one'],
+    win: all('three', 'five', 'one'),
+    hold: 0,
+    par: { time: 9, shapes: 2 },
+  },
+  {
+    id: 'bells-cuckoo',
+    title: 'Cuckoo clock',
+    chapter: 'bells',
+    difficulty: 'medium',
+    goal: 'Play the tune. No drawing behind the chicken wire.',
+    hint: 'Pin a line by its upper end on either side, so that it swings in under the roof. A long line takes longer than a short one.',
+    pieces: [box('roof', 5, 6.7, 2.4, 0.3), box('post', 5, 3.25, 0.3, 6.5), bell('three', 3, 4.1, 5.8), bell('five', 5, 5.9, 5.8)],
+    tune: ['five', 'three'],
+    noDraw: [{ x: 3.2, y: 0, w: 3.6, h: 14 }],
+    pins: 2,
+    win: all('five', 'three'),
+    hold: 0,
+    par: { time: 5, shapes: 2 },
+  },
+  {
+    id: 'bells-buns',
+    title: 'Hot cross hens',
+    chapter: 'bells',
+    difficulty: 'hard',
+    goal: 'Play the tune. No drawing behind the chicken wire.',
+    hint: 'One hen after the other. Lay vanishing ink across the hole, so that the second one waits, and plain ink across the gap that both have to cross.',
+    pieces: [
+      box('hatch1', 0.35, 12.1, 0.7, 0.3),
+      box('hatch2', 2.9, 12.1, 1.4, 0.3),
+      hen('hen2', 1.45, 13.3),
+      box('ledge', 1.9, 10.2, 3.8, 0.3, -7),
+      hen('hen', 2.6, 10.75),
+      bell('three', 3, 4.6, 8.4),
+      box('near', 5, 6.4, 0.8, 0.3, -6),
+      box('far', 7.1, 6.1, 0.8, 0.3, -6),
+      bell('two', 2, 9.25, 6.1),
+      box('slide', 7.4, 3.5, 2.6, 0.3, 8),
+      bell('one', 1, 4.6, 3.2),
+    ],
+    inks: ['normal', 'vanish'],
+    tune: ['three', 'two', 'one', 'three', 'two', 'one'],
+    noDraw: [
+      { x: 0, y: 7.8, w: 10, h: 4.1 },
+      { x: 4.2, y: 11.9, w: 5.8, h: 2.1 },
+      { x: 0, y: 0, w: 10, h: 6.2 },
+      { x: 0, y: 6.2, w: 4.3, h: 1.6 },
+      { x: 8, y: 6.2, w: 2, h: 1.6 },
+    ],
+    win: all('three', 'two', 'one'),
+    hold: 0,
+    par: { time: 15, shapes: 2 },
+  },
+  {
+    id: 'bells-tower',
+    title: 'For hen the bell tolls',
+    chapter: 'bells',
+    difficulty: 'expert',
+    boss: true,
+    goal: 'Play the tune. No drawing behind the chicken wire.',
+    hint: 'Lightning plays the top bell. The upper chick has to wait for it, for longer than one line lasts.',
+    pieces: [
+      box('tower', 5, 6.2, 0.6, 12.4),
+      bell('top', 8, 5, 12.9, 1),
+      ...side('L', [5, 3, 1]),
+      ...side('R', [6, 4, 2]),
+      // Two trapdoors for the one that waits, one below the other.
+      box('door1', 9.6, 11.9, 0.8, 0.25),
+      box('door2', 7.3, 11.9, 1.2, 0.25),
+      box('door3', 9.6, 10.95, 0.8, 0.25),
+      box('door4', 7.3, 10.95, 1.2, 0.25),
+    ],
+    inks: ['normal', 'vanish'],
+    storm: { every: 7.5 },
+    tune: ['highL', 'midL', 'lowL', 'top', 'highR', 'midR', 'lowR', 'top'],
+    noDraw: [
+      { x: 0, y: 7.8, w: 10, h: 2.5 },
+      { x: 3.4, y: 10.3, w: 3.2, h: 3.7 },
+      { x: 0, y: 0, w: 10, h: 6.4 },
+    ],
+    // That is the last note, so it takes the whole tune.
+    win: all('top'),
+    hold: 0,
+    par: { time: 20, shapes: 4 },
+  },
+];

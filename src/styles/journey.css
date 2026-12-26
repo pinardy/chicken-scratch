@@ -1,0 +1,420 @@
+/* ------------------------------------------------------------- journey */
+
+/* The road from the yard to the barn. Every leg is a sheet of coloured paper, laid over the one before. */
+
+.journey {
+  --cut: rgba(20, 20, 20, 0.28);
+  min-height: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #9fd3ea;
+  overflow-x: clip;
+}
+
+/* ---- the bar on top, which stays there */
+
+.journey-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  padding: calc(0.3rem + env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) 0.35rem max(0.6rem, env(safe-area-inset-left));
+  background: #3f2316;
+  box-shadow: 0 3px 0 var(--cut);
+  text-align: center;
+}
+
+.journey-head > .btn:first-child {
+  justify-self: start;
+}
+
+.journey-head h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.journey-head p {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.journey-find {
+  justify-self: end;
+  padding: 0 0.8rem 0 0.4rem;
+  gap: 0.3rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.journey-find canvas {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+/* ---- a leg */
+
+.leg,
+.journey-end {
+  --land: #8cc265;
+  position: relative;
+  background: var(--land);
+  color: var(--dark);
+}
+
+.leg-ink {
+  --land: #c3cf72;
+}
+
+.leg-pond {
+  --land: #6db4b0;
+}
+
+.leg-machines {
+  --land: #b4604a;
+}
+
+.leg-sparks {
+  --land: #7b4463;
+}
+
+.leg-weather {
+  --land: #6e8799;
+}
+
+.leg-neighbours {
+  --land: #7db05c;
+}
+
+.leg-beyond {
+  --land: #333a72;
+}
+
+.journey-end {
+  --land: #d8a94f;
+}
+
+/* Its upper edge: two layers of paper, cut by hand. */
+.leg-hills {
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  width: 100%;
+  height: clamp(1.6rem, 5vw, 3.2rem);
+  fill: var(--land);
+  filter: drop-shadow(0 -2px 0 var(--cut));
+}
+
+.leg-hills path:first-child {
+  opacity: 0.55;
+}
+
+.leg:first-of-type {
+  margin-top: 4rem;
+}
+
+/* A board on the road, with what is written on it. */
+.leg-sign {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  width: min(100% - 2.5rem, 24rem);
+  margin: 0 auto;
+  padding: 0.65rem 1.4rem 0.75rem;
+  border-radius: 5px;
+  background-color: #cf9558;
+  background-image: repeating-linear-gradient(180deg, transparent 0 1.5rem, rgba(107, 67, 31, 0.22) 1.5rem calc(1.5rem + 2px));
+  box-shadow:
+    inset 0 0 0 2px #8a5a2b,
+    3px 4px 0 var(--cut);
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.leg-sign h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.leg-sign p {
+  font-weight: 500;
+}
+
+.leg-sign .leg-tally {
+  margin-top: 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.leg-sign .rosette {
+  position: absolute;
+  top: -0.9rem;
+  right: -0.7rem;
+  transform: rotate(9deg);
+}
+
+.leg-land {
+  position: relative;
+  max-width: 47rem;
+  margin: 0 auto;
+}
+
+.road {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: butt;
+  stroke-linejoin: round;
+}
+
+.road path {
+  vector-effect: non-scaling-stroke;
+}
+
+.road-shade {
+  stroke: var(--cut);
+  stroke-width: 33px;
+  transform: translate(0, 4px);
+}
+
+.road-edge {
+  stroke: #b98a4b;
+  stroke-width: 32px;
+}
+
+.road-sand {
+  stroke: #f0d9a5;
+  stroke-width: 25px;
+}
+
+/* Where the hen has been. */
+.road-tracks {
+  stroke: #a8743a;
+  stroke-width: 5px;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 13;
+}
+
+.scenery {
+  position: absolute;
+  bottom: 1.6rem;
+  width: clamp(5.4rem, 24%, 10rem);
+  filter: drop-shadow(2px 3px 0 var(--cut));
+}
+
+.scenery-left {
+  left: 4%;
+}
+
+.scenery-right {
+  right: 4%;
+}
+
+/* ---- a stop */
+
+.leg-land li {
+  position: absolute;
+  width: 0;
+}
+
+.stop {
+  position: absolute;
+  /* The middle of the stone is where the road goes. */
+  top: -1.75rem;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  width: min(7.4rem, 31vw);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dark);
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: translateX(-50%);
+  /* Clear of the bar on top. */
+  scroll-margin: 5rem 0 1rem;
+}
+
+.stop:disabled {
+  cursor: default;
+}
+
+.stop:focus-visible {
+  outline-color: var(--dark);
+  outline-offset: 4px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 4px var(--ink);
+}
+
+.stop-stone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 3px solid #8a5a2b;
+  border-radius: 50%;
+  background: #cf9558;
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 2px 4px 0 var(--cut);
+  transition: transform 120ms ease;
+}
+
+.stop:hover:not(:disabled) .stop-stone {
+  transform: translateY(-3px);
+}
+
+.stop-done .stop-stone {
+  border-color: #9a7414;
+  background: var(--mark);
+}
+
+.stop-shut .stop-stone {
+  grid-auto-flow: column;
+  align-content: center;
+  gap: 0.05rem;
+  border-color: #3f2316;
+  background: #5a3421;
+  color: rgba(255, 246, 227, 0.85);
+  font-size: 1rem;
+}
+
+.stop-shut .stop-stone svg {
+  width: 1rem;
+}
+
+.stop-boss .stop-stone {
+  border-width: 5px;
+  border-style: double;
+}
+
+/* Where it goes on: the hen stands on it. */
+.stop-here .stop-stone {
+  border-color: #b5392c;
+  background: var(--ink);
+  box-shadow:
+    0 0 0 4px var(--mark),
+    2px 6px 0 4px var(--cut);
+}
+
+.stop-here .stop-number {
+  position: absolute;
+  right: -0.9rem;
+  bottom: -0.3rem;
+  z-index: 1;
+  min-width: 1.75rem;
+  padding: 0.25rem 0.3rem;
+  border-radius: 999px;
+  background: #b5392c;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.stop-hen {
+  width: 4rem;
+  height: 4rem;
+  margin-top: -1.3rem;
+  transform-origin: 50% 90%;
+}
+
+.stop-plate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  max-width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.25rem 0.45rem 0.3rem;
+  border-radius: 4px;
+  background: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 2px 3px 0 var(--cut);
+}
+
+.stop-new {
+  color: #8f2a20;
+  font-size: 0.75rem;
+}
+
+.stop-shut .stop-plate {
+  background: #dccfae;
+  color: #54413a;
+}
+
+.stop-shut .stop-new {
+  color: inherit;
+}
+
+.stop-boss .boss-tag {
+  margin-top: -0.85rem;
+  font-size: 0.75rem;
+}
+
+.stop-here .stop-plate {
+  outline: 3px solid var(--mark);
+}
+
+/* ---- the end of the road */
+
+.journey-end {
+  display: grid;
+  justify-items: center;
+  padding-bottom: 2.5rem;
+}
+
+.journey-barn {
+  width: min(80%, 20rem);
+  margin-bottom: 1rem;
+  filter: drop-shadow(3px 4px 0 var(--cut));
+}
+
+.journey-end .btn {
+  margin-top: 0.6rem;
+  border-color: var(--dark);
+}
+
+.journey-end .btn:not(.btn-primary) {
+  background: var(--ink);
+}
+
+:root:not([data-motion='less']) .stop-hen {
+  animation: stop-hop 1.8s ease-in-out infinite;
+}
+
+@keyframes stop-hop {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  62% {
+    transform: scale(1.07, 0.9);
+  }
+  75% {
+    transform: translateY(-0.5rem) rotate(-5deg);
+  }
+  90% {
+    transform: scale(1.05, 0.94);
+  }
+}
+
+html[data-motion='less'] .stop-stone {
+  transition: none;
+}

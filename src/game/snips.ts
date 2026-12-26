@@ -1,6 +1,7 @@
 import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import type { Belts } from './belts';
+import { spanOf } from './elastic';
 import type { DrawnShape, Pin } from './engine';
 import type { Fires } from './fire';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
@@ -13,6 +14,7 @@ import type { Rope, Ropes } from './rope';
 import { DRAWN_DAMPING, HALF, STROKE_W, bodiesOf, shapeLine } from './stroke';
 import { ownScale } from './turns';
 import type { InkChoice, PieceDef, Vec } from './types';
+import type { Vines } from './vines';
 
 /**
  * Scissors. The engine calls `after` behind every physics step; levels without any never create a Snips at all.
@@ -83,6 +85,7 @@ interface Board {
   readonly fires: Fires | null;
   readonly lifts: Lifts | null;
   readonly mushrooms: Mushrooms | null;
+  readonly vines: Vines | null;
 }
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 1.8, h: 0.8 });
@@ -147,7 +150,7 @@ export class Snips {
 
   /** True while the next snap will still change something, so the board has not settled yet. */
   get busy(): boolean {
-    if (this.threat.step !== this.steps) this.threat = { step: this.steps, is: this.blades.some((b) => this.board.drawn.some((d) => this.isBetween(b, d)) || this.liftsAt(b).length > 0) };
+    if (this.threat.step !== this.steps) this.threat = { step: this.steps, is: this.blades.some((b) => this.board.drawn.some((d) => this.isBetween(b, d)) || this.liftsAt(b).length > 0 || this.board.vines?.isAcross(...this.bite(b))) };
     return this.threat.is;
   }
 
@@ -189,20 +192,29 @@ export class Snips {
         this.cuts.push({ at, ink: 'rope', step: this.steps });
         this.count.snipped = snipped + 1;
       }
+      for (const at of this.board.vines?.snip(...this.bite(b)) ?? []) {
+        this.cuts.push({ at, ink: 'rope', step: this.steps });
+        this.count.snipped = snipped + 1;
+      }
     }
   }
 
   /** The ropes of lifts that are between the blades. */
-  private liftsAt({ body, rivet, tip }: Blades): ReturnType<Lifts['between']> {
+  private liftsAt(b: Blades): ReturnType<Lifts['between']> {
+    return this.board.lifts?.between(...this.bite(b)) ?? [];
+  }
+
+  /** Both ends of the dashed line. */
+  private bite({ body, rivet, tip }: Blades): [Vec, Vec] {
     const [a, b] = [rivet, tip].map((x) => body.getWorldPoint(new Vec2(x, 0)));
-    return this.board.lifts?.between([a.x, a.y], [b.x, b.y]) ?? [];
+    return [[a.x, a.y], [b.x, b.y]];
   }
 
   private isBetween(b: Blades, d: DrawnShape): boolean {
     if (d.gone) return false;
     const burnt = this.board.fires?.fuseOf(d);
     if (burnt) return burnt.bits.some((x) => this.crossings(b, x.body, x.points).length > 0);
-    if (d.rope) return ropesOf(d).some((r) => (r.links.length > 1 || r.ties.some(Boolean)) && r.links.some((l) => this.crossings(b, l.body, [l.a, l.b]).length > 0));
+    if (d.rope) return ropesOf(d).some((r) => (r.links.length > 1 || r.ties.some(Boolean)) && r.links.some((l, i) => this.crossings(b, l.body, spanOf(r, i)).length > 0));
     return pathLength(d.points) >= LEAST && this.crossings(b, d.body, d.points).length > 0;
   }
 
@@ -325,20 +337,24 @@ export class Snips {
       const { links } = rope;
       const bends = new Set<number>();
       links.forEach((l, i) => {
-        const [s] = this.crossings(b, l.body, [l.a, l.b]);
+        const span = spanOf(rope, i);
+        const [s] = this.crossings(b, l.body, span);
         if (s === undefined) return;
-        const bend = s < dist(l.a, l.b) / 2 ? i : i + 1;
+        const bend = s < dist(...span) / 2 ? i : i + 1;
         // Rather between two links than at a knot. A rope of a single link comes off what it is tied to.
         const at = links.length > 1 ? Math.min(links.length - 1, Math.max(1, bend)) : rope.ties[bend] ? bend : 1 - bend;
         if (links.length === 1 && !rope.ties[at]) return;
-        if (!bends.has(at)) this.scatter(l.body, along([l.a, l.b], s), d.ink);
+        if (!bends.has(at)) this.scatter(l.body, along(span, s), d.ink);
         bends.add(at);
       });
       // From the far end, so that the numbers of the others stay right.
       const out: Rope[] = [];
       let rest = rope;
+      let opened = 0;
       for (const at of [...bends].sort((x, y) => y - x)) {
-        const [head, tail] = board.ropes!.part(rest, at);
+        const [head, tail] = board.ropes!.part(rest, at + opened);
+        // A rubber band is one line now, that begins where it was cut.
+        if (rest.band?.ring) opened = links.length - at;
         if (tail) out.push(tail);
         rest = head;
       }

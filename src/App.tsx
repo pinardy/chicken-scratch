@@ -1,13 +1,16 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { DailyPick } from './components/Daily';
 import { Henhouse } from './components/Henhouse';
+import { JourneyNote } from './components/Journey';
 import { LevelNav, LevelNews } from './components/LevelNav';
 import { LevelSelect } from './components/LevelSelect';
 import { LINK_PREFIX, type Place } from './components/editor/place';
 import type { Booth } from './components/fair/booths';
 import { countFeathers, loadFeathers, saveFeathers } from './game/feathers';
 import { keepEarned, keepFeathered, rewardFor, totalStars, type Reward } from './game/flock';
+import { LEGS, STOPS, arrive, legOf, neighbourStop, rememberStop, type Arrival } from './game/journey';
 import { LEVELS } from './game/levels';
+import { neighbour } from './game/neighbours';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
 import type { Result } from './game/types';
 import { rememberLevel } from './game/whatsLeft';
@@ -20,6 +23,7 @@ const DailyScreen = lazy(() => import('./components/DailyScreen'));
 // Building levels is a side door that most visits never use, so it is only fetched when it is opened.
 const Workshop = lazy(() => import('./components/editor/Workshop'));
 const FreePlay = lazy(() => import('./components/free/FreePlay'));
+const JourneyScreen = lazy(() => import('./components/JourneyScreen'));
 const Fairground = lazy(() => import('./components/fair/Fairground'));
 
 /** History entries carry the open screen, so the browser/Android back button returns to the level list. */
@@ -33,6 +37,8 @@ interface NavState {
   free?: boolean;
   /** On the fairground: between the booths, or at one of them. */
   fair?: 'hub' | Booth;
+  /** On the journey: looking at the path (true), or at the stop with this level. Not its place, which moves when stops are added. */
+  journey?: true | string;
 }
 
 /** Where in the workshop the current history entry is, if it is there at all. A link is a fresh entry with a level in its hash. */
@@ -44,6 +50,12 @@ function workshopPlace(): Place | null {
 }
 
 const fairPlace = () => (history.state as NavState | null)?.fair ?? null;
+
+const journeyPlace = () => {
+  const at = (history.state as NavState | null)?.journey;
+  // A level that is no longer a stop leads back to the path.
+  return at === undefined ? null : typeof at === 'string' && STOPS.includes(at) ? at : true;
+};
 
 const dailyPick = (): DailyPick | null => (history.state as NavState | null)?.daily ?? null;
 
@@ -68,12 +80,15 @@ export function App() {
   const [workshop, setWorkshop] = useState(workshopPlace);
   const [inFree, setInFree] = useState(() => (history.state as NavState | null)?.free === true);
   const [fair, setFair] = useState(fairPlace);
+  const [journey, setJourney] = useState(journeyPlace);
   const [reward, setReward] = useState<Reward | null>(null);
+  /** What the latest win did on the journey, for as long as that stop is open. */
+  const [arrival, setArrival] = useState<Arrival | null>(null);
   /** The latest progress, so that a solve can be compared with what came before it. */
   const latest = useRef(progress);
   const latestFeathers = useRef(feathers);
   /** Where the player was last; the level list puts focus back there. */
-  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | null>(fairPlace() ? 'fair' : dailyPick() && 'daily');
+  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | null>(journeyPlace() ? 'journey' : fairPlace() ? 'fair' : dailyPick() && 'daily');
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 300));
@@ -87,6 +102,8 @@ export function App() {
       setPlaying(typeof level === 'number' && level >= 0 && level < LEVELS.length ? level : null);
       setFair(fairPlace);
       if (fairPlace()) cameFrom.current = 'fair';
+      setJourney(journeyPlace);
+      if (journeyPlace()) cameFrom.current = 'journey';
       setDaily(dailyPick);
       if (dailyPick()) cameFrom.current = 'daily';
       const place = workshopPlace();
@@ -100,8 +117,19 @@ export function App() {
 
   // However it was opened, so that the barn can offer to go on from there.
   useEffect(() => {
-    if (playing !== null) rememberLevel(LEVELS[playing].id);
+    if (playing === null) return;
+    rememberLevel(LEVELS[playing].id);
+    rememberStop(null);
   }, [playing]);
+
+  useEffect(() => {
+    // The path still has to hear of it.
+    if (journey === true) return;
+    setArrival(null);
+    if (!journey) return;
+    rememberLevel(journey);
+    rememberStop(journey);
+  }, [journey]);
 
   const open = useCallback((index: number) => {
     cameFrom.current = index;
@@ -147,12 +175,28 @@ export function App() {
     setFair(place);
   }, []);
 
+  /** To the path, or on to one of its stops. */
+  const openJourney = useCallback((stop?: string) => {
+    cameFrom.current = 'journey';
+    // The path comes first, so that Back leads there from a stop opened from the barn.
+    if (!journeyPlace()) navigate('push', { journey: true });
+    if (stop) navigate('push', { journey: stop });
+    setJourney(stop ?? true);
+  }, []);
+
+  /** Straight on to another stop, which takes the place of this one. */
+  const moveOn = useCallback((place: number) => {
+    navigate('replace', { journey: STOPS[place] });
+    setJourney(STOPS[place]);
+  }, []);
+
   const back = useCallback(() => {
     const state = history.state as NavState | null;
-    if (typeof state?.level === 'number' || state?.henhouse || state?.daily || state?.free || state?.fair) history.back();
+    if (typeof state?.level === 'number' || state?.henhouse || state?.daily || state?.free || state?.fair || state?.journey) history.back();
     else {
       setInFree(false);
       setFair(null);
+      setJourney((at) => (typeof at === 'string' ? true : null));
       setPlaying(null);
       setInHenhouse(false);
       setDaily(null);
@@ -165,6 +209,10 @@ export function App() {
     latest.current = next;
     saveProgress(next);
     setProgress(next);
+    if (journeyPlace() === levelId) {
+      // Won again before moving on: the way ahead stays as it was, but it has been cheered.
+      setArrival((had) => (had ? { ...had, leg: null, end: false } : arrive(STOPS.indexOf(levelId), before, next)));
+    }
     const won = rewardFor(before, next);
     keepEarned(totalStars(next));
     if (result.bonus && !latestFeathers.current.has(levelId)) {
@@ -210,6 +258,50 @@ export function App() {
     );
   }
 
+  if (journey === true) {
+    return (
+      <Suspense fallback={<main className="select" aria-busy="true" />}>
+        <JourneyScreen levels={LEVELS} progress={progress} finished={arrival?.end === true} onPlay={openJourney} onBack={back} />
+      </Suspense>
+    );
+  }
+
+  if (journey) {
+    const place = STOPS.indexOf(journey);
+    const number = LEVELS.findIndex((l) => l.id === journey);
+    const stop = LEVELS[number];
+    const next = arrival?.next ?? null;
+    return (
+      <>
+        <LevelNews now={`Stop ${place + 1} of ${STOPS.length}, ${stop.title}`} />
+        <Suspense fallback={<main className="play" aria-busy="true" />}>
+          <GameScreen
+            key={stop.id}
+            level={stop}
+            number={number + 1}
+            journey={{
+              label: (
+                <>
+                  Stop {place + 1} <span className="bar-of">of {STOPS.length}</span>
+                </>
+              ),
+              leg: LEGS[legOf(place)].name,
+              note: arrival && <JourneyNote arrival={arrival} />,
+              milestone: arrival !== null && (arrival.leg !== null || arrival.end),
+            }}
+            best={progress[stop.id]}
+            feather={feathers.has(stop.id)}
+            onBack={back}
+            onSolved={onSolved}
+            reward={reward}
+            onNext={next === null ? undefined : () => moveOn(next)}
+            nav={<LevelNav find={(way) => neighbourStop(place, way, progress, LEVELS)} count={STOPS.length} onGo={moveOn} />}
+          />
+        </Suspense>
+      </>
+    );
+  }
+
   if (playing === null && inHenhouse) {
     return <Henhouse stars={totalStars(progress)} feathers={countFeathers(feathers)} onBack={back} />;
   }
@@ -226,6 +318,7 @@ export function App() {
         onWorkshop={() => goWorkshop({ view: 'list' }, 'push')}
         onFree={openFree}
         onFair={() => openFair('hub')}
+        onJourney={openJourney}
         returnTo={cameFrom.current}
       />
     );
@@ -236,7 +329,7 @@ export function App() {
   const hasNext = nextIndex < LEVELS.length && isUnlocked(nextIndex, LEVELS, progress);
   return (
     <>
-      <LevelNews number={playing + 1} title={level.title} />
+      <LevelNews now={`Level ${playing + 1}, ${level.title}`} />
       <Suspense fallback={<main className="play" aria-busy="true" />}>
         <GameScreen
           key={level.id}
@@ -248,7 +341,7 @@ export function App() {
           onSolved={onSolved}
           reward={reward}
           onNext={hasNext ? () => move(nextIndex) : undefined}
-          nav={<LevelNav levels={LEVELS} index={playing} progress={progress} onGo={move} />}
+          nav={<LevelNav find={(way) => neighbour(LEVELS, playing, way, progress)} count={LEVELS.length} onGo={move} />}
         />
       </Suspense>
     </>

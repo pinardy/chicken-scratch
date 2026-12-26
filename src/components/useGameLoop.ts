@@ -46,6 +46,9 @@ interface Hud {
   tips: number;
   /** What the high water is up to. */
   flood: 'coming' | 'rising' | 'full' | null;
+  /** Notes of the tune that have been played, and how many were wrong. */
+  tune: number;
+  slips: number;
 }
 
 /** The part of a tall board that is on screen: its bottom edge in metres, and whether there is more either way. */
@@ -68,6 +71,8 @@ const hudOf = (game: Attempt): Hud => ({
   flags: game.flags?.reached ?? 0,
   tips: game.tilt?.count ?? 0,
   flood: game.flood?.state ?? null,
+  tune: game.bells?.played ?? 0,
+  slips: game.bells?.slips ?? 0,
 });
 
 const sameHud = (a: Hud, b: Hud) => (Object.keys(a) as Array<keyof Hud>).every((k) => a[k] === b[k]);
@@ -245,8 +250,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       }
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
-      const pacing = game.status === 'running' && !game.waiting && game.restless;
-      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.mushrooms?.puffing || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.slings?.twanging || game.snips?.scattering || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving());
+      const pacing = game.status === 'running' && !game.waiting && game.pacing;
+      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.mushrooms?.puffing || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.popcorn?.bursting || game.slings?.twanging || game.snips?.scattering || game.vines?.stirring || game.cans?.splashing || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
@@ -258,7 +263,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       // A belt's surface goes by for as long as there is anything on the board to carry.
       // So does the weather (see weather.ts), which has died down by the time the board counts as settled.
       const running = Boolean(game.belts?.belts.some((b) => !b.off) || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
-      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}`;
+      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}|${game.geysers?.notch ?? ''}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub || overlay.stamp !== lastStamp)) {
         painter.paint(game, overlay);
         dirty = false;

@@ -171,3 +171,145 @@ describe('a turnstile', () => {
     expect(game.turnstiles!.turnstiles[0].turned).toBeGreaterThan(0.2);
   });
 });
+
+describe('the prize pig', () => {
+  it('carries a battery on its back, and lights a lamp for as long as it stands under it', () => {
+    const pig: PieceDef = { id: 'pig', shape: { kind: 'pig', w: 1.8 }, x: 2, y: 0.54, density: 1, trots: 1.3 };
+    const battery: PieceDef = { id: 'battery', shape: { kind: 'box', w: 0.8, h: 0.5 }, x: 1.95, y: 1.2, battery: true, density: 0.5 };
+    const bulb: PieceDef = { id: 'bulb', shape: { kind: 'box', w: 0.6, h: 1.1 }, x: 5, y: 1.95, fixed: true, bulb: 3 };
+    const corn: PieceDef = { id: 'corn', shape: { kind: 'star', r: 0.4 }, x: 8.4, y: 0.5 };
+    const game = play([pig, battery, bulb, corn], {}, 8);
+    expect(game.circuits!.count.powerUps).toBe(1);
+    expect(game.circuits!.count.powerDowns).toBe(1);
+  });
+});
+
+describe('a mole', () => {
+  it('can throw a cannonball only once mushrooms have shrunk it', () => {
+    const mole: PieceDef = { id: 'mole', shape: { kind: 'box', w: 1.8, h: 0.7 }, x: 4, y: 0.35, fixed: true, mole: { every: 1, first: 3, kick: 12 } };
+    const iron: PieceDef = { id: 'iron', shape: { kind: 'ball', r: 0.5 }, x: 4, y: 5, metal: true };
+    const patch: PieceDef = { id: 'patch', shape: { kind: 'box', w: 1.6, h: 0.8 }, x: 4, y: 3, fixed: true, mushroom: 'shrink' };
+    expect(play([mole, iron, patch], {}, 3.9).moles!.count.heaves).toBe(1);
+    const big = play([mole, iron], {}, 3.9).moles!.count;
+    expect([big.heaves, big.bonks]).toEqual([0, 1]);
+  });
+});
+
+const wall = (id: string, x: number, y: number, w: number, h: number): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true });
+const geyser = (x: number, extra: Partial<NonNullable<PieceDef['geyser']>> = {}): PieceDef => ({ ...wall('geyser', x, 0.3, 1.4, 0.6), geyser: { every: 4, first: 1, lasts: 2, high: 5, ...extra } });
+const kernel = (x: number, y: number, extra: Partial<PieceDef> = {}): PieceDef => ({ id: 'kernel', shape: { kind: 'ball', r: 0.25 }, x, y, skin: 'kernel', density: 0.8, pops: 1, ...extra });
+const bell = (x: number, y: number): PieceDef => ({ ...wall('bell', x, y, 0.8, 0.8), bell: 1 });
+const dog = (x: number, y = 0.5): PieceDef => ({ id: 'dog', shape: { kind: 'dog', w: 1.3 }, x, y, density: 1, herds: 2.5 });
+const sheep = (x: number, y = 0.5): PieceDef => ({ id: 'sheep', shape: { kind: 'sheep', w: 1.3 }, x, y, density: 0.8, shies: 2 });
+const loop = (x: number, y: number, r: number) => Array.from({ length: 25 }, (_, i): [number, number] => [x + r * Math.cos((i * Math.PI) / 12), y + r * Math.sin((i * Math.PI) / 12)]);
+
+describe('a geyser', () => {
+  it('throws a hen against a bell, and that rings it', () => {
+    const things = [geyser(4), hen(4, 1.05), bell(4, 4.5)];
+    expect(play(things, {}, 0.9).bells!.log).toHaveLength(0);
+    expect(play(things, {}, 2.5).bells!.log.length).toBeGreaterThan(0);
+  });
+
+  it('puts the fire out under a kernel before it can pop', () => {
+    const shelf = [wall('left', 3, 3, 1.2, 0.2), wall('right', 5, 3, 1.2, 0.2)];
+    const fire: PieceDef = { ...wall('fire', 4, 2.4, 0.9, 0.4), fire: true };
+    const corn = kernel(4.7, 3.4, { pops: 2 });
+    const dry = play([...shelf, fire, corn], {}, 4);
+    const wet = play([geyser(4), ...shelf, fire, corn], {}, 4);
+    expect([dry, wet].map((g) => g.popcorn!.isPopped(g.body('kernel')!))).toEqual([true, false]);
+  });
+
+  it('lifts a sheep, who runs on where it sets her down', () => {
+    const game = play([geyser(4, { high: 3 }), wall('step', 6.7, 1.2, 4, 0.3), dog(1), sheep(4, 1.1)], {}, 6);
+    expect(game.body('sheep')!.getPosition().y).toBeGreaterThan(0.3);
+  });
+});
+
+describe('popcorn', () => {
+  const fire: PieceDef = { ...wall('fire', 4, 0.2, 1.2, 0.4), fire: true };
+
+  it('rings a bell as it jumps up against it', () => {
+    const things = [fire, wall('pan', 4, 0.7, 1.2, 0.2), kernel(4, 1.1), bell(4, 2.4)];
+    expect(play(things, {}, 2).bells!.log.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a sheepdog', () => {
+  it('runs to where the line ends that becomes a wheel', () => {
+    const hub: PieceDef = { ...wall('hub', 5, 6, 0.6, 0.6), hub: { turn: 60 } };
+    const game = board([hub, dog(1)]);
+    game.drawShape(loop(5, 6, 1.5));
+    for (let i = 0; i < 300; i++) game.step();
+    expect(game.gears!.count.mounts).toBe(1);
+    expect(Math.abs(game.body('dog')!.getPosition().x - 6.5)).toBeLessThan(0.6);
+  });
+
+  it('is held back by elastic, and comes along when it is made fast', () => {
+    const game = board([dog(4), wall('post', 1, 1, 0.3, 2)], { inks: ['elastic', 'normal'] });
+    game.inkPick = 'elastic';
+    game.drawShape([[1.1, 0.6], [2.4, 0.6], [3.7, 0.6]]);
+    game.inkPick = 'normal';
+    game.drawShape([[8.8, 0.1], [9, 0.1]]);
+    for (let i = 0; i < 300; i++) game.step();
+    expect(game.body('dog')!.getPosition().x).toBeLessThan(7);
+  });
+});
+
+describe('a wheel on a motor', () => {
+  const hub = (turn: number): PieceDef => ({ ...wall('hub', 4, 4, 0.6, 0.6), hub: { turn } });
+
+  it('carries a sheep over the top, and sets her down on the other side', () => {
+    const game = board([hub(-60), sheep(4, 5.9)], {});
+    game.drawShape(loop(4, 4, 1.3));
+    for (let i = 0; i < 180; i++) game.step();
+    expect(game.body('sheep')!.getPosition().x).toBeGreaterThan(5);
+  });
+
+  it('is brought to a stop by elastic to the wall, and lets go of nothing', () => {
+    const game = board([hub(60), wall('post', 8, 4, 0.3, 3)], { inks: ['normal', 'elastic'] });
+    game.inkPick = 'normal';
+    game.drawShape(loop(4, 4, 1.3));
+    game.inkPick = 'elastic';
+    game.drawShape([[5.35, 4], [6.5, 4], [7.85, 4]]);
+    for (let i = 0; i < 900; i++) game.step();
+    const wheel = game.drawn[0].body;
+    expect(Math.abs(wheel.getAngularVelocity())).toBeLessThan(0.3);
+  });
+});
+
+describe('a vine', () => {
+  const pot = (x: number, y: number, vine = 4): PieceDef => ({ id: 'pot', shape: { kind: 'box', w: 0.9, h: 0.7 }, x, y, fixed: true, vine });
+  const stake = wall('stake', 4.7, 4.5, 0.3, 5);
+
+  it('is watered by a geyser, once that has got to its pot', () => {
+    const at = (seconds: number) => play([geyser(4, { first: 2 }), pot(4, 2.4), stake], {}, seconds).vines!.vines[0];
+    expect(at(1.9).since).toBeNull();
+    expect(at(6).long).toBeGreaterThan(2);
+    // Out of the way of the water, and too high up for it.
+    expect(play([geyser(4), pot(6, 2.4)], {}, 4).vines!.vines[0].since).toBeNull();
+    expect(play([geyser(4, { high: 2 }), pot(4, 5)], {}, 4).vines!.vines[0].since).toBeNull();
+  });
+
+  describe('that has caught fire at its tip', () => {
+    const things = [pot(4, 1), wall('stake', 4.7, 3, 0.3, 4), { ...wall('fire', 4.35, 4.6, 0.4, 0.4), fire: true }];
+    const water = [{ x: 3, y: 0, w: 2.2, h: 1.2 }];
+
+    it('is put out by a geyser, and burns down to its pot without one', () => {
+      const long = (more: PieceDef[]) => play([...things, ...more], { water }, 12).vines!.vines[0].long;
+      expect(long([])).toBe(0);
+      expect(long([{ ...geyser(0.5, { every: 3, first: 2, lasts: 2.4, high: 8 }), y: 3, angle: -90 }])).toBeGreaterThan(1);
+    });
+
+    it('pops a kernel close by', () => {
+      const corn = [wall('ledge', 3.2, 2.6, 0.8, 0.2), kernel(3.3, 3)];
+      expect(play([...things, ...corn], { water }, 12).popcorn!.count.corns).toBe(1);
+      expect(play([...things.slice(0, 2), ...corn], { water }, 12).popcorn!.count.corns).toBe(0);
+    });
+  });
+
+  it('gets past a bell and a hub', () => {
+    for (const thing of [bell(4.6, 3.2), { ...wall('hub', 4.6, 3.4, 0.6, 0.6), hub: { turn: 60 } }]) {
+      expect(play([geyser(4), pot(4, 2), thing], {}, 8).vines!.vines[0].long).toBeGreaterThan(0.5);
+    }
+  });
+});

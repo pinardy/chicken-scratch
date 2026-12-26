@@ -117,6 +117,10 @@ function cleanShape(v: unknown, isFan: boolean): ShapeDef {
       return { kind: 'crow', w: num(s.w, NUM.crowW) };
     case 'pig':
       return { kind: 'pig', w: num(s.w, NUM.pigW) };
+    case 'dog':
+      return { kind: 'dog', w: num(s.w, NUM.dogW) };
+    case 'sheep':
+      return { kind: 'sheep', w: num(s.w, NUM.sheepW) };
     default:
       return bad('unknown shape');
   }
@@ -143,13 +147,18 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const mushroom = other && !bees && !mole && (r.mushroom === 'shrink' || r.mushroom === 'grow') ? r.mushroom : undefined;
   const rod = other && !bees && !mole && !mushroom && r.rod === true;
   const oneway = other && !bees && !mole && !mushroom && !rod && r.oneway === true;
+  const rest = other && !bees && !mole && !mushroom && !rod && !oneway;
+  const vine = rest ? maybe(r.vine, NUM.vine) : undefined;
+  const hub = rest && !vine && r.hub !== undefined ? record(r.hub) : undefined;
+  const geyser = rest && !vine && !hub && r.geyser !== undefined ? record(r.geyser) : undefined;
+  const bell = rest && !vine && !hub && !geyser ? maybe(r.bell, NUM.bell) : undefined;
   const isMill = shape.kind === 'mill';
   const ratchet = isMill && (r.ratchet === 'left' || r.ratchet === 'right') ? r.ratchet : undefined;
-  const isPig = shape.kind === 'pig';
+  const isPig = shape.kind === 'pig' || shape.kind === 'dog' || shape.kind === 'sheep';
   const isCart = shape.kind === 'cart';
   const isGoat = shape.kind === 'goat';
   const isCrow = shape.kind === 'crow';
-  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || bees || mole || mushroom || rod || oneway || isMill || isGoat || isCrow);
+  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || bees || mole || mushroom || rod || oneway || vine || hub || geyser || bell || isMill || isGoat || isCrow);
   const isFox = shape.kind === 'fox';
   const patrol = isFox && r.patrol !== undefined ? record(r.patrol) : undefined;
   // Fans, trampolines, magnets, buttons, gates, burrows, belts, slingshots, scissors and mills only work nailed down. A cart would be no use so. A corn target has no weight to fix.
@@ -196,7 +205,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (belt) out.belt = belt;
   if (ratchet) out.ratchet = ratchet;
   else if (isMill) out.turn = maybe(r.turn, NUM.turn) || 60;
-  if (r.wired === true && (wind || magnet || gate || belt || out.turn)) out.wired = true;
+  if (r.wired === true && (wind || magnet || gate || belt || out.turn || (hub && num(hub.turn, NUM.turn) !== 0))) out.wired = true;
   if (bees) out.bees = bees;
   if (mole) {
     const every = num(mole.every, NUM.moleEvery);
@@ -210,6 +219,15 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
     out.oneway = true;
     out.shape = { ...shape, h: Math.min(0.5, Math.max(0.15, shape.h)) };
   }
+  if (vine) out.vine = vine;
+  // Which gate it winds is looked up once every piece is known.
+  if (hub) out.hub = { turn: num(hub.turn, NUM.turn), ...(typeof hub.opens === 'string' ? { opens: hub.opens } : {}) };
+  if (geyser) {
+    const every = num(geyser.every, NUM.geyserEvery);
+    const first = maybe(geyser.first, NUM.geyserEvery);
+    out.geyser = { every, ...(first && first !== every ? { first } : {}), lasts: num(geyser.lasts, NUM.geyserLasts), high: num(geyser.high, NUM.geyserHigh) };
+  }
+  if (bell) out.bell = bell;
   if (sling) out.sling = sling;
   if (snips) {
     const every = num(snips.every, NUM.snips);
@@ -225,6 +243,10 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (follows) out.follows = follows;
   const hatches = solid && !fixed && !swings && !out.fire && !out.metal && shape.kind === 'ball' && skin === 'egg' ? maybe(r.hatches, NUM.hatches) : undefined;
   if (hatches) out.hatches = hatches;
+  const pops = solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && r.skin === 'kernel' ? maybe(r.pops, NUM.pops) : undefined;
+  if (pops) out.pops = pops;
+  // Without that it is popcorn from the start.
+  if (solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && r.skin === 'kernel') out.skin = 'kernel';
   if (r.coat !== undefined && fixed && !nailed && !out.fire && !burns && !breaks && (isBox || shape.kind === 'poly')) {
     if (r.coat === 'ice' || r.coat === 'snow') out.coat = r.coat;
   }
@@ -244,14 +266,19 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const melts = bare && !lift && !rocket ? maybe(r.melts, NUM.melts) : undefined;
   if (melts) out.melts = melts;
   // It can burn as well, unlike the others.
-  const snaps = (bare || (burns && isBox && !breaks && !out.fragile)) && !lift && !rocket && !melts ? maybe(r.snaps, NUM.snaps) : undefined;
+  const pours = bare && !fixed && !lift && !rocket && !melts ? maybe(r.pours, NUM.pours) : undefined;
+  if (pours) out.pours = pours;
+  if (pours && r.faces === 'left') out.faces = 'left';
+  const snaps = (bare || (burns && isBox && !breaks && !out.fragile)) && !lift && !rocket && !melts && !pours ? maybe(r.snaps, NUM.snaps) : undefined;
   if (snaps) out.snaps = snaps;
   if (isGoat) {
     out.butts = maybe(r.butts, NUM.butts) ?? 8;
     if (r.faces === 'left') out.faces = 'left';
   }
   if (isPig) {
-    out.trots = maybe(r.trots, NUM.trots) ?? 1.2;
+    if (shape.kind === 'pig') out.trots = maybe(r.trots, NUM.trots) ?? 1.2;
+    else if (shape.kind === 'dog') out.herds = maybe(r.herds, NUM.herds) ?? 2.5;
+    else out.shies = maybe(r.shies, NUM.shies) ?? 2;
     if (r.faces === 'left') out.faces = 'left';
   }
   if (isCrow) out.drops = r.drops === undefined ? [out.x, out.y] : vec(r.drops, NUM.x, NUM.y);
@@ -312,9 +339,17 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
     case 'hatched':
       return { type: 'hatched', a: pieces.find((p) => p.id === r.a && p.hatches)?.id ?? bad('no such egg') };
     case 'eaten':
-      return { type: 'eaten', a: pieces.find((p) => p.id === r.a && p.shape.kind === 'star')?.id ?? bad('no such corn') };
+      return { type: 'eaten', a: pieces.find((p) => p.id === r.a && (p.shape.kind === 'star' || p.skin === 'kernel'))?.id ?? bad('no such corn') };
     case 'struck':
       return { type: 'struck', a: piece(r.a) };
+    case 'grown':
+      return { type: 'grown', a: pieces.find((p) => p.id === r.a && p.vine)?.id ?? bad('no such vine') };
+    case 'spinning':
+      return { type: 'spinning', a: pieces.find((p) => p.id === r.a && p.hub)?.id ?? bad('no such hub') };
+    case 'popped':
+      return { type: 'popped', a: pieces.find((p) => p.id === r.a && p.skin === 'kernel')?.id ?? bad('no such kernel') };
+    case 'rung':
+      return { type: 'rung', a: pieces.find((p) => p.id === r.a && p.bell)?.id ?? bad('no such bell') };
     case 'burning':
     case 'burnt':
       return { type: r.type, a: pieces.find((p) => p.id === r.a && (p.burns || ((p.fire || p.rocket) && r.type === 'burning')))?.id ?? bad('nothing that burns') };
@@ -353,6 +388,9 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     for (const { button } of pieces) {
       if (button?.opens !== undefined && !pieces.some((p) => (p.gate || p.belt) && p.id === button.opens)) bad('a button for nothing');
     }
+    for (const { hub } of pieces) {
+      if (hub?.opens !== undefined && !pieces.some((p) => p.gate && p.id === hub.opens)) bad('a hub for nothing');
+    }
     if (pieces.filter((p) => p.burrow).length > MOST.burrows) bad('too many burrows');
     if (pieces.filter((p) => p.belt).length > MOST.belts) bad('too many belts');
     if (pieces.filter((p) => p.turn).length > MOST.mills) bad('too many mills');
@@ -377,6 +415,14 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.bees).length > MOST.hives) bad('too many hives');
     if (pieces.filter((p) => p.mole).length > MOST.moles) bad('too many moles');
     if (pieces.filter((p) => p.shape.kind === 'pig').length > MOST.pigs) bad('too many pigs');
+    if (pieces.filter((p) => p.vine).length > MOST.vines) bad('too many vines');
+    if (pieces.filter((p) => p.pours).length > MOST.cans) bad('too many watering cans');
+    if (pieces.filter((p) => p.hub).length > MOST.hubs) bad('too many hubs');
+    if (pieces.filter((p) => p.geyser).length > MOST.geysers) bad('too many geysers');
+    if (pieces.filter((p) => p.skin === 'kernel').length > MOST.kernels) bad('too many kernels');
+    if (pieces.filter((p) => p.herds).length > MOST.dogs) bad('too many dogs');
+    if (pieces.filter((p) => p.shies).length > MOST.sheep) bad('too many sheep');
+    if (pieces.filter((p) => p.bell).length > MOST.bells) bad('too many bells');
     for (const { id, lift } of pieces) {
       if (lift?.to !== undefined && !pieces.some((p) => p.id === lift.to && p.id !== id && p.lift?.to === id)) bad('a rope with one end');
     }
@@ -449,6 +495,8 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (upside.length) out.upside = upside;
     const tilt = maybe(r.tilt, NUM.tip);
     if (tilt) out.tilt = tilt;
+    const tune = list(r.tune, MOST.tune).map((id) => pieces.find((p) => p.id === id && p.bell)?.id ?? bad('no such bell'));
+    if (tune.length) out.tune = tune;
     if (lose.length) out.lose = lose;
     const lost = cleanText(r.lost, TEXT.lost);
     if (lost) out.lost = lost;

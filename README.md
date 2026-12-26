@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **326 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
+- 🧩 **376 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -57,6 +57,14 @@ A draw-to-solve physics puzzle game with chickens.
 - 🐣 **Hatching eggs:** keep one warm by a fire or a hen until the chick comes out
 - 🐝 **Bees:** knock on the hive, and the swarm chases hens along and foxes away. They would rather have honey
 - 🐷 **Mole and pig:** a mole who throws what lies on his hill, and a pig who is after your corn
+- 🌱 **Growing vines:** water the seed from a can, draw a trellis, and it climbs all the way up
+- 〰️ **Elastic ink:** its ends hold on and it pulls, for a safety net, a sling or a rubber band
+- ⚙️ **Gears:** draw a loop round a hub and it turns into a wheel with teeth, which drives the next one
+- ♨️ **Geysers:** hot water shoots up on the dot, and whoever sits on it goes along
+- 🍿 **Popcorn:** keep a kernel hot until it pops, and gives everything around it a push
+- 🐕 **Sheepdog and sheep:** he runs to where your line ends, and the sheep run from him
+- 🔔 **Bells:** ring them in the right order to play a tune
+- 🎡 **County fair:** thunder, bees, mushrooms, moles and pigs, all mixed up
 - 📐 **Tilt:** tip the whole board with two buttons, the arrow keys or your phone
 - 🦊 **Boss levels:** a tough one at the end of every chapter, some with a big, clever fox
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
@@ -72,6 +80,7 @@ A draw-to-solve physics puzzle game with chickens.
 - 💡 **Hints in steps:** a nudge in words first, then an outline of where to draw
 - ⏩ **Fast-forward and replay:** hurry the slow bits along, and watch your win again
 - 🎉 **Celebrate and share:** confetti for three stars, and a picture of your solution to send to friends
+- 🗺️ **Journey:** a road through some of the best levels, one new idea at a time
 - 🧭 **Find your way:** continue where you left off, jump to a chapter, or show only the levels with something left to earn
 - 🎵 **Farmyard music:** a cheerful tune, with its own on/off button
 - 📱 **Installable:** add it to your phone or desktop, and play offline

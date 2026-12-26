@@ -1,4 +1,10 @@
+import { DEG } from '../src/game/geometry';
+import type { Vec } from '../src/game/types';
 import { loop, pull, stamp, tip, zigzag, type ScriptedShape } from './shapes';
+
+/** A loop with a gap of some 60 degrees in it, that starts in this direction. */
+const unclosed = (x: number, y: number, r: number, from = -60): Vec[] =>
+  Array.from({ length: 19 }, (_, i): Vec => [x + r * Math.cos((from + i * 16.5) * DEG), y + r * Math.sin((from + i * 16.5) * DEG)]);
 
 /** One script per level that wins it with its extra challenge met (src/game/bonuses.ts), by level id. */
 export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -606,6 +612,29 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[5, 9.94], [5.9, 9.9]] },
     { at: 0, points: [[6, 4.5], [8.2, 4.5]] },
   ],
+  // ---- bells
+  'bells-door': [{ at: 0, points: loop(4, 10.8, 0.5) }],
+  'bells-mice': [{ at: 0, points: [[4.88, 7], [7.08, 6.5]] }],
+  // A hat for either bell. It rings as it lands, and stays.
+  'bells-beat': [
+    { at: 0, points: [[1.2, 6.1], [2, 7.5], [2.8, 6.1]] },
+    { at: 4.2, points: [[7.2, 6.1], [8, 7.5], [8.8, 6.1]] },
+  ],
+  'bells-cuckoo': [
+    { at: 0, points: [[7.2, 6.9], [8.6, 5.9]], pins: [[7.2, 6.9]] },
+    { at: 0, points: [[2.6, 7.2], [1.2, 5.6]], pins: [[2.6, 7.2]] },
+  ],
+  'bells-buns': [
+    { at: 0, ink: 'vanish', points: [[0.45, 12.5], [2.45, 12.5]] },
+    { at: 0.8, ink: 'normal', points: [[5.05, 6.8], [6.95, 6.55]] },
+  ],
+  'bells-tower': [
+    { at: 0, ink: 'vanish', points: [[7.6, 12.25], [9.4, 12.25]] },
+    { at: 0.7, ink: 'normal', points: [[2.15, 7.1], [4.05, 7.25]] },
+    { at: 2, ink: 'normal', points: [[7.85, 7.1], [5.95, 7.25]] },
+    { at: 3.2, ink: 'vanish', points: [[7.6, 11.3], [9.4, 11.3]] },
+  ],
+
   // ---- bees
   'bees-line': [{ at: 0, points: [[1.4, 9]] }],
   'bees-back': [{ at: 0, points: [[4.9, 5.2], [6.95, 4.75]] }],
@@ -703,5 +732,122 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'oneway-ticket': [
     { at: 0, points: loop(8.6, 9, 0.5) },
     { at: 1, points: loop(1, 6.5, 0.4) },
+  ],
+  // ---- elastic ink
+  'elastic-pick-up': [{ at: 0, points: [[4.8, 1.05], [0.17, 11.8]] }],
+  'elastic-net': [{ at: 0, points: [[0.17, 6.1], [9.83, 6.1]] }],
+  // A longer line pulls it less far.
+  'elastic-fetch': [{ at: 0, points: [[7.4, 0.8], [6.2, 1.7], [5.1, 0.4], [3.8, 1.7], [2.5, 0.4], [1.3, 1.7], [0.17, 0.8]] }],
+  'elastic-toss': [{ at: 0, points: [[1.1, 5.2], [5.9, 4]] }],
+  'elastic-ejector': [
+    { at: 0, points: [[0.17, 9], [2.3, 6.7], [3.95, 0.7]] },
+    { at: 0, points: [[9.83, 9], [7.7, 6.7], [6.05, 0.7]], pins: [[7.7, 6.7]] },
+  ],
+  'elastic-finale': [
+    { at: 0, points: [[1.6, 1.05], [4.2, 11.5]], pins: [[4.2, 11.45]] },
+    { at: 0, points: [[5.65, 4.35], [9.83, 4.9]] },
+  ],
+
+  // ---- geysers
+  'geyser-liftoff': [{ at: 0, points: [[5.8, 2.95], [6.6, 3.7]] }],
+  'geyser-hens': [{ at: 0, points: [[3.7, 3.3], [3.95, 2.75], [5, 3.4], [6.05, 2.75], [6.3, 3.3]] }],
+  'geyser-shutter': [{ at: 0, points: [[2.6, 4.4], [2.64, 6.85]] }],
+  'geyser-hotfoot': [{ at: 0, points: [[7, 1.5]] }],
+  'geyser-relay': [{ at: 0, points: [[5.6, 3.75], [9.4, 3.9]] }],
+  'geyser-boss': [
+    { at: 0, points: [[0.4, 3.4], [1, 2.7], [1.9, 2.3], [2.8, 2.7], [3.4, 3.4]] },
+    { at: 0, points: [[6.6, 3.4], [7.2, 2.7], [8.1, 2.3], [9, 2.7], [9.6, 3.4]] },
+  ],
+
+  // ---- gears
+  'gear-ride': [{ at: 0, points: [[2, 5.2], [6, 5.2]] }],
+  // A large wheel on the motor makes a small one spin.
+  'gear-pair': [
+    { at: 0, points: loop(2.6, 4, 1.75) },
+    { at: 0.8, points: loop(5.2, 4, 0.55) },
+  ],
+  'gear-wind': [{ at: 0, points: loop(4, 5.4, 1.9) }],
+  // The larger the one in the middle, the less it takes in all.
+  'gear-idler': [
+    { at: 0, points: loop(2, 5.2, 0.55) },
+    { at: 1, points: loop(4, 6.2, 1.4) },
+    { at: 2, points: loop(6, 5.2, 0.5) },
+  ],
+  // A loop need not be closed to become a wheel.
+  'gear-power': [
+    { at: 0, ink: 'copper', points: unclosed(3.4, 6.2, 1.55, -150) },
+    { at: 1, ink: 'normal', points: unclosed(4.3, 3.4, 0.95) },
+  ],
+  'gear-clockwork': [
+    { at: 0, points: unclosed(8.4, 2.1, 0.77) },
+    { at: 0.5, points: unclosed(6.2, 1.9, 0.97) },
+    { at: 1, points: unclosed(5.4, 4.05, 0.82, 150) },
+    { at: 1.5, points: unclosed(3.6, 5.2, 0.97, -20) },
+    { at: 2, points: unclosed(3.6, 7.7, 1.12) },
+  ],
+
+  // ---- county fair
+  'county-power-hog': [{ at: 0, points: [[6.7, 0.15], [7, 0.9], [7.3, 0.15]] }],
+  'county-bees-knees': [{ at: 0, points: [[3, 3.4], [5.1, 3.4]] }, tip(0.1, -14), tip(1.4, 14)],
+  // It lies on top of the battery, with its weight doubled back over it.
+  'county-blue': [{ at: 0, points: [[7.7, 9.1], [7.1, 9.1], [7.1, 8.6], [9.24, 8.6]] }],
+  'county-marrow': [{ at: 0, points: [[2, 5], [4, 5.35]] }],
+  'county-striker': [{ at: 0, points: [[3.7, 3.2], [3.7, 2.8]] }],
+  'county-coconut': [
+    { at: 0, points: [[3.5, 10], [5.3, 9.9]] },
+    { at: 0, points: [[6.7, 3.45], [8.2, 3.42]] },
+  ],
+  'county-wheel': [{ at: 0, points: [[0.25, 3.4], [2.9, 3.5]] }, tip(0, -15), tip(2.2, 15), tip(4, -15)],
+  'county-best': [
+    { at: 0, ink: 'normal', points: [[0.8, 5.4], [0.5, 11]] },
+    { at: 0, ink: 'normal', points: [[3.9, 7], [5.6, 7.1]] },
+    { at: 0, ink: 'copper', points: [[7, 9.8], [8.1, 10.3], [9, 10.3], [9.5, 10.1]] },
+  ],
+
+  // ---- the sheepdog
+  'sheep-pen': [{ at: 0, points: [[6.2, 2]] }],
+  // The sheep at the gate keeps him from running on.
+  'sheep-gate': [{ at: 0, points: [[6.4, 3]] }],
+  'sheep-bridge': [{ at: 0, points: [[4.15, 2.8], [6.65, 2.8]] }],
+  'sheep-leap': [{ at: 0, points: [[1.95, 7.4], [4.15, 7.4]] }],
+  'sheep-turn': [
+    // Curled back at the end: he stops half way, and comes down with it.
+    { at: 0, points: [[1.9, 1.5], [8, 1.5], [5.7, 1.9]], rub: 5 },
+  ],
+  'sheep-trials': [
+    { at: 0, points: [[3.4, 9.5]] },
+    { at: 3.8, points: [[4.5, 8.6], [5.7, 8.6], [9.3, 6.2]], rub: 7.8 },
+    { at: 8.1, points: [[4.4, 7.5]] },
+  ],
+
+  // ---- popcorn
+  'popcorn-quiz': [{ at: 0, points: [[4.5, 4.4], [6.5, 3.95]] }],
+  'popcorn-fuse': [{ at: 0, points: [[2.1, 2.6], [4.85, 2.5]] }],
+  'popcorn-jump': [{ at: 0, points: [[5.2, 5.7], [5.2, 5.4]] }],
+  'popcorn-cushion': [{ at: 0, points: [[2, 9.75], [2, 9.4]], rub: 6 }],
+  'popcorn-full': [
+    { at: 0, points: [[1.8, 3.3], [4.3, 3.3]] },
+    { at: 0, points: [[1.8, 3.5], [4.2, 3.5]] },
+    { at: 0, points: [[1.8, 3.7], [3.9, 3.7]] },
+    { at: 0, points: [[1.8, 3.9], [3.9, 3.9]] },
+  ],
+  'popcorn-boss': [
+    { at: 0, points: [[1.7, 2.9], [3.45, 2.88]] },
+    { at: 0, points: [[6.7, 5.75], [8.35, 5.2]] },
+  ],
+
+  // ---- vines
+  'vine-trellis': [{ at: 0, points: [[3.1, 1], [3.4, 2.9], [6.9, 4.15]] }],
+  'vine-tip': [
+    { at: 0, points: [[4.88, 9.3]] },
+    { at: 0.25, points: [[4.88, 9.3]] },
+  ],
+  'vine-wire': [{ at: 0, points: [[1.55, 1.2], [7.5, 3.5]], pins: [[5.2, 2.61]] }],
+  'vine-snips': [{ at: 0, points: [[3.05, 3.56], [5.5, 5.18]] }],
+  'vine-bridge': [{ at: 0, points: [[4.8, 3.97], [1.18, 5.44]] }],
+  'vine-boss': [
+    { at: 0, points: [[4.66, 12.2], [5.1, 13.7]] },
+    { at: 2.5, points: [[1.85, 5.56], [4.8, 7.4]] },
+    { at: 4, points: [[5.4, 8.45], [8.3, 10.8]] },
   ],
 };

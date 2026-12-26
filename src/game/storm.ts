@@ -1,6 +1,7 @@
 import { Vec2 } from 'planck';
 import type { Body, Fixture } from 'planck';
 import type { Bees } from './bees';
+import type { Bells } from './bells';
 import type { Crates } from './crates';
 import type { Crows } from './crow';
 import type { DrawnShape } from './engine';
@@ -8,6 +9,7 @@ import { birdOf, type Bird, type Fires } from './fire';
 import { FLIGHT } from './foxes';
 import type { Ice } from './melt';
 import type { Rockets } from './rockets';
+import type { Popcorn } from './popcorn';
 import type { Snow } from './snow';
 import { bodiesOf } from './stroke';
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from './types';
@@ -70,9 +72,11 @@ interface Board {
   readonly rockets: Rockets | null;
   readonly ice: Ice | null;
   readonly snow: Snow | null;
+  readonly popcorn: Popcorn | null;
   readonly crates: Crates | null;
   readonly crows: Crows | null;
   readonly bees: Bees | null;
+  readonly bells: Bells | null;
   readonly yard: Yard | null;
   readonly level: Pick<LevelDef, 'free'>;
 }
@@ -187,7 +191,7 @@ export class Storm {
     const { peak } = this;
     if (!peak) return;
     const { body, fixture, at, def } = peak;
-    const { fires, rockets, ice, snow, crates, crows, bees, yard } = this.board;
+    const { fires, rockets, ice, snow, crates, crows, bees, bells, yard } = this.board;
     this.bolt = { at, step: this.steps };
     this.count.thunders++;
     this.struck.add(body);
@@ -203,10 +207,12 @@ export class Storm {
     if (fox) this.chase(fox);
     crows?.shoo(body);
     bees?.shake(body);
+    bells?.strike(body);
     fires!.strike(body, fixture, at);
     rockets?.light(body);
     ice?.strike(body);
     snow?.strike(body);
+    this.board.popcorn?.strike(body);
     crates?.strike(body, at);
   }
 

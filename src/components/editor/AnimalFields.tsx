@@ -1,12 +1,13 @@
 import { NUM } from '../../editor/limits';
 import { RIM, patch, resize } from '../../editor/ops';
 import { LID, tossHeight } from '../../game/mole';
-import { TWIG } from '../../game/pig';
+import { SHY } from '../../game/herd';
+import { TWIG } from '../../game/legs';
 import { BOARD_H, BOARD_W, type PieceDef, type Vec } from '../../game/types';
 import { seconds } from './GoalPanel';
 import { Choice, Slider, Turned, m } from './fields';
 
-/** What can be set about the goat, the crow, the mole and the pig. */
+/** What can be set about the goat, the crow, the mole, the pig, the dog and the sheep. */
 
 interface Props {
   p: PieceDef;
@@ -93,6 +94,28 @@ export function PigFields({ p, onChange }: Props) {
       <Slider label="Speed" value={p.trots ?? 1.2} min={NUM.trots.min} max={NUM.trots.max} step={0.1} show={(v) => `${v.toFixed(1)} m/s`} onChange={(trots) => onChange((q) => ({ ...q, trots }), 'trots')} />
       <Faces p={p} onChange={onChange} />
       <Size p={p} onChange={onChange} min={NUM.pigW.min} max={NUM.pigW.max} />
+    </>
+  );
+}
+
+export function DogFields({ p, onChange }: Props) {
+  return (
+    <>
+      <p className="field-note">Every line and every dot calls him to where it ends. He walks, and never jumps. Anything in his way that is heavier than {TWIG} metres of line stops him.</p>
+      <Slider label="Speed" value={p.herds ?? 2.5} min={NUM.herds.min} max={NUM.herds.max} step={0.1} show={(v) => `${v.toFixed(1)} m/s`} onChange={(herds) => onChange((q) => ({ ...q, herds }), 'herds')} />
+      <Faces p={p} onChange={onChange} />
+      <Size p={p} onChange={onChange} min={NUM.dogW.min} max={NUM.dogW.max} />
+    </>
+  );
+}
+
+export function SheepFields({ p, onChange }: Props) {
+  return (
+    <>
+      <p className="field-note">It keeps {SHY.toFixed(1)} metres away from any dog or fox on its level, and takes other sheep along. It waits a moment at an edge before it steps off. It floats.</p>
+      <Slider label="Speed" value={p.shies ?? 2} min={NUM.shies.min} max={NUM.shies.max} step={0.1} show={(v) => `${v.toFixed(1)} m/s`} onChange={(shies) => onChange((q) => ({ ...q, shies }), 'shies')} />
+      <Faces p={p} onChange={onChange} />
+      <Size p={p} onChange={onChange} min={NUM.sheepW.min} max={NUM.sheepW.max} />
     </>
   );
 }

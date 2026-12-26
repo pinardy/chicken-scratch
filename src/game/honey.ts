@@ -1,6 +1,7 @@
 import { AABB, Distance, Vec2, WeldJoint } from 'planck';
 import type { Body, Contact, Joint, World } from 'planck';
 import { dist, lerp } from './geometry';
+import { isRope } from './inks';
 import { paceIn } from './moon';
 import { HALF } from './stroke';
 import type { InkChoice, Vec } from './types';
@@ -125,7 +126,7 @@ export class Honey {
 
   /** Where a line in this ink would stick if it were finished now: honey to anything, and other inks to honey. */
   preview(line: Vec[], half: number, ink: InkChoice): Spot[] {
-    if (ink === 'ice' || ink === 'rope' || (ink === 'honey' && this.inside)) return [];
+    if (ink === 'ice' || isRope(ink) || (ink === 'honey' && this.inside)) return [];
     const near = this.near(line, half);
     if (ink === 'honey') return [...near.values()].flat();
     return [...near].flatMap(([body, spots]) => (this.shapes.has(body) ? spots.map(swap) : []));
