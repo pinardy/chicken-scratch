@@ -7,6 +7,7 @@ import { GLOW, describeHatching } from '../src/game/hatching';
 import type { LevelDef, PieceDef } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 const floor: PieceDef = { id: 'table', shape: { kind: 'box', w: 9, h: 0.4 }, x: 5, y: 3, fixed: true };
 const egg = (x: number, y = 3.55, more: Partial<PieceDef> = {}): PieceDef => ({ id: 'egg', shape: { kind: 'ball', r: 0.35 }, x, y, skin: 'egg', fragile: 5, hatches: 2, ...more });
@@ -230,13 +231,13 @@ it('says what a screen reader should know', () => {
 
 it('costs next to nothing', () => {
   const pieces = [floor, ...[1, 2, 3, 6, 7, 8].map((at, i) => egg(at, 3.55, { id: `e${i}`, hatches: 20 })), fire(4.5)];
-  let best = Infinity;
+  const watch = stopwatch();
   for (let n = 0; n < 5; n++) {
     const g = go(pieces);
     const h = g.hatching!;
-    const t = performance.now();
-    for (let i = 0; i < 2000; i++) h.after(1 / 60, true);
-    best = Math.min(best, (performance.now() - t) / 2000);
+    watch.time(() => {
+      for (let i = 0; i < 2000; i++) h.after(1 / 60, true);
+    });
   }
-  expect(best).toBeLessThan(0.1);
+  expect(watch.best / 2000).toBeLessThan(0.1);
 });

@@ -10,6 +10,7 @@ import { bodiesOf } from '../src/game/stroke';
 import type { InkChoice, LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { board, bare, run } from './board';
+import { stopwatch } from './stopwatch';
 
 const DOT: Vec[] = [[0.3, 13]];
 const platform = (y = 5, more: Partial<PieceDef> = {}): PieceDef => ({ id: 'way', shape: { kind: 'box', w: 4, h: 0.2 }, x: 5, y, fixed: true, oneway: true, ...more });
@@ -267,16 +268,14 @@ describe('a turnstile', () => {
 
   it('cuts lines it has swung into, and stays cheap when it is wedged', () => {
     const wedge = [turnstile({ angle: 20 }), box('wall', 6.35, 4.2, 0.6, 1, { fixed: true }), box('sling', 4, 4, 1.1, 1.6, { fixed: true, sling: 10 }), hen(5.9, 6.2), box('hay', 5.7, 7.2, 0.9, 0.9), hen(4.3, 6.4, { id: 'other' })];
-    let quickest = Infinity;
+    const watch = stopwatch();
     for (let n = 0; n < 3; n++) {
       const g = board(wedge, { inks: ['normal', 'rope'] });
       g.drawShape(Array.from({ length: 24 }, (_, i): Vec => [i % 2 ? 6.4 : 5.2, 8 + i * 0.12]));
-      const from = performance.now();
-      run(g, 5);
-      quickest = Math.min(quickest, performance.now() - from);
+      watch.time(() => run(g, 5));
       expect(Number.isFinite(g.body('spin')!.getAngle())).toBe(true);
     }
-    expect(quickest / 300).toBeLessThan(1.5);
+    expect(watch.best / 300).toBeLessThan(1.5);
   });
 
   it('comes back from an undo just as it was', () => {

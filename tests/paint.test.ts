@@ -13,6 +13,7 @@ import { lookOf } from '../src/game/render/paint';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 const [RED, YELLOW, BLUE, GREEN] = [1, 2, 3, 4];
 const pot = (dye: number, x = 5, y = 10, more: Partial<PieceDef> = {}): PieceDef => ({ id: `pot${dye}`, shape: { kind: 'box', w: 1.2, h: 0.6 }, x, y, fixed: true, dye, ...more });
@@ -281,13 +282,11 @@ describe('getting on with the rest', () => {
     const pots = [1, 3.6, 6.2, 8.8].map((x, i) => pot(i + 1, x, 13, { shape: { kind: 'box', w: 2.4, h: 0.6 } }));
     const g = board([...pots, ...[1.3, 3.8, 6.3, 8.7].flatMap((x, i): PieceDef[] => [nest(i + 1, x, { id: `n${i}` }), { ...hen(x, 4), id: `h${i}` }])]);
     for (const y of [5, 7, 9]) g.drawShape([[1, y], [3, y + 1], [5, y], [7, y + 1], [9, y]]);
-    let best = Infinity;
+    const watch = stopwatch();
     for (let i = 0; i < 6; i++) {
-      const t = performance.now();
-      run(g, 1);
-      best = Math.min(best, (performance.now() - t) / 60);
+      watch.time(() => run(g, 1));
     }
-    expect(best).toBeLessThan(1.5);
+    expect(watch.best / 60).toBeLessThan(1.5);
   });
 });
 

@@ -8,6 +8,7 @@ import { zigzag } from '../src/game/solutions/shapes';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 type Jet = NonNullable<PieceDef['geyser']>;
 const vent = (geyser: Partial<Jet> = {}, more: Partial<PieceDef> = {}): PieceDef => ({
@@ -216,8 +217,8 @@ describe('getting on with the rest', () => {
     const vents = [2, 4, 6, 8].map((x, i): PieceDef => vent({ every: 1, first: 1, lasts: 0.5, high: 13 }, { id: `v${i}`, x }));
     const g = board([...vents, ...[2, 4, 6, 8].map((x, i): PieceDef => ({ ...hen(x), id: `hen${i}` }))]);
     for (const y of [2, 4, 6]) g.drawShape(zigzag(1, 9, y, y + 1, 7));
-    const t = performance.now();
-    run(g, 10);
-    expect((performance.now() - t) / 600).toBeLessThan(3);
+    const watch = stopwatch();
+    watch.time(() => run(g, 10));
+    expect(watch.best / 600).toBeLessThan(3);
   });
 });

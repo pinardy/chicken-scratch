@@ -19,6 +19,7 @@ import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { bare, board, run } from './board';
 import { replay } from './replay';
 import { zigzag } from './shapes';
+import { stopwatch } from './stopwatch';
 
 const post = (more: Partial<PieceDef> = {}): PieceDef => ({ id: 's', shape: { kind: 'box', w: 0.4, h: 6 }, x: 5, y: 3, fixed: true, scale: { arm: 2, drop: 1.2 }, ...more });
 /** The top of a pan's plate while the beam is level. */
@@ -198,9 +199,9 @@ describe('a pair of scales', () => {
     const g = board([post({ scale: { arm: 2.5, drop: 1.4 } }), crate('a', 2.4, 6 - 1.4 + 0.25), crate('b', 2.6, 6 - 1.4 + 0.75), crate('c', 7.5, 6 - 1.4 + 0.25), crate('d', 7.5, 6 - 1.4 + 0.75), crate('e', 7.4, 6 - 1.4 + 1.25)]);
     g.drawShape(zigzag(7, 8, 6.5, 7, 3));
     expect(settle(g, 20)).toBeLessThan(15);
-    const from = performance.now();
-    run(g, 5);
-    expect((performance.now() - from) / 300).toBeLessThan(1);
+    const watch = stopwatch();
+    watch.time(() => run(g, 5));
+    expect(watch.best / 300).toBeLessThan(1);
   });
 });
 

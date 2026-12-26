@@ -15,6 +15,7 @@ import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
 import { replay } from './replay';
 import { loop, stamp } from './shapes';
+import { stopwatch } from './stopwatch';
 
 const block = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true, ...more });
 const hub = (id: string, x: number, y: number, turn = 0, opens?: string, more: Partial<PieceDef> = {}): PieceDef => block(id, x, y, 0.7, 0.7, { hub: { turn, ...(opens && { opens }) }, ...more });
@@ -218,13 +219,9 @@ describe('a motor', () => {
     const g = board([hub('m', 2, 5, 90), hub('a', 4.1, 5), hub('b', 6.2, 5, 90), hub('c', 5, 7.6, -60), block('stop', 5, 9.1, 3, 0.3), hen(3, 8), hen(6.6, 8)].map((p, i) => ({ ...p, id: `${p.id}${i}` })));
     for (const [x, y] of [[2, 5], [4.1, 5], [6.2, 5], [5, 7.6]]) g.drawShape(wobbly(x, y, 0.95));
     for (let i = 0; i < 4; i++) g.drawShape([[2.5 + i, 7], [3.2 + i, 8.2]]);
-    // The quickest of several: how busy the machine is says nothing about the board.
-    const times = Array.from({ length: 6 }, () => {
-      const from = performance.now();
-      run(g, 1);
-      return (performance.now() - from) / 60;
-    });
-    expect(Math.min(...times)).toBeLessThan(2);
+    const watch = stopwatch();
+    for (let n = 0; n < 6; n++) watch.time(() => run(g, 1));
+    expect(watch.best / 60).toBeLessThan(2);
   });
 });
 

@@ -17,6 +17,7 @@ import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
 import { tumble } from './jumble';
 import { replay } from './replay';
+import { stopwatch } from './stopwatch';
 
 /** One on the floor, 2.4 m long, that drives to the right. Its axles are at x - 0.84 and x + 0.84, 0.18 m up. */
 const tractor = (x = 2, more: Partial<PieceDef> = {}): PieceDef => ({ id: 'tractor', shape: { kind: 'tractor', w: 2.4 }, x, y: 0.48, density: 1, drives: -120, ...more });
@@ -259,12 +260,9 @@ describe('the engine', () => {
     wheels(g, 0.6);
     wheels(g, 0.6, 5);
     for (let i = 0; i < 4; i++) g.drawShape([[3.3 + i * 0.1, 2 + i], [4.4, 2.6 + i]]);
-    const times = Array.from({ length: 6 }, () => {
-      const from = performance.now();
-      run(g, 1);
-      return (performance.now() - from) / 60;
-    });
-    expect(Math.min(...times)).toBeLessThan(1);
+    const watch = stopwatch();
+    for (let n = 0; n < 6; n++) watch.time(() => run(g, 1));
+    expect(watch.best / 60).toBeLessThan(1);
   });
 });
 
