@@ -12,6 +12,8 @@ const CREAK_GAP = 0.5;
 const SLIP_GAP = 0.3;
 /** At most this many bells at a time. */
 const MOST_RINGS = 4;
+/** And for the putts of a tractor's engine, however fast it goes. */
+const PUTT_GAP = 0.16;
 /** And for elastic with something bobbing on it. */
 const TWANG_GAP = 0.35;
 
@@ -30,6 +32,7 @@ const tally = (game: Game) => ({
   ...game.ropes?.count,
   ...game.mills?.count,
   ...game.gears?.count,
+  ...game.tractors?.count,
   ...game.lifts?.count,
   ...game.turnstiles?.count,
   ...game.oneways?.count,
@@ -83,6 +86,7 @@ export function gameSounds(game: Game): () => void {
   let creaked = -Infinity;
   let slipped = -Infinity;
   let twanged = -Infinity;
+  let putted = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -129,6 +133,12 @@ export function gameSounds(game: Game): () => void {
       swept = game.time;
     }
 
+    if (isNew('engineStarts')) sfx.crank();
+    else if (isNew('engineStops')) sfx.conk();
+    else if (isNew('putts') && game.status === 'running' && game.time - putted >= PUTT_GAP) {
+      sfx.putter();
+      putted = game.time;
+    }
     if (isNew('squeaks') && game.status === 'running' && game.time - squeaked >= AXLE_GAP) {
       sfx.axle();
       squeaked = game.time;

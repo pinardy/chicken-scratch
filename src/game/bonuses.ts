@@ -515,6 +515,14 @@ export const BONUSES: Record<string, Bonus> = {
   'vine-snips': ink(3),
   'vine-bridge': ink(4),
   'vine-boss': straight,
+
+  // ---- the tractor
+  'tractor-first': straight,
+  'tractor-step': also('Make it rear up like a horse on the way.', { type: 'tilted', a: 'tractor', min: 30 }),
+  'tractor-beam': { type: 'shapes', max: 1 },
+  'tractor-both': avoid('Keep the tractor from tipping past 25\u00b0.', { type: 'tilted', a: 'tractor', min: 25 }),
+  'tractor-tow': { type: 'shapes', max: 4 },
+  'tractor-boss': time(8.5),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

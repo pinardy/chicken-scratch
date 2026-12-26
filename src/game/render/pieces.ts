@@ -12,7 +12,6 @@ import { hatches } from '../hatching';
 import { isMill } from '../mills';
 import { isOneway } from '../oneway';
 import { isCorn } from '../popcorn';
-import { tractorHeight } from '../tractor';
 import { isTurnstile } from '../turnstile';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
@@ -35,6 +34,7 @@ import { paintOneway } from './oneway';
 import { cornPath } from './popcorn';
 import { COLORS, P, SH, TAU } from './theme';
 import { halfPath, paintHalfNail, paintThin } from './thin';
+import { tractorPath } from './tractor';
 
 function skinOf(def: PieceDef): Skin {
   if (def.skin) return def.skin;
@@ -59,7 +59,7 @@ function skinOf(def: PieceDef): Skin {
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.mushroom || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
-  if (def.vine || def.bees || def.bell || isBeltPiece(def) || isFollower(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.sling || def.snips || def.mole || def.geyser || def.rocket || def.lift || isHub(def) || isAnimal(def.shape)) return null;
+  if (def.vine || def.bees || def.bell || isBeltPiece(def) || isFollower(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.geyser || def.rocket || def.lift || isHub(def) || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';
 }
 
@@ -343,9 +343,8 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
     case 'cart':
       cartPath(ctx, def);
       break;
-    // TODO: the tractor is being built.
     case 'tractor':
-      ctx.rect(-s.w / 2, -tractorHeight(s) / 2, s.w, tractorHeight(s));
+      tractorPath(ctx, def);
       break;
     case 'poly':
       polygon(ctx, s.points);

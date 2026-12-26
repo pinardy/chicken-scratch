@@ -32,6 +32,7 @@ import { OnewayFields, TurnstileFields } from './OnewayFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
+import { TractorFields } from './TractorFields';
 
 interface Props {
   level: LevelDef;
@@ -472,6 +473,8 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <OnewayFields p={p} onChange={onChange} />;
     case 'turnstile':
       return <TurnstileFields p={p} onChange={onChange} />;
+    case 'tractor':
+      return <TractorFields p={p} onChange={onChange} />;
     case 'rocket':
       return (
         <>

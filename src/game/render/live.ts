@@ -53,6 +53,7 @@ import { paintStorm } from './storm';
 import { paintHeldStamp } from './stamp';
 import { paintFlags, paintMap } from './tall';
 import { paintBell } from './tilt';
+import { paintTractorFronts, paintTractorWheels, paintTractors } from './tractor';
 import { paintTurnstiles } from './turnstile';
 import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintFox, paintYard } from './yard';
@@ -144,6 +145,7 @@ export class LivePainter {
     paintGears(ctx, game, this.pose);
     paintLifts(ctx, game, overlay.clock, this.pose);
     paintCartBacks(ctx, game, this.pose);
+    paintTractors(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     paintHives(ctx, game, overlay.clock === 0);
@@ -176,9 +178,11 @@ export class LivePainter {
     };
     if (!game.level.dark) guides();
     paintRubMark(ctx, game, overlay, this.pose);
+    paintTractorWheels(ctx, game, this.pose);
     this.paintShapes(game);
     paintSpray(ctx, game, overlay.clock === 0);
     paintNuts(ctx, game);
+    paintTractorFronts(ctx, game, this.pose, this.still);
     paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);

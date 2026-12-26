@@ -38,6 +38,7 @@ import { describeSlings } from '../game/sling';
 import { describeSnips } from '../game/snips';
 import { describeStamps } from '../game/stamps';
 import { describeTilt } from '../game/tilt';
+import { describeTractors } from '../game/tractor';
 import { describeMud } from '../game/mud';
 import { describeMushrooms } from '../game/mushrooms';
 import { describeSnow } from '../game/snow';
@@ -534,6 +535,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.ice && describeIce(game.ice),
               game.mills?.mills.length && describeMills(game.mills),
               game.gears && describeGears(game.gears),
+              game.tractors && describeTractors(game.tractors),
               game.turnstiles && describeTurnstiles(game.turnstiles),
               game.oneways && describeOneways(level.pieces),
               game.mirror && describeMirror(),
