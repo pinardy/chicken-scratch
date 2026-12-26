@@ -516,6 +516,13 @@ export const BONUSES: Record<string, Bonus> = {
   'vine-bridge': ink(4),
   'vine-boss': straight,
 
+  // ---- scales
+  'scales-fair': straight,
+  'scales-makeweight': dots,
+  'scales-relief': time(3),
+  'scales-tipping': { type: 'without', ink: 'vanish' },
+  'scales-floor': area('Draw only above the beam.', 0, 9.4, 10, 4.6),
+  'scales-weigh-in': ink(6.7),
   // ---- sunbeams
   'beam-first': ink(1),
   'beam-corner': { type: 'shapes', max: 1 },

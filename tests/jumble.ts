@@ -104,10 +104,13 @@ export function tumble(seed: number, seconds: number): string {
     if (level.tilt && i % (50 + (seed % 23)) === 0) g.tip(((i % 3) - 1) * level.tilt * (i % 5 ? 1 : 0.4));
     g.step();
     g.check({ type: 'touch', a: DRAWN, b: 'floor' });
-    for (const { body } of [...g.pieces, ...g.drawn]) {
+    for (const { body } of [...g.pieces, ...g.drawn, ...beams(g)]) {
       const p = body.getPosition();
       if (!Number.isFinite(p.x + p.y + body.getAngle())) throw new Error(`lost its way at ${i}`);
     }
   }
-  return [...g.pieces, ...g.drawn].map(({ body }) => `${body.getPosition().x},${body.getPosition().y},${body.getAngle()}`).join(' ') + g.status + g.time;
+  return [...g.pieces, ...g.drawn, ...beams(g)].map(({ body }) => `${body.getPosition().x},${body.getPosition().y},${body.getAngle()}`).join(' ') + g.status + g.time;
 }
+
+/** The beams and pans of every pair of scales, which are no pieces. */
+const beams = (g: Game) => (g.scales?.scales ?? []).flatMap((s) => [s.beam, s.pans[0].body, s.pans[1].body].map((body) => ({ body })));

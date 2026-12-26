@@ -167,6 +167,8 @@ export const SOUND_BOARD: Array<{ heading: string; sounds: BoardSound[] }> = [
       fx('Two wheels mesh', 'meshUp'),
       fx('A hub winds up a gate', 'windUp'),
       fx('A lift moves', 'creak'),
+      fx('The scales go over', 'sway'),
+      fx('The scales hang level', 'trueUp'),
       fx('A lift\u2019s rope gives way', 'part'),
       fx('The house on wheels rolls', 'axle'),
       fx('A tractor starts up', 'crank'),

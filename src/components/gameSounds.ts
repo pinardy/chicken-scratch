@@ -8,6 +8,8 @@ const SWEEP_GAP = 1.2;
 const AXLE_GAP = 0.8;
 /** And for the wheels of lifts. */
 const CREAK_GAP = 0.5;
+/** And for the beam of a pair of scales. */
+const SWAY_GAP = 0.6;
 /** And for things that slip through a one-way platform: a rope does so link by link. */
 const SLIP_GAP = 0.3;
 /** At most this many bells at a time. */
@@ -34,6 +36,7 @@ const tally = (game: Game) => ({
   ...game.gears?.count,
   ...game.tractors?.count,
   ...game.lifts?.count,
+  ...game.scales?.count,
   ...game.turnstiles?.count,
   ...game.oneways?.count,
   squeaks: game.carts?.squeaks,
@@ -85,6 +88,7 @@ export function gameSounds(game: Game): () => void {
   let swept = -Infinity;
   let squeaked = -Infinity;
   let creaked = -Infinity;
+  let swayed = -Infinity;
   let slipped = -Infinity;
   let twanged = -Infinity;
   let putted = -Infinity;
@@ -147,6 +151,11 @@ export function gameSounds(game: Game): () => void {
     if (isNew('creaks') && game.status === 'running' && game.time - creaked >= CREAK_GAP) {
       sfx.creak();
       creaked = game.time;
+    }
+    if (isNew('dings')) sfx.trueUp();
+    else if (isNew('groans') && game.status === 'running' && game.time - swayed >= SWAY_GAP) {
+      sfx.sway();
+      swayed = game.time;
     }
     if (isNew('clicks') && game.status === 'running') sfx.ratchet();
     if (isNew('passed') && game.status === 'running' && game.time - slipped >= SLIP_GAP) {

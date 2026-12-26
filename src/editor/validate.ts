@@ -236,6 +236,8 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   }
   if (bell) out.bell = bell;
   if (scale) out.scale = { arm: num(scale.arm, NUM.scaleArm), drop: num(scale.drop, NUM.scaleDrop) };
+  // Its post stands upright.
+  if (scale) delete out.angle;
   if (beam) out.beam = beam;
   if (bud) out.bud = bud;
   if (sling) out.sling = sling;

@@ -47,6 +47,7 @@ import { Pond } from './pond';
 import { Popcorn, isCorn } from './popcorn';
 import { Rockets } from './rockets';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
+import { Scales } from './scales';
 import { Slings, type Pull } from './sling';
 import { Snaps } from './snaps';
 import { Snips } from './snips';
@@ -81,7 +82,7 @@ const KNOT_SLACK = 0.02;
 /** Hard cap on the ink in one shape, so a stroke can't grow without bound. */
 const MAX_INK = 70;
 /** Simplification tolerance for drawn lines (metres). About a pixel on a phone. */
-const SIMPLIFY_EPS = 0.035;
+export const SIMPLIFY_EPS = 0.035;
 /** At most this many physics steps per rendered frame, so a slow frame can't snowball. */
 const MAX_STEPS_PER_FRAME = 4;
 const STEP = 1 / 60;
@@ -252,6 +253,8 @@ export class Game {
   readonly oneways: Oneways | null;
   /** Lifts on pulleys, on levels that have them. */
   readonly lifts: Lifts | null;
+  /** Pairs of scales, on levels that have them. */
+  readonly scales: Scales | null;
   /** Scissors, on levels that have them. */
   readonly snips: Snips | null;
   /** Rope ink, on levels that offer it. */
@@ -325,6 +328,8 @@ export class Game {
     this.inks = level.inks?.length ? level.inks : [level.ink ?? 'normal'];
     this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
+    // Before anybody makes a list of what there is on the board: their beams and pans are bodies that are no pieces.
+    this.scales = level.pieces.some((p) => p.scale) ? new Scales(this) : null;
     // Ahead of whatever else listens to contacts, so that they can tell which ones count for nothing.
     this.oneways = level.pieces.some(isOneway) ? new Oneways(this.world, this.pieces) : null;
     this.mirror = level.mirror ? new Mirror() : null;
@@ -977,6 +982,7 @@ export class Game {
     this.fires?.before(STEP);
     this.ropes?.before(STEP, clump);
     this.lifts?.before();
+    this.scales?.before();
     this.eraser?.before(STEP);
     this.mills?.before(this.status === 'running');
     this.gears?.before(STEP, round, this.status === 'running');
@@ -1013,6 +1019,7 @@ export class Game {
     this.eggs?.after(STEP, this.status === 'running');
     this.hatching?.after(STEP, this.status === 'running' && !this.fires?.scorched);
     this.lifts?.after(STEP);
+    this.scales?.after(STEP, round);
     this.snips?.after(this.status === 'running');
     this.storm?.after(STEP, this.status === 'running');
     this.bells?.after(STEP, this.status === 'running');
@@ -1069,7 +1076,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.beams?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.scales?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.beams?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

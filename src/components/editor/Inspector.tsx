@@ -21,6 +21,7 @@ import { CoatField, takesCoat } from './CoatField';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
 import { GeyserFields } from './GeyserFields';
+import { ScaleFields } from './ScaleFields';
 import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
@@ -524,6 +525,8 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <VineFields p={p} onChange={onChange} />;
     case 'can':
       return <CanFields p={p} onChange={onChange} />;
+    case 'scale':
+      return <ScaleFields p={p} onChange={onChange} />;
     case 'spotlight':
       return <SpotlightFields p={p} onChange={onChange} />;
     case 'bud':
