@@ -48,6 +48,9 @@ import { POPCORN_LEVELS } from './chapters/popcorn';
 import { SHEEP_LEVELS } from './chapters/sheep';
 import { BELL_LEVELS } from './chapters/bells';
 import { COUNTY_LEVELS } from './chapters/county';
+import { SCALE_LEVELS } from './chapters/scales';
+import { BEAM_LEVELS } from './chapters/beams';
+import { TRACTOR_LEVELS } from './chapters/tractor';
 import { NIGHT_LEVELS } from './chapters/night';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
@@ -666,6 +669,9 @@ export const LEVELS: LevelDef[] = [
   SHEEP_LEVELS,
   BELL_LEVELS,
   COUNTY_LEVELS,
+  SCALE_LEVELS,
+  BEAM_LEVELS,
+  TRACTOR_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -730,6 +736,9 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'sheep', label: 'Sheepdog', blurb: 'The dog follows your lines, and the sheep run from the dog.' },
   { id: 'bells', label: 'Bells', blurb: 'Ring them in the right order, and it is music.' },
   { id: 'county', label: 'County fair', blurb: 'Thunder, bees, mushrooms and moles, all at the same show.' },
+  { id: 'scales', label: 'Scales', blurb: 'A pan on either side. Get the weight just right, and they hang level.' },
+  { id: 'beams', label: 'Sunbeams', blurb: 'Light bounces off your lines. Send it round the corner, to the sunflowers.' },
+  { id: 'tractor', label: 'Tractor', blurb: 'It has an engine, and no wheels. Draw them on, and off it goes.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

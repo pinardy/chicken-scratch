@@ -21,6 +21,7 @@ import { isCorn, rollOf } from './popcorn';
 import { shapeSling } from './sling';
 import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
+import { tractorHeight } from './tractor';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
 
@@ -63,6 +64,10 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'cart':
       zone = shapeCart(body, def.id, s, mat);
+      break;
+    // TODO: the tractor is being built. Until then it is a plain block.
+    case 'tractor':
+      body.createFixture({ shape: new BoxShape(s.w / 2, tractorHeight(s) / 2), ...mat });
       break;
     case 'box':
       if (def.bees) shapeHive(body, def, mat);

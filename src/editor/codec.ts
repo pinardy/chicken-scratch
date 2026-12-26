@@ -28,11 +28,11 @@ export const MAX_CODE = 8000;
 const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
   (Object.keys(numbers) as T[]).sort((a, b) => numbers[a] - numbers[b]);
 
-const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11, dog: 12, sheep: 13 });
+const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11, dog: 12, sheep: 13, tractor: 14 });
 const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8, kernel: 9 });
 const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8 });
 /** "Not" has no number: it is a flag on the others. */
-const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18 });
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18, balanced: 19, bloomed: 20 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
 const MUSHROOMS = numbered<NonNullable<PieceDef['mushroom']>>({ shrink: 0, grow: 1 });
 const RATCHETS = numbered<NonNullable<PieceDef['ratchet']>>({ left: 0, right: 1 });
@@ -201,6 +201,8 @@ function writeShape(w: Writer, s: ShapeDef): void {
       return w.num(s.w, NUM.dogW);
     case 'sheep':
       return w.num(s.w, NUM.sheepW);
+    case 'tractor':
+      return w.num(s.w, NUM.tractorW);
   }
 }
 
@@ -334,6 +336,16 @@ const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown,
   [p.herds, () => w.num(p.herds!, NUM.herds)],
   [p.shies, () => w.num(p.shies!, NUM.shies)],
   [p.bell, () => w.num(p.bell!, NUM.bell)],
+  [
+    p.scale,
+    () => {
+      w.num(p.scale!.arm, NUM.scaleArm);
+      w.num(p.scale!.drop, NUM.scaleDrop);
+    },
+  ],
+  [p.beam, () => w.num(p.beam!, NUM.beam)],
+  [p.bud, () => w.num(p.bud!, NUM.bud)],
+  [p.drives, () => w.num(p.drives!, NUM.turn)],
 ];
 
 function writeVec(w: Writer, [x, y]: Vec): void {
@@ -383,6 +395,8 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     case 'spinning':
     case 'popped':
     case 'rung':
+    case 'balanced':
+    case 'bloomed':
       return;
   }
 }
@@ -480,6 +494,8 @@ function readShape(r: Reader): ShapeDef {
       return { kind, w: r.num(NUM.dogW) };
     case 'sheep':
       return { kind, w: r.num(NUM.sheepW) };
+    case 'tractor':
+      return { kind, w: r.num(NUM.tractorW) };
   }
 }
 
@@ -566,6 +582,10 @@ function readPiece(r: Reader, i: number): PieceDef {
         () => (p.herds = r.num(NUM.herds)),
         () => (p.shies = r.num(NUM.shies)),
         () => (p.bell = r.num(NUM.bell)),
+        () => (p.scale = { arm: r.num(NUM.scaleArm), drop: r.num(NUM.scaleDrop) }),
+        () => (p.beam = r.num(NUM.beam)),
+        () => (p.bud = r.num(NUM.bud)),
+        () => (p.drives = r.num(NUM.turn)),
       ]),
   ]);
   return p;
@@ -614,6 +634,8 @@ function readCond(r: Reader): Cond {
     case 'spinning':
     case 'popped':
     case 'rung':
+    case 'balanced':
+    case 'bloomed':
       c = { type, a };
       break;
     default:

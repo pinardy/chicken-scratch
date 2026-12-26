@@ -12,6 +12,7 @@ import { hatches } from '../hatching';
 import { isMill } from '../mills';
 import { isOneway } from '../oneway';
 import { isCorn } from '../popcorn';
+import { tractorHeight } from '../tractor';
 import { isTurnstile } from '../turnstile';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
@@ -341,6 +342,10 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
       break;
     case 'cart':
       cartPath(ctx, def);
+      break;
+    // TODO: the tractor is being built.
+    case 'tractor':
+      ctx.rect(-s.w / 2, -tractorHeight(s) / 2, s.w, tractorHeight(s));
       break;
     case 'poly':
       polygon(ctx, s.points);

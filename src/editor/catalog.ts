@@ -56,7 +56,11 @@ export type Kind =
   | 'kernel'
   | 'dog'
   | 'sheep'
-  | 'bell';
+  | 'bell'
+  | 'scale'
+  | 'spotlight'
+  | 'bud'
+  | 'tractor';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -125,6 +129,10 @@ export const CATALOG: Record<Kind, Entry> = {
   dog: { label: 'Sheepdog', noun: 'sheepdog', plural: 'sheepdogs', make: () => ({ shape: { kind: 'dog', w: 1.3 }, density: 1, herds: 2.5, faces: 'left' }) },
   sheep: { label: 'Sheep', noun: 'sheep', plural: 'sheep', make: () => ({ shape: { kind: 'sheep', w: 1.3 }, density: 0.8, shies: 2, faces: 'left' }) },
   bell: { label: 'Bell', noun: 'bell', plural: 'bells', make: () => ({ shape: { kind: 'box', w: 0.8, h: 0.8 }, fixed: true, bell: 1 }) },
+  scale: { label: 'Scales', noun: 'scales', plural: 'pairs of scales', make: () => ({ shape: { kind: 'box', w: 0.4, h: 1.6 }, fixed: true, scale: { arm: 2, drop: 1.2 } }) },
+  spotlight: { label: 'Spotlight', noun: 'spotlight', plural: 'spotlights', make: () => ({ shape: { kind: 'box', w: 0.7, h: 0.7 }, fixed: true, beam: 20 }) },
+  bud: { label: 'Sunflower bud', noun: 'bud', plural: 'buds', make: () => ({ shape: { kind: 'box', w: 0.7, h: 0.7 }, fixed: true, bud: 2 }) },
+  tractor: { label: 'Tractor', noun: 'tractor', plural: 'tractors', make: () => ({ shape: { kind: 'tractor', w: 2.4 }, density: 1, drives: -120 }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -155,6 +163,7 @@ export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
   pig: [],
   dog: [],
   sheep: [],
+  tractor: [],
 };
 
 export function kindOf(def: PieceDef): Kind {
@@ -189,6 +198,9 @@ export function kindOf(def: PieceDef): Kind {
   if (def.hub) return 'hub';
   if (def.geyser) return 'geyser';
   if (def.bell) return 'bell';
+  if (def.scale) return 'scale';
+  if (def.beam) return 'spotlight';
+  if (def.bud) return 'bud';
   if (def.pops || def.skin === 'kernel') return 'kernel';
   switch (def.shape.kind) {
     case 'fox':
@@ -207,6 +219,8 @@ export function kindOf(def: PieceDef): Kind {
       return 'dog';
     case 'sheep':
       return 'sheep';
+    case 'tractor':
+      return 'tractor';
     case 'star':
       return 'corn';
     case 'cup':

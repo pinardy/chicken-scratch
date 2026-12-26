@@ -84,7 +84,7 @@ export function turned(p: PieceDef, way: 1 | -1): PieceDef {
 }
 
 /** There is no telling which way up a ball is, or a fox. */
-export const canTurn = (p: PieceDef) => !['ball', 'star', 'fox', 'mill'].includes(p.shape.kind) && !p.lift && !p.bees && !p.hub;
+export const canTurn = (p: PieceDef) => !['ball', 'star', 'fox', 'mill'].includes(p.shape.kind) && !p.lift && !p.bees && !p.hub && !p.scale;
 
 export function resized(p: PieceDef, way: 1 | -1): PieceDef {
   const b = localBox(p.shape);
@@ -94,7 +94,7 @@ export function resized(p: PieceDef, way: 1 | -1): PieceDef {
   const h = ['cup', 'cart', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet || p.sling ? (b.y1 - b.y0) * k : undefined;
   const n = resize(p, { w, h });
   // From the middle, but standing where it stood.
-  return onBoard(p.pivot ? n : shift(n, p.x, n.shape.kind === 'ball' || n.shape.kind === 'fox' || ['goat', 'pig', 'dog', 'sheep'].includes(n.shape.kind) || n.bees || n.hub || n.bell || n.pours ? n.y : p.y + (h ? (localBox(n.shape).y1 - b.y1) : 0)));
+  return onBoard(p.pivot ? n : shift(n, p.x, n.shape.kind === 'ball' || n.shape.kind === 'fox' || ['goat', 'pig', 'dog', 'sheep', 'tractor'].includes(n.shape.kind) || n.bees || n.hub || n.bell || n.pours ? n.y : p.y + (h ? (localBox(n.shape).y1 - b.y1) : 0)));
 }
 
 // ------------------------------------------------------------------ surprise

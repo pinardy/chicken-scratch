@@ -1,6 +1,7 @@
 import { BOARD_H, BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../game/types';
 import { animalHeight } from '../game/animals';
 import { HANGER, WHEEL_R, lowestTop } from '../game/lifts';
+import { tractorHeight } from '../game/tractor';
 import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
 import { findPartner, letDown, untied } from './liftLinks';
@@ -154,7 +155,7 @@ function freshId(level: LevelDef, prefix: string, broken: PieceDef[] = []): stri
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep']);
+const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -254,6 +255,10 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   dog: MOST.dogs,
   sheep: MOST.sheep,
   bell: MOST.bells,
+  scale: MOST.scales,
+  spotlight: MOST.spotlights,
+  bud: MOST.buds,
+  tractor: MOST.tractors,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -468,6 +473,10 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
     case 'sheep': {
       const next = { ...s, w: lim(size.w ?? s.w, NUM[`${s.kind}W`]) };
       return { ...p, shape: next, y: p.y + (animalHeight(next) - animalHeight(s)) / 2 };
+    }
+    case 'tractor': {
+      const next = { ...s, w: lim(size.w ?? s.w, NUM.tractorW) };
+      return { ...p, shape: next, y: p.y + (tractorHeight(next) - tractorHeight(s)) / 2 };
     }
     case 'poly': {
       const w = clamp(size.w ?? b.x1 - b.x0, 0.4, 9);

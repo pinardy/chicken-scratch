@@ -81,6 +81,7 @@ function flipPiece(def: PieceDef): PieceDef {
     ...(def.belt && { belt: -def.belt }),
     ...(def.turn && { turn: -def.turn }),
     ...(def.hub && { hub: { ...def.hub, turn: -def.hub.turn } }),
+    ...(def.drives && { drives: -def.drives }),
     ...(def.ratchet && { ratchet: def.ratchet === 'left' ? 'right' : 'left' }),
   };
 }
