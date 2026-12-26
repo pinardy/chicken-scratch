@@ -10,6 +10,7 @@ import { METAL_DENSITY } from '../../game/magnets';
 import { gravityOf } from '../../game/moon';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { CrowFields, GoatFields, MoleFields, PigFields } from './AnimalFields';
+import { CanFields, VineFields } from './VineFields';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
 import { BatteryNote, BulbFields, NeedsPower } from './CircuitFields';
@@ -487,6 +488,10 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <MoleFields p={p} gravity={gravity} onChange={onChange} />;
     case 'pig':
       return <PigFields p={p} onChange={onChange} />;
+    case 'vine':
+      return <VineFields p={p} onChange={onChange} />;
+    case 'can':
+      return <CanFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

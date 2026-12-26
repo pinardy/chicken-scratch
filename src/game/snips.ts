@@ -13,6 +13,7 @@ import type { Rope, Ropes } from './rope';
 import { DRAWN_DAMPING, HALF, STROKE_W, bodiesOf, shapeLine } from './stroke';
 import { ownScale } from './turns';
 import type { InkChoice, PieceDef, Vec } from './types';
+import type { Vines } from './vines';
 
 /**
  * Scissors. The engine calls `after` behind every physics step; levels without any never create a Snips at all.
@@ -83,6 +84,7 @@ interface Board {
   readonly fires: Fires | null;
   readonly lifts: Lifts | null;
   readonly mushrooms: Mushrooms | null;
+  readonly vines: Vines | null;
 }
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 1.8, h: 0.8 });
@@ -147,7 +149,7 @@ export class Snips {
 
   /** True while the next snap will still change something, so the board has not settled yet. */
   get busy(): boolean {
-    if (this.threat.step !== this.steps) this.threat = { step: this.steps, is: this.blades.some((b) => this.board.drawn.some((d) => this.isBetween(b, d)) || this.liftsAt(b).length > 0) };
+    if (this.threat.step !== this.steps) this.threat = { step: this.steps, is: this.blades.some((b) => this.board.drawn.some((d) => this.isBetween(b, d)) || this.liftsAt(b).length > 0 || this.board.vines?.isAcross(...this.bite(b))) };
     return this.threat.is;
   }
 
@@ -189,13 +191,22 @@ export class Snips {
         this.cuts.push({ at, ink: 'rope', step: this.steps });
         this.count.snipped = snipped + 1;
       }
+      for (const at of this.board.vines?.snip(...this.bite(b)) ?? []) {
+        this.cuts.push({ at, ink: 'rope', step: this.steps });
+        this.count.snipped = snipped + 1;
+      }
     }
   }
 
   /** The ropes of lifts that are between the blades. */
-  private liftsAt({ body, rivet, tip }: Blades): ReturnType<Lifts['between']> {
+  private liftsAt(b: Blades): ReturnType<Lifts['between']> {
+    return this.board.lifts?.between(...this.bite(b)) ?? [];
+  }
+
+  /** Both ends of the dashed line. */
+  private bite({ body, rivet, tip }: Blades): [Vec, Vec] {
     const [a, b] = [rivet, tip].map((x) => body.getWorldPoint(new Vec2(x, 0)));
-    return this.board.lifts?.between([a.x, a.y], [b.x, b.y]) ?? [];
+    return [[a.x, a.y], [b.x, b.y]];
   }
 
   private isBetween(b: Blades, d: DrawnShape): boolean {

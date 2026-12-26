@@ -5,6 +5,7 @@ import { Belts } from './belts';
 import { BonusTracker } from './bonus';
 import { buildPiece } from './buildPiece';
 import { Burrows } from './burrows';
+import { Cans } from './cans';
 import { isSlick } from './coat';
 import { Carts, isCart } from './carts';
 import { Circuits, isElectric } from './circuits';
@@ -62,6 +63,7 @@ import {
 import { Upside } from './upside';
 import { Turnstiles, isTurnstile } from './turnstile';
 import { Vanish } from './vanish';
+import { Vines } from './vines';
 import { Yard, isYardPiece } from './yard';
 
 /** Pointer samples closer than this to the previous one are ignored. */
@@ -268,6 +270,10 @@ export class Game {
   readonly moles: Moles | null;
   /** Pigs, on levels that have them. */
   readonly pigs: Pigs | null;
+  /** Vines in their pots, on levels that have them. */
+  readonly vines: Vines | null;
+  /** Watering cans, on levels that have them. */
+  readonly cans: Cans | null;
   /** Which way is down, on levels where the board can be tipped. */
   readonly tilt: Tilt | null;
   /** Mushrooms that shrink and grow things, on levels that have them. */
@@ -363,6 +369,8 @@ export class Game {
     this.bees = level.pieces.some((p) => p.bees) ? new Bees(this) : null;
     this.moles = level.pieces.some((p) => p.mole) ? new Moles(this) : null;
     this.pigs = level.pieces.some((p) => p.shape.kind === 'pig') ? new Pigs(this) : null;
+    this.vines = level.pieces.some((p) => p.vine) ? new Vines(this) : null;
+    this.cans = level.pieces.some((p) => p.pours) ? new Cans(this) : null;
     this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
     this.mushrooms = level.pieces.some(isPatch) ? new Mushrooms(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
@@ -954,6 +962,8 @@ export class Game {
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
+    this.cans?.after(STEP, this.status === 'running');
+    this.vines?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
     this.hatching?.after(STEP, this.status === 'running' && !this.fires?.scorched);
     this.lifts?.after(STEP);
@@ -1005,7 +1015,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.pigs?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.pigs?.busy || this.vines?.busy || this.cans?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

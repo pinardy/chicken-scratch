@@ -704,4 +704,18 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: loop(8.6, 9, 0.5) },
     { at: 1, points: loop(1, 6.5, 0.4) },
   ],
+  // ---- vines
+  'vine-trellis': [{ at: 0, points: [[3.1, 1], [3.4, 2.9], [6.9, 4.15]] }],
+  'vine-tip': [
+    { at: 0, points: [[4.88, 9.3]] },
+    { at: 0.25, points: [[4.88, 9.3]] },
+  ],
+  'vine-wire': [{ at: 0, points: [[1.55, 1.2], [7.5, 3.5]], pins: [[5.2, 2.61]] }],
+  'vine-snips': [{ at: 0, points: [[3.05, 3.56], [5.5, 5.18]] }],
+  'vine-bridge': [{ at: 0, points: [[4.8, 3.97], [1.18, 5.44]] }],
+  'vine-boss': [
+    { at: 0, points: [[4.66, 12.2], [5.1, 13.7]] },
+    { at: 2.5, points: [[1.85, 5.56], [4.8, 7.4]] },
+    { at: 4, points: [[5.4, 8.45], [8.3, 10.8]] },
+  ],
 };

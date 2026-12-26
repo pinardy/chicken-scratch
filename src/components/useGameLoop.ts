@@ -246,7 +246,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && game.restless;
-      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.mushrooms?.puffing || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.slings?.twanging || game.snips?.scattering || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.mushrooms?.puffing || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.slings?.twanging || game.snips?.scattering || game.vines?.stirring || game.cans?.splashing || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.

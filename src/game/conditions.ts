@@ -18,6 +18,8 @@ export function holds(c: Cond, game: Game): boolean {
           // What is on its way through a one-way platform doesn't touch it.
           if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other)) return true;
         }
+        // Neither corn nor a vine can move, and the physics engine keeps no account of those.
+        if (game.vines && [...others].some((o) => game.vines!.touches(body, o))) return true;
         // A knot counts as touching, whichever way round the two were named.
         if (ropes && [...others].some((o) => ropes.tied(body, o) || ropes.tied(o, body))) return true;
         return honey !== null && [...others].some((o) => honey.touches(body, o));
@@ -76,8 +78,11 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.pigs?.isEaten(body));
     }
-    // TODO: vines, gears, popcorn and bells are being built.
-    case 'grown':
+    case 'grown': {
+      const body = game.body(c.a);
+      return Boolean(body && game.vines?.isGrown(body));
+    }
+    // TODO: gears, popcorn and bells are being built.
     case 'spinning':
     case 'popped':
     case 'rung':

@@ -28,6 +28,8 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   pieces.push(...pieces.filter((p) => p.bees).map((p): PieceDef => ({ ...CATALOG.cannonball.make(), id: `${p.id}knock`, x: p.x, y: p.y + 1.6 })));
   // Something to eat for every pig.
   pieces.push(...pieces.filter((p) => p.shape.kind === 'pig').map((p): PieceDef => ({ ...CATALOG.corn.make(), id: `${p.id}corn`, x: 10 - p.x, y: p.y })));
+  // And water for every pot, from a can that is upside down for as long as it falls.
+  pieces.push(...pieces.filter((p) => p.vine).map((p): PieceDef => ({ ...CATALOG.can.make(), id: `${p.id}can`, x: p.x, y: Math.min(13, p.y + 2.5), angle: -120 })));
   const wired = pieces.filter((p) => p.gate || p.belt);
   const holes = pieces.filter((p) => p.burrow);
   const lifts = pieces.filter((p) => p.lift);

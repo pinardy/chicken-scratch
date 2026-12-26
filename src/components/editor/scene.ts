@@ -123,6 +123,7 @@ function pictures(): Sheet {
   const view = makeView(SHEET_W, Math.min(window.devicePixelRatio || 1, MAX_DPR), SHEET_H);
   const game = attempt({ id: 'sheet', tall: SHEET_H, title: '', difficulty: 'easy', goal: '', hint: '', pieces, win: [], hold: 0, par: { time: 1, shapes: 1 } });
   if (game?.hatching) game.hatching.ring = false;
+  if (game?.vines) game.vines.pictured = true;
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
 }

@@ -449,6 +449,14 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+
+  // ---- vines
+  'vine-trellis': also('Have it in full flower at the corn.', { type: 'grown', a: 'pot' }),
+  'vine-tip': dots,
+  'vine-wire': { type: 'pins', max: 1 },
+  'vine-snips': ink(3),
+  'vine-bridge': ink(4),
+  'vine-boss': straight,
 };
 
 export function withBonus(level: LevelDef): LevelDef {

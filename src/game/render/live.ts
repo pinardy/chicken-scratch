@@ -40,6 +40,8 @@ import { paintRope, paintWetKnots } from './rope';
 import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintSplinters, paintStrain } from './thin';
+import { paintVineWays, paintVines } from './vine';
+import { paintWater } from './can';
 import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
 import { paintStorm } from './storm';
@@ -140,7 +142,9 @@ export class LivePainter {
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     paintHives(ctx, game, overlay.clock === 0);
     paintMoles(ctx, game, overlay.clock === 0, this.pose);
+    paintVines(ctx, game, overlay.clock);
     this.paintPieces(game);
+    paintWater(ctx, game, this.pose);
     paintRockets(ctx, game, overlay.clock, this.pose);
     paintStrain(ctx, game, this.pose);
     paintPanes(ctx, game, this.pose);
@@ -194,6 +198,7 @@ export class LivePainter {
     paintStorm(ctx, game, overlay);
     paintSwarmPlans(ctx, game);
     paintSwarms(ctx, game, overlay.clock === 0);
+    paintVineWays(ctx, game);
     if (game.status === 'ready') {
       paintMoleDots(ctx, game);
       paintPigPlans(ctx, game);
@@ -264,7 +269,7 @@ export class LivePainter {
       const left = game.pigs?.leftOf(body) ?? 1;
       if (def.shape.kind !== 'star' || !left) continue;
       const p = body.getPosition();
-      const lit = game.drawn.length > 0 && game.check({ type: 'touch', a: DRAWN, b: def.id });
+      const lit = (game.drawn.length > 0 && game.check({ type: 'touch', a: DRAWN, b: def.id })) || Boolean(game.vines?.vines.some((v) => game.vines!.touches(v.body, body)));
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.beginPath();
