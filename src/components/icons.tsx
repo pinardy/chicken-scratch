@@ -142,6 +142,14 @@ export const MotionIcon = () => (
   </svg>
 );
 
+/** A luggage tag: the game, to take along. */
+export const TagIcon = () => (
+  <svg {...base}>
+    <path d="M2.8 6h9.4l5 4-5 4H2.8z" />
+    <circle cx="12.3" cy="10" r="1" />
+  </svg>
+);
+
 export const GearIcon = () => (
   <svg {...base}>
     <circle cx="10" cy="10" r="2.4" />

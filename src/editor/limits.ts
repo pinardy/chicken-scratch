@@ -43,6 +43,10 @@ export const MOST = {
   sheep: 5,
   bells: 8,
   tune: 12,
+  scales: 3,
+  spotlights: 3,
+  buds: 4,
+  tractors: 2,
   flip: 4,
   stamps: 8,
   mud: 4,
@@ -140,6 +144,12 @@ export const NUM = {
   shies: { min: 0.5, max: 6, per: 100 },
   /** Notes of the scale, from the lowest up. */
   bell: { min: 1, max: 8, per: 1 },
+  scaleArm: { min: 1, max: 4, per: 10 },
+  scaleDrop: { min: 0.5, max: 3, per: 10 },
+  /** Metres of light, bounces and all. */
+  beam: { min: 2, max: 40, per: 1 },
+  bud: { min: 0.2, max: 10, per: 10 },
+  tractorW: { min: 1.6, max: 4, per: 1000 },
   storm: { min: 2, max: 20, per: 10 },
   /** How far the board can be tipped, in degrees. */
   tip: { min: 5, max: 40, per: 1 },

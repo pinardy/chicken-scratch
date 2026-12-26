@@ -1,13 +1,30 @@
-import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { canVibrate } from '../game/sound';
-import { GearIcon, MotionIcon, MusicIcon, SoundIcon, VibrationIcon } from './icons';
+import { loadSaveDialog, newsTold, takeNews } from '../save/door';
+import { GearIcon, MotionIcon, MusicIcon, SoundIcon, TagIcon, VibrationIcon } from './icons';
 import { PaperDialog } from './PaperDialog';
+import { SoundBoardRow } from './SoundBoardRow';
 import { useLessMotion, useMusic, useSound, useVibration } from './useSound';
 
 /** The gear, and the sheet it opens. The same on every screen. */
 export function SettingsButton({ onOpen }: { onOpen?: () => void }) {
   const [open, setOpen] = useState(false);
   const gear = useRef<HTMLButtonElement>(null);
+  // Backing up is a sheet of its own, and only fetched when it is asked for.
+  const [SaveDialog, setSaveDialog] = useState<Awaited<ReturnType<typeof loadSaveDialog>>['SaveDialog'] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const openSave = async () => {
+    try {
+      const { SaveDialog } = await loadSaveDialog();
+      setSaveDialog(() => SaveDialog);
+      setOpen(false);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  };
+  // A game has just been loaded, and the page started again: say how that went.
+  useEffect(() => void (takeNews() && openSave()), []);
   return (
     <>
       <button
@@ -23,12 +40,30 @@ export function SettingsButton({ onOpen }: { onOpen?: () => void }) {
       >
         <GearIcon />
       </button>
-      {open && <SettingsSheet from={gear} onClose={() => setOpen(false)} />}
+      {open && <SettingsSheet from={gear} onClose={() => setOpen(false)} onSave={openSave} failed={failed} />}
+      {SaveDialog && (
+        <SaveDialog
+          from={gear}
+          news={takeNews()}
+          onClose={() => {
+            newsTold();
+            setSaveDialog(null);
+          }}
+        />
+      )}
     </>
   );
 }
 
-function SettingsSheet({ from, onClose }: { from: RefObject<HTMLElement | null>; onClose: () => void }) {
+interface SheetProps {
+  from: RefObject<HTMLElement | null>;
+  onClose: () => void;
+  onSave: () => void;
+  /** The sheet for backing up didn't come. */
+  failed: boolean;
+}
+
+function SettingsSheet({ from, onClose, onSave, failed }: SheetProps) {
   const [music, toggleMusic] = useMusic();
   const [sound, toggleSound] = useSound();
   const [vibration, toggleVibration] = useVibration();
@@ -40,6 +75,17 @@ function SettingsSheet({ from, onClose }: { from: RefObject<HTMLElement | null>;
         <Switch icon={<SoundIcon on={sound} />} label="Sound effects" on={sound} onToggle={toggleSound} />
         {canVibrate && <Switch icon={<VibrationIcon />} label="Vibration" on={vibration} onToggle={toggleVibration} />}
         <Switch icon={<MotionIcon />} label="Less movement" note="Stills what only moves for show" on={less} onToggle={toggleLess} />
+        <SoundBoardRow />
+        <button type="button" className="setting setting-go" aria-haspopup="dialog" onClick={onSave}>
+          <TagIcon />
+          <span className="setting-name">
+            Back up or move your game
+            <small role={failed ? 'alert' : undefined}>{failed ? 'That didn\u2019t load. Try again when you are online.' : 'A code that holds your stars and levels'}</small>
+          </span>
+          <span className="setting-arrow" aria-hidden>
+            {'\u203a'}
+          </span>
+        </button>
       </div>
       <section className="settings-keys">
         <h3>Keys while playing</h3>
@@ -68,7 +114,7 @@ const KEYS: Array<[what: string, ...keys: string[]]> = [
   ['Let go', 'Space'],
   ['Back to the last flag', 'G'],
   ['Scroll', 'PgUp', 'PgDn'],
-  ['Pick an ink', '1\u20136'],
+  ['Pick an ink', '1\u20139'],
   ['Next after a win', 'Enter'],
   ['Other levels', '[', ']'],
   ['Back', 'Esc'],

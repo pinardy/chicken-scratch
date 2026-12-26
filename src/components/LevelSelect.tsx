@@ -13,6 +13,7 @@ import { ContinueSign } from './ContinueSign';
 import { DailySign, type DailyPick } from './Daily';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
 import { FairIcon, FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
+import { StickerSign } from './stickers/StickerSign';
 import { JourneySign } from './Journey';
 import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
 import { SeasonMark } from './SeasonMark';
@@ -30,10 +31,11 @@ interface Props {
   onWorkshop: () => void;
   onFree: () => void;
   onFair: () => void;
+  onStickers: () => void;
   /** To the journey, or straight to the stop with this level. */
   onJourney: (stop?: string) => void;
   /** Where the player just came back from (a level or one of the signs); it is scrolled into view and focused. */
-  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | null;
+  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | null;
 }
 
 /**
@@ -43,7 +45,7 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, onJourney, returnTo }: Props) {
+export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, onStickers, onJourney, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -79,6 +81,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   const workshop = useRef<HTMLButtonElement>(null);
   const free = useRef<HTMLButtonElement>(null);
   const fair = useRef<HTMLButtonElement>(null);
+  const stickers = useRef<HTMLButtonElement>(null);
   const journey = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const showAll = useRef<HTMLButtonElement>(null);
@@ -94,7 +97,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
 
   useEffect(() => {
     if (returnTo === null) return;
-    const signs = { henhouse, daily, workshop, free, fair, journey };
+    const signs = { henhouse, daily, workshop, free, fair, journey, stickers };
     // The level just played may have dropped out of the filter. Locked stalls can't take the focus.
     const stall = (index: number) => stalls.current[nearestTo(index, shown.filter((i) => !stalls.current[i]?.disabled)) ?? -1];
     const el = typeof returnTo === 'string' ? signs[returnTo].current : (stall(returnTo) ?? showAll.current);
@@ -189,9 +192,10 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
               <FairIcon />
               <span className="henhouse-sign-text">
                 <strong>Fairground</strong>
-                <span>Five booths, one of them for two players</span>
+                <span>Six booths, one of them for two players</span>
               </span>
             </button>
+            <StickerSign button={stickers} onOpen={onStickers} />
           </div>
 
           {started && <LevelFilter ref={picker} filter={filter} onChange={setFilter} count={shown.length} />}

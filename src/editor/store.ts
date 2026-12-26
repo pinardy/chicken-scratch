@@ -16,7 +16,7 @@ export interface Solve {
   shapes: number;
 }
 
-interface Saved {
+export interface Saved {
   id: string;
   code: string;
   /** When it was last changed. */
@@ -31,18 +31,64 @@ export interface MyLevel {
   solved?: Solve;
 }
 
+/** What is saved, from whatever was read. Null if there is no list in it. */
+export const ownSaved = (data: unknown): { levels: Saved[] } | null => (Array.isArray((data as { levels?: unknown } | null)?.levels) ? { levels: listOf(data) } : null);
+
+function listOf(data: unknown): Saved[] {
+  const list = (data as { levels?: unknown } | null)?.levels;
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (s): s is Saved => Boolean(s) && typeof s.id === 'string' && typeof s.code === 'string' && typeof s.at === 'number',
+  );
+}
+
 function readAll(): Saved[] {
   try {
-    const data: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    const list = (data as { levels?: unknown } | null)?.levels;
-    if (!Array.isArray(list)) return [];
-    return list.filter(
-      (s): s is Saved => Boolean(s) && typeof s.id === 'string' && typeof s.code === 'string' && typeof s.at === 'number',
-    );
+    return listOf(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {
     return [];
   }
 }
+
+/** More levels than anyone makes. A save code carries no more than this, the newest first. */
+const MOST_CARRIED = 300;
+
+/**
+ * Levels from elsewhere (a save code), which may be anything: each is opened as a stranger's link is, so it has been
+ * through `cleanLevel`, and packed again. What can't be opened is left out. Null if there is no list at all.
+ */
+export function cleanSaved(data: unknown): { levels: Saved[] } | null {
+  if (!Array.isArray((data as { levels?: unknown } | null)?.levels)) return null;
+  const levels: Saved[] = [];
+  const ids = new Set<string>();
+  for (const s of listOf(data).sort((a, b) => b.at - a.at)) {
+    const m = /^[\w:.-]{1,40}$/.test(s.id) && !ids.has(s.id) && s.at >= 0 && s.at < 1e14 && levels.length < MOST_CARRIED ? open(s) : null;
+    if (!m) continue;
+    ids.add(m.id);
+    const { rules, time, shapes } = m.solved ?? { rules: '', time: 0, shapes: 0 };
+    const solved = m.solved && isSolved(m.level, m.solved) && time >= 0 && time <= 1e6 && Number.isInteger(shapes) && shapes >= 0 && shapes <= 9999;
+    levels.push({ id: m.id, code: encodeLevel(m.level), at: Math.floor(m.at), ...(solved ? { solved: { rules, time, shapes } } : {}) });
+  }
+  return { levels };
+}
+
+/** Two lists in one. Of a level that is in both, the one changed last stays, with the best run at it. */
+export function mergeSaved(here: { levels: Saved[] }, other: { levels: Saved[] }): { levels: Saved[] } {
+  const all = new Map(here.levels.map((s) => [s.id, s]));
+  for (const s of other.levels) {
+    const mine = all.get(s.id);
+    const [keep, drop] = !mine || s.at > mine.at ? [s, mine] : [mine, s];
+    // The run counts for as long as the rules are the same, whichever copy it was made on.
+    const run = drop?.solved && drop.solved.rules === rulesOf(decoded(keep)) && betterThan(drop.solved, keep.solved?.rules === drop.solved.rules ? keep.solved : undefined) ? drop.solved : null;
+    all.set(s.id, run ? { ...keep, solved: run } : keep);
+  }
+  return { levels: [...all.values()] };
+}
+
+const decoded = (s: Saved): LevelDef => {
+  const d = decodeLevel(s.code, { draft: true });
+  return d.ok ? d.level : starter(0);
+};
 
 /** False if the browser wouldn't have it: storage full, or switched off. */
 function writeAll(levels: Saved[]): boolean {

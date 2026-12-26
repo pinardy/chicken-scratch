@@ -1,0 +1,103 @@
+/* -------------------------------------------------------- sound board */
+
+/* On a sheet of paper (paper.css). Only the list scrolls, so that Play all and Close stay within reach. */
+.sound-board {
+  width: min(100vw - 1.5rem, 34rem);
+}
+
+.sound-board .paper-card {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 1rem);
+}
+
+.sound-board :focus-visible {
+  outline-offset: -3px;
+}
+
+.sound-board-intro {
+  line-height: 1.35;
+  text-wrap: balance;
+  text-align: center;
+}
+
+.sound-board-all {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sound-board-all .btn {
+  flex: none;
+  min-width: 6.5rem;
+}
+
+.sound-board-all p {
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.sound-board-list {
+  min-height: 8rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1.5px dashed rgba(43, 26, 18, 0.22);
+}
+
+.sound-board h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0.4rem 0.25rem;
+  background: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6e5648;
+}
+
+.sound-board ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  list-style: none;
+}
+
+.sound {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sound:hover {
+  background: rgba(43, 26, 18, 0.06);
+}
+
+.sound svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound .sound-go {
+  fill: currentColor;
+}
+
+/* The one that can be heard: a speaker for its arrow, and a darker row. */
+.sound[aria-current='true'] {
+  background: var(--dark);
+  color: var(--ink);
+}

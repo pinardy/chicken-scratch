@@ -46,7 +46,9 @@ export type ShapeDef =
   /** A sheepdog, w long. He runs along the lines the player draws (see `herds`). */
   | { kind: 'dog'; w: number }
   /** A sheep, w long. It runs from any dog or fox that comes near (see `shies`). */
-  | { kind: 'sheep'; w: number };
+  | { kind: 'sheep'; w: number }
+  /** A tractor: a chassis w long that can move, with an axle at each end. What is drawn round an axle is its wheel (see `drives`). */
+  | { kind: 'tractor'; w: number };
 
 export interface PieceDef {
   id: string;
@@ -206,6 +208,20 @@ export interface PieceDef {
   /** Makes a fixed box a bell, and which note it has: 1 is the lowest. A knock rings it. */
   bell?: number;
   /**
+   * Makes a fixed box the post of a pair of scales: a beam pivots on top of it, `arm` metres to either side, with a pan hanging
+   * `drop` metres below each end. Fixed boxes only.
+   */
+  scale?: { arm: number; drop: number };
+  /**
+   * Makes a fixed box a spotlight: a beam of light leaves its top face (turn it with `angle`) and travels this many metres in all,
+   * bouncing off whatever the player draws. Fixed boxes only. Not to be confused with `lamp`, which lights up the dark.
+   */
+  beam?: number;
+  /** A sunflower bud, and how many seconds of light from a beam it needs before it opens. Fixed boxes only. */
+  bud?: number;
+  /** Tractors only: degrees per second its axles turn, anticlockwise if positive (as `hub.turn`). Left out, they turn freely. */
+  drives?: number;
+  /**
    * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
    */
@@ -268,13 +284,17 @@ export type Cond =
   | { type: 'popped'; a: string }
   /** The bell `a` has rung as often as it comes in the level's `tune`, each time in its turn. Without a tune: it has rung at all. */
   | { type: 'rung'; a: string }
+  /** The scales `a` hang level, with something on both pans. */
+  | { type: 'balanced'; a: string }
+  /** The bud `a` has opened. */
+  | { type: 'bloomed'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'barnyard' | 'night';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'barnyard' | 'night';
 
 /** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
 export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';

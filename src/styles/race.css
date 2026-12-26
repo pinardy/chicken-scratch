@@ -1,0 +1,120 @@
+/* ------------------------------------------- racing your best run */
+
+/* The shadow lies between the backdrop and what moves on the real board, and never takes a tap or a line meant for that. */
+.board-shadow {
+  pointer-events: none;
+}
+
+/* At night it goes over the darkness instead. */
+.board-shadow-over {
+  z-index: 1;
+}
+
+/* The switch: a note in a bottom corner of a board that nothing has happened on yet (useRace moves it off the pieces). */
+.race-chip {
+  position: absolute;
+  z-index: 1;
+  left: 3%;
+  bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 94%;
+  min-height: 2.05rem;
+  padding: 0.2rem 0.35rem 0.2rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(43, 26, 18, 0.78);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: note-in 160ms ease-out;
+}
+
+/* It covers little of the board, but it is easier to hit than it looks. */
+.race-chip::before {
+  content: '';
+  position: absolute;
+  inset: -0.4rem;
+}
+
+.race-chip:focus-visible {
+  outline-offset: 0;
+}
+
+.race-chip svg {
+  flex: none;
+}
+
+.race-chip small {
+  display: block;
+  max-width: 13rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+/* It says "On" or "Off" as well as sliding over, like the ones in the settings. */
+.race-knob {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center end;
+  width: 2.9rem;
+  height: 1.45rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: rgba(255, 246, 227, 0.22);
+  font-size: 0.75rem;
+  transition: background-color 140ms ease;
+}
+
+.race-knob::before {
+  content: '';
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 140ms ease;
+}
+
+.race-knob::after {
+  content: 'Off';
+}
+
+.race-chip[aria-checked='true'] .race-knob {
+  place-items: center start;
+  background: var(--mark);
+  color: var(--dark);
+}
+
+.race-chip[aria-checked='true'] .race-knob::before {
+  transform: translateX(1.45rem);
+  background: var(--dark);
+}
+
+.race-chip[aria-checked='true'] .race-knob::after {
+  content: 'On';
+}
+
+html[data-motion='less'] .race-chip,
+html[data-motion='less'] .race-knob,
+html[data-motion='less'] .race-knob::before {
+  animation: none;
+  transition: none;
+}
+
+/* On the win card: how the run compared with the one that was raced. */
+.race-line {
+  margin: 0 0 0.6rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-wrap: balance;
+}

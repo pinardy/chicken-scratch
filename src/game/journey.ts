@@ -41,7 +41,7 @@ export const LEGS: Leg[] = [
     id: 'machines',
     name: 'In the machine shed',
     blurb: 'Ropes, buttons and belts. Mind your tail feathers.',
-    stops: ['pin-hang', 'gates-open-sesame', 'rope-tether', 'belt-gap', 'mill-run', 'mill-winch', 'gear-ride', 'snips-above', 'snips-madness'],
+    stops: ['pin-hang', 'gates-open-sesame', 'scales-fair', 'rope-tether', 'belt-gap', 'mill-run', 'mill-winch', 'gear-ride', 'tractor-first', 'snips-above', 'snips-madness'],
   },
   {
     id: 'sparks',
@@ -65,7 +65,7 @@ export const LEGS: Leg[] = [
     id: 'beyond',
     name: 'Past the last fence',
     blurb: 'Out here even up and down can\u2019t be trusted.',
-    stops: ['burrow-hatch', 'night-light', 'mirror-double', 'moon-featherlight', 'flip-upstairs', 'flip-ceiling', 'tall-way-down', 'tall-clucktower'],
+    stops: ['burrow-hatch', 'night-light', 'beam-first', 'mirror-double', 'moon-featherlight', 'flip-upstairs', 'flip-ceiling', 'tall-way-down', 'tall-clucktower'],
   },
 ];
 
@@ -151,6 +151,12 @@ export function loadWhereabouts(): Whereabouts {
   } catch {
     return { at: null, on: false };
   }
+}
+
+/** The same from something that may be anything, such as a save code. Null if it is no place. */
+export function cleanWhereabouts(data: unknown): Whereabouts | null {
+  const { at, on } = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  return typeof at === 'string' && STOPS.includes(at) ? { at, on: on === true } : null;
 }
 
 /** A stop of the journey was opened, or with null a level of the barn. */

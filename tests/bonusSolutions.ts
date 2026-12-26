@@ -1,6 +1,7 @@
 import { DEG } from '../src/game/geometry';
 import type { Vec } from '../src/game/types';
 import { loop, pull, stamp, tip, zigzag, type ScriptedShape } from './shapes';
+import { hitch, wheel } from '../src/game/solutions/tractor';
 
 /** A loop with a gap of some 60 degrees in it, that starts in this direction. */
 const unclosed = (x: number, y: number, r: number, from = -60): Vec[] =>
@@ -849,5 +850,76 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[4.66, 12.2], [5.1, 13.7]] },
     { at: 2.5, points: [[1.85, 5.56], [4.8, 7.4]] },
     { at: 4, points: [[5.4, 8.45], [8.3, 10.8]] },
+  ],
+  // ---- the tractor
+  // A bar through an axle is a wheel too, if a bumpy one.
+  'tractor-first': [
+    { at: 0, points: [[0.7, 0.2], [1.6, 0.2]] },
+    { at: 0.8, points: [[2.4, 0.2], [3.3, 0.2]] },
+  ],
+  'tractor-step': [
+    { at: 0, points: wheel(1.06, 0.3) },
+    { at: 0.8, points: wheel(2.74, 0.9) },
+  ],
+  // The front wheel alone drags her under on the tractor's belly.
+  'tractor-beam': [{ at: 0, points: wheel(2.74, 0.5) }],
+  // A tall line felled across the chicken wire makes a ramp, and wheels of one size will do.
+  'tractor-both': [
+    { at: 0, points: [[3.3, 0.2], [3.75, 4.2]] },
+    { at: 3, points: wheel(0.86, 0.5) },
+    { at: 3.8, points: wheel(2.54, 0.5) },
+  ],
+  // The trailer rides on its back wheel alone, its nose hanging in the rope.
+  'tractor-tow': [
+    hitch,
+    { at: 0.9, ink: 'normal', points: wheel(2.1, 0.45, 0, 0.15) },
+    { at: 1.8, points: wheel(3.66, 0.5, 0.2) },
+    { at: 2.7, points: wheel(5.34, 0.5, 0.2) },
+  ],
+  'tractor-boss': [
+    { at: 0, points: loop(6.2, 5.6, 0.6) },
+    { ...hitch, at: 0.6 },
+    { at: 1.2, ink: 'normal', points: wheel(0.7, 0.34, 0, 0.15) },
+    { at: 1.8, points: wheel(2.1, 0.34, 0, 0.15) },
+    { at: 2.4, points: wheel(3.66, 0.5, 0.2) },
+    { at: 3.2, points: wheel(5.34, 0.5, 0.2) },
+  ],
+
+  // ---- sunbeams
+  'beam-first': [{ at: 0, points: [[5.25, 4.55], [6.15, 4.55]] }],
+  'beam-corner': [{ at: 0, points: [[1.9, 2.33], [3.1, 1.13], [6.2, 1.13], [7.4, 2.33]] }],
+  'beam-plumb': [{ at: 0, points: [[7, 6.2], [7, 4.9]], pins: [[7, 6.1]] }],
+  'beam-belt': [{ at: 0, points: [[1.15, 7.7], [1.3, 11.6]] }],
+  'beam-lift': [
+    { at: 0, points: [[3.4, 3], [5.4, 3]] },
+    { at: 4, points: [[6.7, 3.6], [9.9, 3.6]] },
+  ],
+  'beam-boss': [
+    { at: 0, points: [[4.5, 4.9], [2.02, 7.28]], ink: 'ice' },
+    { at: 2.5, points: [[1.9, 2.33], [3.1, 1.13], [7.1, 1.13], [8.3, 2.33]], ink: 'normal' },
+  ],
+
+  // ---- scales
+  'scales-fair': [
+    { at: 0, points: [[6.55, 4.2], [7.85, 4.2]] },
+    { at: 1.5, points: [[6.4, 5.1], [7.7, 5.1]] },
+    { at: 3, points: [[6.45, 5.2], [7.85, 5.2]] },
+  ],
+  'scales-makeweight': [
+    { at: 0, points: [[7, 5.05]] },
+    { at: 0, points: [[7.3, 5.05]] },
+    { at: 0, points: [[7.6, 5.05]] },
+    { at: 0, points: [[7.3, 5.35]] },
+  ],
+  'scales-relief': [{ at: 0, ink: 'balloon', points: [[2.2, 4.6], [3.2, 4.6]] }],
+  'scales-tipping': [
+    { at: 0, points: zigzag(6.5, 7.3, 6.9, 7.3, 2) },
+    { at: 3.5, points: zigzag(1.55, 2.35, 7.74, 7.9, 2) },
+  ],
+  'scales-floor': [{ at: 0, points: zigzag(7.5, 9, 9.5, 10.1, 4) }],
+  'scales-weigh-in': [
+    { at: 0, points: [[3.7, 10.5], [4.2, 10.15], [4.7, 10.5]] },
+    { at: 5, points: [[0.55, 10.75], [1.05, 10.4], [1.55, 10.75]] },
+    { at: 7, points: zigzag(3.51, 4.49, 5.7, 6.45, 4) },
   ],
 };

@@ -8,10 +8,14 @@ const SWEEP_GAP = 1.2;
 const AXLE_GAP = 0.8;
 /** And for the wheels of lifts. */
 const CREAK_GAP = 0.5;
+/** And for the beam of a pair of scales. */
+const SWAY_GAP = 0.6;
 /** And for things that slip through a one-way platform: a rope does so link by link. */
 const SLIP_GAP = 0.3;
 /** At most this many bells at a time. */
 const MOST_RINGS = 4;
+/** And for the putts of a tractor's engine, however fast it goes. */
+const PUTT_GAP = 0.16;
 /** And for elastic with something bobbing on it. */
 const TWANG_GAP = 0.35;
 
@@ -30,7 +34,9 @@ const tally = (game: Game) => ({
   ...game.ropes?.count,
   ...game.mills?.count,
   ...game.gears?.count,
+  ...game.tractors?.count,
   ...game.lifts?.count,
+  ...game.scales?.count,
   ...game.turnstiles?.count,
   ...game.oneways?.count,
   squeaks: game.carts?.squeaks,
@@ -61,6 +67,7 @@ const tally = (game: Game) => ({
   ...game.herd?.count,
   ...game.vines?.count,
   ...game.cans?.count,
+  ...game.beams?.count,
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
@@ -81,8 +88,10 @@ export function gameSounds(game: Game): () => void {
   let swept = -Infinity;
   let squeaked = -Infinity;
   let creaked = -Infinity;
+  let swayed = -Infinity;
   let slipped = -Infinity;
   let twanged = -Infinity;
+  let putted = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -129,6 +138,12 @@ export function gameSounds(game: Game): () => void {
       swept = game.time;
     }
 
+    if (isNew('engineStarts')) sfx.crank();
+    else if (isNew('engineStops')) sfx.conk();
+    else if (isNew('putts') && game.status === 'running' && game.time - putted >= PUTT_GAP) {
+      sfx.putter();
+      putted = game.time;
+    }
     if (isNew('squeaks') && game.status === 'running' && game.time - squeaked >= AXLE_GAP) {
       sfx.axle();
       squeaked = game.time;
@@ -136,6 +151,11 @@ export function gameSounds(game: Game): () => void {
     if (isNew('creaks') && game.status === 'running' && game.time - creaked >= CREAK_GAP) {
       sfx.creak();
       creaked = game.time;
+    }
+    if (isNew('dings')) sfx.trueUp();
+    else if (isNew('groans') && game.status === 'running' && game.time - swayed >= SWAY_GAP) {
+      sfx.sway();
+      swayed = game.time;
     }
     if (isNew('clicks') && game.status === 'running') sfx.ratchet();
     if (isNew('passed') && game.status === 'running' && game.time - slipped >= SLIP_GAP) {
@@ -207,6 +227,8 @@ export function gameSounds(game: Game): () => void {
     else if (isNew('sprouts')) sfx.sprout();
     else if (isNew('rustles')) sfx.rustle();
     if (isNew('vineCuts')) sfx.snapStem();
+    if (isNew('sunflowers')) sfx.sunflower();
+    else if (isNew('shimmers')) sfx.shimmer();
 
     if (isNew('flights') || isNew('bolts') || isNew('dashes') || isNew('foxStung') || isNew('scalded')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);

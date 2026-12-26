@@ -6,6 +6,7 @@ import { dotSize } from '../mushrooms';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
+import { paintBeams, paintBuds } from './beam';
 import { paintHives, paintSwarmPlans, paintSwarms } from './bees';
 import { paintBells, paintRings } from './bell';
 import { paintBelts } from './belts';
@@ -42,6 +43,7 @@ import { paintPondAir, paintPondFront } from './pond';
 import { paintPopcorn, paintPops } from './popcorn';
 import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
+import { paintScales, paintWeights } from './scales';
 import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintSplinters, paintStrain } from './thin';
@@ -53,6 +55,7 @@ import { paintStorm } from './storm';
 import { paintHeldStamp } from './stamp';
 import { paintFlags, paintMap } from './tall';
 import { paintBell } from './tilt';
+import { paintTractorFronts, paintTractorWheels, paintTractors } from './tractor';
 import { paintTurnstiles } from './turnstile';
 import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintFox, paintYard } from './yard';
@@ -143,7 +146,9 @@ export class LivePainter {
     paintTurnstiles(ctx, game, this.pose);
     paintGears(ctx, game, this.pose);
     paintLifts(ctx, game, overlay.clock, this.pose);
+    paintScales(ctx, game);
     paintCartBacks(ctx, game, this.pose);
+    paintTractors(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     paintHives(ctx, game, overlay.clock === 0);
@@ -151,6 +156,7 @@ export class LivePainter {
     paintMoles(ctx, game, overlay.clock === 0, this.pose);
     paintGeysers(ctx, game, overlay.clock === 0, this.pose);
     paintVines(ctx, game, overlay.clock);
+    paintBuds(ctx, game, overlay.clock, this.pose);
     this.paintPieces(game);
     paintWater(ctx, game, this.pose);
     paintRockets(ctx, game, overlay.clock, this.pose);
@@ -176,9 +182,13 @@ export class LivePainter {
     };
     if (!game.level.dark) guides();
     paintRubMark(ctx, game, overlay, this.pose);
+    // Light turns in the middle of a line, so by day the ink goes over it. At night it shines on top of the dark.
+    if (!game.level.dark) paintBeams(ctx, game);
+    paintTractorWheels(ctx, game, this.pose);
     this.paintShapes(game);
     paintSpray(ctx, game, overlay.clock === 0);
     paintNuts(ctx, game);
+    paintTractorFronts(ctx, game, this.pose, this.still);
     paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
@@ -201,6 +211,7 @@ export class LivePainter {
         paintRubMark(dark, game, overlay, this.pose);
         this.paintShapes(game, dark);
       }, (dark) => this.paintStars(game, dark));
+      paintBeams(ctx, game);
       guides();
     }
     paintCircuits(ctx, game, overlay.clock, this.pose);
@@ -225,6 +236,7 @@ export class LivePainter {
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
     paintAim(ctx, game);
+    paintWeights(ctx, game);
     this.paintStroke(game);
     paintPlan(ctx, game);
     if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);

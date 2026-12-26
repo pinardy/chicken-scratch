@@ -1,5 +1,6 @@
 import { AABB, BoxShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { Beams } from './beams';
 import { Bees } from './bees';
 import { Bells } from './bells';
 import { Belts } from './belts';
@@ -46,6 +47,7 @@ import { Pond } from './pond';
 import { Popcorn, isCorn } from './popcorn';
 import { Rockets } from './rockets';
 import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
+import { Scales } from './scales';
 import { Slings, type Pull } from './sling';
 import { Snaps } from './snaps';
 import { Snips } from './snips';
@@ -53,6 +55,7 @@ import { Snow, isSnowball } from './snow';
 import { Storm } from './storm';
 import { Stamps, readStamp, stampLine, type StampPose } from './stamps';
 import { Tilt } from './tilt';
+import { Tractors, isTractor } from './tractor';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
 import {
   BOARD_H,
@@ -79,7 +82,7 @@ const KNOT_SLACK = 0.02;
 /** Hard cap on the ink in one shape, so a stroke can't grow without bound. */
 const MAX_INK = 70;
 /** Simplification tolerance for drawn lines (metres). About a pixel on a phone. */
-const SIMPLIFY_EPS = 0.035;
+export const SIMPLIFY_EPS = 0.035;
 /** At most this many physics steps per rendered frame, so a slow frame can't snowball. */
 const MAX_STEPS_PER_FRAME = 4;
 const STEP = 1 / 60;
@@ -242,12 +245,16 @@ export class Game {
   readonly mills: Mills | null;
   /** Hubs and the wheels on them, on levels that have them. */
   readonly gears: Gears | null;
+  /** Tractors, on levels that have them. Their axles are hubs. */
+  readonly tractors: Tractors | null;
   /** Turnstiles, on levels that have them. */
   readonly turnstiles: Turnstiles | null;
   /** One-way platforms, on levels that have them. */
   readonly oneways: Oneways | null;
   /** Lifts on pulleys, on levels that have them. */
   readonly lifts: Lifts | null;
+  /** Pairs of scales, on levels that have them. */
+  readonly scales: Scales | null;
   /** Scissors, on levels that have them. */
   readonly snips: Snips | null;
   /** Rope ink, on levels that offer it. */
@@ -294,6 +301,8 @@ export class Game {
   readonly mushrooms: Mushrooms | null;
   /** Kernels of popcorn, on levels that have them. */
   readonly popcorn: Popcorn | null;
+  /** Spotlights and sunflower buds, on levels that have them. */
+  readonly beams: Beams | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -319,6 +328,8 @@ export class Game {
     this.inks = level.inks?.length ? level.inks : [level.ink ?? 'normal'];
     this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
+    // Before anybody makes a list of what there is on the board: their beams and pans are bodies that are no pieces.
+    this.scales = level.pieces.some((p) => p.scale) ? new Scales(this) : null;
     // Ahead of whatever else listens to contacts, so that they can tell which ones count for nothing.
     this.oneways = level.pieces.some(isOneway) ? new Oneways(this.world, this.pieces) : null;
     this.mirror = level.mirror ? new Mirror() : null;
@@ -345,9 +356,10 @@ export class Game {
     this.followers = level.pieces.some((p) => isFollower(p) || hatches(p)) ? new Followers(this.world, this.pieces) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
-    this.gears = level.pieces.some(isHub) ? new Gears(this, this.byId.get('floor')!, this.pieces, (f) => this.blocksInk(f)) : null;
+    this.gears = level.pieces.some((p) => isHub(p) || isTractor(p)) ? new Gears(this, this.byId.get('floor')!, this.pieces, (f) => this.blocksInk(f)) : null;
     // A motor on a hub is as tireless as a mill, so it takes the same eye to tell when all the rest has come to a stop.
     this.mills = level.pieces.some(isMill) || this.gears?.hubs.some((h) => h.speed) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
+    this.tractors = level.pieces.some(isTractor) ? new Tractors(this.world, this.pieces, this.gears!, () => this.ropes) : null;
     this.turnstiles = level.pieces.some(isTurnstile) ? new Turnstiles(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
     this.ropes = this.inks.includes('rope') || this.inks.includes('elastic')
@@ -397,6 +409,7 @@ export class Game {
     this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
     this.mushrooms = level.pieces.some(isPatch) ? new Mushrooms(this) : null;
     this.popcorn = level.pieces.some(isCorn) ? new Popcorn(this) : null;
+    this.beams = level.pieces.some((p) => p.beam || p.bud) ? new Beams(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -568,7 +581,9 @@ export class Game {
     this.pot?.commit();
 
     const ink = this.strokeInk;
-    const pts = simplify(raw, SIMPLIFY_EPS);
+    const rough = simplify(raw, SIMPLIFY_EPS);
+    // Where there is light, a line that is all but straight is made straight: a mirror that lies flat (see beams.ts).
+    const pts = this.beams?.straight(rough, ink) ?? rough;
     const isDot = pts.length < 2 || pathLength(pts) < MIN_STEP;
     const land = (line: Vec[]) => {
       if (isDot) this.addSolid(buildDot(this.world, line[0], ink), DOT_R, ink);
@@ -601,11 +616,14 @@ export class Game {
 
   /** The line without what has got in its way while it was being drawn. */
   private cutShort(line: Vec[], roping: boolean): Vec[] | null {
-    // A stamp has been tried for room right where it is, and goes in whole or not at all.
-    if (this.stamps) return line;
     const half = roping ? -KNOT_SLACK : HALF;
+    // The pen goes across a tractor. What then is no wheel of it has no business there.
+    const off = this.tractors ? this.tractors.trim(line, half, roping) : line;
+    // A stamp has been tried for room right where it is, and goes in whole or not at all.
+    if (this.stamps) return off === line ? line : null;
+    if (!off) return null;
     // A gate may have slid across it. A rope may touch one: it can be tied to it.
-    const past = this.gates ? cutAtGates(line, this.gates.gates, half) : line;
+    const past = this.gates ? cutAtGates(off, this.gates.gates, half) : off;
     // And so may the sail of a mill, or the arm of a turnstile.
     const turning = [...(this.mills?.mills ?? []), ...(this.turnstiles?.turnstiles ?? [])];
     return past && turning.length ? cutAtMills(past, turning, half) : past;
@@ -704,7 +722,7 @@ export class Game {
 
   /** Whether a line has to stop at this. */
   protected blocksInk(f: Fixture): boolean {
-    return !f.isSensor();
+    return !f.isSensor() && !this.tractors?.letsPen(f.getBody());
   }
 
   private pointClear(p: Vec): boolean {
@@ -964,6 +982,7 @@ export class Game {
     this.fires?.before(STEP);
     this.ropes?.before(STEP, clump);
     this.lifts?.before();
+    this.scales?.before();
     this.eraser?.before(STEP);
     this.mills?.before(this.status === 'running');
     this.gears?.before(STEP, round, this.status === 'running');
@@ -978,6 +997,7 @@ export class Game {
     this.yard?.after(clump);
     this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf).filter((b) => !this.gears?.isKeptGoing(b))]);
     this.gears?.after(STEP);
+    this.tractors?.after(STEP, this.status === 'running');
     this.turnstiles?.after();
     this.oneways?.after();
     this.followers?.after(STEP);
@@ -999,11 +1019,13 @@ export class Game {
     this.eggs?.after(STEP, this.status === 'running');
     this.hatching?.after(STEP, this.status === 'running' && !this.fires?.scorched);
     this.lifts?.after(STEP);
+    this.scales?.after(STEP, round);
     this.snips?.after(this.status === 'running');
     this.storm?.after(STEP, this.status === 'running');
     this.bells?.after(STEP, this.status === 'running');
+    this.beams?.after(STEP, this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
-    this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far) || this.geysers?.wets(body)));
+    this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far) || this.geysers?.wets(body) || this.beams?.warms(body)));
     this.mushrooms?.after(STEP);
     this.popcorn?.after(STEP, this.status === 'running');
     this.flags?.after(STEP, this.status === 'running');
@@ -1054,12 +1076,13 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.scales?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.beams?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
   isMoving(): boolean {
     const running = this.status === 'running';
+    if (running && this.tractors?.busy) return true;
     if (running && (this.mills?.idle || this.geysers?.stale)) return this.busy;
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
