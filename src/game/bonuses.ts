@@ -457,6 +457,14 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+
+  // ---- elastic ink
+  'elastic-pick-up': avoid('Don\u2019t tie anything to the beam.', touch(DRAWN, 'beam')),
+  'elastic-net': avoid('Don\u2019t touch the posts with anything you draw.', [touch(DRAWN, 'p1'), touch(DRAWN, 'p2')]),
+  'elastic-fetch': also('Tie something to the left wall.', touch(DRAWN, 'leftWall')),
+  'elastic-toss': also('Tie something to the wall in the middle.', touch(DRAWN, 'wall')),
+  'elastic-ejector': also('Tie something to both walls.', [touch(DRAWN, 'leftWall'), touch(DRAWN, 'rightWall')]),
+  'elastic-finale': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

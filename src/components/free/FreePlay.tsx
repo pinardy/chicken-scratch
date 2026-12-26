@@ -10,7 +10,7 @@ import { SCENES } from '../../free/scenes';
 import { loadBoard, saveBoard } from '../../free/store';
 import { canTurn, dropIn, inwards, noRoomFor, putIn, resized, surprise, turned } from '../../free/toys';
 import type { DrawnShape } from '../../game/engine';
-import { INK_CHOICES, INK_IDS } from '../../game/inks';
+import { INK_CHOICES, INK_IDS, isRope } from '../../game/inks';
 import { FLOOR_BAND } from '../../game/render/theme';
 import { sfx } from '../../game/sound';
 import { BOARD_H, BOARD_W, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../../game/types';
@@ -135,8 +135,8 @@ export default function FreePlay({ onBack, onLevel }: Props) {
 
   useEffect(() => {
     game.inkPick = ink;
-    // Rope takes a board that is ready for it.
-    if (ink === 'rope' && !game.ropes) swap(live.current.changed({ ...asIs(live.current), roped: true }));
+    // Rope takes a board that is ready for it, and so does elastic.
+    if (isRope(ink) && !game.ropes) swap(live.current.changed({ ...asIs(live.current), roped: true }));
   }, [game, ink, swap]);
 
   useEffect(() => {
@@ -435,7 +435,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     ropeTap.current = target === null ? null : { sel: target, screen: [e.clientX, e.clientY] };
     if (game.crowded && !pouch) {
       sfx.deny();
-      return say(ink === 'rope' ? 'That’s all the rope there is. Tap one to take it away.' : 'That’s a lot of lines. Tap one to take it away.');
+      return say(ink === 'elastic' ? 'That’s all the elastic there is. Tap one to take it away.' : ink === 'rope' ? 'That’s all the rope there is. Tap one to take it away.' : 'That’s a lot of lines. Tap one to take it away.');
     }
     drawing.onPointerDown(e);
   };
@@ -710,7 +710,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
   );
 }
 
-const holdsOn = (ink: InkChoice) => ink === 'rope' || ink === 'honey';
+const holdsOn = (ink: InkChoice) => isRope(ink) || ink === 'honey';
 
 const lineShape = (game: FreeGame, id: string): DrawnShape | undefined => {
   for (const [shape, line] of game.lineOf) if (line.id === id && !shape.gone) return shape;

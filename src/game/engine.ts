@@ -13,6 +13,7 @@ import { holds } from './conditions';
 import { Crates } from './crates';
 import { Crows } from './crow';
 import { Eggs } from './eggs';
+import { DRAWN as FRESH } from './elastic';
 import { Eraser } from './eraser';
 import { Followers, isFollower } from './followers';
 import { Fires } from './fire';
@@ -24,7 +25,7 @@ import { Goats } from './goat';
 import { Hatching, hatches } from './hatching';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
-import { INK_CHOICES, springOf } from './inks';
+import { INK_CHOICES, isRope, springOf } from './inks';
 import { LIFT_ROUNDS, Lifts } from './lifts';
 import { shuns } from './lights';
 import { Magnets } from './magnets';
@@ -285,6 +286,8 @@ export class Game {
   protected readonly pot: InkPot | null;
   private picked: InkChoice;
   protected ink = 0;
+  /** How far elastic is stretched when it is put on the board. Only in free play can that be anything but freshly drawn. */
+  protected laid = FRESH;
   private acc = 0;
 
   constructor(level: LevelDef) {
@@ -327,7 +330,7 @@ export class Game {
     this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
     this.turnstiles = level.pieces.some(isTurnstile) ? new Turnstiles(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
-    this.ropes = this.inks.includes('rope')
+    this.ropes = this.inks.includes('rope') || this.inks.includes('elastic')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
@@ -594,7 +597,7 @@ export class Game {
 
   private addRope(ropes: Ropes, line: Vec[], ink: InkChoice): void {
     const { friction, restitution } = INK_CHOICES[ink];
-    const rope = ropes.make(line, HALF, { friction, restitution });
+    const rope = ropes.make(line, HALF, { friction, restitution }, ink === 'elastic' ? this.laid : 0);
     const { body, at } = middleOf(rope);
     // Links overlap at the bends, so each is given a bit less of an outline to float by.
     for (const { body: link, a, b } of rope.links) this.pond?.addDrawn(link, [lerp(a, b, 0.3), lerp(a, b, 0.7)], HALF, ink);
@@ -602,14 +605,14 @@ export class Game {
     this.drawn.push({ body, points, ink, prev: poseOf(body), links: rope.links.map((l) => l.body), rope });
   }
 
-  /** Rope, if that is what the line in progress is. */
+  /** Rope, if that is what the line in progress is, or elastic. */
   private get roping(): Ropes | null {
-    return this.stroke && this.strokeInk === 'rope' ? this.ropes : null;
+    return this.stroke && isRope(this.strokeInk) ? this.ropes : null;
   }
 
   /** The inks that hold on to things or connect them, and so can be started on top of them. */
   private clingy(ink: InkChoice): Ropes | Honey | Circuits | null {
-    return ink === 'rope' ? this.ropes : ink === 'honey' ? this.honey : ink === 'copper' ? this.circuits : null;
+    return isRope(ink) ? this.ropes : ink === 'honey' ? this.honey : ink === 'copper' ? this.circuits : null;
   }
 
   /** Where the line being drawn would stick to something, or something to it, for the painter. */
@@ -625,7 +628,7 @@ export class Game {
 
   /** Where the two ends of the rope being drawn would be tied on, for the painter. */
   get knots(): [Vec | null, Vec | null] {
-    return this.roping?.preview(this.stroke!) ?? [null, null];
+    return this.roping?.preview(this.stroke!, this.strokeInk === 'elastic') ?? [null, null];
   }
 
   /** Put one of the ready-made shapes on the board. False if there is no such one left, or no room for it there. */
@@ -642,7 +645,7 @@ export class Game {
     if (!this.mirror || !this.stroke) return null;
     const line = reflect(this.stroke);
     const waiting = this.clingy(this.strokeInk)?.waiting;
-    return this.mirror.forTwin(() => ({ line, knots: (!waiting && this.roping?.preview(line)) || [null, null], spots: waiting ? [] : this.spotsOf(line) }));
+    return this.mirror.forTwin(() => ({ line, knots: (!waiting && this.roping?.preview(line, this.strokeInk === 'elastic')) || [null, null], spots: waiting ? [] : this.spotsOf(line) }));
   }
 
   /** True if a line can't begin at p for the sole reason that there is something in the way of its reflection. */

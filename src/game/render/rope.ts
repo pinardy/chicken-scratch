@@ -1,7 +1,8 @@
 import type { Game, Pose } from '../engine';
 import type { Rope } from '../rope';
 import { STROKE_W } from '../stroke';
-import type { Vec } from '../types';
+import type { InkChoice, Vec } from '../types';
+import { paintElastic } from './elastic';
 import { COLORS, INK_INSET, INK_LOOKS } from './theme';
 
 /** Size of a knot, a little wider than the rope. */
@@ -32,6 +33,10 @@ function follow(game: Game, { links }: Rope, pose: Pose): Vec[] {
 
 /** With a `shadow` offset, only the shadow. A rope is never the same shape twice, so unlike other ink it has no sprite. It has few enough points to stroke. */
 export function paintRope(ctx: CanvasRenderingContext2D, game: Game, rope: Rope, pose: Pose, shadow?: Vec): void {
+  if (rope.band) {
+    for (const at of paintElastic(ctx, game, rope, pose, shadow)) if (at) paintKnot(ctx, at, INK_LOOKS.elastic);
+    return;
+  }
   const pts = follow(game, rope, pose);
   const last = pts.length - 1;
   const knots = [rope.ties[0]?.body.isActive() && pts[0], rope.ties[1]?.body.isActive() && pts[last]];
@@ -89,7 +94,7 @@ function strands(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
 }
 
 /** A knot: a lump of rope with a turn round it. */
-function paintKnot(ctx: CanvasRenderingContext2D, [x, y]: Vec): void {
+function paintKnot(ctx: CanvasRenderingContext2D, [x, y]: Vec, { edge, fill } = INK_LOOKS.rope): void {
   ctx.beginPath();
   ctx.arc(x, y, KNOT_R, 0, Math.PI * 2);
   ctx.fillStyle = edge;
@@ -107,7 +112,8 @@ function paintKnot(ctx: CanvasRenderingContext2D, [x, y]: Vec): void {
 }
 
 /** Where the rope being drawn would be tied on if it ended here. Says so before the finger lifts. */
-export function paintWetKnots(ctx: CanvasRenderingContext2D, stroke: Vec[], knots: [Vec | null, Vec | null]): void {
+export function paintWetKnots(ctx: CanvasRenderingContext2D, stroke: Vec[], knots: [Vec | null, Vec | null], ink: InkChoice = 'rope'): void {
+  const look = ink === 'elastic' ? INK_LOOKS.elastic : INK_LOOKS.rope;
   knots.forEach((at, i) => {
     if (!at) return;
     // The start may have moved along with what it is tied to since the rest was painted.
@@ -115,9 +121,9 @@ export function paintWetKnots(ctx: CanvasRenderingContext2D, stroke: Vec[], knot
     ctx.beginPath();
     ctx.moveTo(...end);
     ctx.lineTo(...at);
-    line(ctx, edge, STROKE_W);
-    line(ctx, fill, STROKE_W - INK_INSET);
-    paintKnot(ctx, at);
+    line(ctx, look.edge, STROKE_W);
+    line(ctx, look.fill, STROKE_W - INK_INSET);
+    paintKnot(ctx, at, look);
     ctx.beginPath();
     ctx.arc(at[0], at[1], KNOT_R + 0.13, 0, Math.PI * 2);
     line(ctx, COLORS.inkEdge, 0.1);

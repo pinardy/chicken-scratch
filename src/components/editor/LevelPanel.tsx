@@ -90,6 +90,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
       {inks.includes('vanish') && <p className="field-note">Vanishing ink is as solid as plain ink, and gone {LASTS} seconds after it was drawn{level.pins ? ' or let go' : ''}.</p>}
       {inks.includes('copper') && <p className="field-note">Copper ink carries power from a battery to light bulbs, and to anything set to need power. Metal does so too.</p>}
+      {inks.includes('elastic') && <p className="field-note">Elastic wants to be half as long as it is drawn, and stretches to twice that. Its ends hold on to what they touch, or else to each other.</p>}
       <StampFields level={level} ink={inks[0]} onChange={onChange} />
       {!level.stamps && (
         <Check

@@ -55,7 +55,9 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     for (const p of pieces) if ((p.wind || p.magnet || p.gate || p.belt || p.turn) && dice() < 0.7) p.wired = true;
     pieces.push({ ...CATALOG.battery.make(), id: 'power', x: shapes[0].points[0][0], y: Math.max(0.4, shapes[0].points[0][1] - 0.6) });
   }
-  const level = { ...(stamps && { stamps }), ...(bells.length && { tune: bells.map((p) => p.id) }), inks: [...inks, 'copper' as const], erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }), ...(dice() < 0.4 && { storm: { every: 2 + dice() * 2 } }), ...(seed % 4 === 1 && { upside: [{ x: 1 + dice() * 5, y: dice() * 5, w: 4, h: 3 + dice() * 5 }, { x: 0, y: 5, w: 4, h: 5 }] }) };
+  const level = { ...(stamps && { stamps }), ...(bells.length && { tune: bells.map((p) => p.id) }), inks: [...inks, 'copper' as const, 'elastic' as const], erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }), ...(dice() < 0.4 && { storm: { every: 2 + dice() * 2 } }), ...(seed % 4 === 1 && { upside: [{ x: 1 + dice() * 5, y: dice() * 5, w: 4, h: 3 + dice() * 5 }, { x: 0, y: 5, w: 4, h: 5 }] }) };
+  // Elastic in a few of them, thrown for after all the rest so that that stays as it was.
+  if (seed % 5 === 2) for (const s of shapes) if (dice() < 0.6) s.ink = 'elastic';
   // And some of them get tipped, to one side and the other (see tumble).
   return { level: { ...level, ...(seed % 4 === 1 && { tilt: 10 + (seed % 31) }) }, pieces, shapes };
 }

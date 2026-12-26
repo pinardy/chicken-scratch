@@ -12,6 +12,8 @@ const CREAK_GAP = 0.5;
 const SLIP_GAP = 0.3;
 /** At most this many bells at a time. */
 const MOST_RINGS = 4;
+/** And for elastic with something bobbing on it. */
+const TWANG_GAP = 0.35;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
@@ -25,6 +27,7 @@ const tally = (game: Game) => ({
   ...game.circuits?.count,
   turns: game.belts?.turns,
   stuck: game.honey?.count,
+  ...game.ropes?.count,
   ...game.mills?.count,
   ...game.lifts?.count,
   ...game.turnstiles?.count,
@@ -73,6 +76,7 @@ export function gameSounds(game: Game): () => void {
   let squeaked = -Infinity;
   let creaked = -Infinity;
   let slipped = -Infinity;
+  let twanged = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -87,6 +91,10 @@ export function gameSounds(game: Game): () => void {
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
 
     if (isNew('stuck')) sfx.stick();
+    if (isNew('twangs') && game.time - twanged >= TWANG_GAP) {
+      sfx.boing(game.ropes!.twang);
+      twanged = game.time;
+    }
     if (isNew('vanished')) sfx.vanish();
     if (isNew('flags')) sfx.flag();
     if (isNew('tipped')) sfx.tipBoard();

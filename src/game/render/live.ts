@@ -382,11 +382,11 @@ export class LivePainter {
       const { reflection } = game;
       this.paintWetInk(game.stroke, inkLook(game.strokeInk), reflection !== null);
       if (reflection) {
-        paintWetKnots(ctx, reflection.line, reflection.knots);
+        paintWetKnots(ctx, reflection.line, reflection.knots, game.strokeInk);
         paintWetSpots(ctx, reflection.spots, game.strokeInk === 'honey' ? reflection.line : []);
       }
       const { knots } = game;
-      paintWetKnots(ctx, game.stroke, knots);
+      paintWetKnots(ctx, game.stroke, knots, game.strokeInk);
       const { stickySpots } = game;
       paintWetSpots(ctx, stickySpots, game.strokeInk === 'honey' ? game.stroke : []);
       // A rope or honey that has run into something is where it wants to be.

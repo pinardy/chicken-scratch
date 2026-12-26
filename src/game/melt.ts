@@ -1,5 +1,6 @@
 import { Vec2 } from 'planck';
 import type { Body, PolygonShape, RevoluteJoint } from 'planck';
+import { Stretch } from './elastic';
 import { DEG } from './geometry';
 import { takeAway } from './fire';
 import { isMudGrip } from './mud';
@@ -155,7 +156,7 @@ export class Ice {
     for (const v of (body.getFixtureList()!.getShape() as PolygonShape).m_vertices) v.set((Math.sign(v.x) * w) / 2, (Math.sign(v.y) * h) / 2);
     for (let j = body.getJointList(); j; j = j.next ?? null) {
       const joint = j.joint as RevoluteJoint;
-      if (isMudGrip(joint) || joint.getType() !== ('revolute-joint' as string)) continue;
+      if (isMudGrip(joint) || (joint.getType() !== ('revolute-joint' as string) && joint.getType() !== Stretch.TYPE)) continue;
       const anchor = joint.getBodyA() === body ? joint.getLocalAnchorA() : joint.getLocalAnchorB();
       anchor.set(anchor.x * share[0], anchor.y * share[1]);
     }
