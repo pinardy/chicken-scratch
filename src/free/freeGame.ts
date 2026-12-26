@@ -228,6 +228,7 @@ export class FreeGame extends Attempt {
     const dot = line.points.length === 1;
     this.addSolid(dot ? buildDot(this.world, line.points[0], line.ink) : buildLine(this.world, line.points, line.ink), dot ? DOT_R : HALF, line.ink);
     this.lineOf.set(this.drawn[this.drawn.length - 1], line);
+    this.herd?.order(line.points[line.points.length - 1]);
   }
 
   // ---------------------------------------------------------------- pieces

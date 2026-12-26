@@ -704,4 +704,20 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: loop(8.6, 9, 0.5) },
     { at: 1, points: loop(1, 6.5, 0.4) },
   ],
+
+  // ---- the sheepdog
+  'sheep-pen': [{ at: 0, points: [[6.2, 2]] }],
+  // The sheep at the gate keeps him from running on.
+  'sheep-gate': [{ at: 0, points: [[6.4, 3]] }],
+  'sheep-bridge': [{ at: 0, points: [[4.15, 2.8], [6.65, 2.8]] }],
+  'sheep-leap': [{ at: 0, points: [[1.95, 7.4], [4.15, 7.4]] }],
+  'sheep-turn': [
+    // Curled back at the end: he stops half way, and comes down with it.
+    { at: 0, points: [[1.9, 1.5], [8, 1.5], [5.7, 1.9]], rub: 5 },
+  ],
+  'sheep-trials': [
+    { at: 0, points: [[3.4, 9.5]] },
+    { at: 3.8, points: [[4.5, 8.6], [5.7, 8.6], [9.3, 6.2]], rub: 7.8 },
+    { at: 8.1, points: [[4.4, 7.5]] },
+  ],
 };

@@ -19,6 +19,7 @@ import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
+import { paintHerd, paintOrders } from './herd';
 import { paintGlow, paintHatching, paintShells } from './hatching';
 import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
@@ -146,6 +147,8 @@ export class LivePainter {
     paintPanes(ctx, game, this.pose);
     paintAnimals(ctx, game, overlay.clock === 0, this.pose);
     paintPigs(ctx, game, overlay.clock === 0, this.pose);
+    paintOrders(ctx, game);
+    paintHerd(ctx, game, overlay.clock === 0, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);

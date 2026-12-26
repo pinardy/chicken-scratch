@@ -25,6 +25,7 @@ import { describeMirror } from '../game/mirror';
 import { describeMoles } from '../game/mole';
 import { describeMoon, gravityOf } from '../game/moon';
 import { describePigs } from '../game/pig';
+import { describeHerd } from '../game/herd';
 import { describeCrows } from '../game/crow';
 import { describeGoats } from '../game/goat';
 import { describeSlings } from '../game/sling';
@@ -524,6 +525,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.bees && describeBees(game.bees),
               game.moles && describeMoles(game.moles, game.world.getGravity().y),
               game.pigs && describePigs(game.pigs),
+              game.herd && describeHerd(game.herd),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs?.eggs[0] && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,

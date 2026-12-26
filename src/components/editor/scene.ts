@@ -77,6 +77,8 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   goat: { faces: 'right' },
   mole: { shape: { kind: 'box', w: 1.9, h: 0.8 } },
   pig: { faces: 'right' },
+  dog: { faces: 'right' },
+  sheep: { faces: 'right' },
   // He looks to where he takes things.
   crow: { drops: [99, 0] },
   // No marker for how far it can fall.

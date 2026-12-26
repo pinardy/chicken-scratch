@@ -1,7 +1,7 @@
 import { dist } from './geometry';
 import { INK_CHOICES } from './inks';
 import { reflect } from './mirror';
-import { alike, marksOf, pullMark, scribbled, type Mark } from './marks';
+import { alike, endsOf, marksOf, pullMark, scribbled, type Mark } from './marks';
 import type { ScriptedShape } from './solutions/shapes';
 import { readStamp, turnText } from './stamps';
 import { sideAfter } from './tilt';
@@ -44,7 +44,8 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
   // What has to be another size first takes its time, and bees are only out for so long.
   // And neither lightning nor water that is coming up waits for anybody, except that every flag begins anew.
   // What is given power sets to work at once, whether or not everybody is in place for it.
-  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom);
+  // And a sheepdog who hears the next order drops what he was doing.
+  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom || p.shape.kind === 'dog');
   // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
   const brief = inks.includes('vanish');
@@ -52,6 +53,7 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
     ...(s.pull && pullMark(level, s.pull.sling ?? 0, s.pull.to)),
     points: s.points,
     ...(level.mirror && !s.pull && { twin: reflect(s.points) }),
+    ...endsOf(level, s.points),
     stamp: level.stamps && readStamp(s.points, level.stamps)?.id,
     ink: inks[i],
     pins: s.pins ?? [],
@@ -115,7 +117,7 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
     // In any order: three dabs can be done from right to left as well.
     const i = left.findIndex((k) => alike(plan[k], mark));
     // But what is shot needs everything that comes before it.
-    if (i < 0 || ((mark.pull || (mark.stamp && plan[left[i]].at > plan[left[0]].at)) && i > 0)) return { type: 'restart' };
+    if (i < 0 || ((mark.pull || ((mark.stamp || mark.ends) && plan[left[i]].at > plan[left[0]].at)) && i > 0)) return { type: 'restart' };
     placed.push(...left.splice(i, 1));
   }
   if (attempt.eraser) return nextWithEraser(plan, attempt, left, placed);
@@ -202,11 +204,12 @@ function nextWithEraser(plan: Planned[], { shapes: drawn, inputs, steps, settled
   const wrong = drawn.some((d, k) => d.rubbed && plan[placed[k]].gone === undefined) || todo.slice(i + 1).some((x) => x.rub && done(x));
   if (i < 0 || wrong) return { type: 'restart' };
   const next = todo[i];
-  if (!next.rub) return doing(plan, next.at);
+  if (!next.rub && (!i || plan[next.at].wait === undefined)) return doing(plan, next.at);
   // Counted from the last thing that was done. The player will not have kept to the clock of the script.
   const since = next.time - (todo[i - 1]?.time ?? 0);
-  const due = (inputs.at(-1)?.step ?? 0) + Math.round(since * 60);
+  const due = Math.max(1, (inputs.at(-1)?.step ?? 0) + Math.round(since * 60));
   if (steps > due + TOO_LATE && settledFor === 0) return { type: 'restart' };
+  if (!next.rub) return { type: 'draw', at: next.at, due };
   return { type: 'rub', at: next.at, drawn: placed.indexOf(next.at), due };
 }
 

@@ -4,6 +4,7 @@ import { scribbled, type Mark } from '../marks';
 import { pairOf } from '../mirror';
 import { DOT_R, STROKE_W } from '../stroke';
 import type { Vec } from '../types';
+import { pennant } from './herd';
 import { paintPullGhost, paintPullHint } from './sling';
 import { P, TAU, inkLook, strokeMark, toWorldSpace, type View } from './theme';
 
@@ -171,6 +172,7 @@ export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark)
     ctx.arc(points[0][0], points[0][1], 0.3, 0, TAU);
     strokeMark(ctx, 0.06, 'ink');
   }
+  if (mark.ends) pennant(ctx, ...mark.ends);
   for (const [x, y] of pins) {
     ctx.beginPath();
     ctx.arc(x, y, 0.32, 0, TAU);

@@ -449,6 +449,14 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+
+  // ---- the sheepdog
+  'sheep-pen': dots,
+  'sheep-gate': avoid('Don\u2019t touch the button with anything you draw.', touch(DRAWN, 'button')),
+  'sheep-bridge': ink(2.7),
+  'sheep-leap': ink(2.4),
+  'sheep-turn': { type: 'shapes', max: 1 },
+  'sheep-trials': time(17),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

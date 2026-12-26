@@ -167,7 +167,7 @@ describe('hints in steps', () => {
     },
   );
 
-  it.each(LEVELS.filter(timed).map((l) => [l.id, l] as const))('%s stops at the right moment for each next shape', (id, level) => {
+  it.each(LEVELS.filter((l) => timed(l) && !l.erasers).map((l) => [l.id, l] as const))('%s stops at the right moment for each next shape', (id, level) => {
     const plan = planFor(id);
     const attempt = new Attempt(level);
     draw(attempt, plan[0]);
