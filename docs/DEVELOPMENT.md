@@ -501,6 +501,16 @@ With `tilt`, the most degrees it can be, the player tips the board for as long a
 - Water and mud stay level with the board. Foxes, goats, crows, gates and lifts don't mind.
 - The picture of the board leans over a little, so whoever turns a pointer into a spot on the board uses `pointOn` from `render/tilt.ts`.
 
+### Growing vines
+
+A fixed box with `vine`, how many metres it gets long, is a pot with a seed (`src/game/vines.ts`). A box with `pours` is a watering can with so many seconds of water in it, which
+runs out while it is tipped towards its spout (`cans.ts`). The condition is `grown`.
+
+- Water from a can, a geyser, a pond or a flood wakes the seed. The vine then grows a metre a second, up along whatever keeps still, and by itself no more than a metre high.
+  `climb.ts` works out the way, which dots show beforehand.
+- It holds on to neither ice, dots, animals nor anything that moves. What has grown stays, is as solid as a shelf, and is part of the pot.
+- It burns like a line, and scissors cut it. Then it grows no more.
+
 ### Elastic ink
 
 The ninth ink, and a kind of rope (`src/game/elastic.ts`, on top of `rope.ts`). Ask `isRope(ink)` where both are meant.
@@ -687,7 +697,7 @@ src/
     inkPot.ts    the ink limit
     lifts.ts, moon.ts, vanish.ts, mirror.ts, rockets.ts, snaps.ts, melt.ts, flood.ts, stamps.ts, goat.ts, crow.ts, circuits.ts, storm.ts, upside.ts, mushrooms.ts,
                  oneway.ts, turnstile.ts, hatching.ts, bees.ts, mole.ts, pig.ts, tilt.ts,
-                 elastic.ts, gears.ts, geyser.ts, popcorn.ts, herd.ts, legs.ts, bells.ts  one file per mechanic, too
+                 vines.ts, climb.ts, cans.ts, elastic.ts, gears.ts, geyser.ts, popcorn.ts, herd.ts, legs.ts, bells.ts  one file per mechanic, too
     turns.ts     which way a body falls, for upside-down zones
     yard.ts      fans, trampolines and the fox
     eggs.ts      what breaks an egg

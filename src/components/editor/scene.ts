@@ -132,6 +132,7 @@ function pictures(): Sheet {
   const game = attempt({ id: 'sheet', tall: SHEET_H, title: '', difficulty: 'easy', goal: '', hint: '', pieces, win: [], hold: 0, par: { time: 1, shapes: 1 } });
   if (game?.hatching) game.hatching.ring = false;
   if (game?.popcorn) game.popcorn.ring = false;
+  if (game?.vines) game.vines.pictured = true;
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
 }

@@ -665,6 +665,30 @@ export const sfx = {
       hush(at, 0.07, 900, 0.018, 2, 0.02);
     });
   },
+  /** Water out of a watering can. It comes again and again for as long as that pours. */
+  pour(): void {
+    hush(0, 0.3, 2300, 0.045, 0.7, 0.1);
+    note(720 + 380 * Math.random(), 0.05, 0.06, 'sine', 0.03, 1300);
+  },
+  /** A seed wakes up: something small pushes its way out. */
+  sprout(): void {
+    note(260, 0, 0.12, 'sine', 0.1, 520);
+    note(520, 0.12, 0.14, 'triangle', 0.07, 780);
+  },
+  /** A leaf unfolds. */
+  rustle(): void {
+    hush(0, 0.1, 3400, 0.03, 0.9, 0.04);
+    note(610, 0.02, 0.05, 'triangle', 0.02, 740);
+  },
+  /** The vine is fully grown, and its flower opens. */
+  bloom(): void {
+    [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.07, 0.24, 'triangle', 0.07));
+  },
+  /** A green stem is cut through. */
+  snapStem(): void {
+    hush(0, 0.07, 1900, 0.12, 1.4);
+    note(330, 0, 0.08, 'triangle', 0.08, 170);
+  },
   /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
   yelp(last: boolean): void {
     note(130, 0, 0.16, 'triangle', 0.2, 45);

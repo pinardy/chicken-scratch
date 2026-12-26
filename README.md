@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **326 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
+- 🧩 **376 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -57,6 +57,7 @@ A draw-to-solve physics puzzle game with chickens.
 - 🐣 **Hatching eggs:** keep one warm by a fire or a hen until the chick comes out
 - 🐝 **Bees:** knock on the hive, and the swarm chases hens along and foxes away. They would rather have honey
 - 🐷 **Mole and pig:** a mole who throws what lies on his hill, and a pig who is after your corn
+- 🌱 **Growing vines:** water the seed from a can, draw a trellis, and it climbs all the way up
 - 〰️ **Elastic ink:** its ends hold on and it pulls, for a safety net, a sling or a rubber band
 - ⚙️ **Gears:** draw a loop round a hub and it turns into a wheel with teeth, which drives the next one
 - ♨️ **Geysers:** hot water shoots up on the dot, and whoever sits on it goes along

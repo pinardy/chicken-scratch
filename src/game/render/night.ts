@@ -21,6 +21,7 @@ import { onewayMarks } from './oneway';
 import { piecePath } from './pieces';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
 import { paintUpside } from './upside';
+import { outlineVines } from './vine';
 
 /**
  * Night. The backdrop is a moonlit one (see dusk.ts), on which lit things look as they do by day. Over the board lies
@@ -75,6 +76,7 @@ export class NightPainter {
       const goals = goalPieces(game.level);
       for (const p of game.pieces) if (!isStill(p.def) && p.body.isActive()) this.outline(n, game, p, goals.has(p.def.id));
       paintNightJets(n, game);
+      outlineVines(n, game, N.rim);
       corn(n);
       n.globalAlpha = 0.7;
       ink(n);

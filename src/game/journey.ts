@@ -35,7 +35,7 @@ export const LEGS: Leg[] = [
     id: 'pond',
     name: 'Down by the pond',
     blurb: 'Hens can\u2019t swim, eggs don\u2019t bounce, and houses roll.',
-    stops: ['pond-boat', 'egg-touchdown', 'pond-sail', 'eraser-halfway', 'cart-push-off', 'cart-no-brakes', 'cart-moving-day'],
+    stops: ['pond-boat', 'egg-touchdown', 'pond-sail', 'vine-trellis', 'eraser-halfway', 'cart-push-off', 'cart-no-brakes', 'cart-moving-day'],
   },
   {
     id: 'machines',

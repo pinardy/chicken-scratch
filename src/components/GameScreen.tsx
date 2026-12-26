@@ -30,6 +30,8 @@ import { describeMoon, gravityOf } from '../game/moon';
 import { describePigs } from '../game/pig';
 import { describeHerd } from '../game/herd';
 import { describePopcorn } from '../game/popcorn';
+import { describeCans } from '../game/cans';
+import { describeVines } from '../game/vines';
 import { describeCrows } from '../game/crow';
 import { describeGoats } from '../game/goat';
 import { describeSlings } from '../game/sling';
@@ -538,6 +540,8 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.geysers && describeGeysers(game.geysers),
               game.pigs && describePigs(game.pigs),
               game.herd && describeHerd(game.herd),
+              game.cans && describeCans(game.cans),
+              game.vines && describeVines(game.vines),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs?.eggs[0] && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,

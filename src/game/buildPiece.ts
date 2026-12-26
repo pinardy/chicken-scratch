@@ -4,6 +4,7 @@ import { shapeAnimal } from './animals';
 import { shapeHive } from './bees';
 import { shapeBell } from './bells';
 import { BELT_GRIP } from './belts';
+import { shapeCan } from './cans';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
 import { isFollower } from './followers';
@@ -70,6 +71,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       else if (def.snips) shapeSnips(body, def, mat);
       else if (def.mole) shapeMound(body, def, mat);
       else if (def.geyser) shapeCone(body, def, mat);
+      else if (def.pours) shapeCan(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
       else if (isHub(def)) body.createFixture({ shape: new CircleShape(s.w / 2), isSensor: true });
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat, isSensor: Boolean(def.mushroom) });

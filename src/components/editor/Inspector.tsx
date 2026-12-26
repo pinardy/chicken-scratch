@@ -12,6 +12,7 @@ import { PUFF } from '../../game/popcorn';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { CrowFields, DogFields, GoatFields, MoleFields, PigFields, SheepFields } from './AnimalFields';
 import { BellFields } from './BellFields';
+import { CanFields, VineFields } from './VineFields';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
 import { BatteryNote, BulbFields, NeedsPower } from './CircuitFields';
@@ -515,6 +516,10 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <DogFields p={p} onChange={onChange} />;
     case 'sheep':
       return <SheepFields p={p} onChange={onChange} />;
+    case 'vine':
+      return <VineFields p={p} onChange={onChange} />;
+    case 'can':
+      return <CanFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

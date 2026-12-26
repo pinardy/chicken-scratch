@@ -276,3 +276,40 @@ describe('a wheel on a motor', () => {
     expect(Math.abs(wheel.getAngularVelocity())).toBeLessThan(0.3);
   });
 });
+
+describe('a vine', () => {
+  const pot = (x: number, y: number, vine = 4): PieceDef => ({ id: 'pot', shape: { kind: 'box', w: 0.9, h: 0.7 }, x, y, fixed: true, vine });
+  const stake = wall('stake', 4.7, 4.5, 0.3, 5);
+
+  it('is watered by a geyser, once that has got to its pot', () => {
+    const at = (seconds: number) => play([geyser(4, { first: 2 }), pot(4, 2.4), stake], {}, seconds).vines!.vines[0];
+    expect(at(1.9).since).toBeNull();
+    expect(at(6).long).toBeGreaterThan(2);
+    // Out of the way of the water, and too high up for it.
+    expect(play([geyser(4), pot(6, 2.4)], {}, 4).vines!.vines[0].since).toBeNull();
+    expect(play([geyser(4, { high: 2 }), pot(4, 5)], {}, 4).vines!.vines[0].since).toBeNull();
+  });
+
+  describe('that has caught fire at its tip', () => {
+    const things = [pot(4, 1), wall('stake', 4.7, 3, 0.3, 4), { ...wall('fire', 4.35, 4.6, 0.4, 0.4), fire: true }];
+    const water = [{ x: 3, y: 0, w: 2.2, h: 1.2 }];
+
+    it('is put out by a geyser, and burns down to its pot without one', () => {
+      const long = (more: PieceDef[]) => play([...things, ...more], { water }, 12).vines!.vines[0].long;
+      expect(long([])).toBe(0);
+      expect(long([{ ...geyser(0.5, { every: 3, first: 2, lasts: 2.4, high: 8 }), y: 3, angle: -90 }])).toBeGreaterThan(1);
+    });
+
+    it('pops a kernel close by', () => {
+      const corn = [wall('ledge', 3.2, 2.6, 0.8, 0.2), kernel(3.3, 3)];
+      expect(play([...things, ...corn], { water }, 12).popcorn!.count.corns).toBe(1);
+      expect(play([...things.slice(0, 2), ...corn], { water }, 12).popcorn!.count.corns).toBe(0);
+    });
+  });
+
+  it('gets past a bell and a hub', () => {
+    for (const thing of [bell(4.6, 3.2), { ...wall('hub', 4.6, 3.4, 0.6, 0.6), hub: { turn: 60 } }]) {
+      expect(play([geyser(4), pot(4, 2), thing], {}, 8).vines!.vines[0].long).toBeGreaterThan(0.5);
+    }
+  });
+});
