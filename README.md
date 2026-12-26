@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **376 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
+- 🧩 **394 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -64,6 +64,9 @@ A draw-to-solve physics puzzle game with chickens.
 - 🍿 **Popcorn:** keep a kernel hot until it pops, and gives everything around it a push
 - 🐕 **Sheepdog and sheep:** he runs to where your line ends, and the sheep run from him
 - 🔔 **Bells:** ring them in the right order to play a tune
+- 🧮 **Scales:** draw exactly the right weight, and they hang level
+- 🌻 **Sunbeams:** your lines are mirrors, so send the light round the corner to the bud
+- 🚜 **Tractor:** draw it a pair of wheels, and off it goes
 - 🎡 **County fair:** thunder, bees, mushrooms, moles and pigs, all mixed up
 - 📐 **Tilt:** tip the whole board with two buttons, the arrow keys or your phone
 - 🦊 **Boss levels:** a tough one at the end of every chapter, some with a big, clever fox

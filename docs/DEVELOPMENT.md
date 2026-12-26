@@ -38,7 +38,7 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
   chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs, The pond, Rope, Magnets,
   Gates, Crates, Burrows, Honey ink, Conveyor belts, Windmills, Fire, Little followers, Eraser, Slingshot, Scissors, Mud and snow, House on wheels, Four seasons, Contraptions, Lifts, On the moon, Vanishing ink,
-  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
+  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells, Scales, Sunbeams, Tractor. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
 - Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`9` pick an ink (where there is a choice), `←` and `→` tip the board (on tilt levels, for as long as they are held), `E` eraser (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
@@ -563,6 +563,43 @@ The shapes `dog` (with `herds`, his speed) and `sheep` (with `shies`, hers) are 
 A box with `bell`, its note from 1 to 8, rings when something knocks on it harder than 1.2 m/s, or when lightning strikes it (`src/game/bells.ts`). The condition is `rung`.
 
 - `tune` on a level is the ids of the bells to ring, in order. A wrong one starts it over. Every note has a sign, so that nobody needs to hear it.
+
+### Scales
+
+A fixed box with `scale` is the post of a pair of scales (`src/game/scales.ts`): a beam `arm` metres to either side, and a pan `drop` metres below each end. The
+condition is `balanced`.
+
+- A metre of plain line is the unit of weight. A hen weighs about 4 of them, a dot a third of one, and balloon ink takes 1.5 off for each metre.
+- Balanced means within 2.5 degrees of level for half a second, something in both pans, and hanging free: nothing on them may touch the ground or be pinned or
+  tied to anything. That is about a quarter of a metre of line to either side.
+- What each pan holds is read from its hinge, so wind, water and balloons count without a special case. Beam and pans are bodies of their own, not pieces, and
+  are put to sleep once they hang still.
+- The tag under a pan says what it holds, and while drawing, one by the dial says what the line in hand will weigh.
+
+### Sunbeams
+
+A fixed box with `beam` is a spotlight: its light leaves the top face and travels that many metres in all, with 16 bounces at most (`src/game/beams.ts`). A box
+with `bud` opens after so many seconds of light, added up. The condition is `bloomed`.
+
+- Drawn lines and metal reflect it, on both sides. Ice ink, glass, ice blocks and water let it through. Everything else stops it. It melts ice and snow, and
+  sets nothing on fire.
+- Light treats a curve as smooth and each side of a corner as a mirror of its own. On a board with a spotlight or a bud, a line that is all but straight becomes
+  straight when it is let go, because nobody draws to the degree.
+- A mirror's angle should come from what it rests on: a shelf, a ramp with a stop, a pin, a lift or a belt.
+- The beam is there before the first shape, and a dashed one shows where the line in hand would send it.
+- At night the spot where a beam lands is a light of 1.2 m (`lit`, foxes, crows).
+
+### Tractor
+
+The shape `tractor` has an axle at each end. A loop drawn round one becomes its wheel, as on a hub (`gears.ts`, with what is the tractor's own in `tractor.ts`).
+`drives` is how fast the engine turns them; without it the axles turn freely, and it is a trailer.
+
+- A tractor lies on its belly, so an arch from the ground over the axle counts as a loop too. A loop round both axles is no wheel.
+- Big wheels are fast and climb steps, small ones are slow and strong. On the farm it gets up slopes of 28 degrees, and up a step of half a wheel's radius.
+- The engine starts when both axles have something, or 3 seconds after the first. It leans on what it can't push, with its wheels still, and cuts out when they
+  have slipped for 4 seconds, so that the board comes to rest.
+- Its wheels don't mesh with those on fixed hubs, and they pass in front of birds, eggs and the ropes tied to it.
+- On the moon, the engine is as much weaker as everything is lighter.
 
 ### At night
 
