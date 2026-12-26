@@ -6,6 +6,7 @@ import { dotSize } from '../mushrooms';
 import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
+import { paintBeams, paintBuds } from './beam';
 import { paintHives, paintSwarmPlans, paintSwarms } from './bees';
 import { paintBells, paintRings } from './bell';
 import { paintBelts } from './belts';
@@ -153,6 +154,7 @@ export class LivePainter {
     paintMoles(ctx, game, overlay.clock === 0, this.pose);
     paintGeysers(ctx, game, overlay.clock === 0, this.pose);
     paintVines(ctx, game, overlay.clock);
+    paintBuds(ctx, game, overlay.clock, this.pose);
     this.paintPieces(game);
     paintWater(ctx, game, this.pose);
     paintRockets(ctx, game, overlay.clock, this.pose);
@@ -178,6 +180,8 @@ export class LivePainter {
     };
     if (!game.level.dark) guides();
     paintRubMark(ctx, game, overlay, this.pose);
+    // Light turns in the middle of a line, so by day the ink goes over it. At night it shines on top of the dark.
+    if (!game.level.dark) paintBeams(ctx, game);
     paintTractorWheels(ctx, game, this.pose);
     this.paintShapes(game);
     paintSpray(ctx, game, overlay.clock === 0);
@@ -205,6 +209,7 @@ export class LivePainter {
         paintRubMark(dark, game, overlay, this.pose);
         this.paintShapes(game, dark);
       }, (dark) => this.paintStars(game, dark));
+      paintBeams(ctx, game);
       guides();
     }
     paintCircuits(ctx, game, overlay.clock, this.pose);

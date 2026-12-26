@@ -11,6 +11,7 @@ import { gravityOf } from '../../game/moon';
 import { PUFF } from '../../game/popcorn';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { CrowFields, DogFields, GoatFields, MoleFields, PigFields, SheepFields } from './AnimalFields';
+import { BudFields, SpotlightFields } from './BeamFields';
 import { BellFields } from './BellFields';
 import { CanFields, VineFields } from './VineFields';
 import { BeltFields } from './BeltFields';
@@ -523,6 +524,10 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <VineFields p={p} onChange={onChange} />;
     case 'can':
       return <CanFields p={p} onChange={onChange} />;
+    case 'spotlight':
+      return <SpotlightFields p={p} onChange={onChange} />;
+    case 'bud':
+      return <BudFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

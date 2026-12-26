@@ -516,6 +516,13 @@ export const BONUSES: Record<string, Bonus> = {
   'vine-bridge': ink(4),
   'vine-boss': straight,
 
+  // ---- sunbeams
+  'beam-first': ink(1),
+  'beam-corner': { type: 'shapes', max: 1 },
+  'beam-plumb': ink(1.5),
+  'beam-belt': area('Draw only above the bud.', 0, 7.4, 2.2, 6.6),
+  'beam-lift': straight,
+  'beam-boss': { type: 'shapes', max: 2 },
   // ---- the tractor
   'tractor-first': straight,
   'tractor-step': also('Make it rear up like a horse on the way.', { type: 'tilted', a: 'tractor', min: 30 }),

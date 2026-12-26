@@ -222,7 +222,7 @@ function polygons(c: CanvasRenderingContext2D, all: Vec[][]): void {
 }
 
 const posed = ({ x, y }: Pose): Vec => [x, y];
-const isFuse = (l: Light) => l.item === null;
+const isFuse = (l: Light) => l.item === null && !l.pool;
 /** Whether it stays as it is for the whole attempt. */
 const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox' && !isAnimal(def.shape);
 

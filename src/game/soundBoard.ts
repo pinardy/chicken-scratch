@@ -205,6 +205,8 @@ export const SOUND_BOARD: Array<{ heading: string; sounds: BoardSound[] }> = [
       fx('A leaf unfolds', 'rustle'),
       fx('A vine flowers', 'bloom'),
       fx('A vine is cut', 'snapStem'),
+      fx('Light falls on a bud', 'shimmer'),
+      fx('A sunflower opens', 'sunflower'),
     ],
   },
   {

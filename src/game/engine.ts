@@ -1,5 +1,6 @@
 import { AABB, BoxShape, RevoluteJoint, Vec2, World } from 'planck';
 import type { Body, Fixture, Joint } from 'planck';
+import { Beams } from './beams';
 import { Bees } from './bees';
 import { Bells } from './bells';
 import { Belts } from './belts';
@@ -297,6 +298,8 @@ export class Game {
   readonly mushrooms: Mushrooms | null;
   /** Kernels of popcorn, on levels that have them. */
   readonly popcorn: Popcorn | null;
+  /** Spotlights and sunflower buds, on levels that have them. */
+  readonly beams: Beams | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -401,6 +404,7 @@ export class Game {
     this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
     this.mushrooms = level.pieces.some(isPatch) ? new Mushrooms(this) : null;
     this.popcorn = level.pieces.some(isCorn) ? new Popcorn(this) : null;
+    this.beams = level.pieces.some((p) => p.beam || p.bud) ? new Beams(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
   }
@@ -572,7 +576,9 @@ export class Game {
     this.pot?.commit();
 
     const ink = this.strokeInk;
-    const pts = simplify(raw, SIMPLIFY_EPS);
+    const rough = simplify(raw, SIMPLIFY_EPS);
+    // Where there is light, a line that is all but straight is made straight: a mirror that lies flat (see beams.ts).
+    const pts = this.beams?.straight(rough, ink) ?? rough;
     const isDot = pts.length < 2 || pathLength(pts) < MIN_STEP;
     const land = (line: Vec[]) => {
       if (isDot) this.addSolid(buildDot(this.world, line[0], ink), DOT_R, ink);
@@ -1010,8 +1016,9 @@ export class Game {
     this.snips?.after(this.status === 'running');
     this.storm?.after(STEP, this.status === 'running');
     this.bells?.after(STEP, this.status === 'running');
+    this.beams?.after(STEP, this.status === 'running');
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
-    this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far) || this.geysers?.wets(body)));
+    this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far) || this.geysers?.wets(body) || this.beams?.warms(body)));
     this.mushrooms?.after(STEP);
     this.popcorn?.after(STEP, this.status === 'running');
     this.flags?.after(STEP, this.status === 'running');
@@ -1062,7 +1069,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.beams?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
