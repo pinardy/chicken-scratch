@@ -14,6 +14,7 @@ import { bare, board, run } from './board';
 import { jumble } from './jumble';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
+import { stopwatch } from './stopwatch';
 
 const gun = (more: Partial<PieceDef> = {}, power = 12, fuse = 1): PieceDef => ({ id: 'gun', shape: { kind: 'box', w: 1.8, h: 1.2 }, x: 2, y: 1.05, angle: 60, fixed: true, cannon: { power, fuse }, ...more });
 const make = (kind: Kind, more: Partial<PieceDef>): PieceDef => ({ ...CATALOG[kind].make(), id: kind, ...more }) as PieceDef;
@@ -334,14 +335,13 @@ describe('getting on', () => {
   });
 
   it('stays cheap', () => {
-    const times = [0, 1, 2].map(() => {
+    const watch = stopwatch();
+    for (let n = 0; n < 3; n++) {
       const g = board([gun({ x: 2 }), gun({ id: 'b', x: 5 }), gun({ id: 'c', x: 8, angle: 120 }), ...[1, 2, 3, 4].map((i) => ({ ...hen(2.4 + i, 4 + i), id: `h${i}` }))]);
       for (const y of [2.7, 3.5]) g.drawShape(zigzag(2.2, 2.8, y, y + 0.5, 6));
-      const t = performance.now();
-      run(g, 8);
-      return (performance.now() - t) / 480;
-    });
-    expect(Math.min(...times)).toBeLessThan(2);
+      watch.time(() => run(g, 8));
+    }
+    expect(watch.best / 480).toBeLessThan(2);
   });
 });
 

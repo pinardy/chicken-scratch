@@ -9,6 +9,7 @@ import { FLIGHT } from '../src/game/foxes';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 const hive = (more: Partial<PieceDef> = {}): PieceDef => ({ id: 'hive', shape: { kind: 'box', w: 1, h: 1.2 }, x: 1, y: 6, fixed: true, bees: 4, ...more });
 const hen = (x: number, y = 0.45, more: Partial<PieceDef> = {}): PieceDef => ({ id: 'hen', skin: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y, ...more });
@@ -279,16 +280,14 @@ describe('hives and the rest of the game', () => {
 
   it('cost next to nothing', () => {
     const crowd = Array.from({ length: 14 }, (_, i) => hen(0.7 + (i % 7) * 1.3, 0.5 + Math.floor(i / 7), { id: `hen${i}` }));
-    let best = Infinity;
+    const watch = stopwatch();
     for (let n = 0; n < 4; n++) {
       const g = board([hive({ bees: 20 }), hive({ id: 'other', x: 9, bees: 20 }), ...crowd], INKS);
       honey(g, Array.from({ length: 40 }, (_, i): Vec => [3 + (i % 2) * 0.3 + i * 0.05, 9 + (i % 3) * 0.2]));
       knock(knock(g), [[9, 8]]);
       run(g, 1);
-      const from = performance.now();
-      run(g, 5);
-      best = Math.min(best, (performance.now() - from) / 300);
+      watch.time(() => run(g, 5));
     }
-    expect(best).toBeLessThan(1);
+    expect(watch.best / 300).toBeLessThan(1);
   });
 });

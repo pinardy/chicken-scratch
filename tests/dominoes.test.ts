@@ -13,6 +13,7 @@ import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board as still, run } from './board';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
+import { stopwatch } from './stopwatch';
 
 const tile = (id: string, x: number, base = 0, h = 1.2, w = 0.25): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y: base + h / 2, skin: 'domino', density: 1 });
 const row = (n: number, from: number, step: number, base = 0): PieceDef[] => Array.from({ length: n }, (_, i) => tile(`d${i}`, from + i * step, base));
@@ -199,13 +200,13 @@ it('gives every tile a face of its own, and always the same one', () => {
 });
 
 it('is cheap: a full row on the go is a small part of a millisecond per step', () => {
-  const g = board(row(MOST.dominoes, 0.8, 0.37));
-  push(g, 'd0');
-  const steps: number[] = [];
-  for (let i = 0; i < 400; i++) {
-    const t = performance.now();
-    g.step();
-    steps.push(performance.now() - t);
+  const watch = stopwatch();
+  for (let n = 0; n < 3; n++) {
+    const g = board(row(MOST.dominoes, 0.8, 0.37));
+    push(g, 'd0');
+    watch.time(() => {
+      for (let i = 0; i < 400; i++) g.step();
+    });
   }
-  expect(steps.sort((a, b) => a - b)[200]).toBeLessThan(1);
+  expect(watch.best / 400).toBeLessThan(1);
 });

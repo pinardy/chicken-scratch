@@ -16,6 +16,7 @@ import { apart, describeUpside } from '../src/game/upside';
 import { bare, board, run } from './board';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
+import { stopwatch } from './stopwatch';
 
 const hen = (x: number, y: number, more: Partial<PieceDef> = {}): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y, skin: 'hen', ...more });
 const box = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true, ...more });
@@ -260,13 +261,13 @@ describe('the area itself', () => {
   it('costs next to nothing', () => {
     const many = Array.from({ length: 24 }, (_, i) => box(`b${i}`, 0.8 + (i % 6) * 1.6, 2 + Math.floor(i / 6) * 2, 0.8, 0.8, { fixed: undefined, angle: i * 7 }));
     const g = going(many, { upside: [...BAND, ...RIGHT] });
-    let best = Infinity;
+    const watch = stopwatch();
     for (let n = 0; n < 6; n++) {
-      const t = performance.now();
-      for (let i = 0; i < 100; i++) g.upside!.before();
-      best = Math.min(best, (performance.now() - t) / 100);
+      watch.time(() => {
+        for (let i = 0; i < 100; i++) g.upside!.before();
+      });
       run(g, 0.2);
     }
-    expect(best).toBeLessThan(0.5);
+    expect(watch.best / 100).toBeLessThan(0.5);
   });
 });
