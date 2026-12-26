@@ -188,7 +188,7 @@ export function kindOf(def: PieceDef): Kind {
   if (def.hub) return 'hub';
   if (def.geyser) return 'geyser';
   if (def.bell) return 'bell';
-  if (def.pops) return 'kernel';
+  if (def.pops || def.skin === 'kernel') return 'kernel';
   switch (def.shape.kind) {
     case 'fox':
       return 'fox';

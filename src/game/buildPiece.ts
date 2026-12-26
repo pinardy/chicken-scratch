@@ -12,6 +12,7 @@ import { shapeMill } from './mills';
 import { shapeMound } from './mole';
 import { paceIn, weightIn } from './moon';
 import { shapePig } from './pig';
+import { isCorn, rollOf } from './popcorn';
 import { shapeSling } from './sling';
 import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
@@ -30,10 +31,10 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     type: (s.kind === 'fox' && def.patrol) || def.gate ? 'kinematic' : def.fixed || isStar || def.mushroom || s.kind === 'fox' ? 'static' : 'dynamic',
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
-    bullet: s.kind === 'ball',
+    bullet: s.kind === 'ball' && !isCorn(def),
     fixedRotation: isFollower(def),
     // Iron rolls to a stop sooner than a hen does, as it may well have been flung there by a magnet.
-    angularDamping: (s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : 0.25) * paceIn(world),
+    angularDamping: (s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : isCorn(def) ? rollOf(def) : 0.25) * paceIn(world),
   });
   const mat = {
     density: def.density ?? (def.metal ? METAL_DENSITY : 1),

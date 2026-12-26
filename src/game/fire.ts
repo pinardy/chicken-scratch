@@ -231,6 +231,27 @@ export class Fires {
     this.hiss(middleOf(body), 0.4);
   }
 
+  /** From now on this burns as well, for so long (popcorn.ts). */
+  fuel({ def, body, prev }: PieceInstance, left: number): void {
+    const k: Kindling = { def, body, prev, forever: false, litAt: null, warm: 0, left, doused: false, burnt: false };
+    this.kindling.push(k);
+    this.byBody.set(body, k);
+  }
+
+  /** The nearest spot of anything alight to this one, if there is any. */
+  heatNear([x, y]: Vec): Vec | null {
+    let best: Vec | null = null;
+    let least = Infinity;
+    const look = (f: Fixture) => {
+      const { lowerBound: lo, upperBound: hi } = f.getAABB(0);
+      const at: Vec = [Math.max(lo.x, Math.min(hi.x, x)), Math.max(lo.y, Math.min(hi.y, y))];
+      if (dist(at, [x, y]) < least) [best, least] = [at, dist(at, [x, y])];
+    };
+    for (const k of this.kindling) if (k.litAt !== null && k.body.isActive()) for (let f = k.body.getFixtureList(); f; f = f.getNext()) look(f);
+    for (const { bits } of this.fuses) for (const b of bits) if (b.litAt !== null) b.fixtures.forEach(look);
+    return best;
+  }
+
   /** A plank has broken in two (snaps.ts), and both halves burn on. */
   divide(plank: Body, halves: PieceInstance[]): void {
     const was = this.byBody.get(plank);

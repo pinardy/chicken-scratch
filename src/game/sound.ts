@@ -287,6 +287,18 @@ export const sfx = {
     [0.14, 0.26, 0.36].forEach((t, i) => note(2100 + i * 260, t, 0.08, 'sine', 0.055, 2900 + i * 200));
     buzz([12, 40, 12]);
   },
+  /** Kernels in the heat: a faint sizzle. */
+  sizzle(): void {
+    hush(0, 0.3, 5200, 0.022, 1.2, 0.08);
+    note(1900 + Math.random() * 500, 0.1, 0.02, 'triangle', 0.02, 1400);
+  },
+  /** One pops: round, dry and soft. Each a little higher or lower than the last, as there can be a dozen in a row. */
+  popCorn(): void {
+    const f = 300 + Math.random() * 170;
+    note(f, 0, 0.08, 'sine', 0.15, f * 2.3);
+    hush(0, 0.045, 2300, 0.09, 0.9, 0.004);
+    buzz(6);
+  },
   /** It has caught up with her: two, and the second settles down. */
   peepHome(): void {
     note(2500, 0, 0.06, 'sine', 0.045, 3000);

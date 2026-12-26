@@ -183,7 +183,7 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   if (kind === 'melt') return level.pieces.filter((p) => p.melts).map(option(level));
   if (kind === 'power') return level.pieces.filter((p) => p.bulb || p.wired).map(option(level));
   if (kind === 'hatch') return level.pieces.filter((p) => p.hatches).map(option(level));
-  if (kind === 'eat') return level.pieces.some((p) => p.shape.kind === 'pig') ? level.pieces.filter(isStar).map(option(level)) : [];
+  if (kind === 'eat') return level.pieces.some((p) => p.shape.kind === 'pig') ? level.pieces.filter((p) => isStar(p) || p.skin === 'kernel').map(option(level)) : [];
   if (kind === 'strike') return level.storm ? level.pieces.filter((p) => !isStar(p)).sort((a, b) => Number(b.rod ?? false) - Number(a.rod ?? false)).map(option(level)) : [];
   if (kind === 'grow') return level.pieces.filter((p) => p.vine).map(option(level));
   if (kind === 'spin') return level.pieces.filter((p) => p.hub).sort((a, b) => Number(b.hub!.turn === 0) - Number(a.hub!.turn === 0)).map(option(level));

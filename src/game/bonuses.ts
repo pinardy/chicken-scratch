@@ -449,6 +449,14 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+
+  // ---- popcorn
+  'popcorn-quiz': ink(2.1),
+  'popcorn-fuse': ink(2.8),
+  'popcorn-jump': ink(0.35),
+  'popcorn-cushion': ink(0.45),
+  'popcorn-full': straight,
+  'popcorn-boss': ink(3.5),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

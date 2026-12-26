@@ -704,4 +704,20 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: loop(8.6, 9, 0.5) },
     { at: 1, points: loop(1, 6.5, 0.4) },
   ],
+
+  // ---- popcorn
+  'popcorn-quiz': [{ at: 0, points: [[4.5, 4.4], [6.5, 3.95]] }],
+  'popcorn-fuse': [{ at: 0, points: [[2.1, 2.6], [4.85, 2.5]] }],
+  'popcorn-jump': [{ at: 0, points: [[5.2, 5.7], [5.2, 5.4]] }],
+  'popcorn-cushion': [{ at: 0, points: [[2, 9.75], [2, 9.4]], rub: 6 }],
+  'popcorn-full': [
+    { at: 0, points: [[1.8, 3.3], [4.3, 3.3]] },
+    { at: 0, points: [[1.8, 3.5], [4.2, 3.5]] },
+    { at: 0, points: [[1.8, 3.7], [3.9, 3.7]] },
+    { at: 0, points: [[1.8, 3.9], [3.9, 3.9]] },
+  ],
+  'popcorn-boss': [
+    { at: 0, points: [[1.7, 2.9], [3.45, 2.88]] },
+    { at: 0, points: [[6.7, 5.75], [8.35, 5.2]] },
+  ],
 };

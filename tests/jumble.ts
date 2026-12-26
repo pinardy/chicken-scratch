@@ -26,6 +26,11 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   pieces.push(...pieces.filter((p) => p.rocket).map((p): PieceDef => ({ ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.85) })));
   // And to wake every hive with.
   pieces.push(...pieces.filter((p) => p.bees).map((p): PieceDef => ({ ...CATALOG.cannonball.make(), id: `${p.id}knock`, x: p.x, y: p.y + 1.6 })));
+  // And to pop every kernel with, a few of them at once.
+  pieces.push(...pieces.filter((p) => p.pops).flatMap((p): PieceDef[] => [
+    ...[1, 2, 3].map((i): PieceDef => ({ ...p, id: `${p.id}k${i}`, y: p.y + i * 0.52 })),
+    { ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.9) },
+  ]));
   // Something to eat for every pig.
   pieces.push(...pieces.filter((p) => p.shape.kind === 'pig').map((p): PieceDef => ({ ...CATALOG.corn.make(), id: `${p.id}corn`, x: 10 - p.x, y: p.y })));
   const wired = pieces.filter((p) => p.gate || p.belt);
