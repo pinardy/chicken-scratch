@@ -3,6 +3,7 @@ import type { Body, Shape } from 'planck';
 import type { Belts } from './belts';
 import type { DrawnShape, PieceInstance } from './engine';
 import type { Gates } from './gates';
+import type { Gears } from './gears';
 import { DEG, dist, lerp, segmentHitsRect } from './geometry';
 import type { Honey } from './honey';
 import type { Magnets } from './magnets';
@@ -18,13 +19,13 @@ import type { Yard } from './yard';
  *
  * The rules, so that a player can plan around them:
  *  - There is no way back to the battery to think of. Whatever touches is joined up, and everything joined to a battery has power.
- *  - Copper ink and metal pieces pass it on. Bulbs, fans, magnets, mills, belts and gates use it up: it goes no further than them.
+ *  - Copper ink and metal pieces pass it on. Bulbs, fans, magnets, mills, motors, belts and gates use it up: it goes no further than them.
  *    Nothing else conducts, and nobody gets hurt.
  *  - Water shorts it out. While any of the copper, the metal, the bulbs or the batteries that are joined up is in the water, none of it
  *    has power. The other machines are watertight, and mud makes no difference.
  *  - Things that settle bounce a little. So power is only gone once the contact has been broken for GRACE.
  *  - A gate also takes power where it stands when it is shut, or it would switch itself off by opening. In the same way a mill takes
- *    it anywhere that its sails come.
+ *    it anywhere that its sails come. A motor also takes it from whatever is on it.
  */
 
 /** Power holds this long without contact (s). */
@@ -34,7 +35,7 @@ export const SPARK = 0.15;
 /** What has been switched on or off keeps the board from settling for this long (s), so that the news gets round. */
 const STIR = 0.1;
 
-/** Fans, magnets, mills, belts and gates as their own parts of the engine know them. `off` as long as they need power and have none. */
+/** Fans, magnets, mills, motors, belts and gates as their own parts of the engine know them. `off` as long as they need power and have none. */
 interface Machine {
   def: PieceDef;
   body: Body;
@@ -70,6 +71,7 @@ interface Board {
   readonly yard: Yard | null;
   readonly magnets: Magnets | null;
   readonly mills: Mills | null;
+  readonly gears: Gears | null;
   readonly belts: Belts | null;
   readonly gates: Gates | null;
   readonly pond: Pond | null;
@@ -103,8 +105,8 @@ export class Circuits {
     private readonly board: Board,
     private readonly clear: (at: Vec) => boolean,
   ) {
-    const { yard, magnets, mills, belts, gates } = board;
-    const all: Machine[] = [...(yard?.winds ?? []), ...(magnets?.magnets ?? []), ...(mills?.mills ?? []), ...(belts?.belts ?? []), ...(gates?.gates ?? [])];
+    const { yard, magnets, mills, gears, belts, gates } = board;
+    const all: Machine[] = [...(yard?.winds ?? []), ...(magnets?.magnets ?? []), ...(mills?.mills ?? []), ...(gears?.hubs.filter((h) => h.speed) ?? []), ...(belts?.belts ?? []), ...(gates?.gates ?? [])];
     this.machines = all.filter((m) => m.def.wired);
     this.sockets = this.machines.flatMap((of) => {
       const { gate, shape, x, y, angle = 0 } = of.def;
@@ -272,6 +274,10 @@ export class Circuits {
       const node = all.find((n) => n.body === of.body);
       if (node) for (const n of all) if (n.carries) this.join(n, node, nearest(n.body, { shape, at }));
     }
+    for (const [a, b, spot] of this.board.gears?.links ?? []) {
+      const [from, to] = [all.find((n) => n.body === a), all.find((n) => n.body === b)];
+      if (from && to && (from.carries || to.carries)) this.join(from, to, spot);
+    }
     for (const n of all) if (this.board.pond && !this.machines.some((m) => m.body === n.body)) n.wet = this.wetSpot(n);
 
     const trouble = this.shorted.length;
@@ -400,6 +406,7 @@ export function describeCircuits(pieces: PieceDef[]): string {
     [(p) => p.wired && p.wind, 'a fan', 'fans'],
     [(p) => p.wired && p.magnet, 'a magnet', 'magnets'],
     [(p) => p.wired && p.turn, 'a windmill', 'windmills'],
+    [(p) => p.wired && p.hub, 'a motor', 'motors'],
     [(p) => p.wired && p.belt, 'a conveyor belt', 'conveyor belts'],
     [(p) => p.wired && p.gate, 'a gate', 'gates'],
   ];

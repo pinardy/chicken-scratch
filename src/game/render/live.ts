@@ -7,6 +7,7 @@ import { DOT_R, STROKE_W } from '../stroke';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintHives, paintSwarmPlans, paintSwarms } from './bees';
+import { paintBells, paintRings } from './bell';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
 import { paintCartBacks, paintCarts } from './cart';
@@ -19,11 +20,14 @@ import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintGates } from './gates';
+import { paintGeysers, paintJetTimes, paintSpray } from './geyser';
+import { paintHerd, paintOrders } from './herd';
 import { paintGlow, paintHatching, paintShells } from './hatching';
 import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
 import { paintDrips } from './iceBlock';
 import { paintLifts } from './lift';
+import { paintGears, paintNuts, paintPlan } from './gears';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
 import { copyAcross, paintStop } from './mirror';
@@ -35,11 +39,14 @@ import { paintSpores } from './mushrooms';
 import { drawPiece, layerOf } from './pieces';
 import { paintPigPlans, paintPigs } from './pig';
 import { paintPondAir, paintPondFront } from './pond';
+import { paintPopcorn, paintPops } from './popcorn';
 import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
 import { paintAim, paintBands, paintForks } from './sling';
 import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintSplinters, paintStrain } from './thin';
+import { paintVineWays, paintVines } from './vine';
+import { paintWater } from './can';
 import { WeatherPainter } from './weather';
 import { paintScraps, paintSnips } from './snips';
 import { paintStorm } from './storm';
@@ -134,22 +141,30 @@ export class LivePainter {
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
     paintTurnstiles(ctx, game, this.pose);
+    paintGears(ctx, game, this.pose);
     paintLifts(ctx, game, overlay.clock, this.pose);
     paintCartBacks(ctx, game, this.pose);
     paintForks(ctx, game, overlay.clock === 0);
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     paintHives(ctx, game, overlay.clock === 0);
+    paintBells(ctx, game, overlay.clock === 0);
     paintMoles(ctx, game, overlay.clock === 0, this.pose);
+    paintGeysers(ctx, game, overlay.clock === 0, this.pose);
+    paintVines(ctx, game, overlay.clock);
     this.paintPieces(game);
+    paintWater(ctx, game, this.pose);
     paintRockets(ctx, game, overlay.clock, this.pose);
     paintStrain(ctx, game, this.pose);
     paintPanes(ctx, game, this.pose);
     paintAnimals(ctx, game, overlay.clock === 0, this.pose);
     paintPigs(ctx, game, overlay.clock === 0, this.pose);
+    paintOrders(ctx, game);
+    paintHerd(ctx, game, overlay.clock === 0, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
     paintHatching(ctx, game, overlay.clock, this.pose);
+    paintPopcorn(ctx, game, overlay.clock === 0, this.pose);
     this.paintEggs(game, overlay);
     paintShells(ctx, game, overlay.clock === 0);
     this.paintPivots(game);
@@ -162,6 +177,8 @@ export class LivePainter {
     if (!game.level.dark) guides();
     paintRubMark(ctx, game, overlay, this.pose);
     this.paintShapes(game);
+    paintSpray(ctx, game, overlay.clock === 0);
+    paintNuts(ctx, game);
     paintBands(ctx, game, overlay.clock === 0);
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
@@ -171,6 +188,7 @@ export class LivePainter {
     paintScraps(ctx, game, overlay.clock === 0);
     if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     paintDrips(ctx, game, overlay.clock === 0, this.pose);
+    paintPops(ctx, game, overlay.clock === 0);
     if (game.crates) {
       paintBursts(ctx, game.crates, overlay.clock === 0);
       paintShards(ctx, game.crates, overlay.clock === 0);
@@ -194,8 +212,11 @@ export class LivePainter {
     paintStorm(ctx, game, overlay);
     paintSwarmPlans(ctx, game);
     paintSwarms(ctx, game, overlay.clock === 0);
+    paintRings(ctx, game, overlay.clock === 0);
+    paintVineWays(ctx, game);
     if (game.status === 'ready') {
       paintMoleDots(ctx, game);
+      paintJetTimes(ctx, game);
       paintPigPlans(ctx, game);
     }
     this.paintPins(game);
@@ -205,6 +226,7 @@ export class LivePainter {
     else this.paintPinGuide(game, overlay);
     paintAim(ctx, game);
     this.paintStroke(game);
+    paintPlan(ctx, game);
     if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
@@ -264,7 +286,7 @@ export class LivePainter {
       const left = game.pigs?.leftOf(body) ?? 1;
       if (def.shape.kind !== 'star' || !left) continue;
       const p = body.getPosition();
-      const lit = game.drawn.length > 0 && game.check({ type: 'touch', a: DRAWN, b: def.id });
+      const lit = (game.drawn.length > 0 && game.check({ type: 'touch', a: DRAWN, b: def.id })) || Boolean(game.vines?.vines.some((v) => game.vines!.touches(v.body, body)));
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.beginPath();
@@ -379,11 +401,11 @@ export class LivePainter {
       const { reflection } = game;
       this.paintWetInk(game.stroke, inkLook(game.strokeInk), reflection !== null);
       if (reflection) {
-        paintWetKnots(ctx, reflection.line, reflection.knots);
+        paintWetKnots(ctx, reflection.line, reflection.knots, game.strokeInk);
         paintWetSpots(ctx, reflection.spots, game.strokeInk === 'honey' ? reflection.line : []);
       }
       const { knots } = game;
-      paintWetKnots(ctx, game.stroke, knots);
+      paintWetKnots(ctx, game.stroke, knots, game.strokeInk);
       const { stickySpots } = game;
       paintWetSpots(ctx, stickySpots, game.strokeInk === 'honey' ? game.stroke : []);
       // A rope or honey that has run into something is where it wants to be.

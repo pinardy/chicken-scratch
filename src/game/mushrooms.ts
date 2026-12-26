@@ -353,7 +353,7 @@ export function describeMushrooms({ patches }: Mushrooms): string {
 // ------------------------------------------------------------------ helpers
 
 /** Not tied to anything, unless it is by a finger in free play. */
-function isLoose(body: Body): boolean {
+export function isLoose(body: Body): boolean {
   if (!body.isDynamic()) return false;
   for (let j = body.getJointList(); j; j = j.next ?? null) if (!isMudGrip(j.joint!) && j.joint!.getType() !== 'mouse-joint') return false;
   return true;

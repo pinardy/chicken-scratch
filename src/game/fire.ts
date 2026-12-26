@@ -2,6 +2,7 @@ import { AABB, BoxShape, CircleShape, Distance, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import type { DrawnShape, Pin, PieceInstance, Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength, turnAngle } from './geometry';
+import type { Geysers } from './geyser';
 import type { Honey } from './honey';
 import { heldTo, jointsOn, moveJoint, undoJoint } from './joints';
 import type { Mushrooms } from './mushrooms';
@@ -11,6 +12,7 @@ import type { Rope, Ropes } from './rope';
 import type { Snow } from './snow';
 import { DOT_R, DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
 import { ownScale } from './turns';
+import type { Vines } from './vines';
 import type { InkChoice, PieceDef, Vec } from './types';
 
 /**
@@ -42,6 +44,8 @@ export const CATCH = 0.4;
 const HEAT = 0.12;
 /** Anything deeper in the water than this (m) is wet. */
 const DAMP = 0.04;
+/** A bit of line this close (m) to the jet of a geyser is wet, too. */
+const SPRAY = 0.15;
 /** How long a puff of smoke or steam hangs about (s). */
 export const PUFF_TIME = 1.1;
 /** Something that goes on burning can be heard this often (s). */
@@ -78,6 +82,8 @@ export interface Bit {
   /** Has been alight, whether or not it still is. */
   charred: boolean;
   burnt: boolean;
+  /** It has got some water, and can't be lit again until then. */
+  damp?: number;
 }
 
 /** What is still in one piece of a line that has been alight: a run of bits on one body. */
@@ -118,6 +124,8 @@ interface Board {
   readonly snow: Snow | null;
   readonly rockets: Rockets | null;
   readonly mushrooms: Mushrooms | null;
+  readonly geysers: Geysers | null;
+  readonly vines: Vines | null;
   readonly level: { free?: boolean };
 }
 
@@ -231,6 +239,28 @@ export class Fires {
     this.hiss(middleOf(body), 0.4);
   }
 
+  /** From now on this burns as well, for so long (popcorn.ts). */
+  fuel({ def, body, prev }: PieceInstance, left: number): void {
+    const k: Kindling = { def, body, prev, forever: false, litAt: null, warm: 0, left, doused: false, burnt: false };
+    this.kindling.push(k);
+    this.byBody.set(body, k);
+  }
+
+  /** The nearest spot of anything alight to this one, if there is any. */
+  heatNear([x, y]: Vec): Vec | null {
+    let best: Vec | null = null;
+    let least = Infinity;
+    const look = (f: Fixture) => {
+      const { lowerBound: lo, upperBound: hi } = f.getAABB(0);
+      const at: Vec = [Math.max(lo.x, Math.min(hi.x, x)), Math.max(lo.y, Math.min(hi.y, y))];
+      if (dist(at, [x, y]) < least) [best, least] = [at, dist(at, [x, y])];
+    };
+    for (const k of this.kindling) if (k.litAt !== null && k.body.isActive()) for (let f = k.body.getFixtureList(); f; f = f.getNext()) look(f);
+    for (const { bits } of this.fuses) for (const b of bits) if (b.litAt !== null) b.fixtures.forEach(look);
+    this.board.vines?.burning.forEach(look);
+    return best;
+  }
+
   /** A plank has broken in two (snaps.ts), and both halves burn on. */
   divide(plank: Body, halves: PieceInstance[]): void {
     const was = this.byBody.get(plank);
@@ -244,6 +274,7 @@ export class Fires {
 
   /** Lightning has struck this fixture (storm.ts). Whatever can burn is alight at once, unless it is wet. */
   strike(body: Body, fixture: Fixture, at: Vec): void {
+    this.board.vines?.light(fixture);
     const k = this.byBody.get(body);
     if (k && !k.forever && k.litAt === null && !k.burnt && !this.isWet(k)) {
       k.warm = 0;
@@ -289,7 +320,8 @@ export class Fires {
         if (k.litAt === null || k.body === body) return false;
         for (let f = k.body.getFixtureList(); f; f = f.getNext()) if (near(k.body, f, flameOf(k.def))) return true;
         return false;
-      }) || this.fuses.some(({ bits }) => bits.some((b) => b.litAt !== null && b.fixtures.some((f) => near(b.body, f, LINE_FLAME))))
+      }) || this.fuses.some(({ bits }) => bits.some((b) => b.litAt !== null && b.fixtures.some((f) => near(b.body, f, LINE_FLAME)))) ||
+      (this.board.vines?.burning ?? []).some((f) => near(f.getBody(), f, LINE_FLAME))
     );
   }
 
@@ -368,7 +400,7 @@ export class Fires {
 
   /** Water puts things out. */
   private quench(): void {
-    if (!this.board.pond) return;
+    if (!this.board.pond && !this.board.geysers) return;
     for (const k of this.kindling) {
       if (k.litAt === null || !this.isWet(k)) continue;
       k.litAt = null;
@@ -384,12 +416,33 @@ export class Fires {
     }
   }
 
+  /** A drop of water from a can (cans.ts) puts out what it falls on. */
+  sprinkle(fixture: Fixture): void {
+    const body = fixture.getBody();
+    const k = this.byBody.get(body);
+    if (k) k.warm = 0;
+    if (k && k.litAt !== null) {
+      k.litAt = null;
+      k.doused = true;
+      this.hiss(middleOf(body), 0.5);
+    }
+    for (const { bits } of this.fuses) {
+      for (const b of bits) {
+        if (b.litAt === null || !b.fixtures.includes(fixture)) continue;
+        b.litAt = null;
+        b.damp = this.time + SPOT_BURN;
+        this.hiss(middleOf(body, midpoint(b.points)), 0.25);
+      }
+    }
+  }
+
   private hiss(at: Vec, size: number): void {
     this.count.quenched++;
     this.puff(at, 'steam', size);
   }
 
   private isWet({ body }: Kindling): boolean {
+    if (this.board.geysers?.wets(body)) return true;
     // The pond knows what is dry inside a boat. What is nailed down isn't in one.
     if (body.isDynamic()) return this.board.pond?.isWet(body) ?? false;
     return (this.board.pond?.water ?? []).some((r) => {
@@ -402,8 +455,9 @@ export class Fires {
   }
 
   private isBitWet(b: Bit): boolean {
-    if (!this.board.pond?.isWet(b.body)) return false;
     const [x, y] = middleOf(b.body, midpoint(b.points));
+    if (this.board.geysers?.reaches([x, y], SPRAY)) return true;
+    if (!this.board.pond?.isWet(b.body)) return false;
     return this.board.pond.water.some((r) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h - DAMP);
   }
 
@@ -458,7 +512,7 @@ export class Fires {
   }
 
   private lightBit(b: Bit, at = this.time): void {
-    if (b.litAt !== null || b.burnt || this.isBitWet(b)) return;
+    if (b.litAt !== null || b.burnt || (b.damp ?? 0) > this.time || this.isBitWet(b)) return;
     b.litAt = at;
     b.charred = true;
   }
@@ -479,6 +533,7 @@ export class Fires {
         const body = other.getBody();
         this.board.snow?.heat(body);
         this.board.rockets?.light(body);
+        this.board.vines?.light(other);
         const bird = this.birds.get(body);
         if (bird && running) this.scorched ??= { ...bird, body, at: this.time };
         const k = this.byBody.get(body);
@@ -500,6 +555,7 @@ export class Fires {
     for (const { shape, bits } of this.fuses) {
       for (const b of bits) if (b.litAt !== null) for (const f of b.fixtures) feel(b.body, shape, f, LINE_FLAME);
     }
+    for (const f of this.board.vines?.burning ?? []) feel(f.getBody(), null, f, LINE_FLAME);
     if (this.board.rockets) meet(null, (found) => this.board.rockets!.inFlames(found), true);
 
     for (const k of this.kindling) {
@@ -525,7 +581,7 @@ export class Fires {
       new AABB(new Vec2(box.lowerBound.x - HEAT, box.lowerBound.y - HEAT), new Vec2(box.upperBound.x + HEAT, box.upperBound.y + HEAT + flame)),
       (other) => {
         const body = other.getBody();
-        if (body !== own && !other.isSensor() && (body.isDynamic() || this.byBody.has(body) || this.birds.has(body))) near.push(other);
+        if (body !== own && !other.isSensor() && (body.isDynamic() || this.byBody.has(body) || this.birds.has(body) || this.board.vines?.has(body))) near.push(other);
         return true;
       },
     );

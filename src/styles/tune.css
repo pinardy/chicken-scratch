@@ -1,0 +1,190 @@
+/* ---------------------------------------------------------------- tune */
+
+/* The tune to play on the bells: a strip of paper with a stave on it, hung under the goal sign. High notes sit higher. */
+.tune-strip {
+  --note: 1.65rem;
+  --rise: 0.13rem;
+  display: flex;
+  align-items: stretch;
+  gap: 0.15rem;
+  min-height: 2.9rem;
+  max-width: 100%;
+  margin: 0.05rem 0 0 0.6rem;
+  padding: 0 0.6rem 0 0.35rem;
+  border: 0;
+  border-radius: 0 0 5px 5px;
+  background: var(--tape);
+  box-shadow: 3px 3px 0 var(--cut-shadow);
+  color: var(--dark);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tune-play {
+  flex: none;
+  align-self: center;
+  width: 1.1rem;
+  fill: var(--dark);
+  opacity: 0.75;
+}
+
+.tune-strip:hover .tune-play {
+  opacity: 1;
+}
+
+.tune-strip ol {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  margin: 0;
+  padding: 0.3rem 0.1rem 0.42rem;
+  background: repeating-linear-gradient(180deg, transparent 0 0.42rem, rgba(43, 26, 18, 0.2) 0.42rem calc(0.42rem + 1px)) 0 0.5rem / 100% 1.72rem no-repeat;
+  list-style: none;
+}
+
+.tune-strip li {
+  position: relative;
+  display: grid;
+  flex: 0 1 calc(var(--note) + 0.6rem);
+  justify-items: center;
+  min-width: 0;
+  padding-bottom: calc((var(--up) - 1) * var(--rise));
+}
+
+.tune-strip .note-sign {
+  position: relative;
+  width: min(100%, var(--note));
+  height: auto;
+}
+
+/* What has been played has a line under it, all the way from the start, and stands back. */
+.tune-strip li[data-state='played'] .note-sign {
+  opacity: 0.55;
+}
+
+.tune-strip li[data-state='played']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -0.3rem;
+  left: 0;
+  height: 0.22rem;
+  background: var(--dark);
+}
+
+/* The next one has a ring round it, and an arrow under it. */
+.tune-strip li[data-state='next'] .note-sign,
+.tune-strip li[data-state='lit'] .note-sign {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #fffaf0,
+    0 0 0 4px var(--dark);
+  z-index: 1;
+}
+
+.tune-strip li[data-state='next']::after {
+  content: '';
+  position: absolute;
+  bottom: -0.4rem;
+  border: 0.28rem solid transparent;
+  border-top: 0;
+  border-bottom: 0.36rem solid var(--dark);
+}
+
+.tune-strip li[data-state='lit'] .note-sign {
+  transform: translateY(-0.14rem) scale(1.16);
+}
+
+.tune-strip ol[data-slip] {
+  animation: tune-slip 0.45s ease-out;
+}
+
+@keyframes tune-slip {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  15%,
+  55% {
+    transform: translateX(-0.35rem);
+  }
+
+  35%,
+  75% {
+    transform: translateX(0.35rem);
+  }
+}
+
+html[data-motion='less'] .tune-strip ol[data-slip] {
+  animation: none;
+}
+
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .tune-strip {
+    justify-self: center;
+    margin-left: 0;
+  }
+}
+
+/* A phone on its side has no height to spare. What the ink is like is said when it is picked, and there is the hint. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .tune-strip {
+    --note: 1.35rem;
+    --rise: 0.08rem;
+    min-height: 2.75rem;
+    margin-top: 0;
+  }
+
+  .tune-strip ol {
+    padding-block: 0.25rem 0.4rem;
+    background-position-y: 0.3rem;
+  }
+
+  .panel:has(.tune-strip) {
+    gap: 0.5rem;
+  }
+
+  .panel:has(.tune-strip) .goal {
+    max-width: none;
+    padding-block: 0.35rem 0.4rem;
+    font-size: 1.0625rem;
+  }
+
+  .panel:has(.tune-strip) .ink-chip {
+    display: none;
+  }
+}
+
+/* ---- in the editor */
+
+.note-choice {
+  display: inline-grid;
+  place-items: center;
+  padding: 0.2rem;
+}
+
+.note-sign {
+  display: block;
+}
+
+.tune-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.4rem;
+  border: 1.5px dashed rgba(43, 26, 18, 0.35);
+  border-radius: 6px;
+  list-style: none;
+}
+
+.tune-fields [data-lit] {
+  background: #fffaf0;
+  box-shadow: 0 0 0 2px var(--dark);
+}
+
+.choice[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}

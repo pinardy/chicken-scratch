@@ -203,6 +203,8 @@ export class Crates {
     const crate = this.byBody.get(body);
     if (!crate || crate.brokenAt !== null) return;
     this.smash(crate, 1, new Map());
+    // Some of the contacts in there have just gone.
+    this.closing.clear();
     const at = body.getLocalPoint(new Vec2(x, y));
     if (crate.def.snaps !== undefined) this.onSnap(crate, [at.x, at.y], motionAfter(body, undefined, 1));
   }

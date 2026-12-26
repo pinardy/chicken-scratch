@@ -10,6 +10,10 @@ const AXLE_GAP = 0.8;
 const CREAK_GAP = 0.5;
 /** And for things that slip through a one-way platform: a rope does so link by link. */
 const SLIP_GAP = 0.3;
+/** At most this many bells at a time. */
+const MOST_RINGS = 4;
+/** And for elastic with something bobbing on it. */
+const TWANG_GAP = 0.35;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
@@ -23,7 +27,9 @@ const tally = (game: Game) => ({
   ...game.circuits?.count,
   turns: game.belts?.turns,
   stuck: game.honey?.count,
+  ...game.ropes?.count,
   ...game.mills?.count,
+  ...game.gears?.count,
   ...game.lifts?.count,
   ...game.turnstiles?.count,
   ...game.oneways?.count,
@@ -50,10 +56,16 @@ const tally = (game: Game) => ({
   ...game.bees?.count,
   ...game.moles?.count,
   ...game.pigs?.count,
+  bells: game.bells?.log.length,
+  ...game.geysers?.count,
+  ...game.herd?.count,
+  ...game.vines?.count,
+  ...game.cans?.count,
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
   ...game.hatching?.count,
+  ...game.popcorn?.count,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   flags: game.flags?.reached,
   tipped: game.tilt?.count,
@@ -70,6 +82,7 @@ export function gameSounds(game: Game): () => void {
   let squeaked = -Infinity;
   let creaked = -Infinity;
   let slipped = -Infinity;
+  let twanged = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -84,6 +97,10 @@ export function gameSounds(game: Game): () => void {
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
 
     if (isNew('stuck')) sfx.stick();
+    if (isNew('twangs') && game.time - twanged >= TWANG_GAP) {
+      sfx.boing(game.ropes!.twang);
+      twanged = game.time;
+    }
     if (isNew('vanished')) sfx.vanish();
     if (isNew('flags')) sfx.flag();
     if (isNew('tipped')) sfx.tipBoard();
@@ -103,7 +120,10 @@ export function gameSounds(game: Game): () => void {
     if (isNew('swelled')) sfx.swell();
     if (isNew('shrunk')) sfx.shrink();
 
-    if (isNew('jams')) sfx.jam();
+    if (isNew('meshes')) sfx.meshUp();
+    else if (isNew('mounts')) sfx.mountUp();
+    if (isNew('ratchets') && game.status === 'running') sfx.windUp();
+    if (isNew('jams') || isNew('stalls')) sfx.jam();
     else if (isNew('sweeps') && game.status === 'running' && game.time - swept >= SWEEP_GAP) {
       sfx.sweep();
       swept = game.time;
@@ -138,6 +158,8 @@ export function gameSounds(game: Game): () => void {
 
     if (isNew('hatched')) sfx.hatch();
     else if (isNew('pecks')) sfx.pip();
+    if (isNew('corns')) sfx.popCorn();
+    else if (isNew('sizzles')) sfx.sizzle();
     if (isNew('arrivals')) sfx.peepHome();
     else if (isNew('setOffs')) sfx.peep();
     if (isNew('popped')) sfx.pop();
@@ -161,14 +183,32 @@ export function gameSounds(game: Game): () => void {
     else if (isNew('swarmHums')) sfx.hum();
     if (isNew('swarmed')) sfx.cluck();
 
+    if (isNew('bells')) {
+      const { log, tune } = game.bells!;
+      // Once the tune is over it is played back, and whatever rolls into a bell by then had better not join in.
+      const rings = log.slice(before.bells).filter((r) => game.status === 'running' || !tune.length || r.verdict !== 'plain');
+      // While time flies there can be several since the last time. They come one after the other, as they did on the board.
+      rings.slice(-MOST_RINGS).forEach((r, i) => sfx.bell(r.note, r.hard, i * 0.1, r.verdict === 'wrong'));
+    }
+
     if (isNew('bonks')) sfx.moleBonk();
     else if (isNew('peeks')) sfx.moleUp(isNew('heaves'));
     else if (isNew('trembles')) sfx.tremble();
+    if (isNew('spouts')) sfx.spout();
+    else if (isNew('rumbles')) sfx.rumble();
     if (isNew('bites')) sfx.munch();
     else if (isNew('meals')) sfx.snort();
     else if (isNew('oinks')) sfx.oink();
+    if (isNew('barks')) sfx.bark();
+    if (isNew('bleats')) sfx.baa();
 
-    if (isNew('flights') || isNew('bolts') || isNew('dashes') || isNew('foxStung')) sfx.yelp(true);
+    if (isNew('trickles')) sfx.pour();
+    if (isNew('blooms')) sfx.bloom();
+    else if (isNew('sprouts')) sfx.sprout();
+    else if (isNew('rustles')) sfx.rustle();
+    if (isNew('vineCuts')) sfx.snapStem();
+
+    if (isNew('flights') || isNew('bolts') || isNew('dashes') || isNew('foxStung') || isNew('scalded')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);
     else if (isNew('hops')) sfx.leap();
 

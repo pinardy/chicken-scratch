@@ -77,6 +77,9 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   goat: { faces: 'right' },
   mole: { shape: { kind: 'box', w: 1.9, h: 0.8 } },
   pig: { faces: 'right' },
+  geyser: { geyser: { every: 4, lasts: 1.5, high: 1.1 } },
+  dog: { faces: 'right' },
+  sheep: { faces: 'right' },
   // He looks to where he takes things.
   crow: { drops: [99, 0] },
   // No marker for how far it can fall.
@@ -111,11 +114,16 @@ function pictures(): Sheet {
     if (p.pivot) p.pivot = [x, y];
     // Without the way it slides.
     if (p.gate) p.gate = { to: [x, y] };
+    if (p.geyser) p.y = y - 0.6;
     // With its wheel just above it, and both in the middle of the cell.
     if (p.lift) [p.y, p.lift] = [y - 0.6, { top: y + 0.45 }];
     const b = boundsOf(p);
     if (p.lift) b.y1 = y + 0.95;
+    // The arrows round a motor.
+    if (p.hub) [b.x0, b.x1] = [b.x0 - 0.25, b.x1 + 0.25];
     const x1 = b.x1 + (p.wind?.reach ?? 0);
+    // With the jet, which stands over its lower half.
+    if (p.geyser) b.y1 = y + 0.95;
     at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
     return p;
   });
@@ -123,6 +131,8 @@ function pictures(): Sheet {
   const view = makeView(SHEET_W, Math.min(window.devicePixelRatio || 1, MAX_DPR), SHEET_H);
   const game = attempt({ id: 'sheet', tall: SHEET_H, title: '', difficulty: 'easy', goal: '', hint: '', pieces, win: [], hold: 0, par: { time: 1, shapes: 1 } });
   if (game?.hatching) game.hatching.ring = false;
+  if (game?.popcorn) game.popcorn.ring = false;
+  if (game?.vines) game.vines.pictured = true;
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
 }

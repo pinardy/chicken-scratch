@@ -6,6 +6,7 @@ import { paintMushrooms } from './mushrooms';
 import { paintDusk } from './dusk';
 import { paintFlag, paintTurf } from './golf';
 import { paintFloodMark } from './flood';
+import { paintPlumes } from './geyser';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
 import { paintMirror } from './mirror';
@@ -64,6 +65,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (game.mills) paintMillPosts(ctx, game.mills);
   if (game.turnstiles) paintTurnstileWalls(ctx, game.turnstiles);
   if (game.snips) paintCutLines(ctx, game.snips);
+  if (game.geysers) paintPlumes(ctx, game);
 
   // No-draw areas are fenced off with chicken wire.
   for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h, level.moon ? MOON_WIRE : undefined);

@@ -48,9 +48,11 @@ export function mergeResult(p: Progress, levelId: string, r: Result): Progress {
 /**
  * Every section (difficulty tier or chapter) is open from the start. Inside a section, its first
  * two levels are open, and solving a level opens the next two, so one unsolved level can always be
- * skipped. `levels` must be grouped by section (as LEVELS is).
+ * skipped. A level solved on the journey is open as well, wherever it is in its section. `levels` must be grouped by
+ * section (as LEVELS is).
  */
 export function isUnlocked(index: number, levels: Array<Pick<LevelDef, 'id' | 'difficulty' | 'chapter'>>, p: Progress): boolean {
+  if (p[levels[index].id]) return true;
   const section = sectionOf(levels[index]);
   for (const back of [1, 2]) {
     const prev = levels[index - back];

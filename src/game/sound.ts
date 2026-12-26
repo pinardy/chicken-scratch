@@ -1,5 +1,6 @@
 import { getAudio, savedSwitch } from './audio';
 import { duckMusic } from './music';
+import { frequency } from './tune';
 
 /**
  * Tiny synthesised sound effects and haptics. No audio files: every sound is one or two
@@ -88,6 +89,9 @@ function buzz(pattern: number | number[]): void {
   }
 }
 
+/** The notes of the bells: an octave in the key of the background music, up where the tune of that is. */
+const BELLS = ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map(frequency);
+
 export const sfx = {
   /** A shape has been drawn and dropped. */
   draw(): void {
@@ -140,6 +144,13 @@ export const sfx = {
     note(210, 0, 0.13, 'sine', 0.16, 95);
     note(330, 0.07, 0.09, 'sine', 0.07, 560);
     buzz(6);
+  },
+  /** Elastic lets go: a plucked rubber band, higher and louder the further it was stretched (0.4 and up). */
+  boing(by: number): void {
+    const far = Math.min(1, by / 1.6);
+    note(150 + 90 * far, 0, 0.3, 'sawtooth', 0.03 + 0.05 * far, 95 + 40 * far);
+    note(300 + 180 * far, 0.015, 0.16, 'triangle', 0.05 + 0.07 * far, 190 + 80 * far);
+    buzz(Math.round(5 + 9 * far));
   },
   /** Tried to draw somewhere that isn't allowed. */
   deny(): void {
@@ -287,6 +298,18 @@ export const sfx = {
     [0.14, 0.26, 0.36].forEach((t, i) => note(2100 + i * 260, t, 0.08, 'sine', 0.055, 2900 + i * 200));
     buzz([12, 40, 12]);
   },
+  /** Kernels in the heat: a faint sizzle. */
+  sizzle(): void {
+    hush(0, 0.3, 5200, 0.022, 1.2, 0.08);
+    note(1900 + Math.random() * 500, 0.1, 0.02, 'triangle', 0.02, 1400);
+  },
+  /** One pops: round, dry and soft. Each a little higher or lower than the last, as there can be a dozen in a row. */
+  popCorn(): void {
+    const f = 300 + Math.random() * 170;
+    note(f, 0, 0.08, 'sine', 0.15, f * 2.3);
+    hush(0, 0.045, 2300, 0.09, 0.9, 0.004);
+    buzz(6);
+  },
   /** It has caught up with her: two, and the second settles down. */
   peepHome(): void {
     note(2500, 0, 0.06, 'sine', 0.045, 3000);
@@ -322,6 +345,22 @@ export const sfx = {
   ratchet(): void {
     note(1050, 0, 0.03, 'triangle', 0.045, 520);
     hush(0, 0.025, 2600, 0.03, 1.2, 0.004);
+  },
+  /** A shape goes on its hub: a nut is turned tight. */
+  mountUp(): void {
+    note(300, 0, 0.05, 'triangle', 0.09, 420);
+    note(460, 0.07, 0.05, 'triangle', 0.07, 560);
+    hush(0.13, 0.03, 1900, 0.03, 1.1, 0.004);
+  },
+  /** A wheel takes hold of another: two teeth knock together. */
+  meshUp(): void {
+    note(300, 0, 0.05, 'triangle', 0.09, 420);
+    [0.08, 0.14, 0.2].forEach((at, i) => note(700 - i * 90, at, 0.035, 'triangle', 0.07 - i * 0.014, 380));
+  },
+  /** A hub winds up a gate: a pawl drops behind one tooth after another. */
+  windUp(): void {
+    note(760, 0, 0.03, 'triangle', 0.035, 430);
+    hush(0, 0.02, 2200, 0.018, 1.2, 0.004);
   },
   /** Something has got through a one-way platform: its laths fall shut again. */
   slipThrough(): void {
@@ -549,6 +588,25 @@ export const sfx = {
     hush(0, 0.75, 2 * f, 0.09, 14, 0.3);
     hush(0, 0.75, 3 * f, 0.04, 14, 0.3);
   },
+  /**
+   * A bell, 1 being the lowest: a round tone with an octave under it that hums on, and a bright edge that is gone at once. `hard` is
+   * 0..1. The music steps back for it, as what is played on the bells may be a tune of its own. After a wrong note comes a dull knock.
+   */
+  bell(n: number, hard: number, at = 0, wrong = false): void {
+    if (isSoundOn()) duckMusic();
+    const f = BELLS[n - 1];
+    const loud = 0.55 + 0.45 * hard;
+    note(f, at, 1.7, 'sine', 0.1 * loud);
+    note(f / 2, at, 2.1, 'sine', 0.04 * loud);
+    note(f * 2, at, 0.95, 'sine', 0.036 * loud);
+    note(f * 3, at, 0.45, 'sine', 0.018 * loud);
+    note(f * 4.2, at, 0.12, 'sine', 0.02 * hard);
+    if (wrong) {
+      note(165, at + 0.13, 0.16, 'triangle', 0.14, 110);
+      note(147, at + 0.3, 0.2, 'triangle', 0.12, 92);
+    }
+    buzz(wrong ? [10, 60, 22] : 8);
+  },
   /** The earth trembles before the mole comes: a low grumble that swells. */
   tremble(): void {
     [0, 0.12, 0.24, 0.36, 0.48].forEach((at, i) => note(66 + 4 * i, at, 0.11, 'triangle', 0.05 + 0.02 * i, 54));
@@ -566,6 +624,18 @@ export const sfx = {
     note(480, 0.1, 0.12, 'triangle', 0.05, 330);
     buzz(14);
   },
+  /** Down in a geyser it begins to boil: a deep gurgle, and bubbles that come faster and faster. */
+  rumble(): void {
+    hush(0, 1, 260, 0.13, 0.9, 0.8);
+    [0, 0.26, 0.46, 0.62, 0.75, 0.86].forEach((at, i) => note(120 + 22 * i, at, 0.09, 'sine', 0.05 + 0.012 * i, 190 + 34 * i));
+  },
+  /** And there it comes: a thump, and a rush of water and steam. */
+  spout(): void {
+    note(95, 0, 0.18, 'triangle', 0.2, 48);
+    hush(0, 1.1, 1300, 0.24, 0.5, 0.06);
+    hush(0.04, 0.9, 4200, 0.07, 0.7, 0.1);
+    buzz([18, 20, 10]);
+  },
   /** The pig has smelled corn: two grunts through the nose. */
   oink(): void {
     [0, 0.17].forEach((at, i) => {
@@ -581,6 +651,43 @@ export const sfx = {
   snort(): void {
     note(190, 0, 0.2, 'sawtooth', 0.045, 110);
     hush(0, 0.2, 480, 0.07, 1.6, 0.05);
+  },
+  /** The sheepdog has heard it: one bark. */
+  bark(): void {
+    note(330, 0, 0.09, 'sawtooth', 0.06, 560);
+    note(520, 0.05, 0.1, 'triangle', 0.12, 170);
+    hush(0.01, 0.1, 1100, 0.09, 1.1, 0.01);
+  },
+  /** A sheep takes fright: lower and longer than the goat, and through its nose. */
+  baa(): void {
+    [0, 0.08, 0.16, 0.24, 0.32, 0.4].forEach((at, i) => {
+      note(285 - 8 * i, at, 0.085, 'sawtooth', 0.03 - 0.003 * i, 245 - 8 * i);
+      hush(at, 0.07, 900, 0.018, 2, 0.02);
+    });
+  },
+  /** Water out of a watering can. It comes again and again for as long as that pours. */
+  pour(): void {
+    hush(0, 0.3, 2300, 0.045, 0.7, 0.1);
+    note(720 + 380 * Math.random(), 0.05, 0.06, 'sine', 0.03, 1300);
+  },
+  /** A seed wakes up: something small pushes its way out. */
+  sprout(): void {
+    note(260, 0, 0.12, 'sine', 0.1, 520);
+    note(520, 0.12, 0.14, 'triangle', 0.07, 780);
+  },
+  /** A leaf unfolds. */
+  rustle(): void {
+    hush(0, 0.1, 3400, 0.03, 0.9, 0.04);
+    note(610, 0.02, 0.05, 'triangle', 0.02, 740);
+  },
+  /** The vine is fully grown, and its flower opens. */
+  bloom(): void {
+    [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.07, 0.24, 'triangle', 0.07));
+  },
+  /** A green stem is cut through. */
+  snapStem(): void {
+    hush(0, 0.07, 1900, 0.12, 1.4);
+    note(330, 0, 0.08, 'triangle', 0.08, 170);
   },
   /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
   yelp(last: boolean): void {

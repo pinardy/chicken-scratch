@@ -167,10 +167,12 @@ function paintSign(ctx: Ctx, { def }: PieceInstance, { x, y, a }: Pose, on: bool
 }
 
 /** Where on it the sign goes, and how big it is: clear of what else there is to see, and of the sign of its buttons. */
-function signAt({ shape, gate, belt }: PieceDef): [number, number, number] {
+function signAt({ shape, gate, belt, hub }: PieceDef): [number, number, number] {
   if (shape.kind !== 'box') return [0, 0, 0.24];
   const { w, h } = shape;
   const r = Math.min(0.26, w / 2 - 0.02, h / 2 - 0.02);
+  // Below it to one side, as what is on it hides the rest.
+  if (hub) return [w * 0.45, -w * 0.45, 0.19];
   if (belt !== undefined) return [Math.min(0, r + 0.12 - w / 2), 0, r];
   if (gate) return h > w ? [0, r + 0.1 - h / 2, r] : [r + 0.1 - w / 2, 0, r];
   return [r - w / 2, r - h / 2, r];

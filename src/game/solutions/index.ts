@@ -40,6 +40,14 @@ import { HATCH_SOLUTIONS } from './hatch';
 import { BEE_SOLUTIONS } from './bees';
 import { MOLEPIG_SOLUTIONS } from './molepig';
 import { TILT_SOLUTIONS } from './tilt';
+import { VINE_SOLUTIONS } from './vines';
+import { GEAR_SOLUTIONS } from './gears';
+import { ELASTIC_SOLUTIONS } from './elastic';
+import { GEYSER_SOLUTIONS } from './geysers';
+import { POPCORN_SOLUTIONS } from './popcorn';
+import { SHEEP_SOLUTIONS } from './sheep';
+import { BELL_SOLUTIONS } from './bells';
+import { COUNTY_SOLUTIONS } from './county';
 import { NIGHT_SOLUTIONS } from './night';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
@@ -127,6 +135,14 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...BEE_SOLUTIONS,
   ...MOLEPIG_SOLUTIONS,
   ...TILT_SOLUTIONS,
+  ...VINE_SOLUTIONS,
+  ...GEAR_SOLUTIONS,
+  ...ELASTIC_SOLUTIONS,
+  ...GEYSER_SOLUTIONS,
+  ...POPCORN_SOLUTIONS,
+  ...SHEEP_SOLUTIONS,
+  ...BELL_SOLUTIONS,
+  ...COUNTY_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
   ...NIGHT_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,

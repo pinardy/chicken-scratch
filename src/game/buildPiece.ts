@@ -2,16 +2,22 @@ import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck
 import type { Body, World } from 'planck';
 import { shapeAnimal } from './animals';
 import { shapeHive } from './bees';
+import { shapeBell } from './bells';
 import { BELT_GRIP } from './belts';
+import { shapeCan } from './cans';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
 import { isFollower } from './followers';
 import { DEG } from './geometry';
+import { shapeCone } from './geyser';
+import { isHub } from './gears';
+import { shapeHerder } from './herd';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
 import { shapeMound } from './mole';
 import { paceIn, weightIn } from './moon';
 import { shapePig } from './pig';
+import { isCorn, rollOf } from './popcorn';
 import { shapeSling } from './sling';
 import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
@@ -30,10 +36,10 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     type: (s.kind === 'fox' && def.patrol) || def.gate ? 'kinematic' : def.fixed || isStar || def.mushroom || s.kind === 'fox' ? 'static' : 'dynamic',
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
-    bullet: s.kind === 'ball',
+    bullet: s.kind === 'ball' && !isCorn(def),
     fixedRotation: isFollower(def),
     // Iron rolls to a stop sooner than a hen does, as it may well have been flung there by a magnet.
-    angularDamping: (s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : 0.25) * paceIn(world),
+    angularDamping: (s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : isCorn(def) ? rollOf(def) : 0.25) * paceIn(world),
   });
   const mat = {
     density: def.density ?? (def.metal ? METAL_DENSITY : 1),
@@ -48,6 +54,10 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     case 'crow':
       shapeAnimal(body, def, mat);
       break;
+    case 'dog':
+    case 'sheep':
+      shapeHerder(body, def);
+      break;
     case 'pig':
       shapePig(body, def);
       break;
@@ -56,10 +66,14 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'box':
       if (def.bees) shapeHive(body, def, mat);
+      else if (def.bell) shapeBell(body, def, mat);
       else if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);
       else if (def.mole) shapeMound(body, def, mat);
+      else if (def.geyser) shapeCone(body, def, mat);
+      else if (def.pours) shapeCan(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
+      else if (isHub(def)) body.createFixture({ shape: new CircleShape(s.w / 2), isSensor: true });
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat, isSensor: Boolean(def.mushroom) });
       break;
     case 'poly':

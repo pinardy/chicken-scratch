@@ -82,6 +82,8 @@ export interface Gate {
   buttons: Button[];
   /** It can be opened by power as well (circuits.ts), and has none. */
   off?: boolean;
+  /** A hub winds it up (gears.ts): how far it has come by that, in metres. */
+  wound?: number;
 }
 
 /** All that is stuck together with a body, itself included. Null if some of that can't move. */
@@ -147,7 +149,7 @@ export class Gates {
   /** True while a gate is on its way or a button has yet to make up its mind. */
   get busy(): boolean {
     return (
-      this.gates.some((g) => g.speed !== 0 || (!g.waiting && g.out !== (g.open ? g.length : 0))) ||
+      this.gates.some((g) => g.speed !== 0 || (!g.waiting && g.out !== goalOf(g))) ||
       this.buttons.some((b) => b.recent.some((r) => r !== b.recent[0]) || b.sunk !== (b.down ? 1 : 0) || b.gauge !== fullness(b))
     );
   }
@@ -221,7 +223,7 @@ export class Gates {
   // ---------------------------------------------------------------- gates
 
   private slide(g: Gate, dt: number, tied: (gate: Body, body: Body) => boolean, clump: Clump): void {
-    const left = (g.open ? g.length : 0) - g.out;
+    const left = goalOf(g) - g.out;
     const pull = GATE_PULL * weightIn(this.world);
     // Fast enough to be steady, slow enough to stop in time.
     const wish = Math.sign(left) * Math.min(GATE_SPEED, Math.sqrt(2 * pull * Math.abs(left)));
@@ -236,10 +238,10 @@ export class Gates {
       step !== 0 && (!load || load.some((b) => this.blocked(b, [g.dir[0] * way, g.dir[1] * way], room, (o) => tied(g.body, o), clump, seen)));
     if (g.waiting) step = 0;
     const arrived = step === left && step !== 0;
-    g.out = arrived ? (g.open ? g.length : 0) : g.out + step;
+    g.out = arrived ? goalOf(g) : g.out + step;
     // Rolling back from halfway has a moment of standing still in it, and that is not an arrival.
     g.speed = arrived || step === 0 ? 0 : speed;
-    if (arrived && !g.open) this.count.shut++;
+    if (arrived && !goalOf(g)) this.count.shut++;
     // Set by where it should end up, so that it can't creep off its track over time.
     const p = g.body.getPosition();
     const [x, y] = this.placeOf(g);
@@ -307,6 +309,9 @@ export function describeGates({ gates }: Gates): string {
   const what = wired.length === 1 && loads.length === 1 ? 'A button opens a gate' : 'Buttons open gates with the same sign';
   return `${what}. Pressing one takes the weight of ${least === most ? least : `${least} to ${most}`} metres of line.`;
 }
+
+/** How far out it should be. */
+const goalOf = (g: Gate): number => (g.open ? g.length : (g.wound ?? 0));
 
 /** Held open by power, whatever its buttons say. */
 const isPowered = (g: Gate): boolean => Boolean(g.def.wired) && !g.off;

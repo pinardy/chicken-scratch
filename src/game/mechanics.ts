@@ -1,0 +1,97 @@
+import type { SectionId } from './levels';
+import type { InkId, LevelDef, PieceDef } from './types';
+
+/*
+ * Which of the game's mechanics are in a level, worked out from the level itself. The journey goes by this to bring them in
+ * one at a time.
+ */
+
+export interface Mechanic {
+  /** What a player would call it. */
+  name: string;
+  /** The rows of the barn that teach it. */
+  home: SectionId[];
+  in: (level: LevelDef) => boolean;
+}
+
+const ink = (id: InkId) => (l: LevelDef) => l.ink === id || !!l.inks?.includes(id);
+/** Some piece has one of these fields. */
+const has = (...fields: Array<keyof PieceDef>) => (l: LevelDef) => l.pieces.some((p) => fields.some((f) => p[f] !== undefined));
+const some = (test: (p: PieceDef) => boolean | undefined) => (l: LevelDef) => l.pieces.some(test);
+const any = (...tests: Array<Mechanic['in']>) => (l: LevelDef) => tests.some((t) => t(l));
+
+const MECHANICS: Mechanic[] = [
+  { name: 'fox', home: ['yard'], in: some((p) => p.shape.kind === 'fox') },
+  { name: 'big fox', home: ['yard'], in: has('nerve', 'cunning') },
+  { name: 'trampoline', home: ['yard'], in: has('spring') },
+  { name: 'fan', home: ['yard'], in: has('wind') },
+  { name: 'bouncy ink', home: ['inks'], in: ink('bouncy') },
+  { name: 'balloon ink', home: ['inks'], in: ink('balloon') },
+  { name: 'ice ink', home: ['inks'], in: ink('ice') },
+  { name: 'choice of inks', home: ['mix'], in: (l) => !!l.inks },
+  { name: 'ink limit', home: ['thrift'], in: (l) => l.inkLimit !== undefined },
+  { name: 'pins', home: ['pins'], in: (l) => l.pins !== undefined },
+  { name: 'eggs', home: ['eggs'], in: has('fragile') },
+  { name: 'water', home: ['pond'], in: (l) => !!l.water },
+  { name: 'rope', home: ['rope'], in: ink('rope') },
+  { name: 'magnets', home: ['magnets'], in: has('magnet') },
+  { name: 'buttons', home: ['gates'], in: has('button', 'gate') },
+  { name: 'crates', home: ['crates'], in: some((p) => p.breaks !== undefined && p.skin !== 'glass') },
+  { name: 'burrows', home: ['burrows'], in: has('burrow') },
+  { name: 'honey', home: ['honey'], in: ink('honey') },
+  { name: 'belts', home: ['belts'], in: has('belt') },
+  { name: 'windmills', home: ['mills'], in: has('turn') },
+  { name: 'fire', home: ['fire'], in: has('fire', 'burns') },
+  { name: 'chicks that follow', home: ['chicks'], in: has('follows') },
+  { name: 'eraser', home: ['eraser'], in: (l) => l.erasers !== undefined },
+  { name: 'slingshot', home: ['sling'], in: has('sling') },
+  { name: 'scissors', home: ['snips'], in: has('snips') },
+  { name: 'mud', home: ['snow'], in: (l) => !!l.mud },
+  { name: 'snow', home: ['snow'], in: some((p) => p.skin === 'snow' || p.coat === 'snow') },
+  { name: 'icy ground', home: ['seasons'], in: some((p) => p.coat === 'ice') },
+  { name: 'house on wheels', home: ['cart'], in: some((p) => p.shape.kind === 'cart') },
+  { name: 'tall barn', home: ['tall'], in: (l) => l.tall !== undefined },
+  { name: 'lifts', home: ['lifts'], in: has('lift') },
+  { name: 'moon', home: ['moon'], in: (l) => !!l.moon },
+  { name: 'vanishing ink', home: ['vanish'], in: ink('vanish') },
+  { name: 'mirror', home: ['mirror'], in: (l) => !!l.mirror },
+  { name: 'rockets', home: ['rockets'], in: has('rocket') },
+  { name: 'glass', home: ['glass'], in: some((p) => p.breaks !== undefined && p.skin === 'glass') },
+  { name: 'thin planks', home: ['glass'], in: has('snaps') },
+  { name: 'ice blocks', home: ['glass'], in: has('melts') },
+  { name: 'goat', home: ['animals'], in: has('butts') },
+  { name: 'crow', home: ['animals'], in: has('drops') },
+  { name: 'rising water', home: ['flood'], in: (l) => !!l.flood },
+  { name: 'stamps', home: ['stamps'], in: (l) => !!l.stamps },
+  { name: 'copper ink', home: ['circuits'], in: any(ink('copper'), has('battery', 'bulb', 'wired')) },
+  { name: 'lightning', home: ['storm'], in: any((l) => !!l.storm, has('rod')) },
+  { name: 'upside down', home: ['flip'], in: (l) => !!l.upside },
+  { name: 'mushrooms', home: ['grow'], in: has('mushroom') },
+  { name: 'one-way platform', home: ['oneway'], in: has('oneway') },
+  { name: 'turnstile', home: ['oneway'], in: has('ratchet') },
+  { name: 'eggs that hatch', home: ['hatch'], in: has('hatches') },
+  { name: 'bees', home: ['bees'], in: has('bees') },
+  { name: 'mole', home: ['molepig'], in: has('mole') },
+  { name: 'pig', home: ['molepig'], in: has('trots') },
+  { name: 'tilting', home: ['tilt'], in: (l) => l.tilt !== undefined },
+  { name: 'lanterns', home: ['night'], in: any((l) => !!l.dark, has('lamp')) },
+  { name: 'vines', home: ['vines'], in: has('vine', 'pours') },
+  { name: 'gears', home: ['gears'], in: has('hub') },
+  { name: 'elastic ink', home: ['elastic'], in: ink('elastic') },
+  { name: 'geysers', home: ['geysers'], in: has('geyser') },
+  { name: 'popcorn', home: ['popcorn'], in: has('pops') },
+  { name: 'sheepdog', home: ['sheep'], in: has('herds', 'shies') },
+  { name: 'bells', home: ['bells'], in: any((l) => !!l.tune, has('bell')) },
+];
+
+export const mechanicsOf = (level: LevelDef): Mechanic[] => MECHANICS.filter((m) => m.in(level));
+
+/** For levels played in this order: what is new at each of them. */
+export function newAt(levels: LevelDef[]): Mechanic[][] {
+  const met = new Set<Mechanic>();
+  return levels.map((level) => {
+    const fresh = mechanicsOf(level).filter((m) => !met.has(m));
+    fresh.forEach((m) => met.add(m));
+    return fresh;
+  });
+}

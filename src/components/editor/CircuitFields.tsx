@@ -2,7 +2,7 @@ import type { PieceDef } from '../../game/types';
 import { NUM } from '../../editor/limits';
 import { Check, Slider } from './fields';
 
-/** For whatever can be made to need power: fans, magnets, windmills, belts and gates. */
+/** For whatever can be made to need power: fans, magnets, windmills, motors on hubs, belts and gates. */
 export function NeedsPower({ p, set }: { p: PieceDef; set: (change: Partial<PieceDef>, tag: string) => void }) {
   return (
     <>

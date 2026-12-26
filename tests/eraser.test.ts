@@ -246,7 +246,8 @@ describe('hints', () => {
     for (let guard = 0; guard < 20 && g.status !== 'won'; guard++) {
       const next = todo(plan, g);
       if (next.type === 'draw') {
-        run(g, 0.4);
+        if (next.due) g.holdAt = next.due;
+        run(g, next.due ? 15 : 0.4);
         g.waiting = g.status === 'running';
         run(g, 3);
         g.inkPick = plan[next.at].ink;

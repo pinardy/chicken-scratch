@@ -7,6 +7,7 @@ import { findPartner, letDown, untied } from './liftLinks';
 import { follow, kindOfGoal, makeGoal, objectOf, subjectOf } from './goals';
 import { MOST, NUM } from './limits';
 import { boundsOf, localBox, restingY, type Box } from './shapes';
+import { freeNote } from './tune';
 import { cleanLevel, levelId } from './validate';
 
 /**
@@ -153,7 +154,7 @@ function freshId(level: LevelDef, prefix: string, broken: PieceDef[] = []): stri
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig']);
+const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -180,9 +181,10 @@ export function addPiece(level: LevelDef, kind: Kind, broken?: PieceDef[]): { le
 
 /**
  * A new button works a gate or belt that has none, if there is one, or else the first. A new gate or belt is worked by the
- * buttons that did nothing.
+ * buttons that did nothing. A hub winds up a gate that nothing else works, and the other way round.
  */
-function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub }: PieceDef): LevelDef {
+  if (bell) return setPiece(level, id, (p) => ({ ...p, bell: freeNote(level.pieces.filter((q) => q.id !== id)) }));
   if (lift) return findPartner(level, id);
   if (burrow) return pairUp(level, id);
   if (button) {
@@ -190,9 +192,18 @@ function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift }: Piece
     const opens = gates.find((g) => !level.pieces.some((p) => p.button?.opens === g.id)) ?? gates[0];
     return opens ? setPiece(level, id, (p) => wire(p, opens.id)) : level;
   }
+  if (hub) {
+    const idle = level.pieces.find((g) => g.gate && !g.wired && !isWorked(level, g.id));
+    return idle ? setPiece(level, id, (p) => windUp(p, idle.id)) : level;
+  }
   if (!gate && !belt) return level;
-  return { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
+  const next = { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
+  const winder = gate && !isWorked(next, id) && next.pieces.find((p) => p.hub && !p.hub.opens);
+  return winder ? setPiece(next, winder.id, (p) => windUp(p, id)) : next;
 }
+
+/** Is there a button or a hub for this gate? */
+const isWorked = (level: LevelDef, id: string): boolean => level.pieces.some((p) => p.button?.opens === id || p.hub?.opens === id);
 
 /** What a button can work, in the order of the signs they carry on the board (see belts.ts). */
 export const worked = (level: LevelDef): PieceDef[] => [...level.pieces.filter((p) => p.gate), ...level.pieces.filter((p) => p.belt)];
@@ -201,6 +212,11 @@ export const worked = (level: LevelDef): PieceDef[] => [...level.pieces.filter((
 export function wire(p: PieceDef, gate?: string): PieceDef {
   const { opens: _, ...button } = p.button ?? {};
   return { ...p, button: gate ? { opens: gate, ...button } : button };
+}
+
+/** Have a hub wind this gate up, or none. */
+export function windUp(p: PieceDef, gate?: string): PieceDef {
+  return { ...p, hub: { turn: p.hub?.turn ?? 0, ...(gate && { opens: gate }) } };
 }
 
 /** The kinds that cost the engine enough to have a limit of their own. */
@@ -230,6 +246,14 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   hive: MOST.hives,
   mole: MOST.moles,
   pig: MOST.pigs,
+  vine: MOST.vines,
+  can: MOST.cans,
+  hub: MOST.hubs,
+  geyser: MOST.geysers,
+  kernel: MOST.kernels,
+  dog: MOST.dogs,
+  sheep: MOST.sheep,
+  bell: MOST.bells,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -288,7 +312,11 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
   let next: LevelDef;
   if (item.type === 'piece') {
     // The buttons that worked a gate or belt stay behind, and wait for another. So do the burrows that led to this one.
-    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : letDown(letGo(p, sel), sel))) };
+    next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : p.hub?.opens === sel ? { ...p, hub: { turn: p.hub.turn } } : letDown(letGo(p, sel), sel))) };
+    // The rest of the tune can still be played.
+    const tune = level.tune?.filter((id) => id !== sel);
+    if (tune?.length) next.tune = tune;
+    else delete next.tune;
   } else {
     const key = item.type === 'zone' ? 'zones' : AREA[item.type];
     next = { ...level, [key]: (level[key] as unknown[]).filter((_, i) => i !== item.i) };
@@ -359,6 +387,8 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
   const at = keepOnBoard(item.def, item.def.x + dx, item.def.y + (Math.abs(dx) === w ? 0 : 0.5));
   const next = { ...level, pieces: [...level.pieces, { ...untied(shift(item.def, ...at)), id }] };
   if (item.def.lift) return { level: findPartner(next, id), sel: id };
+  // Another with the same note would add nothing.
+  if (item.def.bell) return { level: setPiece(next, id, (p) => ({ ...p, bell: freeNote(level.pieces, p.bell) })), sel: id };
   // A second burrow is what a burrow without another end was waiting for.
   return { level: item.def.burrow && !item.def.burrow.to ? pairUp(next, id) : next, sel: id };
 }
@@ -407,6 +437,10 @@ export function snap(level: LevelDef, sel: Sel, x: number, y: number): { x: numb
 
 /** How wide a hive can be made (m). */
 export const HIVE_W = { min: 0.6, max: 1.8 };
+/** The same for a hub, a bell and a watering can. */
+export const HUB_W = { min: 0.4, max: 1.4 };
+export const BELL_W = { min: 0.5, max: 1.8 };
+const CAN_W = { min: 0.7, max: 2 };
 
 /** Give a piece a new width or height (in its own frame), keeping the opposite side where it is. */
 export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x: -1 | 1; y: -1 | 1 } = { x: 1, y: 1 }): PieceDef {
@@ -429,7 +463,9 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
     }
     case 'goat':
     case 'crow':
-    case 'pig': {
+    case 'pig':
+    case 'dog':
+    case 'sheep': {
       const next = { ...s, w: lim(size.w ?? s.w, NUM[`${s.kind}W`]) };
       return { ...p, shape: next, y: p.y + (animalHeight(next) - animalHeight(s)) / 2 };
     }
@@ -449,9 +485,10 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
       shape = { ...s, w: lim(size.w ?? s.w, NUM.cupW), h: lim(size.h ?? s.h, NUM.cupH) };
       break;
     case 'box':
-      if (p.bees) {
+      if (p.bees || p.hub || p.bell || p.pours) {
         // It keeps its looks, and stands where it stood.
-        const w = clamp(size.w ?? s.w, HIVE_W.min, HIVE_W.max);
+        const { min, max } = p.bees ? HIVE_W : p.hub ? HUB_W : p.bell ? BELL_W : CAN_W;
+        const w = clamp(size.w ?? s.w, min, max);
         const h = (w * s.h) / s.w;
         return { ...p, shape: { ...s, w, h }, y: p.y + (h - s.h) / 2 };
       }

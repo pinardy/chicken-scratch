@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loadLog } from '../game/daily/calendar';
 import { countFeathers, type Feathers } from '../game/feathers';
 import { ITEMS, isEarned, nameInText, nextPrize, totalStars, unseenItems } from '../game/flock';
+import { STOPS, loadWhereabouts, nextStop } from '../game/journey';
 import { DIFFICULTIES, SECTIONS, sectionOf } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
 import type { LevelDef } from '../game/types';
@@ -12,6 +13,7 @@ import { ContinueSign } from './ContinueSign';
 import { DailySign, type DailyPick } from './Daily';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
 import { FairIcon, FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
+import { JourneySign } from './Journey';
 import { LevelFilter, NothingLeft, useLevelFilter } from './LevelFilter';
 import { SeasonMark } from './SeasonMark';
 import { SettingsButton } from './Settings';
@@ -28,8 +30,10 @@ interface Props {
   onWorkshop: () => void;
   onFree: () => void;
   onFair: () => void;
+  /** To the journey, or straight to the stop with this level. */
+  onJourney: (stop?: string) => void;
   /** Where the player just came back from (a level or one of the signs); it is scrolled into view and focused. */
-  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | null;
+  returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | null;
 }
 
 /**
@@ -39,7 +43,7 @@ interface Props {
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, returnTo }: Props) {
+export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, onJourney, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -49,6 +53,10 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   const onSign = fresh.at(-1) ?? next?.item;
   const [lastLevel] = useState(loadLastLevel);
   const upNext = nextUp(levels, progress, feathers, lastLevel);
+  // Whoever was on the journey last goes on from there, and anybody else in the barn.
+  const [{ at, on }] = useState(loadWhereabouts);
+  const stop = on ? nextStop(progress, at) : null;
+  const isNew = upNext?.why === 'start';
   const started = levels.some((l) => progress[l.id]);
   const [dailyLog] = useState(loadLog);
   const today = useToday();
@@ -71,6 +79,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   const workshop = useRef<HTMLButtonElement>(null);
   const free = useRef<HTMLButtonElement>(null);
   const fair = useRef<HTMLButtonElement>(null);
+  const journey = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const showAll = useRef<HTMLButtonElement>(null);
 
@@ -85,7 +94,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
 
   useEffect(() => {
     if (returnTo === null) return;
-    const signs = { henhouse, daily, workshop, free, fair };
+    const signs = { henhouse, daily, workshop, free, fair, journey };
     // The level just played may have dropped out of the filter. Locked stalls can't take the focus.
     const stall = (index: number) => stalls.current[nearestTo(index, shown.filter((i) => !stalls.current[i]?.disabled)) ?? -1];
     const el = typeof returnTo === 'string' ? signs[returnTo].current : (stall(returnTo) ?? showAll.current);
@@ -129,7 +138,14 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
         <div className="barn-wall">
           {!started && <p className="lede">Draw a line. Let gravity do the rest.</p>}
 
-          {upNext && <ContinueSign next={upNext} title={levels[upNext.index].title} onPlay={onPlay} />}
+          <div className="way-row">
+            {!isNew && stop !== null ? (
+              <ContinueSign why="solve" where={`Stop ${stop + 1} of ${STOPS.length}`} title={levels.find((l) => l.id === STOPS[stop])!.title} onPlay={() => onJourney(STOPS[stop])} />
+            ) : (
+              !isNew && upNext && <ContinueSign why={upNext.why} where={`Level ${upNext.index + 1}`} title={levels[upNext.index].title} onPlay={() => onPlay(upNext.index)} />
+            )}
+            <JourneySign progress={progress} isNew={isNew} button={journey} onOpen={() => onJourney()} />
+          </div>
 
           <div className={started ? 'daily-row' : undefined}>
             {started && <DailySign log={dailyLog} today={today} button={daily} onPlay={onDaily} />}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { describeBees } from '../game/bees';
+import { describeBells } from '../game/bells';
 import { describeBelts } from '../game/belts';
 import { describeBurrows } from '../game/burrows';
 import { describeCarts } from '../game/carts';
@@ -14,6 +15,7 @@ import { describeFlood, warnOfFlood } from '../game/flood';
 import { describeStorm, warnOfStorm } from '../game/storm';
 import { describeHatching } from '../game/hatching';
 import { describeGates } from '../game/gates';
+import { describeGears } from '../game/gears';
 import { describeNight } from '../game/lights';
 import { describeIce } from '../game/melt';
 import { describeLifts } from '../game/lifts';
@@ -22,9 +24,14 @@ import { describeOneways } from '../game/oneway';
 import { describeTurnstiles } from '../game/turnstile';
 import { describeRockets } from '../game/rockets';
 import { describeMirror } from '../game/mirror';
+import { describeGeysers } from '../game/geyser';
 import { describeMoles } from '../game/mole';
 import { describeMoon, gravityOf } from '../game/moon';
 import { describePigs } from '../game/pig';
+import { describeHerd } from '../game/herd';
+import { describePopcorn } from '../game/popcorn';
+import { describeCans } from '../game/cans';
+import { describeVines } from '../game/vines';
 import { describeCrows } from '../game/crow';
 import { describeGoats } from '../game/goat';
 import { describeSlings } from '../game/sling';
@@ -35,7 +42,7 @@ import { describeMud } from '../game/mud';
 import { describeMushrooms } from '../game/mushrooms';
 import { describeSnow } from '../game/snow';
 import { describeFoxes } from '../game/foxes';
-import { INK_CHOICES } from '../game/inks';
+import { INK_CHOICES, isRope } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
 import { inkLook } from '../game/render/theme';
@@ -64,6 +71,7 @@ import { ShareWin } from './ShareWin';
 import { StampTray, stampNote } from './StampTray';
 import { TallControls, useFlagNote } from './Tall';
 import { TiltControls, useTilt } from './TiltControls';
+import { TuneStrip } from './Tune';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
 import { useHint } from './useHint';
@@ -122,6 +130,8 @@ interface Props {
   number?: number;
   /** For a level that isn't one of those: what to call it, where its back button leads, and the link to it. */
   custom?: { label: string; back: string; link?: () => string; daily?: Daily; golf?: GolfRules; gauntlet?: GauntletRules };
+  /** On the journey: what to call this stop, the leg it is on, and what the win card says about the way ahead. */
+  journey?: { label: ReactNode; leg: string; note: ReactNode; /** A leg is done now. */ milestone: boolean };
   best?: Best;
   /** Whether the player has the feather for this level's extra challenge. */
   feather?: boolean;
@@ -138,7 +148,7 @@ interface Props {
 function pinNote(level: LevelDef, shapes: number, pinsLeft: number, loaded: boolean): string {
   if (shapes === 0) return level.intro ?? 'Everything stays put until you let go. Draw a shape first.';
   // Rope holds things together by itself, so a pin may well not be needed.
-  if (pinsLeft === level.pins && level.inks?.includes('rope')) return 'Tap a shape to pin it, or press Let\u00a0go.';
+  if (pinsLeft === level.pins && level.inks?.some(isRope)) return 'Tap a shape to pin it, or press Let\u00a0go.';
   if (pinsLeft === level.pins) return 'Now tap your shape where you want to pin it.';
   if (pinsLeft > 0) return 'Add another pin, or press Let\u00a0go. Tapping a pin takes it out.';
   if (loaded) return 'Ready? Pull the slingshot. Tapping a pin takes it out.';
@@ -160,7 +170,7 @@ function settledNote({ inkOut, drawn, eraser, slings, flags }: Game, canGoToFlag
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
 }
 
-export default function GameScreen({ level, number, custom, best, feather = false, onBack, onSolved, onNext, nav, reward }: Props) {
+export default function GameScreen({ level, number, custom, journey, best, feather = false, onBack, onSolved, onNext, nav, reward }: Props) {
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
@@ -333,7 +343,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
   const hands = useStamps(game, { overlayRef, boardRect, liveRef, ink, over, onStart });
   const stampsNote = stampNote(game, hands, hud);
 
-  const backTo = custom?.back ?? 'Levels';
+  const backTo = custom?.back ?? (journey ? 'Journey' : 'Levels');
   const before = bestAtStart.current;
   // The extra challenge comes to light once the level has been solved. Player-made levels have none.
   const bonus = custom ? undefined : level.bonus;
@@ -343,7 +353,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
     (result.stars > before.stars || (result.stars === before.stars && result.time < before.time - 0.05));
 
   const cheering = useCheering(game, result !== null) && !replay.over;
-  const cheer = house ? house.cheer : result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
+  const cheer = house ? house.cheer : journey?.milestone ? 'burst' : result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
 
   // One note at a time sits at the top of the board. It floats over the scene, so showing or
   // hiding it never moves anything else on screen.
@@ -382,9 +392,9 @@ export default function GameScreen({ level, number, custom, best, feather = fals
             <span className="btn-label">{backTo}</span>
           </button>
           <span className="bar-level">
-            {custom?.label ?? `Level ${number}`} <span className="bar-title">{level.title}</span>
+            {custom?.label ?? journey?.label ?? `Level ${number}`} <span className="bar-title">{level.title}</span>
           </span>
-          {!custom && <span className="bar-tier">{SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>}
+          {!custom && <span className="bar-tier">{journey?.leg ?? SECTIONS.find((s) => s.id === sectionOf(level))?.label}</span>}
         </div>
         {nav}
 
@@ -393,6 +403,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           <h1 className={level.goal.length > LONG_GOAL ? 'goal goal-long' : 'goal'}>{level.goal}</h1>
           {custom?.daily && <p className="bonus-line daily-line">Twist: {custom.daily.twist}</p>}
           {bonus && before && <BonusLine bonus={bonus} feather={feather} state={replay.playing ? null : hud.bonus} spentRef={spentRef} />}
+          {game.bells && game.bells.tune.length > 0 && <TuneStrip game={game} played={hud.tune} slips={hud.slips} won={result !== null && !replay.over} />}
         </div>
         {inks.length > 1 ? (
           <InkPicker inks={inks} picked={ink} onPick={setInk} disabled={over} />
@@ -503,10 +514,12 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.carts && describeCarts(game.carts),
               game.fires && describeFires(game.fires),
               game.hatching && describeHatching(game.hatching),
+              game.popcorn && describePopcorn(game.popcorn),
               game.rockets && describeRockets(game.rockets),
               game.crates && describeBreakables(game.crates),
               game.ice && describeIce(game.ice),
-              game.mills && describeMills(game.mills),
+              game.mills?.mills.length && describeMills(game.mills),
+              game.gears && describeGears(game.gears),
               game.turnstiles && describeTurnstiles(game.turnstiles),
               game.oneways && describeOneways(level.pieces),
               game.mirror && describeMirror(),
@@ -522,8 +535,13 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.goats && describeGoats(game.goats),
               game.crows && describeCrows(game.crows),
               game.bees && describeBees(game.bees),
+              game.bells && describeBells(game.bells),
               game.moles && describeMoles(game.moles, game.world.getGravity().y),
+              game.geysers && describeGeysers(game.geysers),
               game.pigs && describePigs(game.pigs),
+              game.herd && describeHerd(game.herd),
+              game.cans && describeCans(game.cans),
+              game.vines && describeVines(game.vines),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs?.eggs[0] && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
@@ -581,7 +599,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               reward={reward}
               bonus={bonus}
               hadFeather={featherAtStart.current}
-              note={custom?.daily?.note}
+              note={journey?.note ?? custom?.daily?.note}
               cheering={cheering}
               extras={
                 <>
@@ -591,7 +609,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               }
               onRestart={restart}
               onBack={onBack}
-              backLabel={custom?.back}
+              backLabel={journey ? 'To the journey' : custom?.back}
               onNext={onNext}
             />
           )}

@@ -1,3 +1,4 @@
+import { signOf } from '../game/bells';
 import type { LevelDef, PieceDef, Skin } from '../game/types';
 
 /** The pieces an author can put on the board, and what to call them. */
@@ -47,7 +48,15 @@ export type Kind =
   | 'hatcher'
   | 'hive'
   | 'mole'
-  | 'pig';
+  | 'pig'
+  | 'vine'
+  | 'can'
+  | 'hub'
+  | 'geyser'
+  | 'kernel'
+  | 'dog'
+  | 'sheep'
+  | 'bell';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -108,6 +117,14 @@ export const CATALOG: Record<Kind, Entry> = {
   hive: { label: 'Bee hive', noun: 'hive', plural: 'hives', make: () => ({ shape: { kind: 'box', w: 0.9, h: 1.1 }, fixed: true, bees: 5 }) },
   mole: { label: 'Molehill', noun: 'molehill', plural: 'molehills', make: () => ({ shape: { kind: 'box', w: 1.4, h: 0.5 }, fixed: true, mole: { every: 3, kick: 8 } }) },
   pig: { label: 'Pig', noun: 'pig', plural: 'pigs', make: () => ({ shape: { kind: 'pig', w: 1.6 }, density: 1, trots: 1.2, faces: 'left' }) },
+  vine: { label: 'Vine', noun: 'vine', plural: 'vines', make: () => ({ shape: { kind: 'box', w: 0.9, h: 0.7 }, fixed: true, vine: 5 }) },
+  can: { label: 'Watering can', noun: 'watering can', plural: 'watering cans', make: () => ({ shape: { kind: 'box', w: 1.1, h: 0.8 }, density: 0.6, pours: 3 }) },
+  hub: { label: 'Turning hub', noun: 'hub', plural: 'hubs', make: () => ({ shape: { kind: 'box', w: 0.6, h: 0.6 }, fixed: true, hub: { turn: 60 } }) },
+  geyser: { label: 'Geyser', noun: 'geyser', plural: 'geysers', make: () => ({ shape: { kind: 'box', w: 1.4, h: 0.6 }, fixed: true, geyser: { every: 4, lasts: 1.5, high: 5 } }) },
+  kernel: { label: 'Popcorn kernel', noun: 'kernel of popcorn', plural: 'kernels of popcorn', make: () => ({ shape: { kind: 'ball', r: 0.25 }, skin: 'kernel', density: 0.8, pops: 2 }) },
+  dog: { label: 'Sheepdog', noun: 'sheepdog', plural: 'sheepdogs', make: () => ({ shape: { kind: 'dog', w: 1.3 }, density: 1, herds: 2.5, faces: 'left' }) },
+  sheep: { label: 'Sheep', noun: 'sheep', plural: 'sheep', make: () => ({ shape: { kind: 'sheep', w: 1.3 }, density: 0.8, shies: 2, faces: 'left' }) },
+  bell: { label: 'Bell', noun: 'bell', plural: 'bells', make: () => ({ shape: { kind: 'box', w: 0.8, h: 0.8 }, fixed: true, bell: 1 }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -136,6 +153,8 @@ export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
   goat: [],
   crow: [],
   pig: [],
+  dog: [],
+  sheep: [],
 };
 
 export function kindOf(def: PieceDef): Kind {
@@ -165,6 +184,12 @@ export function kindOf(def: PieceDef): Kind {
   if (def.hatches) return 'hatcher';
   if (def.bees) return 'hive';
   if (def.mole) return 'mole';
+  if (def.vine) return 'vine';
+  if (def.pours) return 'can';
+  if (def.hub) return 'hub';
+  if (def.geyser) return 'geyser';
+  if (def.bell) return 'bell';
+  if (def.pops || def.skin === 'kernel') return 'kernel';
   switch (def.shape.kind) {
     case 'fox':
       return 'fox';
@@ -178,6 +203,10 @@ export function kindOf(def: PieceDef): Kind {
       return 'crow';
     case 'pig':
       return 'pig';
+    case 'dog':
+      return 'dog';
+    case 'sheep':
+      return 'sheep';
     case 'star':
       return 'corn';
     case 'cup':
@@ -199,6 +228,8 @@ export function kindOf(def: PieceDef): Kind {
 export function nameOf(level: LevelDef, def: PieceDef): string {
   const kind = kindOf(def);
   const alike = level.pieces.filter((p) => kindOf(p) === kind);
+  // A bell goes by its sign, as long as it is the only one with it.
+  if (def.bell && alike.length > 1 && alike.every((p) => p === def || p.bell !== def.bell)) return `${signOf(def.bell)} bell`;
   const { noun } = CATALOG[kind];
   return alike.length > 1 ? `${noun} ${alike.findIndex((p) => p.id === def.id) + 1}` : noun;
 }

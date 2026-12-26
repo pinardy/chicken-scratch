@@ -1,6 +1,7 @@
 import { decodeLevel, encodeLevel } from '../editor/codec';
 import { fit, NUM } from '../editor/limits';
 import { cleanLevel } from '../editor/validate';
+import { MOST } from '../game/elastic';
 import { INK_IDS } from '../game/inks';
 import type { InkChoice, Vec } from '../game/types';
 import { MOST_LINES, type Line, type Setup } from './freeGame';
@@ -18,7 +19,7 @@ export function saveBoard({ level, lines }: Setup): void {
     const clean = cleanLevel(level, { draft: true });
     if (!clean) return;
     const cm = (v: number) => Math.round(v * 100) / 100;
-    const data = { code: encodeLevel(clean), lines: lines.slice(-MOST_LINES).map((l) => [l.ink, l.points.map(([x, y]) => [cm(x), cm(y)])]) };
+    const data = { code: encodeLevel(clean), lines: lines.slice(-MOST_LINES).map((l) => [l.ink, l.points.map(([x, y]) => [cm(x), cm(y)]), ...(l.stretch ? [cm(l.stretch)] : [])]) };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
     /* Storage is full or switched off. Then the board is there for today only. */
@@ -50,6 +51,6 @@ function cleanLines(v: unknown): Line[] {
       const last = points.at(-1);
       if (!last || Math.hypot(at[0] - last[0], at[1] - last[1]) > 0.02) points.push([at[0], at[1]]);
     }
-    return [{ id: `line:${i + 1}`, ink: l[0] as InkChoice, points }];
+    return [{ id: `line:${i + 1}`, ink: l[0] as InkChoice, points, ...(typeof l[2] === 'number' && l[2] >= 1 && l[2] <= MOST && { stretch: l[2] }) }];
   });
 }

@@ -8,19 +8,23 @@ const WORDS: Record<NextUp['why'], string> = {
   feather: 'Go for a feather',
 };
 
+interface Props {
+  why: NextUp['why'];
+  /** Its number in the barn, or its place on the journey. */
+  where: string;
+  title: string;
+  onPlay: () => void;
+}
+
 /** Straight to the level worth playing next. */
-export function ContinueSign({ next, title, onPlay }: { next: NextUp; title: string; onPlay: (index: number) => void }) {
+export function ContinueSign({ why, where, title, onPlay }: Props) {
   return (
-    <button
-      className="henhouse-sign continue-sign"
-      aria-label={`${WORDS[next.why]}: Level ${next.index + 1}, ${title}`}
-      onClick={() => onPlay(next.index)}
-    >
+    <button className="henhouse-sign continue-sign" aria-label={`${WORDS[why]}: ${where}, ${title}`} onClick={onPlay}>
       <PlayIcon />
       <span className="henhouse-sign-text">
-        <strong>{WORDS[next.why]}</strong>
+        <strong>{WORDS[why]}</strong>
         <span>
-          Level {next.index + 1}, <span className="continue-title">{title}</span>
+          {where}, <span className="continue-title">{title}</span>
         </span>
       </span>
     </button>

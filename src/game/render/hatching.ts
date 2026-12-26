@@ -5,6 +5,7 @@ import { LINE_FLAME, flameOf } from '../fire';
 import { centroid, dist, nearestOnPath } from '../geometry';
 import { GLOW, SHELL_TIME, type Clutch } from '../hatching';
 import { convexHull } from '../pond';
+import { isCorn } from '../popcorn';
 import type { Vec } from '../types';
 import { BLUE, eggPath, halfShell } from './egg';
 import type { Ctx } from './flame';
@@ -40,12 +41,13 @@ interface Heat {
 
 /** How far it is warm around whatever burns. Before anything moves, also around what could burn. */
 export function paintGlow(ctx: Ctx, game: Game, clock: number, pose: Pose): void {
-  const { hatching, fires } = game;
-  if (!hatching?.ring || !fires || !hatching.eggs.some((e) => hatching.waits(e))) return;
+  const { hatching, popcorn, fires } = game;
+  // Kernels of popcorn get hot in the very same ring.
+  if (!fires || !((hatching?.ring && hatching.eggs.some((e) => hatching.waits(e))) || (popcorn?.ring && popcorn.kernels.some((k) => !k.popped && k.body.isActive())))) return;
   const all: Heat[] = [];
   for (const k of fires.kindling) {
     const cold = k.litAt === null;
-    if (!k.body.isActive() || k.burnt || k.doused || (cold && game.status !== 'ready')) continue;
+    if (!k.body.isActive() || k.burnt || k.doused || (cold && (game.status !== 'ready' || isCorn(k.def)))) continue;
     const p = game.pose(k, pose);
     const { corners, round } = cornersOf(k.body, p);
     const up = flameOf(k.def);
@@ -63,7 +65,7 @@ export function paintGlow(ctx: Ctx, game: Game, clock: number, pose: Pose): void
   // How far each of them goes from its middle.
   const spans = new Map(all.map((h) => [h, spanOf(h.hull)]));
   const hot = all.filter((h) => !h.cold);
-  const busy = hatching.eggs.some((e) => e.by === 'fire');
+  const busy = hatching?.eggs.some((e) => e.by === 'fire') || popcorn?.kernels.some((k) => k.hot);
 
   ctx.save();
   // All in one, as two fires side by side are no warmer than one.

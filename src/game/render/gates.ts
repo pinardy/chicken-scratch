@@ -1,5 +1,6 @@
 import type { Game, Pose } from '../engine';
 import type { Button, Gate } from '../gates';
+import type { Hub } from '../gears';
 import { pathLength, simplify } from '../geometry';
 import { INK_CHOICES } from '../inks';
 import { DOT_INK } from '../stroke';
@@ -48,7 +49,7 @@ export function paintGates(ctx: CanvasRenderingContext2D, game: Game, pose: Pose
   const all = game.gates;
   if (!all) return;
   for (const g of all.gates) paintTrack(ctx, g);
-  for (const g of all.gates) paintRope(ctx, g, placeOf(game, g, pose), game.height);
+  for (const g of all.gates) paintRope(ctx, g, placeOf(game, g, pose), game.height, game.gears?.hubs.filter((h) => h.gate === g) ?? []);
   for (const pass of ['shadow', 'body'] as const) {
     for (const g of all.gates) at(ctx, placeOf(game, g, pose), pass, () => paintGate(ctx, g, pass));
     for (const b of all.buttons) {
@@ -125,7 +126,7 @@ function pulleyAt(g: Gate, height: number): Vec {
   ];
 }
 
-function paintRope(ctx: CanvasRenderingContext2D, g: Gate, now: Pose, height: number): void {
+function paintRope(ctx: CanvasRenderingContext2D, g: Gate, now: Pose, height: number, hubs: Hub[]): void {
   if (g.length === 0) return;
   const { color } = SIGNS[g.sign % SIGNS.length];
   const wheel = pulleyAt(g, height);
@@ -140,13 +141,15 @@ function paintRope(ctx: CanvasRenderingContext2D, g: Gate, now: Pose, height: nu
     ctx.lineWidth = 0.035;
     ctx.stroke();
   };
-  line([now.x, now.y], wheel, 0, g.open);
+  const winding = hubs.some((h) => h.spun > 0);
+  line([now.x, now.y], wheel, 0, g.open || winding);
   for (const b of g.buttons) {
     const { x, y } = b.body.getPosition();
     // It hangs loose until the button is down, and is pulled tight then.
     const slack = Math.min(0.5, 0.09 * Math.hypot(x - wheel[0], y - wheel[1])) * (1 - b.sunk);
     line([x, y], wheel, slack, b.down);
   }
+  for (const h of hubs) line(h.at, wheel, g.out > 0 ? 0 : Math.min(0.4, 0.06 * Math.hypot(h.at[0] - wheel[0], h.at[1] - wheel[1])), h.spun > 0);
   ctx.beginPath();
   ctx.arc(wheel[0], wheel[1], PULLEY_R, 0, Math.PI * 2);
   ctx.fillStyle = G.slack;
@@ -154,8 +157,8 @@ function paintRope(ctx: CanvasRenderingContext2D, g: Gate, now: Pose, height: nu
   ctx.strokeStyle = P.eye;
   ctx.lineWidth = 0.04;
   ctx.stroke();
-  if (g.def.wired && !g.buttons.length) paintSocket(ctx, ...wheel, PULLEY_R - 0.05, !g.off);
-  else sign(ctx, g.sign, wheel, PULLEY_R - 0.05, g.open);
+  if (g.def.wired && !g.buttons.length && !hubs.length) paintSocket(ctx, ...wheel, PULLEY_R - 0.05, !g.off);
+  else sign(ctx, g.sign, wheel, PULLEY_R - 0.05, g.open || winding);
 }
 
 // -------------------------------------------------------------------- pieces
@@ -206,7 +209,7 @@ function paintGate(ctx: CanvasRenderingContext2D, g: Gate, pass: 'shadow' | 'bod
   ctx.strokeStyle = G.trimEdge;
   ctx.lineWidth = 0.045;
   ctx.stroke();
-  if (g.buttons.length === 0) return;
+  if (g.buttons.length === 0 && g.wound === undefined) return;
   ctx.rotate(-((g.def.angle ?? 0) * Math.PI) / 180);
   sign(ctx, g.sign, [0, 0], Math.min(0.32, thick / 2 - 0.01), g.open);
 }

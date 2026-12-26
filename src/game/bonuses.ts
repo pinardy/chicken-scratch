@@ -434,6 +434,14 @@ export const BONUSES: Record<string, Bonus> = {
   'bees-switch': time(7.5),
   'bees-sting': time(14.8),
 
+  // ---- bells
+  'bells-door': circles,
+  'bells-mice': ink(2.35),
+  'bells-beat': offTheFloor,
+  'bells-cuckoo': ink(4),
+  'bells-buns': ink(4.1),
+  'bells-tower': ink(7.8),
+
   // ---- mole and pig
   'mole-hill': ink(1.8),
   'pig-fence': circles,
@@ -449,6 +457,64 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+
+  // ---- elastic ink
+  'elastic-pick-up': avoid('Don\u2019t tie anything to the beam.', touch(DRAWN, 'beam')),
+  'elastic-net': avoid('Don\u2019t touch the posts with anything you draw.', [touch(DRAWN, 'p1'), touch(DRAWN, 'p2')]),
+  'elastic-fetch': also('Tie something to the left wall.', touch(DRAWN, 'leftWall')),
+  'elastic-toss': also('Tie something to the wall in the middle.', touch(DRAWN, 'wall')),
+  'elastic-ejector': also('Tie something to both walls.', [touch(DRAWN, 'leftWall'), touch(DRAWN, 'rightWall')]),
+  'elastic-finale': avoid('Don\u2019t touch the post with anything you draw.', touch(DRAWN, 'post')),
+
+  // ---- geysers
+  'geyser-liftoff': ink(1.2),
+  'geyser-hens': avoid('Don\u2019t let the hens touch each other.', touch('hen', 'hen2')),
+  'geyser-shutter': ink(2.6),
+  'geyser-hotfoot': dots,
+  'geyser-relay': straight,
+  'geyser-boss': ink(7.8),
+
+  // ---- gears
+  'gear-ride': straight,
+  'gear-pair': time(6.8),
+  'gear-wind': circles,
+  'gear-idler': ink(15.5),
+  'gear-power': ink(13.5),
+  'gear-clockwork': ink(25),
+
+  // ---- county fair
+  'county-power-hog': ink(1.7),
+  'county-bees-knees': time(7.2),
+  'county-blue': avoid('Don\u2019t touch the beam with anything you draw.', touch(DRAWN, 'sill')),
+  'county-marrow': ink(2.1),
+  'county-striker': straight,
+  'county-coconut': avoid('Keep your lines off the shelf with the mushrooms.', touch(DRAWN, 'shelf1')),
+  'county-wheel': time(12.4),
+  'county-best': ink(10.6),
+
+  // ---- the sheepdog
+  'sheep-pen': dots,
+  'sheep-gate': avoid('Don\u2019t touch the button with anything you draw.', touch(DRAWN, 'button')),
+  'sheep-bridge': ink(2.7),
+  'sheep-leap': ink(2.4),
+  'sheep-turn': { type: 'shapes', max: 1 },
+  'sheep-trials': time(17),
+
+  // ---- popcorn
+  'popcorn-quiz': ink(2.1),
+  'popcorn-fuse': avoid('Don\u2019t touch the campfire with anything you draw.', touch(DRAWN, 'fire')),
+  'popcorn-jump': ink(0.35),
+  'popcorn-cushion': ink(0.45),
+  'popcorn-full': straight,
+  'popcorn-boss': ink(3.5),
+
+  // ---- vines
+  'vine-trellis': also('Have it in full flower at the corn.', { type: 'grown', a: 'pot' }),
+  'vine-tip': dots,
+  'vine-wire': { type: 'pins', max: 1 },
+  'vine-snips': ink(3),
+  'vine-bridge': ink(4),
+  'vine-boss': straight,
 };
 
 export function withBonus(level: LevelDef): LevelDef {

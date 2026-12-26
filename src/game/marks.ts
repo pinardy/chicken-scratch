@@ -20,6 +20,8 @@ export interface Mark {
   pull?: { from: Vec; to: Vec };
   /** Which ready-made shape it is, on levels with those. */
   stamp?: StampId;
+  /** On levels with a sheepdog: where the pen came up, as that is where he goes. */
+  ends?: Vec;
 }
 
 /** About a pixel on a phone. Marks are for looking at, so the samples of a shaky hand can go. */
@@ -50,9 +52,13 @@ export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[]
       const both = shapes[i] ? pairOf(shapes[i], drawn) : [];
       const at = pins.filter((pin) => both.includes(pin.shape)).map((pin) => pin.at);
       const near = (p: Vec) => [points, ...(twin ? [twin] : [])].some((line) => dist(p, nearestOnPath(p, line)) < PINNED);
-      return { points, ink, pins: at.filter(near), ...(stamp && { stamp }), ...(twin && { twin }) };
+      return { points, ink, pins: at.filter(near), ...(stamp && { stamp }), ...(twin && { twin }), ...endsOf(level, points) };
     });
 }
+
+/** On levels where it matters which way round a line is drawn. */
+export const endsOf = (level: LevelDef, points: Vec[]): Pick<Mark, 'ends'> =>
+  points.length && level.pieces.some((p) => p.shape.kind === 'dog') ? { ends: points[points.length - 1] } : {};
 
 /*
   The ghost is the last try, shape by shape. A new attempt goes along with it: once its first shape has landed the
@@ -82,6 +88,7 @@ const STAMP_SLACK = 0.45;
 export function alike(a: Mark, b: Mark): boolean {
   if (a.pull || b.pull) return Boolean(a.pull && b.pull) && dist(a.pull!.from, b.pull!.from) < 0.01 && dist(a.pull!.to, b.pull!.to) < SAME_PULL;
   if (a.stamp !== b.stamp) return false;
+  if (a.ends && b.ends && dist(a.ends, b.ends) > SLACK) return false;
   const slack = a.stamp ? STAMP_SLACK : SLACK;
   const strays = (from: Vec[], to: Vec[]) => dense(from).some((p) => dist(p, nearestOnPath(p, to)) > slack);
   const ratio = inkCost(a.points) / inkCost(b.points);

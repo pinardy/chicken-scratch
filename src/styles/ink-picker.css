@@ -331,3 +331,30 @@
 .play .ink-pots:has(.ink-pot:nth-child(8)) .ink-pot svg {
   width: min(100%, 2rem);
 }
+
+/* Nine: beside the board there is room for two rows of full-size pots. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
+  .play .ink-pots:has(.ink-pot:nth-child(9)) {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .play .ink-pots:has(.ink-pot:nth-child(9)) .ink-pot {
+    font-size: 0.75rem;
+  }
+}
+
+/* Under it they share one row, each as wide as its name. */
+@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
+  .play .ink-pots:has(.ink-pot:nth-child(9)) .ink-pot {
+    flex: 1 1 auto;
+    width: auto;
+    padding-inline: 1px;
+    letter-spacing: -0.02em;
+  }
+
+  .play .ink-pots:has(.ink-pot:nth-child(9)) .ink-pot svg {
+    width: 1.75rem;
+  }
+}

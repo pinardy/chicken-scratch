@@ -41,6 +41,8 @@ export function localBox(s: ShapeDef): Box {
     case 'goat':
     case 'crow':
     case 'pig':
+    case 'dog':
+    case 'sheep':
       return { x0: -s.w / 2, y0: -animalHeight(s) / 2, x1: s.w / 2, y1: animalHeight(s) / 2 };
     case 'poly': {
       const xs = s.points.map((p) => p[0]);
@@ -72,6 +74,8 @@ function localParts(def: PieceDef): Array<Vec[]> {
     case 'goat':
     case 'crow':
     case 'pig':
+    case 'dog':
+    case 'sheep':
       return animalParts(def);
     case 'cart': {
       // Square wheels will do here.

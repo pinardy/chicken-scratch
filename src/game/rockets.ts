@@ -245,6 +245,12 @@ export class Rockets {
     });
   }
 
+  /** The nearest spot in the flame of any of them to this one, if one is flying. */
+  heatNear([x, y]: Vec): Vec | null {
+    const all = this.rockets.filter((r) => r.flying && r.body.isActive()).flatMap((r) => [0, 0.5, 1].map((s) => pointOn(r, -r.h / 2 - s * r.flame)));
+    return all.reduce<Vec | null>((best, p) => (!best || Math.hypot(p[0] - x, p[1] - y) < Math.hypot(best[0] - x, best[1] - y) ? p : best), null);
+  }
+
   // ----------------------------------------------------------- free play
 
   /** Burn on from another board, of which this one is a copy. `twin` finds what stands in for a body there. */
