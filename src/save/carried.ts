@@ -5,6 +5,8 @@ import { TOGETHER_IDS, cleanDuo, type DuoLog } from '../fair/duo/best';
 import { beats } from '../fair/gauntlet/run';
 import { cleanBook as cleanGauntlet, type GauntletBook } from '../fair/gauntlet/store';
 import { cleanBook as cleanGolf, type GolfBook } from '../fair/golf/book';
+import { beats as beatsRush, outpaces } from '../fair/rush/run';
+import { cleanBook as cleanRush, type RushBook } from '../fair/rush/store';
 import { sum, type CourseId } from '../fair/golf/score';
 import { cleanBoard } from '../free/store';
 import { cleanLog, withWin, type DailyLog } from '../game/daily/calendar';
@@ -199,6 +201,17 @@ function mergeGauntlet(here: GauntletBook, code: GauntletBook): GauntletBook {
   return { runs: { ...code.runs, ...here.runs }, best, today };
 }
 
+/** As the gauntlet: the better of each kind (a full rush by bosses and time, a short one by its pace), the better one of the later day, runs under way here first. */
+function mergeRush(here: RushBook, code: RushBook): RushBook {
+  const best: Partial<Record<'full' | 'short', NonNullable<RushBook['best']['full']>>> = { ...code.best, ...here.best };
+  const [full, short] = [code.best.full, code.best.short];
+  if (full && here.best.full && beatsRush(full, here.best.full)) best.full = full;
+  if (short && here.best.short && outpaces(short, here.best.short)) best.short = short;
+  const [a, b] = [here.today, code.today];
+  const today = !a || !b ? (a ?? b) : a.day !== b.day ? (a.day > b.day ? a : b) : beatsRush(b.best, a.best) ? b : a;
+  return { runs: { ...code.runs, ...here.runs }, best, today };
+}
+
 /** For what is plain text in localStorage: the name of a level. */
 const cleanId = (data: unknown): string | null => (isLevelId(data) ? data : null);
 
@@ -233,6 +246,7 @@ export const CARRIED: readonly Carried[] = [
   { key: 'chicken-scratch.golf.v1', clean: cleanGolf, merge: mergeGolf },
   { key: 'chicken-scratch.duo.v1', clean: cleanDuoKept, merge: mergeDuo },
   { key: 'chicken-scratch.gauntlet.v1', clean: cleanGauntlet, merge: mergeGauntlet },
+  { key: 'chicken-scratch.rush.v1', clean: cleanRush, merge: mergeRush },
   // The free play yard is one board. Merged: the one here stays.
   { key: 'chicken-scratch.free.v1', clean: cleanBoard, merge: mine, most: 300_000 },
 ];
