@@ -704,4 +704,18 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: loop(8.6, 9, 0.5) },
     { at: 1, points: loop(1, 6.5, 0.4) },
   ],
+  // ---- elastic ink
+  'elastic-pick-up': [{ at: 0, points: [[4.8, 1.05], [0.17, 11.8]] }],
+  'elastic-net': [{ at: 0, points: [[0.17, 6.1], [9.83, 6.1]] }],
+  // A longer line pulls it less far.
+  'elastic-fetch': [{ at: 0, points: [[7.4, 0.8], [6.2, 1.7], [5.1, 0.4], [3.8, 1.7], [2.5, 0.4], [1.3, 1.7], [0.17, 0.8]] }],
+  'elastic-toss': [{ at: 0, points: [[1.1, 5.2], [5.9, 4]] }],
+  'elastic-ejector': [
+    { at: 0, points: [[0.17, 9], [2.3, 6.7], [3.95, 0.7]] },
+    { at: 0, points: [[9.83, 9], [7.7, 6.7], [6.05, 0.7]], pins: [[7.7, 6.7]] },
+  ],
+  'elastic-finale': [
+    { at: 0, points: [[1.6, 1.05], [4.2, 11.5]], pins: [[4.2, 11.45]] },
+    { at: 0, points: [[5.65, 4.35], [9.83, 4.9]] },
+  ],
 };

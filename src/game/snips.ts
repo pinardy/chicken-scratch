@@ -1,6 +1,7 @@
 import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import type { Belts } from './belts';
+import { spanOf } from './elastic';
 import type { DrawnShape, Pin } from './engine';
 import type { Fires } from './fire';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
@@ -202,7 +203,7 @@ export class Snips {
     if (d.gone) return false;
     const burnt = this.board.fires?.fuseOf(d);
     if (burnt) return burnt.bits.some((x) => this.crossings(b, x.body, x.points).length > 0);
-    if (d.rope) return ropesOf(d).some((r) => (r.links.length > 1 || r.ties.some(Boolean)) && r.links.some((l) => this.crossings(b, l.body, [l.a, l.b]).length > 0));
+    if (d.rope) return ropesOf(d).some((r) => (r.links.length > 1 || r.ties.some(Boolean)) && r.links.some((l, i) => this.crossings(b, l.body, spanOf(r, i)).length > 0));
     return pathLength(d.points) >= LEAST && this.crossings(b, d.body, d.points).length > 0;
   }
 
@@ -325,20 +326,24 @@ export class Snips {
       const { links } = rope;
       const bends = new Set<number>();
       links.forEach((l, i) => {
-        const [s] = this.crossings(b, l.body, [l.a, l.b]);
+        const span = spanOf(rope, i);
+        const [s] = this.crossings(b, l.body, span);
         if (s === undefined) return;
-        const bend = s < dist(l.a, l.b) / 2 ? i : i + 1;
+        const bend = s < dist(...span) / 2 ? i : i + 1;
         // Rather between two links than at a knot. A rope of a single link comes off what it is tied to.
         const at = links.length > 1 ? Math.min(links.length - 1, Math.max(1, bend)) : rope.ties[bend] ? bend : 1 - bend;
         if (links.length === 1 && !rope.ties[at]) return;
-        if (!bends.has(at)) this.scatter(l.body, along([l.a, l.b], s), d.ink);
+        if (!bends.has(at)) this.scatter(l.body, along(span, s), d.ink);
         bends.add(at);
       });
       // From the far end, so that the numbers of the others stay right.
       const out: Rope[] = [];
       let rest = rope;
+      let opened = 0;
       for (const at of [...bends].sort((x, y) => y - x)) {
-        const [head, tail] = board.ropes!.part(rest, at);
+        const [head, tail] = board.ropes!.part(rest, at + opened);
+        // A rubber band is one line now, that begins where it was cut.
+        if (rest.band?.ring) opened = links.length - at;
         if (tail) out.push(tail);
         rest = head;
       }

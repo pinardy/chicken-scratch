@@ -54,7 +54,7 @@ const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
   // How it conducts is in circuits.ts.
   copper: { label: 'Copper ink', blurb: 'carries electricity', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
   // How it stretches is in elastic.ts.
-  elastic: { label: 'Elastic ink', blurb: 'stretches, and snaps back', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
+  elastic: { label: 'Elastic ink', blurb: 'its ends hold on, and it pulls', friction: 0.5, restitution: 0, gravityScale: 1, damping: 0 },
 };
 
 /** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */
@@ -65,6 +65,9 @@ export const INK_CHOICES: Record<InkChoice, InkPhysics & { label: string; blurb:
 
 /** All of them, in the order they are offered in. */
 export const INK_IDS = Object.keys(INK_CHOICES) as InkChoice[];
+
+/** The inks whose lines are chains of links that tie on: rope, and elastic. */
+export const isRope = (ink?: InkChoice): boolean => ink === 'rope' || ink === 'elastic';
 
 /**
  * How springy a new contact is, where bouncy ink makes that differ from the bouncier of the two surfaces.

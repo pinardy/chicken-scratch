@@ -141,6 +141,13 @@ export const sfx = {
     note(330, 0.07, 0.09, 'sine', 0.07, 560);
     buzz(6);
   },
+  /** Elastic lets go: a plucked rubber band, higher and louder the further it was stretched (0.4 and up). */
+  boing(by: number): void {
+    const far = Math.min(1, by / 1.6);
+    note(150 + 90 * far, 0, 0.3, 'sawtooth', 0.03 + 0.05 * far, 95 + 40 * far);
+    note(300 + 180 * far, 0.015, 0.16, 'triangle', 0.05 + 0.07 * far, 190 + 80 * far);
+    buzz(Math.round(5 + 9 * far));
+  },
   /** Tried to draw somewhere that isn't allowed. */
   deny(): void {
     note(150, 0, 0.12, 'square', 0.05);

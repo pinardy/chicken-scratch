@@ -6,7 +6,8 @@ import { localBox } from '../editor/shapes';
 import type { DrawnShape, PieceInstance, Pose } from '../game/engine';
 import { DEG, dist, lerp, nearestOnPath } from '../game/geometry';
 import { outline } from '../game/fire';
-import { INK_IDS } from '../game/inks';
+import { MOST, stretchOf } from '../game/elastic';
+import { INK_IDS, isRope } from '../game/inks';
 import { dotSize } from '../game/mushrooms';
 import type { Pull } from '../game/sling';
 import { shapeFox } from '../game/yard';
@@ -27,6 +28,8 @@ export interface Line {
   id: string;
   ink: InkChoice;
   points: Vec[];
+  /** Elastic that was put down again: how many times its own length it was then. Freshly drawn, it is always the same. */
+  stretch?: number;
 }
 
 /** Where the player put everything, whatever has become of it since. This is what is saved. */
@@ -89,8 +92,8 @@ const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef
   ...(level.upside?.length ? { upside: level.upside } : {}),
   ...(level.moon ? { moon: true } : {}),
   ...(level.storm ? { storm: level.storm } : {}),
-  // Rope is hard work: a board that has it takes three times as long to work out.
-  inks: roped ? INK_IDS : INK_IDS.filter((i) => i !== 'rope'),
+  // Rope and elastic are hard work: a board that has them takes three times as long to work out.
+  inks: roped ? INK_IDS : INK_IDS.filter((i) => !isRope(i)),
   win: [],
   hold: 0,
   par: { time: 1, shapes: 1 },
@@ -127,7 +130,7 @@ export class FreeGame extends Attempt {
 
   /** A set-up as the player left it, waiting to be set going. */
   static from(setup: Setup): FreeGame {
-    const game = new FreeGame({ level: setup.level, lines: [...setup.lines] }, setup.level.pieces, setup.lines.some((l) => l.ink === 'rope'));
+    const game = new FreeGame({ level: setup.level, lines: [...setup.lines] }, setup.level.pieces, setup.lines.some((l) => isRope(l.ink)));
     for (const line of setup.lines) game.drawAgain(line);
     return game;
   }
@@ -210,17 +213,19 @@ export class FreeGame extends Attempt {
   get crowded(): boolean {
     const here = this.shapes.filter((d) => !d.gone);
     // What has been cut up is hardly more to work out than it was. Still, there is an end to it.
-    return here.length >= MOST_LINES || this.drawn.filter((d) => !d.gone).length >= 2 * MOST_LINES || (this.inkPick === 'rope' && here.filter((d) => d.rope).length >= MOST_ROPES);
+    return here.length >= MOST_LINES || this.drawn.filter((d) => !d.gone).length >= 2 * MOST_LINES || (isRope(this.inkPick) && here.filter((d) => d.rope).length >= MOST_ROPES);
   }
 
   /** Put a line of the set-up on the board. Unlike one that is being drawn, nothing can be in its way. */
   private drawAgain(line: Line): void {
-    if (line.ink === 'rope' && line.points.length > 1) {
+    if (isRope(line.ink) && line.points.length > 1) {
       this.stroke = line.points;
-      this.strokeInk = 'rope';
+      this.strokeInk = line.ink;
       // This knots it to whatever its ends are next to.
-      const { status, waiting } = this;
+      const { status, waiting, laid } = this;
+      this.laid = line.stretch ?? laid;
       if (super.endStroke()) this.lineOf.set(this.drawn[this.drawn.length - 1], line);
+      this.laid = laid;
       this.status = status;
       this.waiting = waiting;
       return;
@@ -248,7 +253,7 @@ export class FreeGame extends Attempt {
   changed({ now, next, without = [], plus, roped, sameSetup }: Change): FreeGame {
     const setup = sameSetup ? this.setup : this.newSetup(now, next, without);
     const shapes = this.drawn.filter((d) => !d.gone && !without.includes(d));
-    const rope = roped || this.inkPick === 'rope' || plus?.shape.rope !== undefined || shapes.some((d) => d.rope);
+    const rope = roped || isRope(this.inkPick) || plus?.shape.rope !== undefined || shapes.some((d) => d.rope);
     const game = new FreeGame({ level: setup.level, lines: [...setup.lines] }, next.pieces, rope);
     game.status = this.status;
     game.waiting = this.waiting;
@@ -300,7 +305,7 @@ export class FreeGame extends Attempt {
     }
     if (this.pull && game.slings?.slings[this.pull.sling]?.def === this.slings!.slings[this.pull.sling].def) game.pull = this.pull;
     // A line that is being drawn meanwhile. Rope, honey or copper that has yet to leave the piece it was begun on can't come along.
-    if (this.stroke && !(this.strokeInk === 'rope' && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting) && !(this.strokeInk === 'copper' && this.circuits?.waiting)) {
+    if (this.stroke && !(isRope(this.strokeInk) && this.ropes?.waiting) && !(this.strokeInk === 'honey' && this.honey?.waiting) && !(this.strokeInk === 'copper' && this.circuits?.waiting)) {
       game.stroke = this.stroke;
       game.strokeInk = this.strokeInk;
       game.ink = this.ink;
@@ -419,7 +424,8 @@ export class FreeGame extends Attempt {
     const points = d.rope
       ? [at(d.rope.links[0].body, d.rope.links[0].a), ...d.rope.links.map((l) => at(l.body, l.b))]
       : d.points.map((p) => at(d.body, p));
-    return { id, ink: d.ink, points };
+    if (d.rope?.band?.ring) points.push(points[0]);
+    return { id, ink: d.ink, points, ...(d.rope?.band && { stretch: Math.min(MOST, stretchOf(d.rope)) }) };
   }
 
   /** A board with nothing on it but one of the shapes from this one, for carrying it about. */
