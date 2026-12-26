@@ -40,6 +40,14 @@ import { HATCH_LEVELS } from './chapters/hatch';
 import { BEE_LEVELS } from './chapters/bees';
 import { MOLEPIG_LEVELS } from './chapters/molepig';
 import { TILT_LEVELS } from './chapters/tilt';
+import { VINE_LEVELS } from './chapters/vines';
+import { GEAR_LEVELS } from './chapters/gears';
+import { ELASTIC_LEVELS } from './chapters/elastic';
+import { GEYSER_LEVELS } from './chapters/geysers';
+import { POPCORN_LEVELS } from './chapters/popcorn';
+import { SHEEP_LEVELS } from './chapters/sheep';
+import { BELL_LEVELS } from './chapters/bells';
+import { COUNTY_LEVELS } from './chapters/county';
 import { NIGHT_LEVELS } from './chapters/night';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
@@ -650,6 +658,14 @@ export const LEVELS: LevelDef[] = [
   BEE_LEVELS,
   MOLEPIG_LEVELS,
   TILT_LEVELS,
+  VINE_LEVELS,
+  GEAR_LEVELS,
+  ELASTIC_LEVELS,
+  GEYSER_LEVELS,
+  POPCORN_LEVELS,
+  SHEEP_LEVELS,
+  BELL_LEVELS,
+  COUNTY_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -706,6 +722,14 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'bees', label: 'Bees', blurb: 'Best not to bump into the hive. Unless you want to.' },
   { id: 'molepig', label: 'Mole and pig', blurb: 'The mole pops up when it suits him, and the pig eats all he can find.' },
   { id: 'tilt', label: 'Tilt', blurb: 'Tip the whole board, and see where everything rolls.' },
+  { id: 'vines', label: 'Vines', blurb: 'Water the seed, and give the vine something to climb.' },
+  { id: 'gears', label: 'Gears', blurb: 'Draw a wheel on a hub, and it drives whatever it touches.' },
+  { id: 'elastic', label: 'Elastic ink', blurb: 'It stretches, and it snaps back.' },
+  { id: 'geysers', label: 'Geysers', blurb: 'Hot water from below, right on time. Hop on.' },
+  { id: 'popcorn', label: 'Popcorn', blurb: 'Warm the corn, and make some room.' },
+  { id: 'sheep', label: 'Sheepdog', blurb: 'The dog follows your lines, and the sheep run from the dog.' },
+  { id: 'bells', label: 'Bells', blurb: 'Ring them in the right order, and it is music.' },
+  { id: 'county', label: 'County fair', blurb: 'The newest tricks from all over the farm, mixed together.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

@@ -28,11 +28,11 @@ export const MAX_CODE = 8000;
 const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
   (Object.keys(numbers) as T[]).sort((a, b) => numbers[a] - numbers[b]);
 
-const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11 });
-const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8 });
-const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7 });
+const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11, dog: 12, sheep: 13 });
+const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8, kernel: 9 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8 });
 /** "Not" has no number: it is a flag on the others. */
-const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14 });
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
 const MUSHROOMS = numbered<NonNullable<PieceDef['mushroom']>>({ shrink: 0, grow: 1 });
 const RATCHETS = numbered<NonNullable<PieceDef['ratchet']>>({ left: 0, right: 1 });
@@ -197,6 +197,10 @@ function writeShape(w: Writer, s: ShapeDef): void {
       return w.num(s.w, NUM.crowW);
     case 'pig':
       return w.num(s.w, NUM.pigW);
+    case 'dog':
+      return w.num(s.w, NUM.dogW);
+    case 'sheep':
+      return w.num(s.w, NUM.sheepW);
   }
 }
 
@@ -283,12 +287,12 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
     [p.butts, () => w.num(p.butts!, NUM.butts)],
     [p.drops, () => writeVec(w, p.drops!)],
     // A number can't hold many more flags than this, so the rest have a set of their own.
-    [more(w, p).some(([there]) => there), () => w.optional(more(w, p))],
+    [more(w, p, all).some(([there]) => there), () => w.optional(more(w, p, all))],
   ]);
 }
 
 /** The second set of flags of a piece. New fields go at the end of this one. */
-const more = (w: Writer, p: PieceDef): Array<[present: unknown, write: () => void]> => [
+const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown, write: () => void]> => [
   [p.battery, () => {}],
   [p.bulb, () => w.num(p.bulb!, NUM.bulb)],
   [p.wired, () => {}],
@@ -307,6 +311,29 @@ const more = (w: Writer, p: PieceDef): Array<[present: unknown, write: () => voi
     },
   ],
   [p.trots, () => w.num(p.trots!, NUM.trots)],
+  [p.vine, () => w.num(p.vine!, NUM.vine)],
+  [p.pours, () => w.num(p.pours!, NUM.pours)],
+  // As with buttons: one more than the place of the gate.
+  [
+    p.hub,
+    () => {
+      w.num(p.hub!.turn, NUM.turn);
+      w.uint(all.findIndex((g) => g.id === p.hub!.opens) + 1);
+    },
+  ],
+  [
+    p.geyser,
+    () => {
+      w.num(p.geyser!.every, NUM.geyserEvery);
+      w.num(p.geyser!.first ?? p.geyser!.every, NUM.geyserEvery);
+      w.num(p.geyser!.lasts, NUM.geyserLasts);
+      w.num(p.geyser!.high, NUM.geyserHigh);
+    },
+  ],
+  [p.pops, () => w.num(p.pops!, NUM.pops)],
+  [p.herds, () => w.num(p.herds!, NUM.herds)],
+  [p.shies, () => w.num(p.shies!, NUM.shies)],
+  [p.bell, () => w.num(p.bell!, NUM.bell)],
 ];
 
 function writeVec(w: Writer, [x, y]: Vec): void {
@@ -352,6 +379,10 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     case 'hatched':
     case 'eaten':
     case 'struck':
+    case 'grown':
+    case 'spinning':
+    case 'popped':
+    case 'rung':
       return;
   }
 }
@@ -409,6 +440,7 @@ export function encodeLevel(level: LevelDef): string {
     ],
     [level.upside?.length, () => each(level.upside!, (r) => writeArea(w, r))],
     [level.tilt, () => w.num(level.tilt!, NUM.tip)],
+    [level.tune?.length, () => each(level.tune!, (id) => w.uint(level.pieces.findIndex((p) => p.id === id)))],
   ]);
   return seal(w.bytes);
 }
@@ -444,6 +476,10 @@ function readShape(r: Reader): ShapeDef {
       return { kind, w: r.num(NUM.crowW) };
     case 'pig':
       return { kind, w: r.num(NUM.pigW) };
+    case 'dog':
+      return { kind, w: r.num(NUM.dogW) };
+    case 'sheep':
+      return { kind, w: r.num(NUM.sheepW) };
   }
 }
 
@@ -518,6 +554,18 @@ function readPiece(r: Reader, i: number): PieceDef {
         () => (p.bees = r.num(NUM.bees)),
         () => (p.mole = { every: r.num(NUM.moleEvery), first: r.num(NUM.moleEvery), kick: r.num(NUM.moleKick) }),
         () => (p.trots = r.num(NUM.trots)),
+        () => (p.vine = r.num(NUM.vine)),
+        () => (p.pours = r.num(NUM.pours)),
+        () => {
+          const turn = r.num(NUM.turn);
+          const n = r.uint();
+          p.hub = n ? { turn, opens: pieceId(n - 1) } : { turn };
+        },
+        () => (p.geyser = { every: r.num(NUM.geyserEvery), first: r.num(NUM.geyserEvery), lasts: r.num(NUM.geyserLasts), high: r.num(NUM.geyserHigh) }),
+        () => (p.pops = r.num(NUM.pops)),
+        () => (p.herds = r.num(NUM.herds)),
+        () => (p.shies = r.num(NUM.shies)),
+        () => (p.bell = r.num(NUM.bell)),
       ]),
   ]);
   return p;
@@ -562,6 +610,10 @@ function readCond(r: Reader): Cond {
     case 'hatched':
     case 'eaten':
     case 'struck':
+    case 'grown':
+    case 'spinning':
+    case 'popped':
+    case 'rung':
       c = { type, a };
       break;
     default:
@@ -615,6 +667,7 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
     () => (level.storm = { every: r.num(NUM.storm), first: r.num(NUM.storm) }),
     () => (level.upside = r.many(() => readArea(r))),
     () => (level.tilt = r.num(NUM.tip)),
+    () => (level.tune = r.many(() => pieceId(r.uint()))),
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };

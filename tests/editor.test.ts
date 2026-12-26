@@ -186,7 +186,7 @@ describe('link format', () => {
     }
     expect(decodeLevel(seal([1, 2, 3], 2))).toEqual({ ok: false, why: 'newer' });
     // No title, no hold..., no pieces, no goals, and then a flag from the future.
-    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x04]))).toEqual({ ok: false, why: 'newer' });
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x08]))).toEqual({ ok: false, why: 'newer' });
     // The same without it is readable, but there is no way to win.
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]))).toEqual({ ok: false, why: 'damaged' });
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]), { draft: true }).ok).toBe(true);
@@ -263,6 +263,32 @@ describe('link format', () => {
       lose: [{ type: 'eaten', a: 'p11' }],
     };
     expect(opened(encodeLevel(level))).toEqual(level);
+  });
+
+  it('carries vines, watering cans, hubs, geysers, popcorn, sheepdogs, sheep, bells and tunes', () => {
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      pieces: [
+        { id: 'p0', shape: { kind: 'box', w: 0.9, h: 0.7 }, x: 1, y: 0.35, fixed: true, vine: 5.5 },
+        { id: 'p1', shape: { kind: 'box', w: 1.1, h: 0.8 }, x: 5, y: 8, density: 0.6, pours: 3 },
+        { id: 'p2', shape: { kind: 'box', w: 0.6, h: 0.6 }, x: 8, y: 9, fixed: true, hub: { turn: -60, opens: 'p4' } },
+        { id: 'p3', shape: { kind: 'box', w: 0.6, h: 0.6 }, x: 6, y: 9, fixed: true, hub: { turn: 0 } },
+        { id: 'p4', shape: { kind: 'box', w: 0.4, h: 2 }, x: 3, y: 1, fixed: true, gate: { to: [3, 3.1] } },
+        { id: 'p5', shape: { kind: 'box', w: 1.2, h: 0.4 }, x: 5, y: 0.2, fixed: true, geyser: { every: 4, first: 1.5, lasts: 1.5, high: 5 } },
+        { id: 'p6', shape: { kind: 'ball', r: 0.25 }, x: 2, y: 5, skin: 'kernel', density: 0.8, pops: 2 },
+        { id: 'p7', shape: { kind: 'dog', w: 1.3 }, x: 7, y: 0.455, density: 1, herds: 2.5, faces: 'left' },
+        { id: 'p8', shape: { kind: 'sheep', w: 1.3 }, x: 9, y: 0.455, density: 0.8, shies: 2 },
+        { id: 'p9', shape: { kind: 'box', w: 0.8, h: 0.8 }, x: 4, y: 11, fixed: true, bell: 1 },
+        { id: 'p10', shape: { kind: 'box', w: 0.8, h: 0.8 }, x: 6, y: 11, fixed: true, bell: 8 },
+      ],
+      ink: 'elastic',
+      tune: ['p10', 'p9', 'p10'],
+      win: [{ type: 'grown', a: 'p0' }, { type: 'spinning', a: 'p3' }, { type: 'popped', a: 'p6' }, { type: 'rung', a: 'p9' }, { type: 'rung', a: 'p10' }],
+    };
+    expect(opened(encodeLevel(level))).toEqual(level);
+    // The tune goes on without a bell that is taken away.
+    expect(remove(level, 'p9').level.tune).toEqual(['p10', 'p10']);
+    expect(cleanLevel({ ...level, tune: ['p1'] })).toBeNull();
   });
 
   it('shrugs off random and mangled bytes, and whatever does open is safe to play', () => {
@@ -376,7 +402,7 @@ describe('goals', () => {
   const board = () => {
     let level: LevelDef = { ...starter(3), win: [], storm: { every: 5 } };
     // All but some that no goal is ever about: there are more kinds than fit on one board.
-    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile'];
+    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball'];
     for (const k of KINDS.filter((x) => !dull.includes(x))) level = addPiece(level, k)!.level;
     return addRegion(level, 'zone')!.level;
   };

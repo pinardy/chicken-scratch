@@ -53,6 +53,8 @@ const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
   vanish: { label: 'Vanishing ink', blurb: 'gone after 4 seconds', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
   // How it conducts is in circuits.ts.
   copper: { label: 'Copper ink', blurb: 'carries electricity', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
+  // How it stretches is in elastic.ts.
+  elastic: { label: 'Elastic ink', blurb: 'stretches, and snaps back', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
 };
 
 /** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */

@@ -5,10 +5,10 @@ import type { PieceDef, ShapeDef, Vec } from './types';
 /** What the goat (goat.ts), the crow (crow.ts) and the pig (pig.ts) look like, for the engine and the painters alike. */
 
 /** How tall they are, for each metre of their length. */
-const TALL = { goat: 0.85, crow: 0.7, pig: 0.6 };
-export type AnimalShape = Extract<ShapeDef, { kind: 'goat' | 'crow' | 'pig' }>;
+const TALL = { goat: 0.85, crow: 0.7, pig: 0.6, dog: 0.7, sheep: 0.7 };
+export type AnimalShape = Extract<ShapeDef, { kind: 'goat' | 'crow' | 'pig' | 'dog' | 'sheep' }>;
 
-export const isAnimal = (s: ShapeDef): s is AnimalShape => s.kind === 'goat' || s.kind === 'crow' || s.kind === 'pig';
+export const isAnimal = (s: ShapeDef): s is AnimalShape => s.kind === 'goat' || s.kind === 'crow' || s.kind === 'pig' || s.kind === 'dog' || s.kind === 'sheep';
 export const animalHeight = ({ kind, w }: AnimalShape): number => TALL[kind] * w;
 
 /** Which way they look: a goat wherever he is told to, and a crow to where he takes things. */
@@ -77,6 +77,8 @@ export function animalParts(def: PieceDef): Vec[][] {
   const { shape } = def;
   if (!isAnimal(shape)) return [];
   if (shape.kind === 'pig') return pigParts(shape.w, facing(def));
+  // TODO: the dog and the sheep are being built.
+  if (shape.kind === 'dog' || shape.kind === 'sheep') return [[[-shape.w / 2, -0.35 * shape.w], [shape.w / 2, -0.35 * shape.w], [shape.w / 2, 0.35 * shape.w], [-shape.w / 2, 0.35 * shape.w]]];
   return Object.values((shape.kind === 'goat' ? goatParts : crowParts)(shape.w, facing(def))).flat();
 }
 

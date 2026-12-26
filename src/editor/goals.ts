@@ -31,6 +31,10 @@ export type GoalKind =
   | 'hatch'
   | 'eat'
   | 'strike'
+  | 'grow'
+  | 'spin'
+  | 'pop'
+  | 'ring'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
   | 'other';
 
@@ -84,6 +88,14 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
       return 'eat';
     case 'struck':
       return 'strike';
+    case 'grown':
+      return 'grow';
+    case 'spinning':
+      return 'spin';
+    case 'popped':
+      return 'pop';
+    case 'rung':
+      return 'ring';
     case 'not':
       if (c.cond.type === 'burning') return 'quench';
       if (c.cond.type !== 'touch') return 'other';
@@ -116,6 +128,10 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'hatch', label: 'Hatch an egg', verb: 'hatches' },
   { kind: 'eat', label: 'Feed the pig', verb: 'gets eaten' },
   { kind: 'strike', label: 'Catch the lightning', verb: 'gets struck by lightning' },
+  { kind: 'grow', label: 'Grow a vine', verb: 'grows to its full length' },
+  { kind: 'spin', label: 'Get it turning', verb: 'goes round' },
+  { kind: 'pop', label: 'Make popcorn', verb: 'pops' },
+  { kind: 'ring', label: 'Ring a bell', verb: 'rings' },
 ];
 
 /** What ends the attempt. The same conditions, asked the other way round. */
@@ -131,6 +147,7 @@ export const LOSES: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'power', label: 'Something gets power', verb: 'gets power' },
   { kind: 'eat', label: 'A pig eats the corn', verb: 'gets eaten' },
   { kind: 'strike', label: 'Lightning strikes something', verb: 'gets struck by lightning' },
+  { kind: 'pop', label: 'A kernel pops', verb: 'pops' },
 ];
 
 export const verbOf = (kind: GoalKind, losing = false): string =>
@@ -168,6 +185,10 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   if (kind === 'hatch') return level.pieces.filter((p) => p.hatches).map(option(level));
   if (kind === 'eat') return level.pieces.some((p) => p.shape.kind === 'pig') ? level.pieces.filter(isStar).map(option(level)) : [];
   if (kind === 'strike') return level.storm ? level.pieces.filter((p) => !isStar(p)).sort((a, b) => Number(b.rod ?? false) - Number(a.rod ?? false)).map(option(level)) : [];
+  if (kind === 'grow') return level.pieces.filter((p) => p.vine).map(option(level));
+  if (kind === 'spin') return level.pieces.filter((p) => p.hub).sort((a, b) => Number(b.hub!.turn === 0) - Number(a.hub!.turn === 0)).map(option(level));
+  if (kind === 'pop') return level.pieces.filter((p) => p.pops).map(option(level));
+  if (kind === 'ring') return level.pieces.filter((p) => p.bell).map(option(level));
   if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns || (p.rocket && kind === 'light')).map(option(level));
   if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
@@ -254,6 +275,14 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
       return { type: 'eaten', a: first.id };
     case 'strike':
       return { type: 'struck', a: first.id };
+    case 'grow':
+      return { type: 'grown', a: first.id };
+    case 'spin':
+      return { type: 'spinning', a: first.id };
+    case 'pop':
+      return { type: 'popped', a: first.id };
+    case 'ring':
+      return { type: 'rung', a: first.id };
     case 'lit':
       return { type: 'lit', a: first.id };
     case 'quench':
@@ -290,6 +319,14 @@ export function missingFor(kind: GoalKind): string {
       return 'Needs a pig and some corn';
     case 'strike':
       return 'Needs a thunderstorm';
+    case 'grow':
+      return 'Needs a vine';
+    case 'spin':
+      return 'Needs a hub';
+    case 'pop':
+      return 'Needs a kernel of popcorn';
+    case 'ring':
+      return 'Needs a bell';
     case 'light':
     case 'burn':
       return 'Needs something that can burn';
@@ -414,6 +451,14 @@ export function defaultGoal(level: LevelDef): string {
         return `Let a pig eat ${who}`;
       case 'strike':
         return `Have lightning strike ${who}`;
+      case 'grow':
+        return `Grow ${who} to full length`;
+      case 'spin':
+        return `Get ${who} turning`;
+      case 'pop':
+        return `Pop ${who}`;
+      case 'ring':
+        return level.tune ? `Ring ${who} in the right order` : `Ring ${who}`;
       case 'lit':
         return `Bring some light to ${who}`;
       case 'rout':
@@ -454,6 +499,7 @@ export function defaultLost(level: LevelDef): string {
   if (kind === 'power') return `${who} got power.`;
   if (kind === 'eat') return `The pig ate ${one ? phrase(level, [subjectOf(c)]) : 'some corn'}.`;
   if (kind === 'strike') return `Lightning struck ${one ? phrase(level, [subjectOf(c)]) : 'something'}.`;
+  if (kind === 'pop') return `${who} popped.`;
   if (kind === 'lit') return `The light fell on ${one ? phrase(level, [subjectOf(c)]) : 'something'}.`;
   if (kind === 'meet' && one) return `${who} touched ${phrase(level, [objectOf(c)!])}.`;
   return 'That attempt is over.';
