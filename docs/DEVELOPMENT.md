@@ -73,7 +73,8 @@ A level with an `ink` gives every shape drawn in it that ink. The numbers live i
 ### Ink choice
 
 A level with `inks` lets the player pick an ink before each shape; the first in the list is picked to begin
-with. Each shape keeps the ink it was drawn with. `InkPicker.tsx` holds the buttons.
+with. Each shape keeps the ink it was drawn with. `InkPicker.tsx` holds the buttons, and `inkPots.ts` lays them out: side by side while every pot
+fits at 44 px, in two rows beside the board, and as a strip that scrolls sideways under it. The picked ink is always brought into view.
 
 ### Ink limit
 
@@ -654,6 +655,49 @@ and played by the real game. Player-made levels never earn stars.
   in `LevelPanel.tsx` or `Inspector.tsx`. A new kind of piece also needs `catalog.ts`, `handles.ts`,
   `shapes.ts` and `goals.ts`, and the sheet in `scene.ts` has to have room for its picture.
 
+- **Boss rush** (`src/fair/rush/`): bosses already beaten in the barn, in a row against the clock. `run.ts` has the rules, the penalty and the
+  medals, `draw.ts` which bosses (today's five by lot, or all of them in the order of the barn), and `store.ts` the runs and records. There is no undo
+  and there are no hints; a slip costs 20 seconds. A run is saved after every boss, and new bosses join by themselves.
+
+### Racing the best run
+
+The inputs of the best win of each built-in level are kept (`src/game/race/`), and the "Race your best" switch plays them on a second board, painted
+faintly behind the real one. That board is never more than paint: the real one doesn't know about it.
+
+- A kept run has a fingerprint of its level, and is played through out of sight before it is shown. One that no longer wins is dropped quietly, so
+  changing a level or the engine is safe.
+- The store holds 1.5 million characters at most, and throws out the oldest first.
+- `pace.ts` puts the shadow away on a device that can't keep up with two boards.
+- Not for daily puzzles, levels that players build, or the fairground.
+
+### Sticker book
+
+`src/stickers/list.ts` has the stickers and what earns each. There are three ways: *proof* reads what other parts of the game have saved, so it also counts
+for what was done long ago; a *tally* is a running total; and a *feat* is noticed as it happens (`feats.ts`, `sitting.ts`). `watch.ts` counts over
+attempts, so that undo and replays count nothing twice. A sticker once earned is never taken away, and a new one is told on the result card, or in a small
+note where there is none. Whatever saves a record that a sticker goes by calls `nudgeStickers()` afterwards. A new booth goes in the list in `saved.ts`.
+
+### Remix
+
+`src/editor/remix.ts` makes a copy of a solved level in My levels. It goes through the editor's checks and the link format, and only a copy that
+comes out just as it went in is handed over. Tall boards are the ones that don't. `tests/remix.test.ts` plays the solution of every other level on its
+copy, so a new level with something the editor can't hold fails there.
+
+### Save code
+
+Settings can write everything a player has into a code or a file, and read one back (`src/save/`, with the format at the top of `format.ts`).
+From the day it ships it is append-only, like the links.
+
+- `carried.ts` lists every saved key: how it is checked, and how what is here and what is in the code become one. Settings of the device stay out.
+  **A new key has to go in one of its two lists**, and a test fails until it does.
+- Adding the same code twice must change nothing the second time, so totals are merged by taking the higher one, never by adding up.
+- A load is all or nothing, keeps what was there for one Undo, and starts the page again.
+
+### Sound board
+
+`src/game/soundBoard.ts` lists every sound with a plain name, for the sound board in the settings. **A new sound needs a line there**, and a test
+fails until it has one.
+
 ### Hen collection
 
 `src/game/flock.ts` lists the breeds and hats and the total stars each one costs. The Golden Hen costs every
@@ -674,8 +718,10 @@ setting. Less movement is under `chicken-scratch.motion.v1`, and follows the dev
 
 The days of the daily puzzle are under `chicken-scratch.daily.v1`, and the free play yard under `chicken-scratch.free.v1`. The booths of the
 fairground keep their records under `chicken-scratch.chain.v1`, `chicken-scratch.climb.v1`,
-`chicken-scratch.golf.v1`, `chicken-scratch.duo.v1` and `chicken-scratch.gauntlet.v1`. Whether tipping the phone tips the board is under
+`chicken-scratch.golf.v1`, `chicken-scratch.duo.v1`, `chicken-scratch.gauntlet.v1` and `chicken-scratch.rush.v1`. Whether tipping the phone tips the board is under
 `chicken-scratch.tilt-phone.v1`, and the place on the journey under `chicken-scratch.journey.v1`.
+Stickers and running totals are under `chicken-scratch.stickers.v1`, the best runs under `chicken-scratch.runs.v1`, and whether to race them under
+`chicken-scratch.race.v1`. What there was before a save code was loaded is under `chicken-scratch.before-load.v1`.
 
 ## Project layout
 
@@ -747,6 +793,8 @@ src/
   editor/      the level editor's logic, with no DOM: catalogue, edits, goals, limits, checks, link format, storage
   free/        free play's logic, with no DOM: the yard, the toys, the boards to begin with, storage
   fair/        the logic of the fairground's games, with no DOM
+  save/        the save code: format, what is carried, loading and undoing a load
+  stickers/    the sticker book: the stickers, what earns them, running totals
   share/       the picture of a win and the words that go with it
   components/
     editor/              the level editor's screens (Workshop.tsx is the way in)

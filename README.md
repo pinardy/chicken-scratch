@@ -70,9 +70,13 @@ A draw-to-solve physics puzzle game with chickens.
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
 - 📅 **Daily puzzle:** a familiar level with a twist every day, and a streak to keep up
 - 🛝 **Free play:** a yard full of toys, and nothing to solve
-- 🎪 **Fairground:** set off the longest chain reaction, climb as high as you can, play a round of golf, or run the gauntlet: five levels on one pot of ink and three lives
+- 🎪 **Fairground:** set off the longest chain reaction, climb as high as you can, play a round of golf, run the gauntlet of five levels on one pot of ink and three lives, or take on the bosses you have beaten against the clock
 - 👫 **Two players on one device:** solve a board together, or play hen against fox
 - 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
+- 🏁 **Race your best:** play a level again next to the shadow of your best run
+- 📒 **Sticker book:** 36 stickers for feats, finds and mischief, six of them a secret
+- 🎛️ **Remix:** open a level you have solved in the editor and make it your own
+- 💾 **Save code:** back up your game, or take it along to another device
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear
 - 🔨 **Level editor:** build your own levels and send them to friends as a link
 - ↩️ **Undo:** take back your last shape and try it another way
