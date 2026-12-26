@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { describeBeams } from '../game/beams';
 import { describeBees } from '../game/bees';
 import { describeBells } from '../game/bells';
 import { describeBelts } from '../game/belts';
@@ -542,6 +543,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.herd && describeHerd(game.herd),
               game.cans && describeCans(game.cans),
               game.vines && describeVines(game.vines),
+              game.beams && describeBeams(game.beams),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs?.eggs[0] && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,

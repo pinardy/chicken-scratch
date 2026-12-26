@@ -1,4 +1,5 @@
 import type { Body } from 'planck';
+import { POOL, type Beams } from './beams';
 import type { Circuits } from './circuits';
 import type { DrawnShape, PieceInstance, Pose } from './engine';
 import type { Fires } from './fire';
@@ -14,6 +15,7 @@ import type { PieceDef, Vec } from './types';
  *  - A lantern lights a round patch as wide as its `lamp`, wherever it goes. So does anything that is on fire.
  *  - Only a flood puts a lantern out (flood.ts).
  *  - A light bulb does the same for as long as it has power (circuits.ts).
+ *  - Where a spotlight's beam lands there is a small patch of light, too (beams.ts).
  *  - Light goes through things. What can be seen of it on the board is all there is to know.
  *  - Something is `lit` if its middle is in the light.
  *  - A fox who paces won't go on towards a light once it reaches his nose: he turns round. So he stays out of it, and
@@ -30,6 +32,8 @@ export interface Light {
   item: { body: Body; prev: Pose } | null;
   /** Fire flickers and lanterns don't. */
   fire: boolean;
+  /** It is where a beam lands (beams.ts). */
+  pool?: boolean;
 }
 
 interface Board {
@@ -39,6 +43,7 @@ interface Board {
   readonly rockets?: Rockets | null;
   readonly flood: Flood | null;
   readonly circuits?: Circuits | null;
+  readonly beams?: Beams | null;
 }
 
 /** How far a burning piece gives light: a bigger fire, a bigger patch. */
@@ -47,7 +52,7 @@ export function fireLight({ shape }: PieceDef): number {
   return 1.8 + Math.min(1.6, size);
 }
 
-export function lightsOf({ pieces, fires, rockets, flood, circuits }: Board): Light[] {
+export function lightsOf({ pieces, fires, rockets, flood, circuits, beams }: Board): Light[] {
   const lights: Light[] = [];
   const add = (body: Body, prev: Pose, reach: number, fire: boolean) => {
     const { x, y } = body.getPosition();
@@ -66,6 +71,7 @@ export function lightsOf({ pieces, fires, rockets, flood, circuits }: Board): Li
       lights.push({ at: [p.x + x * q.c - y * q.s, p.y + x * q.s + y * q.c], reach: FUSE_LIGHT, item: null, fire: true });
     }
   }
+  for (const r of beams?.rays ?? []) if (r.on) lights.push({ at: r.points[r.points.length - 1], reach: POOL, item: null, fire: false, pool: true });
   return lights;
 }
 

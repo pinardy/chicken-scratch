@@ -850,4 +850,16 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 2.5, points: [[1.85, 5.56], [4.8, 7.4]] },
     { at: 4, points: [[5.4, 8.45], [8.3, 10.8]] },
   ],
+  'beam-first': [{ at: 0, points: [[5.25, 4.55], [6.15, 4.55]] }],
+  'beam-corner': [{ at: 0, points: [[1.9, 2.33], [3.1, 1.13], [6.2, 1.13], [7.4, 2.33]] }],
+  'beam-plumb': [{ at: 0, points: [[7, 6.2], [7, 4.9]], pins: [[7, 6.1]] }],
+  'beam-belt': [{ at: 0, points: [[1.15, 7.7], [1.3, 11.6]] }],
+  'beam-lift': [
+    { at: 0, points: [[3.4, 3], [5.4, 3]] },
+    { at: 4, points: [[6.7, 3.6], [9.9, 3.6]] },
+  ],
+  'beam-boss': [
+    { at: 0, points: [[4.5, 4.9], [2.02, 7.28]], ink: 'ice' },
+    { at: 2.5, points: [[1.9, 2.33], [3.1, 1.13], [7.1, 1.13], [8.3, 2.33]], ink: 'normal' },
+  ],
 };

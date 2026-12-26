@@ -689,6 +689,17 @@ export const sfx = {
     hush(0, 0.07, 1900, 0.12, 1.4);
     note(330, 0, 0.08, 'triangle', 0.08, 170);
   },
+  /** Light falls on a bud: a soft glitter, high up. */
+  shimmer(): void {
+    [1568, 2093, 1760, 2637].forEach((f, i) => note(f, i * 0.055, 0.2, 'sine', 0.026));
+    hush(0, 0.3, 6200, 0.012, 1.6, 0.12);
+  },
+  /** The bud has had its light: the sunflower opens, wide and warm. */
+  sunflower(): void {
+    hush(0, 0.22, 2600, 0.03, 0.8, 0.08);
+    [392, 494, 587, 784, 988].forEach((f, i) => note(f, 0.05 + i * 0.06, 0.34, 'triangle', 0.06));
+    note(1976, 0.36, 0.3, 'sine', 0.03);
+  },
   /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
   yelp(last: boolean): void {
     note(130, 0, 0.16, 'triangle', 0.2, 45);

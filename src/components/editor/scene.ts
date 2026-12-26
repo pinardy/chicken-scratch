@@ -80,6 +80,8 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   geyser: { geyser: { every: 4, lasts: 1.5, high: 1.1 } },
   dog: { faces: 'right' },
   sheep: { faces: 'right' },
+  spotlight: { shape: { kind: 'box', w: 0.9, h: 0.9 }, angle: -40 },
+  bud: { shape: { kind: 'box', w: 1.2, h: 1.2 } },
   // He looks to where he takes things.
   crow: { drops: [99, 0] },
   // No marker for how far it can fall.
@@ -124,6 +126,8 @@ function pictures(): Sheet {
     const x1 = b.x1 + (p.wind?.reach ?? 0);
     // With the jet, which stands over its lower half.
     if (p.geyser) b.y1 = y + 0.95;
+    // With a stub of its beam.
+    if (p.beam) [b.x1, b.y1] = [b.x1 + 0.35, b.y1 + 0.45];
     at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
     return p;
   });
@@ -133,6 +137,7 @@ function pictures(): Sheet {
   if (game?.hatching) game.hatching.ring = false;
   if (game?.popcorn) game.popcorn.ring = false;
   if (game?.vines) game.vines.pictured = true;
+  if (game?.beams) game.beams.pictured = true;
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
 }

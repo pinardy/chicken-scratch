@@ -515,6 +515,14 @@ export const BONUSES: Record<string, Bonus> = {
   'vine-snips': ink(3),
   'vine-bridge': ink(4),
   'vine-boss': straight,
+
+  // ---- sunbeams
+  'beam-first': ink(1),
+  'beam-corner': { type: 'shapes', max: 1 },
+  'beam-plumb': ink(1.5),
+  'beam-belt': area('Draw only above the bud.', 0, 7.4, 2.2, 6.6),
+  'beam-lift': straight,
+  'beam-boss': { type: 'shapes', max: 2 },
 };
 
 export function withBonus(level: LevelDef): LevelDef {
