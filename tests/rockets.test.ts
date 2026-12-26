@@ -11,6 +11,7 @@ import { bodiesOf } from '../src/game/stroke';
 import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 const box = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = { fixed: true }): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, ...more });
 const fire = (x: number, y = 0.2, w = 0.8): PieceDef => box('fire', x, y, w, 0.4, { fixed: true, fire: true });
@@ -248,13 +249,9 @@ describe('what can be told of it', () => {
     const g = started([fire(9), ...[1, 2.2, 3.4, 4.6, 5.8, 7].flatMap((x, i) => [{ ...rocket(x, 0.75, {}, 60, 10), id: `r${i}` }, box(`lid${i}`, x, 1.75, 1.1, 0.3)])]);
     for (const { body } of g.rockets!.rockets) g.rockets!.light(body);
     run(g, 1);
-    // The quickest second of five, as the machine may be busy with something else.
-    const took = [1, 2, 3, 4, 5].map(() => {
-      const from = performance.now();
-      run(g, 1);
-      return (performance.now() - from) / 60;
-    });
-    expect(Math.min(...took)).toBeLessThan(1);
+    const watch = stopwatch();
+    for (let n = 0; n < 5; n++) watch.time(() => run(g, 1));
+    expect(watch.best / 60).toBeLessThan(1);
     expect(g.rockets!.rockets.every((r) => r.flying)).toBe(true);
   });
 });

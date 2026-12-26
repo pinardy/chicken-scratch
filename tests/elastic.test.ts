@@ -15,6 +15,7 @@ import { board, run } from './board';
 import { replay } from './replay';
 import { loop, zigzag, type ScriptedShape } from './shapes';
 import { SOLUTIONS } from './solutions';
+import { stopwatch } from './stopwatch';
 
 const yard = (pieces: PieceDef[] = [], more: Partial<LevelDef> = {}): Game => board(pieces, { ink: 'elastic', ...more });
 const hen = (x: number, y: number): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y });
@@ -304,15 +305,13 @@ describe('elastic together with other things', () => {
   });
 
   it('is cheap', () => {
-    let best = Infinity;
+    const watch = stopwatch();
     for (let n = 0; n < 4; n++) {
       const g = yard([...posts, hen(5, 8.5), crate(3.8, 7)]);
       for (const y of [5, 4, 3]) g.drawShape([[2.7, y], [7.3, y]]);
-      const t = performance.now();
-      run(g, 2);
-      best = Math.min(best, (performance.now() - t) / 120);
+      watch.time(() => run(g, 2));
     }
-    expect(best).toBeLessThan(4);
+    expect(watch.best / 120).toBeLessThan(4);
   });
 });
 

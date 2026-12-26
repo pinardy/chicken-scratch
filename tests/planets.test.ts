@@ -16,6 +16,7 @@ import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
+import { stopwatch } from './stopwatch';
 
 const hen = (x: number, y: number, more: Partial<PieceDef> = {}): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y, skin: 'hen', ...more });
 const box = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true, ...more });
@@ -258,14 +259,14 @@ describe('a board with planets', () => {
   it('costs next to nothing', () => {
     const many = Array.from({ length: 60 }, (_, i) => box(`b${i}`, 0.8 + (i % 10) * 0.9, 1 + Math.floor(i / 10) * 2.2, 0.5, 0.5, { fixed: undefined, angle: i * 7 }));
     const g = going([planet(2.5, 10, 1, 4, 12, 'a'), planet(7.5, 10, 1, 4, 12, 'b'), planet(2.5, 4, 1, 4, 12, 'c'), planet(7.5, 4, 1, 4, 12, 'd'), ...many]);
-    let best = Infinity;
+    const watch = stopwatch();
     for (let n = 0; n < 12; n++) {
-      const t = performance.now();
-      for (let i = 0; i < 60; i++) g.planets!.before(1 / 60);
-      best = Math.min(best, (performance.now() - t) / 60);
+      watch.time(() => {
+        for (let i = 0; i < 60; i++) g.planets!.before(1 / 60);
+      });
       run(g, 0.1);
     }
-    expect(best).toBeLessThan(0.6);
+    expect(watch.best / 60).toBeLessThan(0.6);
   });
 });
 

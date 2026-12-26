@@ -7,6 +7,7 @@ import { zigzag } from '../src/game/solutions/shapes';
 import type { InkChoice, LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 type Blow = NonNullable<PieceDef['wand']>;
 const wand = (x = 5, y = 0.4, blow: Partial<Blow> = {}, more: Partial<PieceDef> = {}): PieceDef => ({
@@ -329,14 +330,12 @@ describe('getting on with the rest', () => {
   });
 
   it('stays cheap', () => {
-    let best = Infinity;
+    const watch = stopwatch();
     for (let k = 0; k < 3; k++) {
       const g = board([...[2, 5, 8].map((x, i) => wand(x, 0.4, { every: 1, first: 1 }, { id: `w${i}` })), slab('roof', 5, 9, 10), ...[2, 5, 8].map((x, i) => ball(`hen${i}`, x, 1.26))]);
       g.drawShape(zigzag(0.3, 0.6, 0.2, 3, 7));
-      const t = performance.now();
-      run(g, 10);
-      best = Math.min(best, (performance.now() - t) / 600);
+      watch.time(() => run(g, 10));
     }
-    expect(best).toBeLessThan(1.5);
+    expect(watch.best / 600).toBeLessThan(1.5);
   });
 });

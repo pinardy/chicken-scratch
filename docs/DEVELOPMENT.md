@@ -956,6 +956,7 @@ tests/
   bonusSolutions.ts  one solution per level that meets its challenge
   board.ts       a board that nothing can win, and letting it run
   replay.ts      plays a solution; shared by the tests and scripts
+  stopwatch.ts   how long something takes, allowing for how busy the machine is. For every test that something is cheap
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
   mixed.test.ts  mechanics that meet on one board
   together.test.ts, jumble.ts  the newer ones, and boards with everything on them at random

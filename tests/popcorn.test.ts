@@ -7,6 +7,7 @@ import { BURNS, PUFF, describePopcorn } from '../src/game/popcorn';
 import type { LevelDef, PieceDef } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 const box = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true, ...more });
 const corn = (id: string, x: number, y: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'ball', r: 0.25 }, x, y, skin: 'kernel', density: 0.8, pops: 1, ...more });
@@ -200,19 +201,19 @@ describe('a crowd of them', () => {
   const watch = (g: Game, seconds: number, ok: (p: { x: number; y: number }) => boolean = () => true) => {
     let top = 0;
     let slow = 0;
-    const began = performance.now();
-    run(g, seconds, () => {
+    const clock = stopwatch();
+    const look = () => {
       top = Math.max(top, fastest(g));
       for (const k of g.popcorn!.kernels) {
         const p = k.body.getPosition();
         const r = k.body.getFixtureList()!.getShape().getRadius();
         if (k.body.isActive() && !(p.x > r - 0.06 && p.x < 10.06 - r && p.y > r - 0.06 && ok(p))) slow++;
       }
-    });
+    };
+    clock.time(() => run(g, seconds, look));
     expect(slow).toBe(0);
     expect(top).toBeLessThan(13);
-    // On average, and with a lot of room for a busy computer.
-    expect((performance.now() - began) / (seconds * 60)).toBeLessThan(3);
+    expect(clock.best / (seconds * 60)).toBeLessThan(3);
     expect(g.isMoving()).toBe(false);
   };
 

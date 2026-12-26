@@ -10,6 +10,7 @@ import { BITE, describePigs } from '../src/game/pig';
 import type { Cond, LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 const mole = (more: Partial<NonNullable<PieceDef['mole']>> = {}, piece: Partial<PieceDef> = {}): PieceDef => ({ id: 'mole', shape: { kind: 'box', w: 1.4, h: 0.5 }, x: 5, y: 0.25, fixed: true, mole: { every: 3, first: 1, kick: 8, ...more }, ...piece });
 const hen = (x: number, y = 0.45, more: Partial<PieceDef> = {}): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y, ...more });
@@ -283,15 +284,13 @@ describe('both', () => {
   it('pig plays no part in the time a step takes, even when wedged in', () => {
     const things = [pig(3), pig(6, { id: 'pig2', faces: 'left' }), corn(0.4), corn(9.6, 0.5, { id: 'c2' }), block(0.9, 0.8, 0.2, 1.6), block(9.1, 0.8, 0.2, 1.6), hen(4.5), hen(4.5, 1.4, { id: 'h2' }), mole({ every: 1 }, { x: 8 })];
     const time = (ps: PieceDef[]) => {
-      let best = Infinity;
+      const watch = stopwatch();
       for (let k = 0; k < 5; k++) {
         const g = go(board(ps));
         for (let i = 0; i < 12; i++) g.drawShape([[1 + 0.6 * i, 3], [1.4 + 0.6 * i, 3.6]]);
-        const t = performance.now();
-        run(g, 4);
-        best = Math.min(best, (performance.now() - t) / 240);
+        watch.time(() => run(g, 4));
       }
-      return best;
+      return watch.best / 240;
     };
     expect(time(things)).toBeLessThan(1);
   });

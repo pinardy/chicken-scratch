@@ -10,6 +10,7 @@ import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
 import { zigzag } from './shapes';
+import { stopwatch } from './stopwatch';
 
 /** Somewhere harmless to drop a dot, just to start the clock. */
 const DOT: Vec[] = [[9.8, 0.2]];
@@ -360,16 +361,11 @@ it('are told about in words', () => {
 });
 
 it('is quick, even with a big tangle wedged between walls', () => {
-  // The quickest of several, as others may want the machine as well.
-  const best = Array<number>(240).fill(Infinity);
+  const watch = stopwatch();
   for (let k = 0; k < 6; k++) {
     const g = board([patch('grow', 3, 0.5, 3), wall('a', 1.3, 1.5, 0.3, 3), wall('b', 4.7, 1.5, 0.3, 3)]);
     g.drawShape(zigzag(1.8, 4.2, 2, 5, 30));
-    for (let i = 0; i < best.length; i++) {
-      const from = performance.now();
-      g.step();
-      best[i] = Math.min(best[i], performance.now() - from);
-    }
+    watch.time(() => run(g, 4));
   }
-  expect(best.reduce((a, b) => a + b) / best.length).toBeLessThan(0.5);
+  expect(watch.best / 240).toBeLessThan(0.5);
 });

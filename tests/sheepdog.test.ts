@@ -9,6 +9,7 @@ import { alike, marksOf } from '../src/game/marks';
 import type { InkChoice, LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
+import { stopwatch } from './stopwatch';
 
 const dog = (x = 1, more: Partial<PieceDef> = {}, w = 1.3): PieceDef => ({ id: 'dog', shape: { kind: 'dog', w }, x, y: 0.35 * w, density: 1, herds: 2.5, faces: 'right', ...more });
 const sheep = (x: number, more: Partial<PieceDef> = {}, w = 1.3): PieceDef => ({ id: 'sheep', shape: { kind: 'sheep', w }, x, y: 0.35 * w, density: 0.8, shies: 2, faces: 'left', ...more });
@@ -249,15 +250,13 @@ describe('an attempt with a herd', () => {
 
   it('is cheap, also with ropes about', () => {
     const flock = [0, 1, 2, 3, 4].map((i) => sheep(2.6 + 1.4 * i, { id: `s${i}` }));
-    let best = Infinity;
+    const watch = stopwatch();
     for (let k = 0; k < 4; k++) {
       const g = board([dog(0.7), dog(9.3, { id: 'other', faces: 'left' }), ...flock], { inks: ['normal', 'rope'] });
       for (let i = 0; i < 6; i++) g.drawShape([[1 + i, 3], [1.6 + i, 3.5]]);
-      const start = performance.now();
-      run(g, 4);
-      best = Math.min(best, (performance.now() - start) / 240);
+      watch.time(() => run(g, 4));
     }
-    expect(best).toBeLessThan(1);
+    expect(watch.best / 240).toBeLessThan(1);
   });
 
   it('tells hints which way round a line goes', () => {

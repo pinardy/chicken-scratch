@@ -14,6 +14,7 @@ import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
 import { replay } from './replay';
+import { stopwatch } from './stopwatch';
 
 const lamp = (x: number, y: number, angle: number, beam = 20, id = 'lamp'): PieceDef => ({ id, shape: { kind: 'box', w: 0.7, h: 0.7 }, x, y, angle, fixed: true, beam });
 const bud = (x: number, y: number, seconds = 1, id = 'bud'): PieceDef => ({ id, shape: { kind: 'box', w: 0.9, h: 0.9 }, x, y, fixed: true, bud: seconds });
@@ -409,14 +410,13 @@ describe('the cost of a beam', () => {
     run(g, 2);
     expect(g.drawn).toHaveLength(100);
     const beams = g.beams!;
-    const cost = () => {
-      const from = performance.now();
-      for (let i = 0; i < 200; i++) beams.after(0, true);
-      return (performance.now() - from) / 200;
-    };
-    // The quickest of several, as the machine has other things to do.
-    const best = Math.min(...Array.from({ length: 7 }, cost));
+    const watch = stopwatch();
+    for (let n = 0; n < 7; n++) {
+      watch.time(() => {
+        for (let i = 0; i < 200; i++) beams.after(0, true);
+      });
+    }
     expect(beams.rays.some((r) => r.points.length > 2)).toBe(true);
-    expect(best).toBeLessThan(0.4);
+    expect(watch.best / 200).toBeLessThan(0.4);
   });
 });

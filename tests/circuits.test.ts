@@ -13,6 +13,7 @@ import type { LevelDef, PieceDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { bare, board, run } from './board';
 import { replay } from './replay';
+import { stopwatch } from './stopwatch';
 
 const yard = (pieces: PieceDef[], more: Partial<LevelDef> = {}): Game => board(pieces, { ink: 'copper', ...more });
 
@@ -322,14 +323,12 @@ describe('together with everything else', () => {
 
   it('costs next to nothing, even with a board full of it', () => {
     const pieces = [battery(1, 0.35), battery(9, 0.35, { id: 'b2' }), ...[0, 1, 2, 3, 4].map((i) => bulb(2 + i * 1.4, 5, `l${i}`)), ...[0, 1, 2, 3, 4, 5].map((i) => iron(2.2 + i, 0.4, { id: `i${i}` }))];
-    let best = Infinity;
+    const watch = stopwatch();
     for (let go = 0; go < 4; go++) {
       const g = yard(pieces);
       for (let i = 0; i < 7; i++) g.drawShape([[1 + i, 2 + i * 0.3], [2 + i, 2.4 + i * 0.3], [3 + i * 0.9, 2 + i * 0.3]]);
-      const start = performance.now();
-      run(g, 3);
-      best = Math.min(best, (performance.now() - start) / 180);
+      watch.time(() => run(g, 3));
     }
-    expect(best).toBeLessThan(1);
+    expect(watch.best / 180).toBeLessThan(1);
   });
 });
