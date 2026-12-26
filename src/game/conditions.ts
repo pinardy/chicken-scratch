@@ -76,11 +76,14 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.pigs?.isEaten(body));
     }
-    // TODO: vines, gears, popcorn and bells are being built.
+    case 'rung': {
+      const body = game.body(c.a);
+      return Boolean(body && game.bells?.hasRung(body));
+    }
+    // TODO: vines, gears and popcorn are being built.
     case 'grown':
     case 'spinning':
     case 'popped':
-    case 'rung':
       return false;
     case 'melted': {
       const body = game.body(c.a);

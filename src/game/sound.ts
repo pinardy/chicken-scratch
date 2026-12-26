@@ -1,5 +1,6 @@
 import { getAudio, savedSwitch } from './audio';
 import { duckMusic } from './music';
+import { frequency } from './tune';
 
 /**
  * Tiny synthesised sound effects and haptics. No audio files: every sound is one or two
@@ -87,6 +88,9 @@ function buzz(pattern: number | number[]): void {
     /* no haptics here */
   }
 }
+
+/** The notes of the bells: an octave in the key of the background music, up where the tune of that is. */
+const BELLS = ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map(frequency);
 
 export const sfx = {
   /** A shape has been drawn and dropped. */
@@ -548,6 +552,25 @@ export const sfx = {
     hush(0, 0.75, f, 0.2, 14, 0.3);
     hush(0, 0.75, 2 * f, 0.09, 14, 0.3);
     hush(0, 0.75, 3 * f, 0.04, 14, 0.3);
+  },
+  /**
+   * A bell, 1 being the lowest: a round tone with an octave under it that hums on, and a bright edge that is gone at once. `hard` is
+   * 0..1. The music steps back for it, as what is played on the bells may be a tune of its own. After a wrong note comes a dull knock.
+   */
+  bell(n: number, hard: number, at = 0, wrong = false): void {
+    if (isSoundOn()) duckMusic();
+    const f = BELLS[n - 1];
+    const loud = 0.55 + 0.45 * hard;
+    note(f, at, 1.7, 'sine', 0.1 * loud);
+    note(f / 2, at, 2.1, 'sine', 0.04 * loud);
+    note(f * 2, at, 0.95, 'sine', 0.036 * loud);
+    note(f * 3, at, 0.45, 'sine', 0.018 * loud);
+    note(f * 4.2, at, 0.12, 'sine', 0.02 * hard);
+    if (wrong) {
+      note(165, at + 0.13, 0.16, 'triangle', 0.14, 110);
+      note(147, at + 0.3, 0.2, 'triangle', 0.12, 92);
+    }
+    buzz(wrong ? [10, 60, 22] : 8);
   },
   /** The earth trembles before the mole comes: a low grumble that swells. */
   tremble(): void {

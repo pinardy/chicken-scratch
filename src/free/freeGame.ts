@@ -481,10 +481,11 @@ export class FreeGame extends Attempt {
 
   // ----------------------------------------------------------------- birds
 
-  /** A tap makes a bird hop, if there is anything for her to push off from. */
+  /** A tap makes a bird hop, if there is anything for her to push off from. And it rings a bell. */
   poke(id: string): void {
     const piece = this.piece(id);
     if (piece && isBird(piece.def) && !this.still) this.hop(piece.body, HOP, 0);
+    if (piece?.def.bell && !this.still) this.bells?.strike(piece.body);
   }
 
   /** False if she only just did. */

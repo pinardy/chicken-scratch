@@ -606,6 +606,29 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[5, 9.94], [5.9, 9.9]] },
     { at: 0, points: [[6, 4.5], [8.2, 4.5]] },
   ],
+  // ---- bells
+  'bells-door': [{ at: 0, points: loop(4, 10.8, 0.5) }],
+  'bells-mice': [{ at: 0, points: [[4.88, 7], [7.08, 6.5]] }],
+  // A hat for either bell. It rings as it lands, and stays.
+  'bells-beat': [
+    { at: 0, points: [[1.2, 6.1], [2, 7.5], [2.8, 6.1]] },
+    { at: 4.2, points: [[7.2, 6.1], [8, 7.5], [8.8, 6.1]] },
+  ],
+  'bells-cuckoo': [
+    { at: 0, points: [[7.2, 6.9], [8.6, 5.9]], pins: [[7.2, 6.9]] },
+    { at: 0, points: [[2.6, 7.2], [1.2, 5.6]], pins: [[2.6, 7.2]] },
+  ],
+  'bells-buns': [
+    { at: 0, ink: 'vanish', points: [[0.45, 12.5], [2.45, 12.5]] },
+    { at: 0.8, ink: 'normal', points: [[5.05, 6.8], [6.95, 6.55]] },
+  ],
+  'bells-tower': [
+    { at: 0, ink: 'vanish', points: [[7.6, 12.25], [9.4, 12.25]] },
+    { at: 0.7, ink: 'normal', points: [[2.15, 7.1], [4.05, 7.25]] },
+    { at: 2, ink: 'normal', points: [[7.85, 7.1], [5.95, 7.25]] },
+    { at: 3.2, ink: 'vanish', points: [[7.6, 11.3], [9.4, 11.3]] },
+  ],
+
   // ---- bees
   'bees-line': [{ at: 0, points: [[1.4, 9]] }],
   'bees-back': [{ at: 0, points: [[4.9, 5.2], [6.95, 4.75]] }],

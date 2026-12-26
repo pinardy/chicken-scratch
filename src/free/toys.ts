@@ -76,6 +76,8 @@ export function turned(p: PieceDef, way: 1 | -1): PieceDef {
   // Most animals turn round, and a crow takes things the other way.
   if (['goat', 'pig', 'dog', 'sheep'].includes(p.shape.kind)) return patch(p, { faces: p.faces === 'left' ? undefined : 'left' });
   if (p.drops) return shift({ ...p, drops: [2 * p.x - p.drops[0], p.drops[1]] }, p.x, p.y);
+  // To the right is up, as on a piano.
+  if (p.bell) return patch(p, { bell: Math.min(8, Math.max(1, p.bell - way)) });
   const next = Math.round((p.angle ?? 0) / TURN + way) * TURN;
   const angle = ((((next + 180) % 360) + 360) % 360) - 180;
   return onBoard(patch(p, { angle: angle === -180 ? 180 : angle || undefined }));

@@ -9,6 +9,7 @@ import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
 import { outlineOf, paintDrops } from './animals';
 import { sunOf } from './backdrop';
+import { paintNightSign } from './bell';
 import { MOON_R, disc } from './dusk';
 import { paintFloodMark } from './flood';
 import { paintNightMirror } from './mirror';
@@ -167,7 +168,7 @@ export class NightPainter {
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();
-    if (fox || def.sling || def.bees || def.mole || isAnimal(def.shape) || def.shape.kind === 'mill') {
+    if (fox || def.sling || def.bees || def.bell || def.mole || isAnimal(def.shape) || def.shape.kind === 'mill') {
       // They are made of parts, and only the outer edge is wanted: put the dark back inside.
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';
@@ -176,6 +177,7 @@ export class NightPainter {
       c.fillStyle = N.dark;
       c.fill();
     }
+    if (def.bell) paintNightSign(c, def, p.a);
     c.restore();
   }
 

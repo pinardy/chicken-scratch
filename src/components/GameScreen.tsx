@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { describeBees } from '../game/bees';
+import { describeBells } from '../game/bells';
 import { describeBelts } from '../game/belts';
 import { describeBurrows } from '../game/burrows';
 import { describeCarts } from '../game/carts';
@@ -64,6 +65,7 @@ import { ShareWin } from './ShareWin';
 import { StampTray, stampNote } from './StampTray';
 import { TallControls, useFlagNote } from './Tall';
 import { TiltControls, useTilt } from './TiltControls';
+import { TuneStrip } from './Tune';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
 import { useHint } from './useHint';
@@ -393,6 +395,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
           <h1 className={level.goal.length > LONG_GOAL ? 'goal goal-long' : 'goal'}>{level.goal}</h1>
           {custom?.daily && <p className="bonus-line daily-line">Twist: {custom.daily.twist}</p>}
           {bonus && before && <BonusLine bonus={bonus} feather={feather} state={replay.playing ? null : hud.bonus} spentRef={spentRef} />}
+          {game.bells && game.bells.tune.length > 0 && <TuneStrip game={game} played={hud.tune} slips={hud.slips} won={result !== null && !replay.over} />}
         </div>
         {inks.length > 1 ? (
           <InkPicker inks={inks} picked={ink} onPick={setInk} disabled={over} />
@@ -522,6 +525,7 @@ export default function GameScreen({ level, number, custom, best, feather = fals
               game.goats && describeGoats(game.goats),
               game.crows && describeCrows(game.crows),
               game.bees && describeBees(game.bees),
+              game.bells && describeBells(game.bells),
               game.moles && describeMoles(game.moles, game.world.getGravity().y),
               game.pigs && describePigs(game.pigs),
               level.pins && 'Tap a drawn shape to pin it.',

@@ -1,6 +1,7 @@
 import { DRAWN, type Cond, type LevelDef, type PieceDef } from '../game/types';
 import { CATALOG, kindOf, nameOf, type Kind } from './catalog';
 import { TEXT } from './limits';
+import { winsByTune } from './tune';
 
 /**
  * Goals in plain language. A goal *is* one of the engine's win conditions; this file says which kinds
@@ -458,7 +459,9 @@ export function defaultGoal(level: LevelDef): string {
       case 'pop':
         return `Pop ${who}`;
       case 'ring':
-        return level.tune ? `Ring ${who} in the right order` : `Ring ${who}`;
+        if (!level.tune) return `Ring ${who}`;
+        if (!winsByTune(level)) return `Ring ${who} in the right order`;
+        return as.every((a) => level.tune!.includes(a)) ? 'Play the tune on the bells' : 'Play the tune and ring the other bells';
       case 'lit':
         return `Bring some light to ${who}`;
       case 'rout':
