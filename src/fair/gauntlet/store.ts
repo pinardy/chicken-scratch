@@ -1,4 +1,5 @@
 import { LEVELS } from '../../game/levels';
+import { fields, isCount, isDay } from '../clean';
 import { LIVES, STAGES, beats, comeBack, endOf, scoreOf, type Kind, type Run, type Score } from './run';
 
 /** What the player has done at the gauntlet: a run of each kind, under way or the last one finished, and the best there has been. */
@@ -34,10 +35,6 @@ export const settle = (book: GauntletBook): GauntletBook =>
   }, book);
 
 // --------------------------------------------------------------- keeping
-
-const isCount = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
-const isDay = (v: unknown): v is number => Number.isInteger(v) && Math.abs(v as number) < 1e6;
-const fields = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 
 /** A run names its levels. If one of them is no longer in the game, there is no going on with it. */
 function cleanRun(data: unknown): Run | undefined {

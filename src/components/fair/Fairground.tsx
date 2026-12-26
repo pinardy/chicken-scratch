@@ -5,6 +5,7 @@ import { climbBest } from '../../fair/climb/best';
 import { duoBest } from '../../fair/duo/best';
 import { gauntletBest } from '../../fair/gauntlet/best';
 import { golfBest } from '../../fair/golf/best';
+import { rushBest } from '../../fair/rush/best';
 import { BackIcon } from '../icons';
 import type { Booth } from './booths';
 
@@ -15,6 +16,7 @@ const SCREENS = {
   golf: lazy(() => import('./GolfBooth')),
   duo: lazy(() => import('./DuoBooth')),
   gauntlet: lazy(() => import('./GauntletBooth')),
+  rush: lazy(() => import('./RushBooth')),
 };
 
 const BOOTHS: Array<{ id: Booth; name: string; blurb: string; /** What the player did best there, in words. */ best: () => string | null }> = [
@@ -23,6 +25,7 @@ const BOOTHS: Array<{ id: Booth; name: string; blurb: string; /** What the playe
   { id: 'golf', name: 'Ink golf', blurb: 'Nine holes, and every metre of ink counts.', best: golfBest },
   { id: 'duo', name: 'Two players', blurb: 'One device, two pens. Work together, or don\u2019t.', best: duoBest },
   { id: 'gauntlet', name: 'Gauntlet', blurb: 'Five levels in a row, one pot of ink, three lives.', best: gauntletBest },
+  { id: 'rush', name: 'Boss rush', blurb: 'The bosses you have beaten, in a row, against the clock.', best: rushBest },
 ];
 
 export interface BoothProps {
