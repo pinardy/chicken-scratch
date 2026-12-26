@@ -1,0 +1,222 @@
+import { playBars, stopBars } from './music';
+import { listenTo, sfx } from './sound';
+
+/**
+ * Every sound the game can make, in an order and with names for a player to browse (SoundBoard.tsx). A sound added
+ * to `sfx` has to be given a line here, which tests/soundBoard.test.ts sees to.
+ */
+
+type Sfx = typeof sfx;
+
+export interface BoardSound {
+  /** What a player would call it. */
+  name: string;
+  /** Which of the game's sounds it is. */
+  from: keyof Sfx | 'music';
+  /** Make it heard, whatever the sound setting says. Returns how many seconds it runs: 0 if there is no sound to be had. */
+  play: () => number;
+  /** For the music: which bars of the tune, and whether the drums join in. */
+  bars?: { first: number; count: number; drums: boolean };
+}
+
+/** One of the sound effects, played as the game would with these arguments. */
+const fx = <K extends keyof Sfx>(name: string, from: K, ...args: Parameters<Sfx[K]>): BoardSound => ({
+  name,
+  from,
+  play: () => {
+    stopBars();
+    return listenTo(() => (sfx[from] as (...a: unknown[]) => void)(...args));
+  },
+});
+
+const music = (name: string, first: number, count: number, drums = false): BoardSound => ({
+  name,
+  from: 'music',
+  bars: { first, count, drums },
+  play: () => playBars(first, count, drums),
+});
+
+const NTH = ['the lowest', 'the second', 'the third', 'the fourth', 'the fifth', 'the sixth', 'the seventh', 'the highest'];
+
+export const SOUND_BOARD: Array<{ heading: string; sounds: BoardSound[] }> = [
+  {
+    heading: 'Drawing',
+    sounds: [
+      fx('A shape lands', 'draw'),
+      fx('Undo', 'undo'),
+      fx('No drawing there', 'deny'),
+      fx('A shape is rubbed out', 'rub'),
+      fx('A pin goes in', 'pin'),
+      fx('A pin comes out', 'unpin'),
+      fx('Let go', 'letGo'),
+      fx('A rope is tied on', 'tie'),
+      fx('Honey takes hold', 'stick'),
+      fx('Elastic lets go, a little', 'boing', 0.5),
+      fx('Elastic lets go, a lot', 'boing', 1.6),
+      fx('Vanishing ink goes', 'vanish'),
+      fx('The mirror draws along', 'reflect'),
+      fx('A stamp is picked up', 'lift'),
+      fx('A stamp is turned', 'notch'),
+      fx('A stamp goes down', 'stamp'),
+    ],
+  },
+  {
+    heading: 'Winning and losing',
+    sounds: [
+      fx('Solved, one star', 'win', 1),
+      fx('Solved, two stars', 'win', 2),
+      fx('Solved, three stars', 'win', 3),
+      fx('A feather for the challenge', 'feather'),
+      fx('A new sticker', 'sticker'),
+      fx('The attempt is lost', 'lose'),
+      fx('A flag goes up', 'flag'),
+      fx('Chain reaction, first link', 'link', 1),
+      fx('Chain reaction, fifth link', 'link', 5),
+      fx('Chain reaction, tenth link', 'link', 10),
+    ],
+  },
+  {
+    heading: 'Hens, chicks and eggs',
+    sounds: [
+      fx('The hen clucks', 'cluck'),
+      fx('Corn is pecked up', 'peck'),
+      fx('The hen hops, on the endless climb', 'hop'),
+      fx('A chick sets off', 'peep'),
+      fx('A chick catches up', 'peepHome'),
+      fx('An egg takes a knock', 'chip'),
+      fx('An egg breaks', 'crack'),
+      fx('A tap from inside an egg', 'pip'),
+      fx('An egg hatches', 'hatch'),
+      fx('A bird goes under', 'gulp'),
+      fx('A bird gets singed', 'singe'),
+    ],
+  },
+  {
+    heading: 'Other animals',
+    sounds: [
+      fx('The fox hops over something', 'leap'),
+      fx('The fox is hit', 'yelp', false),
+      fx('The fox runs off', 'yelp', true),
+      fx('The goat lowers his horns', 'bleat'),
+      fx('The goat butts', 'butt'),
+      fx('The crow takes off', 'caw'),
+      fx('The crow\u2019s wings', 'flap'),
+      fx('Bees come out', 'swarm'),
+      fx('Bees about', 'hum'),
+      fx('The mole is coming', 'tremble'),
+      fx('The mole pops up', 'moleUp', false),
+      fx('The mole throws something', 'moleUp', true),
+      fx('The mole bumps his head', 'moleBonk'),
+      fx('The pig smells corn', 'oink'),
+      fx('The pig eats', 'munch'),
+      fx('The pig is content', 'snort'),
+      fx('The sheepdog barks', 'bark'),
+      fx('A sheep takes fright', 'baa'),
+    ],
+  },
+  {
+    heading: 'Water, mud and ice',
+    sounds: [
+      fx('Into the pond, something small', 'splash', 0.2),
+      fx('Into the pond, something big', 'splash', 1),
+      fx('Into the mud, something small', 'splat', 0.2),
+      fx('Into the mud, something big', 'splat', 1),
+      fx('High water is on its way', 'countDown'),
+      fx('The water rises', 'gurgle'),
+      fx('A snowball grows', 'crunch'),
+      fx('Ice drips', 'drip'),
+      fx('Ice melts away', 'meltedAway'),
+      fx('A watering can pours', 'pour'),
+      fx('A geyser comes to the boil', 'rumble'),
+      fx('A geyser goes off', 'spout'),
+    ],
+  },
+  {
+    heading: 'Fire and weather',
+    sounds: [
+      fx('Something catches fire', 'ignite'),
+      fx('It burns', 'crackle'),
+      fx('A fire is put out', 'hiss'),
+      fx('A balloon bursts', 'pop'),
+      fx('A rocket\u2019s fuse', 'fizz'),
+      fx('A rocket takes off', 'whoosh'),
+      fx('A rocket goes bang', 'bang'),
+      fx('Kernels in the heat', 'sizzle'),
+      fx('A kernel pops', 'popCorn'),
+      fx('Lightning is on its way', 'brew'),
+      fx('Thunder', 'thunder'),
+    ],
+  },
+  {
+    heading: 'Machines',
+    sounds: [
+      fx('A button goes down', 'press'),
+      fx('A button comes up', 'release'),
+      fx('A gate opens', 'gate', true),
+      fx('A gate closes', 'gate', false),
+      fx('A gate drops shut', 'shut'),
+      fx('Metal meets a magnet, gently', 'clank', 0.2),
+      fx('Metal meets a magnet, hard', 'clank', 1),
+      fx('The power comes on', 'powerUp'),
+      fx('The power goes off', 'powerDown'),
+      fx('A wire gets wet', 'shortOut'),
+      fx('A conveyor belt turns round', 'turnRound'),
+      fx('A windmill\u2019s sail goes by', 'sweep'),
+      fx('A windmill is held up', 'jam'),
+      fx('A wheel goes on its hub', 'mountUp'),
+      fx('Two wheels mesh', 'meshUp'),
+      fx('A hub winds up a gate', 'windUp'),
+      fx('A lift moves', 'creak'),
+      fx('The scales go over', 'sway'),
+      fx('The scales hang level', 'trueUp'),
+      fx('A lift\u2019s rope gives way', 'part'),
+      fx('The house on wheels rolls', 'axle'),
+      fx('A tractor starts up', 'crank'),
+      fx('The tractor drives', 'putter'),
+      fx('The tractor cuts out', 'conk'),
+      fx('The board tips', 'tipBoard'),
+      fx('A turnstile clicks', 'ratchet'),
+      fx('Through a one-way platform', 'slipThrough'),
+      fx('A trampoline', 'spring'),
+      fx('A slingshot is pulled a little', 'stretch', 0.3),
+      fx('A slingshot is pulled far', 'stretch', 1),
+      fx('A slingshot lets fly', 'twang', 1),
+      fx('Through a burrow, slowly', 'burrow', 0.2),
+      fx('Through a burrow, fast', 'burrow', 1),
+      fx('Scissors are about to snap', 'tick'),
+      fx('Scissors snap shut', 'snip'),
+      fx('Scissors cut a line', 'cut'),
+    ],
+  },
+  {
+    heading: 'Breaking',
+    sounds: [
+      fx('Glass cracks', 'chink'),
+      fx('Glass shatters', 'shatter'),
+      fx('A thin plank snaps', 'snapPlank'),
+      fx('A crate splits', 'split'),
+      fx('A crate is smashed', 'smash'),
+    ],
+  },
+  {
+    heading: 'Growing',
+    sounds: [
+      fx('A mushroom makes something big', 'swell'),
+      fx('A mushroom makes something small', 'shrink'),
+      fx('A seed wakes up', 'sprout'),
+      fx('A leaf unfolds', 'rustle'),
+      fx('A vine flowers', 'bloom'),
+      fx('A vine is cut', 'snapStem'),
+      fx('Light falls on a bud', 'shimmer'),
+      fx('A sunflower opens', 'sunflower'),
+    ],
+  },
+  {
+    heading: 'Bells',
+    sounds: [...NTH.map((nth, i) => fx(`Bell ${i + 1}, ${nth}`, 'bell', i + 1, 0.6)), fx('A wrong note in a tune', 'bell', 3, 0.6, 0, true)],
+  },
+  {
+    heading: 'Music',
+    sounds: [music('The tune, how it begins', 0, 4), music('The whistled part', 16, 4), music('With drums, for a boss', 0, 4, true)],
+  },
+];

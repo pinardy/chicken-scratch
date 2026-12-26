@@ -1,0 +1,40 @@
+/* -------------------------------------------- remix, on the win card */
+
+/* A third small button beside Replay and Share: all three give a little so that they still go side by side. */
+.sheet-extras:has(.btn-remix) .btn {
+  gap: 0.3rem;
+  padding-inline: 0.5rem;
+}
+
+/* Something it couldn't do. */
+.sheet-trouble {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.sheet-extras:has(.sheet-trouble) {
+  flex-wrap: wrap;
+}
+
+/* On a narrow board there is room for their words or their pictures, and the words say more. */
+@container board (max-width: 23rem) and (min-height: 30.01rem) {
+  .sheet-extras:has(.btn-remix) .btn svg {
+    display: none;
+  }
+}
+
+/*
+  A small board has the small buttons as icons in the corners beside the stars (win.css), where there is room for two.
+  Remix is to be had from My levels as well, so it is the one to go, and Share keeps its corner.
+*/
+@container board (max-height: 30rem) {
+  .sheet .sheet-extras .btn-remix,
+  .sheet .sheet-extras .sheet-trouble {
+    display: none;
+  }
+
+  .sheet .sheet-extras .btn:has(+ .btn-remix) {
+    margin-left: auto;
+  }
+}

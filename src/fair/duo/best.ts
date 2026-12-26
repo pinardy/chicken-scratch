@@ -1,3 +1,5 @@
+import { nudgeStickers } from '../../stickers/store';
+
 /** What two players have done together and against each other, kept on the device. Free of the engine, as the hub loads it. */
 const KEY = 'chicken-scratch.duo.v1';
 
@@ -27,6 +29,11 @@ export function loadDuo(): DuoLog {
   } catch {
     /* nothing there that can be read */
   }
+  return cleanDuo(saved);
+}
+
+/** Whatever was saved may be anything. What doesn't look like a score is left out. */
+export function cleanDuo(saved: unknown): DuoLog {
   const { stars, wins, next } = record(saved);
   const log: DuoLog = { stars: {}, matches: 0, wins: [0, 0], next: count(next) };
   for (const id of TOGETHER_IDS) {
@@ -46,6 +53,7 @@ function save(log: DuoLog): DuoLog {
   } catch {
     /* counts for this visit only */
   }
+  nudgeStickers();
   return log;
 }
 

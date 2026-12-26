@@ -11,6 +11,7 @@ import { gravityOf } from '../../game/moon';
 import { PUFF } from '../../game/popcorn';
 import type { LevelDef, PieceDef } from '../../game/types';
 import { CrowFields, DogFields, GoatFields, MoleFields, PigFields, SheepFields } from './AnimalFields';
+import { BudFields, SpotlightFields } from './BeamFields';
 import { BellFields } from './BellFields';
 import { CanFields, VineFields } from './VineFields';
 import { BeltFields } from './BeltFields';
@@ -20,6 +21,7 @@ import { CoatField, takesCoat } from './CoatField';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
 import { GeyserFields } from './GeyserFields';
+import { ScaleFields } from './ScaleFields';
 import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
@@ -32,6 +34,7 @@ import { OnewayFields, TurnstileFields } from './OnewayFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
+import { TractorFields } from './TractorFields';
 
 interface Props {
   level: LevelDef;
@@ -472,6 +475,8 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <OnewayFields p={p} onChange={onChange} />;
     case 'turnstile':
       return <TurnstileFields p={p} onChange={onChange} />;
+    case 'tractor':
+      return <TractorFields p={p} onChange={onChange} />;
     case 'rocket':
       return (
         <>
@@ -520,6 +525,12 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <VineFields p={p} onChange={onChange} />;
     case 'can':
       return <CanFields p={p} onChange={onChange} />;
+    case 'scale':
+      return <ScaleFields p={p} onChange={onChange} />;
+    case 'spotlight':
+      return <SpotlightFields p={p} onChange={onChange} />;
+    case 'bud':
+      return <BudFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

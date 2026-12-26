@@ -21,6 +21,7 @@ import { isCorn, rollOf } from './popcorn';
 import { shapeSling } from './sling';
 import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
+import { shapeTractor } from './tractor';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
 
@@ -63,6 +64,9 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'cart':
       zone = shapeCart(body, def.id, s, mat);
+      break;
+    case 'tractor':
+      shapeTractor(body, def, mat);
       break;
     case 'box':
       if (def.bees) shapeHive(body, def, mat);

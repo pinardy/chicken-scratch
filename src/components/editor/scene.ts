@@ -80,6 +80,10 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   geyser: { geyser: { every: 4, lasts: 1.5, high: 1.1 } },
   dog: { faces: 'right' },
   sheep: { faces: 'right' },
+  // Smaller than any that can be built, so that all of it fits: post, beam, pans and dial.
+  scale: { shape: { kind: 'box', w: 0.3, h: 1.1 }, scale: { arm: 0.78, drop: 0.5 } },
+  spotlight: { shape: { kind: 'box', w: 0.9, h: 0.9 }, angle: -40 },
+  bud: { shape: { kind: 'box', w: 1.2, h: 1.2 } },
   // He looks to where he takes things.
   crow: { drops: [99, 0] },
   // No marker for how far it can fall.
@@ -117,13 +121,18 @@ function pictures(): Sheet {
     if (p.geyser) p.y = y - 0.6;
     // With its wheel just above it, and both in the middle of the cell.
     if (p.lift) [p.y, p.lift] = [y - 0.6, { top: y + 0.45 }];
+    // With its dial, which stands over the beam.
+    if (p.scale) p.y = y - 0.5;
     const b = boundsOf(p);
     if (p.lift) b.y1 = y + 0.95;
+    if (p.scale) b.y1 = y + 1.05;
     // The arrows round a motor.
     if (p.hub) [b.x0, b.x1] = [b.x0 - 0.25, b.x1 + 0.25];
     const x1 = b.x1 + (p.wind?.reach ?? 0);
     // With the jet, which stands over its lower half.
     if (p.geyser) b.y1 = y + 0.95;
+    // With a stub of its beam.
+    if (p.beam) [b.x1, b.y1] = [b.x1 + 0.35, b.y1 + 0.45];
     at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
     return p;
   });
@@ -133,6 +142,7 @@ function pictures(): Sheet {
   if (game?.hatching) game.hatching.ring = false;
   if (game?.popcorn) game.popcorn.ring = false;
   if (game?.vines) game.vines.pictured = true;
+  if (game?.beams) game.beams.pictured = true;
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });
 }

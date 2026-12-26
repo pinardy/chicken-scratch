@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **376 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
+- 🧩 **394 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -64,15 +64,22 @@ A draw-to-solve physics puzzle game with chickens.
 - 🍿 **Popcorn:** keep a kernel hot until it pops, and gives everything around it a push
 - 🐕 **Sheepdog and sheep:** he runs to where your line ends, and the sheep run from him
 - 🔔 **Bells:** ring them in the right order to play a tune
+- 🧮 **Scales:** draw exactly the right weight, and they hang level
+- 🌻 **Sunbeams:** your lines are mirrors, so send the light round the corner to the bud
+- 🚜 **Tractor:** draw it a pair of wheels, and off it goes
 - 🎡 **County fair:** thunder, bees, mushrooms, moles and pigs, all mixed up
 - 📐 **Tilt:** tip the whole board with two buttons, the arrow keys or your phone
 - 🦊 **Boss levels:** a tough one at the end of every chapter, some with a big, clever fox
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
 - 📅 **Daily puzzle:** a familiar level with a twist every day, and a streak to keep up
 - 🛝 **Free play:** a yard full of toys, and nothing to solve
-- 🎪 **Fairground:** set off the longest chain reaction, climb as high as you can, play a round of golf, or run the gauntlet: five levels on one pot of ink and three lives
+- 🎪 **Fairground:** set off the longest chain reaction, climb as high as you can, play a round of golf, run the gauntlet of five levels on one pot of ink and three lives, or take on the bosses you have beaten against the clock
 - 👫 **Two players on one device:** solve a board together, or play hen against fox
 - 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
+- 🏁 **Race your best:** play a level again next to the shadow of your best run
+- 📒 **Sticker book:** 36 stickers for feats, finds and mischief, six of them a secret
+- 🎛️ **Remix:** open a level you have solved in the editor and make it your own
+- 💾 **Save code:** back up your game, or take it along to another device
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear
 - 🔨 **Level editor:** build your own levels and send them to friends as a link
 - ↩️ **Undo:** take back your last shape and try it another way

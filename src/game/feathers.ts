@@ -1,4 +1,5 @@
 import { LEVELS } from './levels';
+import { isLevelId } from './storage';
 import type { LevelDef } from './types';
 
 /*
@@ -19,6 +20,9 @@ export function loadFeathers(): Feathers {
     return new Set();
   }
 }
+
+/** The same from something that may be anything (a save code): ids only, each once. Null if it is no list. */
+export const cleanFeathers = (data: unknown): string[] | null => (Array.isArray(data) ? [...new Set(data.slice(0, 5000).filter(isLevelId))] : null);
 
 export function saveFeathers(f: Feathers): void {
   try {

@@ -17,6 +17,7 @@ import { BOARD_H, BOARD_W, type InkChoice, type LevelDef, type PieceDef, type Ve
 import { PlayIcon, TrashIcon, UndoIcon } from '../editor/icons';
 import { BackIcon, RestartIcon } from '../icons';
 import { InkPicker } from '../InkPicker';
+import { inkForKey } from '../inkPots';
 import { SettingsButton } from '../Settings';
 import { useDrawingInput } from '../useDrawingInput';
 import { useGameLoop } from '../useGameLoop';
@@ -566,7 +567,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     if (key === ' ' && !onButton) toggleTime();
     else if (key === 'r') again();
     else if (key === 's') toggleSlow();
-    else if (key >= '1' && key <= String(INK_IDS.length)) setInk(INK_IDS[Number(key) - 1]);
+    else if (inkForKey(key, INK_IDS)) setInk(inkForKey(key, INK_IDS)!);
     else if (key === 'escape') sel ? setSel(null) : onBack();
     else if (!sel || el?.matches('input')) return;
     else if (key === 'arrowleft') nudge(-by, 0);

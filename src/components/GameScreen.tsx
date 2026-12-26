@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { describeBeams } from '../game/beams';
 import { describeBees } from '../game/bees';
 import { describeBells } from '../game/bells';
 import { describeBelts } from '../game/belts';
@@ -19,6 +20,7 @@ import { describeGears } from '../game/gears';
 import { describeNight } from '../game/lights';
 import { describeIce } from '../game/melt';
 import { describeLifts } from '../game/lifts';
+import { describeScales, readScales } from '../game/scales';
 import { describeMills } from '../game/mills';
 import { describeOneways } from '../game/oneway';
 import { describeTurnstiles } from '../game/turnstile';
@@ -38,6 +40,7 @@ import { describeSlings } from '../game/sling';
 import { describeSnips } from '../game/snips';
 import { describeStamps } from '../game/stamps';
 import { describeTilt } from '../game/tilt';
+import { describeTractors } from '../game/tractor';
 import { describeMud } from '../game/mud';
 import { describeMushrooms } from '../game/mushrooms';
 import { describeSnow } from '../game/snow';
@@ -62,13 +65,17 @@ import { HintNote } from './HintNote';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
 import { InkPicker } from './InkPicker';
+import { inkForKey } from './inkPots';
 import { BackIcon, HintIcon, LetGoIcon, ReplayIcon, RestartIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { PinStat } from './PinStat';
+import { RemixButton } from './Remix';
 import { ReplayNote } from './ReplayNote';
 import { SettingsButton } from './Settings';
 import { ShareWin } from './ShareWin';
 import { StampTray, stampNote } from './StampTray';
+import { StickerRow } from './stickers/StickerRow';
+import { useStickers } from './stickers/useStickers';
 import { TallControls, useFlagNote } from './Tall';
 import { TiltControls, useTilt } from './TiltControls';
 import { TuneStrip } from './Tune';
@@ -77,6 +84,7 @@ import { useGameLoop } from './useGameLoop';
 import { useHint } from './useHint';
 import { useLookAround } from './useLookAround';
 import { useNoteSpot } from './useNoteSpot';
+import { useRace } from './race/useRace';
 import { ownAttempt, useReplay } from './useReplay';
 import { useStamps } from './useStamps';
 import { UNDO_LABEL, useUndo } from './useUndo';
@@ -91,7 +99,7 @@ interface Daily {
 /** Ink golf: ink is what counts, going back has a price, and a hole has readouts and a win card of its own. */
 export interface GolfRules {
   /** In place of the shapes, time and stars. `spent` goes on what shows the ink (see spentWriter in Bonus.tsx). */
-  stats: (spent: Ref<HTMLSpanElement>, pinsLeft: number) => ReactNode;
+  stats: (spent: Ref<HTMLSpanElement>, pinsLeft: number, more: { time: Ref<HTMLElement>; eraser: ReactNode }) => ReactNode;
   /** In place of the win card. */
   card: (win: { extras: ReactNode; cheering: boolean; restart: () => void }) => ReactNode;
   cheer: Cheer;
@@ -109,8 +117,8 @@ export interface GolfRules {
 
 /** The gauntlet: one pot of ink and a few lives for several levels in a row, so nothing can be taken back. */
 export interface GauntletRules extends Pick<GolfRules, 'stats' | 'card' | 'cheer'> {
-  /** What the pot held when the run began, in metres. The level's `inkLimit` is what was left of it when the attempt did. */
-  pot: number;
+  /** What the pot held when the run began, in metres. The level's `inkLimit` is what was left of it when the attempt did. Left out where each level has its own ink. */
+  pot?: number;
   /** The player has done something, or that attempt was lost. */
   onMove: (attempt: Attempt) => void;
   /** They want to start over: the level to do that with, or null if that is not on. */
@@ -118,10 +126,13 @@ export interface GauntletRules extends Pick<GolfRules, 'stats' | 'card' | 'cheer
   /** What starting over costs once there is something on the board, in words, and whether the run is over then. */
   price: string;
   last: boolean;
-  /** In place of the card for a lost attempt. */
-  lost: (message: string, restart: () => void) => ReactNode;
+  /** In place of the card for a lost attempt. `toFlag` where there is a flag to go on from. */
+  lost: (message: string, restart: () => void, toFlag?: () => void) => ReactNode;
   /** What to suggest once the board has gone still without a win. */
   settled: (game: Attempt) => string;
+  /** The boss rush: nothing is hinted at, and a tall board's flags can be gone back to. `onFlag` gets the attempt that was given up for it. */
+  noHint?: boolean;
+  onFlag?: (attempt: Attempt) => void;
 }
 
 interface Props {
@@ -142,6 +153,8 @@ interface Props {
   nav?: ReactNode;
   /** What the latest solve added to the hen collection, if it earned any new stars. */
   reward: Reward | null;
+  /** For built-in levels: a copy of this one is among the player's own now, to be opened in the editor. */
+  onRemix?: (id: string) => void;
 }
 
 /** What to do next while a pin level is held still. */
@@ -170,7 +183,7 @@ function settledNote({ inkOut, drawn, eraser, slings, flags }: Game, canGoToFlag
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
 }
 
-export default function GameScreen({ level, number, custom, journey, best, feather = false, onBack, onSolved, onNext, nav, reward }: Props) {
+export default function GameScreen({ level, number, custom, journey, best, feather = false, onBack, onSolved, onNext, nav, reward, onRemix }: Props) {
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
@@ -197,7 +210,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
 
   const gauntlet = custom?.gauntlet;
   const house = golf ?? gauntlet;
-  const { onMove, onAgain } = gauntlet ?? {};
+  const { onMove, onAgain, onFlag } = gauntlet ?? {};
   useEffect(() => {
     if (!game.playback) onMove?.(game);
   }, [game, hud.status, hud.shapes, hud.pins, hud.rubs, hud.shots, onMove]);
@@ -225,14 +238,16 @@ export default function GameScreen({ level, number, custom, journey, best, feath
         setInk(next.inkPick);
         overlayRef.current.ghost = ghostAfterUndo(overlayRef.current.ghost ?? [], game);
         if (flag) cameraRef.current?.release();
+        if (flag) onFlag?.(game);
         onGoBack?.(next.drawn.length > 0);
         reset(next, true);
         setGame(next);
       },
-      [game, reset, overlayRef, cameraRef, onGoBack],
+      [game, reset, overlayRef, cameraRef, onGoBack, onFlag],
     ),
-    gauntlet !== undefined,
+    gauntlet ? (onFlag ? 'undo' : true) : false,
   );
+  const stickers = useStickers(game, result, hud.status, told, custom);
 
   const hint = useHint(game, {
     shapes: hud.shapes + hud.shots,
@@ -264,6 +279,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   );
   const goingOn = replay.playing ? hud.status !== 'won' : hud.status === 'running' && !hud.waiting && (!hud.settled || game.restless);
   const fast = useFastForward(game, goingOn, fastRef);
+  const race = useRace(game, { kept: !custom, fresh: hud.status === 'ready' && hud.shapes === 0, result, overlayRef, low: view.low });
 
   // ---- pin levels: the board is held still until the player lets go
   const pinsLeft = (level.pins ?? 0) - hud.pins;
@@ -312,8 +328,8 @@ export default function GameScreen({ level, number, custom, journey, best, feath
         letGo();
       } else if ((e.key === 'g' || e.key === 'G') && game.flags) toFlag();
       else if (e.key === 'r' || e.key === 'R') restart();
-      else if (e.key === 'h' || e.key === 'H') hint.ask();
-      else if (e.key >= '1' && e.key <= String(inks.length) && !over) setInk(inks[Number(e.key) - 1]);
+      else if ((e.key === 'h' || e.key === 'H') && !gauntlet?.noHint) hint.ask();
+      else if (!over && inkForKey(e.key, inks)) setInk(inkForKey(e.key, inks)!);
       else if (e.key === 'Escape' && eraser.on) eraser.toggle();
       else if (e.key === 'Escape' && hint.on && !over) hint.close();
       else if (e.key === 'Escape') {
@@ -324,7 +340,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [game, restart, undo, toFlag, onBack, onNext, result, letGo, inks, over, hint, eraser]);
+  }, [game, restart, undo, toFlag, onBack, onNext, result, letGo, inks, over, hint, eraser, gauntlet?.noHint]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
   const onStart = () => {
@@ -413,7 +429,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
 
         <TiltControls tilt={tilt} />
         <StampTray game={game} hands={hands} ink={ink} wanted={hint.stamp} />
-        {house?.stats(spentRef, pinsLeft)}
+        {house?.stats(spentRef, pinsLeft, { time: timeRef, eraser: eraser.total > 0 && <EraserStat eraser={eraser} /> })}
         {!house && <dl className="stats">
           <div>
             <dt>Shapes</dt>
@@ -468,7 +484,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
             <UndoIcon />
             <span className="btn-label">Undo</span>
           </button>}
-          <button
+          {!gauntlet?.noHint && <button
             className={`btn btn-hint${hint.on ? ' btn-on' : ''}`}
             aria-pressed={hint.on}
             aria-label="Hint"
@@ -478,17 +494,18 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           >
             <HintIcon />
             <span className="btn-label">Hint</span>
-          </button>
+          </button>}
           <FastForwardButton fast={fast} />
           <SettingsButton onOpen={() => fast.throttle.off()} />
         </div>
       </section>
 
-      {level.inkLimit !== undefined && <InkGauge ref={gaugeRef} limit={gauntlet?.pot ?? level.inkLimit} shared={gauntlet !== undefined} look={inkLook(ink)} />}
+      {level.inkLimit !== undefined && <InkGauge ref={gaugeRef} limit={gauntlet?.pot ?? level.inkLimit} shared={gauntlet?.pot !== undefined} look={inkLook(ink)} />}
 
       <section className="stage" ref={stageRef}>
         <div className="board" ref={boardRef}>
           <canvas ref={matRef} className="board-layer" aria-hidden />
+          {race.layer}
           <canvas
             ref={liveRef}
             className="board-layer board-live"
@@ -520,10 +537,12 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.ice && describeIce(game.ice),
               game.mills?.mills.length && describeMills(game.mills),
               game.gears && describeGears(game.gears),
+              game.tractors && describeTractors(game.tractors),
               game.turnstiles && describeTurnstiles(game.turnstiles),
               game.oneways && describeOneways(level.pieces),
               game.mirror && describeMirror(),
               game.lifts && describeLifts(game.lifts),
+              game.scales && describeScales(game.scales),
               level.dark && describeNight(level.pieces),
               level.moon && describeMoon(),
               game.slings && describeSlings(game.slings),
@@ -542,6 +561,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.herd && describeHerd(game.herd),
               game.cans && describeCans(game.cans),
               game.vines && describeVines(game.vines),
+              game.beams && describeBeams(game.beams),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs?.eggs[0] && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
@@ -582,12 +602,17 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               {!over && (hud.flood === 'rising' ? 'The water is coming up.' : hud.flood === 'full' && 'The water has stopped rising.')}
             </p>
           )}
+          {game.scales && (
+            <p className="hidden-text" role="status">
+              {!over && hud.settled && readScales(game.scales)}
+            </p>
+          )}
           <p className="hidden-text" role="status">
             {replay.told}
           </p>
           {replay.playing && <ReplayNote onStop={replay.stop} />}
 
-          {lost && gauntlet?.lost(game.lostMessage, restart)}
+          {lost && gauntlet?.lost(game.lostMessage, restart, canGoToFlag && !rewinding ? toFlag : undefined)}
           {lost && !gauntlet && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} price={golf?.price} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} onFlag={canGoToFlag && !rewinding ? toFlag : undefined} />}
           {cheering && cheer && <Confetti cheer={cheer} layer="behind" />}
           {result && house?.card({ extras: replayButton, cheering, restart })}
@@ -599,12 +624,19 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               reward={reward}
               bonus={bonus}
               hadFeather={featherAtStart.current}
-              note={journey?.note ?? custom?.daily?.note}
+              note={
+                <>
+                  {race.line}
+                  {journey?.note ?? custom?.daily?.note}
+                  <StickerRow ids={stickers} cheering={cheering} />
+                </>
+              }
               cheering={cheering}
               extras={
                 <>
                   {replayButton}
                   <ShareWin game={game} result={result} number={number} link={custom?.link} daily={custom?.daily?.date} />
+                  {onRemix && <RemixButton level={level} onMade={onRemix} />}
                 </>
               }
               onRestart={restart}

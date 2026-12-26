@@ -46,7 +46,9 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
   // Water from a can has to get where it is going before there is a roof over that.
   // What is given power sets to work at once, whether or not everybody is in place for it.
   // And a tune has its notes in order, and a sheepdog who hears the next order drops what he was doing.
-  const timed = level.tune !== undefined || level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom || p.shape.kind === 'dog' || p.pours);
+  // And a bud has to have had its light before the mirror moves on.
+  // The pan of a pair of scales that a shape is drawn into is somewhere else a moment later.
+  const timed = level.tune !== undefined || level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom || p.shape.kind === 'dog' || p.pours || p.bud || p.scale);
   // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
   const brief = inks.includes('vanish');

@@ -19,6 +19,7 @@ import { paintNightMirror } from './mirror';
 import { hubPath } from './gears';
 import { onewayMarks } from './oneway';
 import { piecePath } from './pieces';
+import { outlineScales } from './scales';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
 import { paintUpside } from './upside';
 import { outlineVines } from './vine';
@@ -77,6 +78,7 @@ export class NightPainter {
       for (const p of game.pieces) if (!isStill(p.def) && p.body.isActive()) this.outline(n, game, p, goals.has(p.def.id));
       paintNightJets(n, game);
       outlineVines(n, game, N.rim);
+      outlineScales(n, game, N.rim);
       corn(n);
       n.globalAlpha = 0.7;
       ink(n);
@@ -222,7 +224,7 @@ function polygons(c: CanvasRenderingContext2D, all: Vec[][]): void {
 }
 
 const posed = ({ x, y }: Pose): Vec => [x, y];
-const isFuse = (l: Light) => l.item === null;
+const isFuse = (l: Light) => l.item === null && !l.pool;
 /** Whether it stays as it is for the whole attempt. */
 const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox' && !isAnimal(def.shape);
 

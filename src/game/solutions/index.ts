@@ -48,6 +48,9 @@ import { POPCORN_SOLUTIONS } from './popcorn';
 import { SHEEP_SOLUTIONS } from './sheep';
 import { BELL_SOLUTIONS } from './bells';
 import { COUNTY_SOLUTIONS } from './county';
+import { SCALE_SOLUTIONS } from './scales';
+import { BEAM_SOLUTIONS } from './beams';
+import { TRACTOR_SOLUTIONS } from './tractor';
 import { NIGHT_SOLUTIONS } from './night';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
@@ -143,6 +146,9 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...SHEEP_SOLUTIONS,
   ...BELL_SOLUTIONS,
   ...COUNTY_SOLUTIONS,
+  ...SCALE_SOLUTIONS,
+  ...BEAM_SOLUTIONS,
+  ...TRACTOR_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
   ...NIGHT_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,

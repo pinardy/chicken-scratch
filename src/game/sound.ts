@@ -28,8 +28,26 @@ export function setVibrationOn(value: boolean): void {
   if (value) buzz(20);
 }
 
+/**
+ * Set while the sound board plays one of these to be listened to: then the setting doesn't count, nothing buzzes, and
+ * how long it all takes is noted.
+ */
+let audition: { ends: number } | null = null;
+
+/** Play something from `sfx` whether or not the sound is on, as the sound board does. Returns how many seconds it runs. */
+export function listenTo(play: () => void): number {
+  const mine = (audition = { ends: 0 });
+  try {
+    play();
+  } finally {
+    audition = null;
+  }
+  return mine.ends;
+}
+
 function note(freq: number, at: number, length: number, type: OscillatorType, peak: number, slideTo?: number): void {
-  if (!isSoundOn()) return;
+  if (audition) audition.ends = Math.max(audition.ends, at + length);
+  else if (!isSoundOn()) return;
   try {
     const audio = getAudio();
     if (!audio) return;
@@ -55,7 +73,8 @@ function note(freq: number, at: number, length: number, type: OscillatorType, pe
  * (Hz), `swell` how long it takes to get loud (s).
  */
 function hush(at: number, length: number, tone: number, peak: number, narrow = 1, swell = Math.min(0.02, length / 4)): void {
-  if (!isSoundOn()) return;
+  if (audition) audition.ends = Math.max(audition.ends, at + length);
+  else if (!isSoundOn()) return;
   try {
     const audio = getAudio();
     if (!audio) return;
@@ -81,7 +100,7 @@ function hush(at: number, length: number, tone: number, peak: number, narrow = 1
 }
 
 function buzz(pattern: number | number[]): void {
-  if (!isVibrationOn()) return;
+  if (!isVibrationOn() || audition) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
@@ -325,6 +344,22 @@ export const sfx = {
     note(130, 0, 0.3, 'triangle', 0.07, 92);
     note(205, 0.04, 0.24, 'triangle', 0.03, 150);
   },
+  /** The engine of a tractor catches: three coughs, each a little surer than the last. */
+  crank(): void {
+    note(62, 0, 0.09, 'triangle', 0.03, 48);
+    note(70, 0.13, 0.09, 'triangle', 0.04, 52);
+    note(80, 0.24, 0.12, 'triangle', 0.05, 58);
+  },
+  /** And one putt of it as it drives: low and soft, with a little tick of the valve on top. */
+  putter(): void {
+    note(78, 0, 0.08, 'triangle', 0.04, 54);
+    note(190, 0.005, 0.03, 'square', 0.004, 150);
+  },
+  /** And it cuts out: two putts that sink, and no third. */
+  conk(): void {
+    note(70, 0, 0.1, 'triangle', 0.04, 46);
+    note(54, 0.16, 0.16, 'triangle', 0.035, 34);
+  },
   /** An axle that could do with a drop of oil: two thin squeaks, up and down, barely there. */
   axle(): void {
     note(1240, 0, 0.09, 'triangle', 0.014, 1480);
@@ -334,6 +369,17 @@ export const sfx = {
   creak(): void {
     note(330, 0, 0.11, 'triangle', 0.016, 375);
     note(290, 0.09, 0.13, 'triangle', 0.012, 250);
+  },
+  /** The beam of a pair of scales goes over: brass on its pin, low and slow, barely there. */
+  sway(): void {
+    note(245, 0, 0.16, 'triangle', 0.016, 205);
+    note(520, 0.03, 0.09, 'sine', 0.006, 470);
+  },
+  /** And comes to hang level: the little bell on the post, once and clear. */
+  trueUp(): void {
+    note(1568, 0, 0.5, 'sine', 0.06, 1560);
+    note(3136, 0, 0.22, 'sine', 0.016, 3130);
+    note(2349, 0.01, 0.3, 'triangle', 0.012, 2340);
   },
   /** The whole board goes over to one side: the planks groan, and the cowbell on it says so. */
   tipBoard(): void {
@@ -412,6 +458,13 @@ export const sfx = {
   feather(): void {
     const drift = [2093, 1760, 1975.53, 1567.98, 2637.02];
     drift.forEach((f, i) => note(f, 0.55 + i * 0.09, 0.22, 'sine', 0.06));
+  },
+  /** A sticker for the book, `at` seconds from now: peeled off its sheet, pressed down, and a glint to go with it. */
+  sticker(at = 0): void {
+    hush(at, 0.11, 2600, 0.05, 1.2, 0.07);
+    note(240, at + 0.13, 0.09, 'sine', 0.1, 130);
+    note(1318.51, at + 0.2, 0.12, 'triangle', 0.05);
+    note(1760, at + 0.29, 0.2, 'sine', 0.045);
   },
   /** Something else has been set off in a chain reaction: higher the further down the chain it is, from 1 to 10. */
   link(n: number): void {
@@ -688,6 +741,17 @@ export const sfx = {
   snapStem(): void {
     hush(0, 0.07, 1900, 0.12, 1.4);
     note(330, 0, 0.08, 'triangle', 0.08, 170);
+  },
+  /** Light falls on a bud: a soft glitter, high up. */
+  shimmer(): void {
+    [1568, 2093, 1760, 2637].forEach((f, i) => note(f, i * 0.055, 0.2, 'sine', 0.026));
+    hush(0, 0.3, 6200, 0.012, 1.6, 0.12);
+  },
+  /** The bud has had its light: the sunflower opens, wide and warm. */
+  sunflower(): void {
+    hush(0, 0.22, 2600, 0.03, 0.8, 0.08);
+    [392, 494, 587, 784, 988].forEach((f, i) => note(f, 0.05 + i * 0.06, 0.34, 'triangle', 0.06));
+    note(1976, 0.36, 0.3, 'sine', 0.03);
   },
   /** The big fox took a hit: a thump and a yelp. When it was the last he can take, he whines his way off. */
   yelp(last: boolean): void {

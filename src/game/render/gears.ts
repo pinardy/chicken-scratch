@@ -28,20 +28,21 @@ type Ctx = CanvasRenderingContext2D;
 
 const cogs = new WeakMap<Wheel, Path2D>();
 
-/** Behind the birds and the lines. */
-export function paintGears(ctx: Ctx, game: Game, pose: Pose): void {
+/** Behind the birds and the lines. With `axles`, the wheels of tractors, which have their turn later (tractor.ts). */
+export function paintGears(ctx: Ctx, game: Game, pose: Pose, axles = false): void {
   const { gears } = game;
   if (!gears) return;
-  for (const h of gears.hubs) if (h.body.isActive()) paintHub(ctx, h, turnOf(h, game));
+  for (const h of gears.hubs) if (h.body.isActive() && !h.axle && !axles) paintHub(ctx, h, turnOf(h, game));
   for (const pass of ['shadow', 'body'] as const) {
-    for (const { on, r } of gears.hubs) {
+    for (const { on, r, axle } of gears.hubs) {
       const shape = on?.wheel && game.drawn.find((d) => d.body === on.body);
-      if (!shape || shape.gone) continue;
+      if (!shape || shape.gone || Boolean(axle) !== axles) continue;
       const p = game.pose(shape, pose);
       ctx.save();
       if (pass === 'shadow') ctx.translate(SH[0], SH[1]);
       ctx.translate(p.x, p.y);
       ctx.rotate(p.a);
+      if (on.grown) ctx.scale(on.grown / on.wheel!.r, on.grown / on.wheel!.r);
       if (pass === 'body') paintSpokes(ctx, on.wheel!, r);
       ctx.fillStyle = pass === 'shadow' ? COLORS.shadow : inkLook(shape.ink).edge;
       ctx.fill(cogOf(on.wheel!), 'evenodd');
@@ -55,7 +56,7 @@ export function paintNuts(ctx: Ctx, game: Game): void {
   const { gears } = game;
   if (!gears) return;
   for (const h of gears.hubs) {
-    if (!h.body.isActive()) continue;
+    if (!h.body.isActive() || h.axle) continue;
     const [x, y] = h.at;
     const turn = turnOf(h, game);
     if (h.on) {
@@ -187,7 +188,7 @@ function paintArrow(ctx: Ctx, r: number, way: number): void {
 }
 
 /** Two arrows chasing each other round the hub. The longer they are, the faster it turns. */
-function paintWay(ctx: Ctx, { at: [x, y], r, speed }: Hub): void {
+export function paintWay(ctx: Ctx, { at: [x, y], r, speed }: Pick<Hub, 'at' | 'r' | 'speed'>): void {
   const way = Math.sign(speed);
   const at = r + 0.26;
   const sweep = Math.min(2.2, Math.max(0.7, Math.abs(speed) * 0.9));

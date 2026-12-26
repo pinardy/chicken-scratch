@@ -208,6 +208,11 @@ export function cutAtMills(line: Vec[], mills: ReadonlyArray<Pick<Mill, 'def' | 
       return [w.x, w.y];
     })),
   );
+  return cutAtParts(line, parts, half);
+}
+
+/** The same for any convex, counter-clockwise outlines, given where they are on the board. */
+export function cutAtParts(line: Vec[], parts: Vec[][], half: number): Vec[] | null {
   const path = line.length === 1 ? [line[0], line[0]] : line;
   const runs: Vec[][] = [];
   let run: Vec[] = [];

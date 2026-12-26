@@ -36,6 +36,8 @@ export type GoalKind =
   | 'spin'
   | 'pop'
   | 'ring'
+  | 'balance'
+  | 'bloom'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
   | 'other';
 
@@ -97,6 +99,10 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
       return 'pop';
     case 'rung':
       return 'ring';
+    case 'balanced':
+      return 'balance';
+    case 'bloomed':
+      return 'bloom';
     case 'not':
       if (c.cond.type === 'burning') return 'quench';
       if (c.cond.type !== 'touch') return 'other';
@@ -133,6 +139,8 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'spin', label: 'Get it turning', verb: 'goes round' },
   { kind: 'pop', label: 'Make popcorn', verb: 'pops' },
   { kind: 'ring', label: 'Ring a bell', verb: 'rings' },
+  { kind: 'balance', label: 'Balance the scales', verb: 'hang level' },
+  { kind: 'bloom', label: 'Open a bud', verb: 'opens' },
 ];
 
 /** What ends the attempt. The same conditions, asked the other way round. */
@@ -190,6 +198,8 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   if (kind === 'spin') return level.pieces.filter((p) => p.hub).sort((a, b) => Number(b.hub!.turn === 0) - Number(a.hub!.turn === 0)).map(option(level));
   if (kind === 'pop') return level.pieces.filter((p) => p.pops).map(option(level));
   if (kind === 'ring') return level.pieces.filter((p) => p.bell).map(option(level));
+  if (kind === 'balance') return level.pieces.filter((p) => p.scale).map(option(level));
+  if (kind === 'bloom') return level.pieces.some((p) => p.beam) ? level.pieces.filter((p) => p.bud).map(option(level)) : [];
   if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns || (p.rocket && kind === 'light')).map(option(level));
   if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
@@ -284,6 +294,10 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
       return { type: 'popped', a: first.id };
     case 'ring':
       return { type: 'rung', a: first.id };
+    case 'balance':
+      return { type: 'balanced', a: first.id };
+    case 'bloom':
+      return { type: 'bloomed', a: first.id };
     case 'lit':
       return { type: 'lit', a: first.id };
     case 'quench':
@@ -328,6 +342,10 @@ export function missingFor(kind: GoalKind): string {
       return 'Needs a kernel of popcorn';
     case 'ring':
       return 'Needs a bell';
+    case 'balance':
+      return 'Needs a pair of scales';
+    case 'bloom':
+      return 'Needs a spotlight and a bud';
     case 'light':
     case 'burn':
       return 'Needs something that can burn';
@@ -462,6 +480,10 @@ export function defaultGoal(level: LevelDef): string {
         if (!level.tune) return `Ring ${who}`;
         if (!winsByTune(level)) return `Ring ${who} in the right order`;
         return as.every((a) => level.tune!.includes(a)) ? 'Play the tune on the bells' : 'Play the tune and ring the other bells';
+      case 'balance':
+        return `Balance ${who}`;
+      case 'bloom':
+        return `Shine on ${who} until ${as.length > 1 ? 'they open' : 'it opens'}`;
       case 'lit':
         return `Bring some light to ${who}`;
       case 'rout':

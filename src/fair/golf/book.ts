@@ -1,3 +1,4 @@
+import { nudgeStickers } from '../../stickers/store';
 import { HOLES, mostOf, parOf, scoreOf, sum, tenths, type CourseId } from './score';
 
 /*
@@ -110,4 +111,5 @@ export function saveBook(book: GolfBook): void {
   } catch {
     /* play on without saving */
   }
+  nudgeStickers();
 }

@@ -515,6 +515,28 @@ export const BONUSES: Record<string, Bonus> = {
   'vine-snips': ink(3),
   'vine-bridge': ink(4),
   'vine-boss': straight,
+
+  // ---- scales
+  'scales-fair': straight,
+  'scales-makeweight': dots,
+  'scales-relief': time(3),
+  'scales-tipping': { type: 'without', ink: 'vanish' },
+  'scales-floor': area('Draw only above the beam.', 0, 9.4, 10, 4.6),
+  'scales-weigh-in': ink(6.7),
+  // ---- sunbeams
+  'beam-first': ink(1),
+  'beam-corner': { type: 'shapes', max: 1 },
+  'beam-plumb': ink(1.5),
+  'beam-belt': area('Draw only above the bud.', 0, 7.4, 2.2, 6.6),
+  'beam-lift': straight,
+  'beam-boss': { type: 'shapes', max: 2 },
+  // ---- the tractor
+  'tractor-first': straight,
+  'tractor-step': also('Make it rear up like a horse on the way.', { type: 'tilted', a: 'tractor', min: 30 }),
+  'tractor-beam': { type: 'shapes', max: 1 },
+  'tractor-both': avoid('Keep the tractor from tipping past 25\u00b0.', { type: 'tilted', a: 'tractor', min: 25 }),
+  'tractor-tow': { type: 'shapes', max: 4 },
+  'tractor-boss': time(8.5),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

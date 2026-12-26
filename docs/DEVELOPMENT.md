@@ -38,7 +38,7 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
   chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs, The pond, Rope, Magnets,
   Gates, Crates, Burrows, Honey ink, Conveyor belts, Windmills, Fire, Little followers, Eraser, Slingshot, Scissors, Mud and snow, House on wheels, Four seasons, Contraptions, Lifts, On the moon, Vanishing ink,
-  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
+  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells, Scales, Sunbeams, Tractor. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
 - Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`9` pick an ink (where there is a choice), `←` and `→` tip the board (on tilt levels, for as long as they are held), `E` eraser (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
@@ -73,7 +73,8 @@ A level with an `ink` gives every shape drawn in it that ink. The numbers live i
 ### Ink choice
 
 A level with `inks` lets the player pick an ink before each shape; the first in the list is picked to begin
-with. Each shape keeps the ink it was drawn with. `InkPicker.tsx` holds the buttons.
+with. Each shape keeps the ink it was drawn with. `InkPicker.tsx` holds the buttons, and `inkPots.ts` lays them out: side by side while every pot
+fits at 44 px, in two rows beside the board, and as a strip that scrolls sideways under it. The picked ink is always brought into view.
 
 ### Ink limit
 
@@ -563,6 +564,43 @@ A box with `bell`, its note from 1 to 8, rings when something knocks on it harde
 
 - `tune` on a level is the ids of the bells to ring, in order. A wrong one starts it over. Every note has a sign, so that nobody needs to hear it.
 
+### Scales
+
+A fixed box with `scale` is the post of a pair of scales (`src/game/scales.ts`): a beam `arm` metres to either side, and a pan `drop` metres below each end. The
+condition is `balanced`.
+
+- A metre of plain line is the unit of weight. A hen weighs about 4 of them, a dot a third of one, and balloon ink takes 1.5 off for each metre.
+- Balanced means within 2.5 degrees of level for half a second, something in both pans, and hanging free: nothing on them may touch the ground or be pinned or
+  tied to anything. That is about a quarter of a metre of line to either side.
+- What each pan holds is read from its hinge, so wind, water and balloons count without a special case. Beam and pans are bodies of their own, not pieces, and
+  are put to sleep once they hang still.
+- The tag under a pan says what it holds, and while drawing, one by the dial says what the line in hand will weigh.
+
+### Sunbeams
+
+A fixed box with `beam` is a spotlight: its light leaves the top face and travels that many metres in all, with 16 bounces at most (`src/game/beams.ts`). A box
+with `bud` opens after so many seconds of light, added up. The condition is `bloomed`.
+
+- Drawn lines and metal reflect it, on both sides. Ice ink, glass, ice blocks and water let it through. Everything else stops it. It melts ice and snow, and
+  sets nothing on fire.
+- Light treats a curve as smooth and each side of a corner as a mirror of its own. On a board with a spotlight or a bud, a line that is all but straight becomes
+  straight when it is let go, because nobody draws to the degree.
+- A mirror's angle should come from what it rests on: a shelf, a ramp with a stop, a pin, a lift or a belt.
+- The beam is there before the first shape, and a dashed one shows where the line in hand would send it.
+- At night the spot where a beam lands is a light of 1.2 m (`lit`, foxes, crows).
+
+### Tractor
+
+The shape `tractor` has an axle at each end. A loop drawn round one becomes its wheel, as on a hub (`gears.ts`, with what is the tractor's own in `tractor.ts`).
+`drives` is how fast the engine turns them; without it the axles turn freely, and it is a trailer.
+
+- A tractor lies on its belly, so an arch from the ground over the axle counts as a loop too. A loop round both axles is no wheel.
+- Big wheels are fast and climb steps, small ones are slow and strong. On the farm it gets up slopes of 28 degrees, and up a step of half a wheel's radius.
+- The engine starts when both axles have something, or 3 seconds after the first. It leans on what it can't push, with its wheels still, and cuts out when they
+  have slipped for 4 seconds, so that the board comes to rest.
+- Its wheels don't mesh with those on fixed hubs, and they pass in front of birds, eggs and the ropes tied to it.
+- On the moon, the engine is as much weaker as everything is lighter.
+
 ### At night
 
 On a level with `dark: true` only what is near a light can be seen well. A light is a box with `lamp`, how far it reaches in metres, or
@@ -654,6 +692,49 @@ and played by the real game. Player-made levels never earn stars.
   in `LevelPanel.tsx` or `Inspector.tsx`. A new kind of piece also needs `catalog.ts`, `handles.ts`,
   `shapes.ts` and `goals.ts`, and the sheet in `scene.ts` has to have room for its picture.
 
+- **Boss rush** (`src/fair/rush/`): bosses already beaten in the barn, in a row against the clock. `run.ts` has the rules, the penalty and the
+  medals, `draw.ts` which bosses (today's five by lot, or all of them in the order of the barn), and `store.ts` the runs and records. There is no undo
+  and there are no hints; a slip costs 20 seconds. A run is saved after every boss, and new bosses join by themselves.
+
+### Racing the best run
+
+The inputs of the best win of each built-in level are kept (`src/game/race/`), and the "Race your best" switch plays them on a second board, painted
+faintly behind the real one. That board is never more than paint: the real one doesn't know about it.
+
+- A kept run has a fingerprint of its level, and is played through out of sight before it is shown. One that no longer wins is dropped quietly, so
+  changing a level or the engine is safe.
+- The store holds 1.5 million characters at most, and throws out the oldest first.
+- `pace.ts` puts the shadow away on a device that can't keep up with two boards.
+- Not for daily puzzles, levels that players build, or the fairground.
+
+### Sticker book
+
+`src/stickers/list.ts` has the stickers and what earns each. There are three ways: *proof* reads what other parts of the game have saved, so it also counts
+for what was done long ago; a *tally* is a running total; and a *feat* is noticed as it happens (`feats.ts`, `sitting.ts`). `watch.ts` counts over
+attempts, so that undo and replays count nothing twice. A sticker once earned is never taken away, and a new one is told on the result card, or in a small
+note where there is none. Whatever saves a record that a sticker goes by calls `nudgeStickers()` afterwards. A new booth goes in the list in `saved.ts`.
+
+### Remix
+
+`src/editor/remix.ts` makes a copy of a solved level in My levels. It goes through the editor's checks and the link format, and only a copy that
+comes out just as it went in is handed over. Tall boards are the ones that don't. `tests/remix.test.ts` plays the solution of every other level on its
+copy, so a new level with something the editor can't hold fails there.
+
+### Save code
+
+Settings can write everything a player has into a code or a file, and read one back (`src/save/`, with the format at the top of `format.ts`).
+From the day it ships it is append-only, like the links.
+
+- `carried.ts` lists every saved key: how it is checked, and how what is here and what is in the code become one. Settings of the device stay out.
+  **A new key has to go in one of its two lists**, and a test fails until it does.
+- Adding the same code twice must change nothing the second time, so totals are merged by taking the higher one, never by adding up.
+- A load is all or nothing, keeps what was there for one Undo, and starts the page again.
+
+### Sound board
+
+`src/game/soundBoard.ts` lists every sound with a plain name, for the sound board in the settings. **A new sound needs a line there**, and a test
+fails until it has one.
+
 ### Hen collection
 
 `src/game/flock.ts` lists the breeds and hats and the total stars each one costs. The Golden Hen costs every
@@ -674,8 +755,10 @@ setting. Less movement is under `chicken-scratch.motion.v1`, and follows the dev
 
 The days of the daily puzzle are under `chicken-scratch.daily.v1`, and the free play yard under `chicken-scratch.free.v1`. The booths of the
 fairground keep their records under `chicken-scratch.chain.v1`, `chicken-scratch.climb.v1`,
-`chicken-scratch.golf.v1`, `chicken-scratch.duo.v1` and `chicken-scratch.gauntlet.v1`. Whether tipping the phone tips the board is under
+`chicken-scratch.golf.v1`, `chicken-scratch.duo.v1`, `chicken-scratch.gauntlet.v1` and `chicken-scratch.rush.v1`. Whether tipping the phone tips the board is under
 `chicken-scratch.tilt-phone.v1`, and the place on the journey under `chicken-scratch.journey.v1`.
+Stickers and running totals are under `chicken-scratch.stickers.v1`, the best runs under `chicken-scratch.runs.v1`, and whether to race them under
+`chicken-scratch.race.v1`. What there was before a save code was loaded is under `chicken-scratch.before-load.v1`.
 
 ## Project layout
 
@@ -747,6 +830,8 @@ src/
   editor/      the level editor's logic, with no DOM: catalogue, edits, goals, limits, checks, link format, storage
   free/        free play's logic, with no DOM: the yard, the toys, the boards to begin with, storage
   fair/        the logic of the fairground's games, with no DOM
+  save/        the save code: format, what is carried, loading and undoing a load
+  stickers/    the sticker book: the stickers, what earns them, running totals
   share/       the picture of a win and the words that go with it
   components/
     editor/              the level editor's screens (Workshop.tsx is the way in)

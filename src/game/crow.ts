@@ -104,7 +104,7 @@ export class Crows {
   /** How long each thing has lain still. */
   private readonly lulls = new Map<Body, number>();
   /** What they have had, and how often they have flown out for a thing in vain. */
-  private readonly had = new Set<Body>();
+  readonly had = new Set<Body>();
   private readonly tries = new Map<Body, number>();
   private readonly defs = new Map<Body, PieceDef>();
 

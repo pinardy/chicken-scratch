@@ -13,6 +13,8 @@ export const PlayIcon = icon(<path d="M6 3.8v12.4L16 10z" fill="currentColor" />
 export const TrashIcon = icon(<path d="M3.5 5.5h13M8 5.3V3.5h4v1.8M5 5.8l.8 10.7h8.4L15 5.8M8.4 9v4.3M11.6 9v4.3" />);
 export const CopyIcon = icon(<path d="M7 7h9.5v9.5H7zM13 6.7V3.5H3.5V13h3.2" />);
 export const EditIcon = icon(<path d="m4 16 .8-3.6L13.5 3.7l2.8 2.8-8.7 8.7zM11.5 5.7l2.8 2.8" />);
+/** A sheet with a pencil at work on it. */
+export const RemixIcon = icon(<path d="M9.5 4.5h-6v12h12v-6M8.2 12.1l.6-2.9 6.6-6.6 2.3 2.3-6.6 6.6z" />);
 export const ShareIcon = icon(<path d="M10 12.5V3M6.5 6 10 2.8 13.5 6M5 9.5H3.8v7.3h12.4V9.5H15" />);
 export const SaveIcon = icon(<path d="M10 3v9.5M6.5 9.5 10 12.8l3.5-3.3M3.8 14v2.8h12.4V14" />);
 export const PlusIcon = icon(<path d="M10 4v12M4 10h12" />);

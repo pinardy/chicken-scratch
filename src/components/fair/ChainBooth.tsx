@@ -9,6 +9,7 @@ import { loadChain, MOST_SEED, saveChain, seedOf, surpriseId, withScore, type Be
 import { surpriseBoard } from '../../fair/chain/surprise';
 import { inkLook } from '../../game/render/theme';
 import { sfx } from '../../game/sound';
+import { nudgeStickers } from '../../stickers/store';
 import type { LevelDef } from '../../game/types';
 import { Confetti, useCheering } from '../Confetti';
 import { FastForwardButton, useFastForward } from '../FastForward';
@@ -98,6 +99,7 @@ export default function ChainBooth({ onBack }: BoothProps) {
     const line = game.inputs.find((i) => i.type === 'shape');
     if (line) latest.current = withScore(latest.current, level.id, total, line.points);
     saveChain(latest.current);
+    nudgeStickers();
     setLog(latest.current);
     setOutcome({ game, before });
     sfx.win(medalsFor(level.id, total));

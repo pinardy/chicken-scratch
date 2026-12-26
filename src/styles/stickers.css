@@ -1,0 +1,399 @@
+/* -------------------------------------------------------------- stickers */
+
+/*
+  The sticker book, and a new sticker where it turns up: on the card of a win, or as a note at the top of the screen.
+  The book stands on the barn's page (.select in level-select.css) like the henhouse does.
+*/
+
+/* ---- a sticker */
+
+.sticker-art {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+
+.sticker-back {
+  fill: #fffaf0;
+  stroke: #2b1a12;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.sticker-shade {
+  fill: rgba(43, 26, 18, 0.3);
+}
+
+/* One that is still to be earned: the place where it will go, pencilled in. Its lines stay, its colours do not. */
+.sticker-art-off .sticker-back {
+  fill: rgba(43, 26, 18, 0.05);
+  stroke: #8d7f72;
+  stroke-dasharray: 3.5 3;
+}
+
+.sticker-art-off .sticker-motif * {
+  fill: none;
+  stroke: #8d7f72;
+}
+
+.sticker-art-off .sticker-motif text {
+  fill: #8d7f72;
+  stroke: none;
+}
+
+.sticker-dark {
+  fill: #8d7f72;
+}
+
+/* ---- on the card of a win, and in a note */
+
+.sticker-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: -0.35rem 0 0.9rem;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.sticker-row-art {
+  display: flex;
+  flex: none;
+  /* Kept free while the pictures are on their way, so that nothing on the card moves when they come. */
+  min-width: 2.5rem;
+  height: 2.5rem;
+}
+
+.sticker-row-art .sticker-art + .sticker-art {
+  margin-left: -0.9rem;
+}
+
+.sticker-row-art .sticker-art:nth-child(odd) {
+  transform: rotate(-7deg);
+}
+
+.sticker-row-art .sticker-art:nth-child(even) {
+  transform: rotate(6deg);
+}
+
+.sticker-row-text {
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.sticker-row-text strong {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+/* It comes down after the stars have, pressed on with a thumb. */
+:root:not([data-motion='less']) .sheet[data-cheering] .sticker-row[data-landing] .sticker-row-art {
+  animation: sticker-land 520ms 1300ms both cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes sticker-land {
+  from {
+    opacity: 0;
+    transform: translateY(-1.2rem) scale(1.9) rotate(-24deg);
+  }
+}
+
+/* Little room on the board: one line, and a smaller picture. */
+@container board (max-height: 34rem) {
+  .sticker-row {
+    gap: 0.4rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .sticker-row-art {
+    min-width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .sticker-row-art .sticker-art {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .sticker-row-art .sticker-art + .sticker-art {
+    margin-left: -0.55rem;
+  }
+
+  .sticker-row-text,
+  .sticker-row-text strong {
+    display: inline;
+    font-size: 0.9375rem;
+  }
+
+  .sticker-row-text strong::before {
+    content: ': ';
+    font-weight: 500;
+  }
+}
+
+/* Less still: it gives way before the buttons do. */
+@container board (max-height: 30rem) {
+  .sticker-row {
+    margin: -0.55rem 0 0.35rem;
+  }
+
+  .sticker-row-art {
+    min-width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .sticker-row-art .sticker-art {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+}
+
+/* The note. It takes no taps: whatever lies under it works as before. */
+.sticker-toasts {
+  position: fixed;
+  z-index: 60;
+  top: calc(0.6rem + env(safe-area-inset-top));
+  left: 50%;
+  width: max-content;
+  max-width: min(92vw, 24rem);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* On a board: along its bottom edge (StickerToasts.tsx says where that is). */
+.sticker-toasts[data-low] {
+  transform: translate(-50%, calc(-100% - 0.6rem));
+}
+
+.sticker-toast {
+  padding: 0.4rem 0.9rem 0.4rem 0.5rem;
+  border-radius: 6px;
+  background: #fff6e3;
+  color: #2b1a12;
+  box-shadow:
+    0 0 0 2px #2b1a12,
+    3px 4px 0 rgba(43, 26, 18, 0.4);
+  animation: sticker-toast 4200ms both;
+}
+
+.sticker-toast .sticker-row {
+  margin: 0;
+}
+
+/* Pressed on, and peeled off again. */
+@keyframes sticker-toast {
+  0% {
+    opacity: 0;
+    transform: scale(1.3) rotate(-5deg);
+  }
+
+  6%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+html[data-motion='less'] .sticker-toast {
+  animation-name: sticker-toast-plain;
+}
+
+@keyframes sticker-toast-plain {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  5%,
+  95% {
+    opacity: 1;
+  }
+}
+
+/* ---- the book */
+
+.sticker-book {
+  max-width: 58rem;
+}
+
+.book {
+  --page: #fff6e3;
+  display: grid;
+  gap: 1.1rem;
+  margin-top: 0.5rem;
+}
+
+.book-cover {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0 0.4rem;
+  text-align: center;
+}
+
+.book-cover .wordmark:focus-visible {
+  outline: none;
+}
+
+.book-count {
+  padding: 0.15rem 0.9rem 0.2rem;
+  border-radius: 999px;
+  background: var(--mark);
+  color: var(--dark);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 2px 3px 0 rgba(43, 26, 18, 0.35);
+}
+
+.book-lede {
+  max-width: 30rem;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+/* A page: cream paper with the holes of a ring binder down its side. */
+.book-page {
+  padding: 0.9rem 1rem 1.1rem 2.3rem;
+  border-radius: 6px;
+  background-color: var(--page);
+  background-image: radial-gradient(circle at 1.1rem 50%, var(--desk) 0 0.36rem, rgba(43, 26, 18, 0.35) 0.37rem 0.45rem, transparent 0.46rem);
+  background-size: 2.2rem 5.5rem;
+  background-repeat: repeat-y;
+  background-position: 0 1rem;
+  color: var(--dark);
+  box-shadow: 4px 5px 0 var(--cut-shadow);
+}
+
+.book-page-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  margin-bottom: 0.8rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px dashed rgba(43, 26, 18, 0.3);
+}
+
+.book-page-head h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.book-blurb {
+  grid-column: 1;
+  color: #5c463a;
+  font-size: 0.9375rem;
+}
+
+.book-tally {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-stickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr));
+  gap: 0.9rem 0.6rem;
+}
+
+.book-sticker {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.15rem;
+  padding: 0.5rem 0.3rem 0.45rem;
+  border-radius: 6px;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.book-sticker:focus-visible {
+  outline-color: var(--signal);
+  outline-offset: 0;
+  background: rgba(43, 26, 18, 0.06);
+}
+
+.book-sticker .sticker-art {
+  margin-bottom: 0.25rem;
+}
+
+/* Stuck in by hand, none quite straight. */
+.book-sticker:nth-child(3n + 1) .sticker-art {
+  transform: rotate(-4deg);
+}
+
+.book-sticker:nth-child(3n + 2) .sticker-art {
+  transform: rotate(3deg);
+}
+
+.book-sticker:not(.book-sticker-on) .sticker-art {
+  transform: none;
+}
+
+.book-sticker-name {
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.book-sticker-how {
+  color: #5c463a;
+  font-size: 0.875rem;
+  text-wrap: balance;
+}
+
+.book-sticker-so-far {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-sticker-got {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.15rem;
+  color: #2f6b22;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.book-sticker .new-tag {
+  position: absolute;
+  top: 0;
+  right: 0.2rem;
+  transform: rotate(6deg);
+}
+
+.book-foot {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (max-width: 30rem) {
+  .book-page {
+    padding: 0.8rem 0.6rem 0.9rem 1.9rem;
+    background-size: 1.8rem 5.5rem;
+    background-image: radial-gradient(circle at 0.9rem 50%, var(--desk) 0 0.3rem, rgba(43, 26, 18, 0.35) 0.31rem 0.38rem, transparent 0.39rem);
+  }
+
+  .book-stickers {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem 0.3rem;
+  }
+}

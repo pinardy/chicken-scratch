@@ -313,3 +313,26 @@ describe('a vine', () => {
     }
   });
 });
+
+describe('a sunbeam', () => {
+  const sun: PieceDef = { ...wall('sun', 0.5, 3, 0.7, 0.7), angle: -90, beam: 20 };
+  const bud = (x: number, y: number): PieceDef => ({ ...wall('bud', x, y, 0.8, 0.8), bud: 1 });
+
+  it('is broken by a tractor, and goes on once that has driven by', () => {
+    const tractor: PieceDef = { id: 'tractor', shape: { kind: 'tractor', w: 2.4 }, x: 3.5, y: 0.48, drives: -120 };
+    const low: PieceDef = { ...sun, y: 0.6 };
+    const game = play([low, tractor, bud(9, 0.6)], {}, 3);
+    expect(game.beams!.hasBloomed(game.body('bud')!)).toBe(false);
+    const free = play([low, bud(9, 0.6)], {}, 3);
+    expect(free.beams!.hasBloomed(free.body('bud')!)).toBe(true);
+  });
+
+  it('falls on what lies in the pan of the scales, and lets them come to rest', () => {
+    const scales: PieceDef = { ...wall('scales', 6, 2, 0.4, 4), scale: { arm: 2, drop: 1.5 } };
+    const down: PieceDef = { ...wall('sun', 4, 13, 0.7, 0.7), angle: 180, beam: 20 };
+    const game = board([scales, down], {});
+    game.drawShape([[3.7, 4], [4.3, 4]]);
+    for (let i = 0; i < 300; i++) game.step();
+    expect(game.isMoving()).toBe(false);
+  });
+});

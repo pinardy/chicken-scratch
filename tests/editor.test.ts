@@ -293,6 +293,31 @@ describe('link format', () => {
     expect(cleanLevel({ ...level, tune: ['p1'] })).toBeNull();
   });
 
+  it('carries scales, spotlights, buds and tractors', () => {
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      pieces: [
+        { id: 'p0', shape: { kind: 'box', w: 0.4, h: 1.6 }, x: 3, y: 0.8, fixed: true, scale: { arm: 2.5, drop: 1.2 } },
+        { id: 'p1', shape: { kind: 'box', w: 0.7, h: 0.7 }, x: 1, y: 6, angle: -90, fixed: true, beam: 24 },
+        { id: 'p2', shape: { kind: 'box', w: 0.7, h: 0.7 }, x: 8, y: 9, fixed: true, bud: 0.5 },
+        { id: 'p3', shape: { kind: 'tractor', w: 2.4 }, x: 7, y: 0.36, density: 1, drives: -120 },
+        { id: 'p4', shape: { kind: 'tractor', w: 1.6 }, x: 7, y: 3 },
+      ],
+      win: [{ type: 'balanced', a: 'p0' }, { type: 'bloomed', a: 'p2' }, { type: 'not', cond: { type: 'balanced', a: 'p0' } }],
+    };
+    expect(opened(encodeLevel(level))).toEqual(level);
+    // Each of them is one thing only, and nailed down. A tractor never is.
+    const one = (more: object) => cleanLevel({ ...level, pieces: [{ ...level.pieces[0], ...more }], win: [{ type: 'above', a: 'p0', y: 1 }] })!.pieces[0];
+    expect(one({ fixed: false, beam: 20, bud: 2, drives: 90 })).toEqual(level.pieces[0]);
+    expect(one({ scale: undefined, beam: 20, bud: 2 })).toMatchObject({ fixed: true, beam: 20 });
+    expect(one({ bell: 3 }).scale).toBeUndefined();
+    expect(one({ shape: { kind: 'tractor', w: 9 }, fixed: true, drives: 500 })).toEqual({ id: 'p0', shape: { kind: 'tractor', w: 4 }, x: 3, y: 0.8, drives: 360 });
+    // A goal has to be about the right kind of thing.
+    expect(cleanLevel({ ...level, win: [{ type: 'balanced', a: 'p2' }] })).toBeNull();
+    expect(cleanLevel({ ...level, win: [{ type: 'bloomed', a: 'p1' }] })).toBeNull();
+    expect(cleanLevel({ ...level, pieces: [...level.pieces, { ...level.pieces[3], id: 'p5' }] })).toBeNull();
+  });
+
   it('shrugs off random and mangled bytes, and whatever does open is safe to play', () => {
     const { int, of } = dice(20260);
     const bodies = LINKABLE.map((l) => [...Buffer.from(encodeLevel(canonical(l)).slice(0, -1), 'base64url')].slice(3));
@@ -404,7 +429,7 @@ describe('goals', () => {
   const board = () => {
     let level: LevelDef = { ...starter(3), win: [], storm: { every: 5 } };
     // All but some that no goal is ever about: there are more kinds than fit on one board.
-    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball'];
+    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom'];
     for (const k of KINDS.filter((x) => !dull.includes(x))) level = addPiece(level, k)!.level;
     return addRegion(level, 'zone')!.level;
   };

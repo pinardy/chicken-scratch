@@ -3,6 +3,7 @@ import { LEVELS, SECTIONS, sectionOf } from '../../game/levels';
 import { SOLUTIONS } from '../../game/solutions';
 import { inkCost } from '../../game/stroke';
 import type { ChapterId, Difficulty, LevelDef } from '../../game/types';
+import { lot } from '../lot';
 import { inkLeft, newRun, tenths, type Run } from './run';
 
 /*
@@ -37,15 +38,6 @@ export function fits(level: LevelDef): boolean {
 }
 
 // ----------------------------------------------------------------- the draw
-
-/** Where a level comes when lots are drawn: the same on every device, and unlike anything else. FNV-1a, stirred once more. */
-function lot(seed: string, id: string): number {
-  let h = 0x811c9dc5;
-  for (const c of `${seed}/${id}`) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193);
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
-  return (h ^ (h >>> 15)) >>> 0;
-}
 
 /**
  * Five levels in rising difficulty, no two of them from the same row of the barn. Every level draws a lot of its own, and the lowest wins.

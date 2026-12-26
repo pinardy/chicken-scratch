@@ -39,6 +39,9 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   pieces.push(...pieces.filter((p) => p.shape.kind === 'pig').map((p): PieceDef => ({ ...CATALOG.corn.make(), id: `${p.id}corn`, x: 10 - p.x, y: p.y })));
   // And water for every pot, from a can that is upside down for as long as it falls.
   pieces.push(...pieces.filter((p) => p.vine).map((p): PieceDef => ({ ...CATALOG.can.make(), id: `${p.id}can`, x: p.x, y: Math.min(13, p.y + 2.5), angle: -120 })));
+  // A spotlight under every bud, and one across the board for all that is drawn.
+  pieces.push(...pieces.filter((p) => p.bud).map((p): PieceDef => ({ ...CATALOG.spotlight.make(), id: `${p.id}lamp`, x: p.x, y: Math.max(0.4, p.y - 2) })));
+  if (seed % 3 === 2) pieces.push({ ...CATALOG.spotlight.make(), id: 'sun', x: 0.5, y: 7, angle: -80 });
   const wired = pieces.filter((p) => p.gate || p.belt);
   const holes = pieces.filter((p) => p.burrow);
   const lifts = pieces.filter((p) => p.lift);
@@ -69,6 +72,12 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     pieces.push({ ...CATALOG.hub.make(), id: 'motor', x: at[0], y: at[1], hub: { turn: dice() < 0.5 ? 90 : -200 }, wired: seed % 4 === 1 }, { ...CATALOG.hub.make(), id: 'winder', x: at[0] + 2, y: at[1], hub: { turn: 0, ...(opens && { opens }) } });
     if (!stamps) [0, 1].forEach((i) => (shapes[i].points = Array.from({ length: 13 }, (_, k): Vec => [at[0] + 2 * i + (0.7 + 0.3 * dice()) * Math.cos(k * 0.52), at[1] + 0.9 * Math.sin(k * 0.52)])));
   }
+  // In a few of them a tractor and a trailer on the ground, with a wheel drawn on an axle of each and a line from one to the other.
+  if (seed % 6 === 2) {
+    pieces.push({ ...CATALOG.tractor.make(), id: 'tractor', x: 3, y: 0.48, drives: seed % 4 ? -120 : 200 }, { id: 'trailer', shape: { kind: 'tractor', w: 2 }, x: 6.6, y: 0.4, density: 1 });
+    const arch = (x: number, r: number) => Array.from({ length: 9 }, (_, k): Vec => [x - r * Math.cos(k * 0.39), 0.2 + r * Math.sin(k * 0.39)]);
+    if (!stamps) [arch(3.84, 0.6), arch(5.9, 0.45), [[4.3, 0.6], [5.5, 0.6]] as Vec[]].forEach((points, i) => (shapes[2 + i].points = points));
+  }
   const level = { ...(stamps && { stamps }), ...(bells.length && { tune: bells.map((p) => p.id) }), inks: [...inks, 'copper' as const, 'elastic' as const], erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }), ...(dice() < 0.4 && { storm: { every: 2 + dice() * 2 } }), ...(seed % 4 === 1 && { upside: [{ x: 1 + dice() * 5, y: dice() * 5, w: 4, h: 3 + dice() * 5 }, { x: 0, y: 5, w: 4, h: 5 }] }) };
   // Elastic in a few of them, thrown for after all the rest so that that stays as it was.
   if (seed % 5 === 2) for (const s of shapes) if (dice() < 0.6) s.ink = 'elastic';
@@ -95,10 +104,13 @@ export function tumble(seed: number, seconds: number): string {
     if (level.tilt && i % (50 + (seed % 23)) === 0) g.tip(((i % 3) - 1) * level.tilt * (i % 5 ? 1 : 0.4));
     g.step();
     g.check({ type: 'touch', a: DRAWN, b: 'floor' });
-    for (const { body } of [...g.pieces, ...g.drawn]) {
+    for (const { body } of [...g.pieces, ...g.drawn, ...beams(g)]) {
       const p = body.getPosition();
       if (!Number.isFinite(p.x + p.y + body.getAngle())) throw new Error(`lost its way at ${i}`);
     }
   }
-  return [...g.pieces, ...g.drawn].map(({ body }) => `${body.getPosition().x},${body.getPosition().y},${body.getAngle()}`).join(' ') + g.status + g.time;
+  return [...g.pieces, ...g.drawn, ...beams(g)].map(({ body }) => `${body.getPosition().x},${body.getPosition().y},${body.getAngle()}`).join(' ') + g.status + g.time;
 }
+
+/** The beams and pans of every pair of scales, which are no pieces. */
+const beams = (g: Game) => (g.scales?.scales ?? []).flatMap((s) => [s.beam, s.pans[0].body, s.pans[1].body].map((body) => ({ body })));

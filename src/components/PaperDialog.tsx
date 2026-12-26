@@ -33,7 +33,9 @@ export function PaperDialog({ title, className, from, onClose, children }: Props
       ref={dialog}
       className={`paper ${className}`}
       aria-labelledby={heading}
-      onClose={() => {
+      onClose={(e) => {
+        // React hands the `close` of a dialog opened from this one on to this one, which stays.
+        if (e.target !== dialog.current) return;
         onClose();
         // Browsers do this by themselves, except the ones that never focused the button when it was tapped.
         from.current?.focus({ preventScroll: true });

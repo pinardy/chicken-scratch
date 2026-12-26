@@ -8,6 +8,9 @@
   z-index: 1;
   display: flex;
   gap: 0.4rem;
+  /* Never wider than the room there is: what doesn't fit is laid out another way (see the end of this file). */
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ink-pot {
@@ -316,45 +319,106 @@
   font-size: 0.6875rem;
 }
 
-/* And all eight fit on a narrow phone. */
+/* Eight still fit on most phones, closer together. */
 .play .ink-pots:has(.ink-pot:nth-child(8)) {
-  max-width: 100%;
-  min-width: 0;
   gap: min(0.4rem, 0.6vw);
 }
 
-.play .ink-pots:has(.ink-pot:nth-child(8)) .ink-pot {
-  flex: 0 1 2.75rem;
-  min-width: 0;
+/* ---- more pots than fit side by side at a size a finger can hit: inkPots.ts says which of these it is */
+
+/* The pots stand in this, which is only a box of its own where they scroll. */
+.ink-strip {
+  display: contents;
 }
 
-.play .ink-pots:has(.ink-pot:nth-child(8)) .ink-pot svg {
-  width: min(100%, 2rem);
-}
-
-/* Nine: beside the board there is room for two rows of full-size pots. */
+/* Beside the board there is height to spare, so there they go in rows. */
 @media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
-  .play .ink-pots:has(.ink-pot:nth-child(9)) {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.4rem;
-  }
-
-  .play .ink-pots:has(.ink-pot:nth-child(9)) .ink-pot {
-    font-size: 0.75rem;
+  .ink-pots {
+    --ink-rows: 2;
   }
 }
 
-/* Under it they share one row, each as wide as its name. */
-@media not (((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2)) {
-  .play .ink-pots:has(.ink-pot:nth-child(9)) .ink-pot {
-    flex: 1 1 auto;
-    width: auto;
-    padding-inline: 1px;
-    letter-spacing: -0.02em;
-  }
+.ink-pots[data-layout='rows'] {
+  display: grid;
+  grid-template-columns: repeat(var(--pot-columns), minmax(0, 1fr));
+}
 
-  .play .ink-pots:has(.ink-pot:nth-child(9)) .ink-pot svg {
-    width: 1.75rem;
-  }
+/* Wide pots, so the names can be a size up from where seven or more share a row. */
+.play .ink-pots[data-layout='rows'] .ink-strip .ink-pot {
+  font-size: 0.75rem;
+}
+
+/*
+  Under the board a second row would take a tenth of the board, so there they are a strip that scrolls sideways.
+  Half a pot shows at the edge, faded and with an arrow: the sign that there are more.
+*/
+.ink-pots[data-layout='strip'] .ink-strip {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  gap: inherit;
+  min-width: 0;
+  /* The tick and the focus ring stick out of their pot, and would be cut off at the edge of what scrolls. */
+  margin: -0.5rem -0.4rem -0.4rem;
+  padding: 0.5rem 0.4rem 0.4rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  --fade: 1.6rem;
+}
+
+.ink-pots[data-layout='strip'] .ink-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.ink-pots[data-layout='strip'] .ink-strip .ink-pot {
+  flex: 0 0 var(--pot, 2.75rem);
+  flex-direction: column;
+  gap: 0.15rem;
+  width: auto;
+  min-width: 0;
+  padding-inline: 1px;
+  font-size: 0.6875rem;
+}
+
+.ink-pots[data-layout='strip'] .ink-pot:has(:focus-visible) {
+  outline-offset: 3px;
+}
+
+.ink-pots[data-more~='start'] .ink-strip {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+}
+
+.ink-pots[data-more~='end'] .ink-strip {
+  mask-image: linear-gradient(to left, transparent, #000 var(--fade));
+}
+
+.ink-pots[data-more='start end'] .ink-strip {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+
+.ink-pots[data-more~='start']::before,
+.ink-pots[data-more~='end']::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: solid currentColor;
+  border-width: 3px 3px 0 0;
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.ink-pots[data-more~='start']::before {
+  left: -0.2rem;
+  transform: translateY(-50%) rotate(-135deg);
+}
+
+.ink-pots[data-more~='end']::after {
+  right: -0.2rem;
+  transform: translateY(-50%) rotate(45deg);
 }

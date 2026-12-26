@@ -1,0 +1,118 @@
+/* ------------------------------------------------------------ the boss rush */
+
+/* The entrance and the end stand on the paper of ink golf's clubhouse (golf.css), and the cards over the board are the gauntlet's (gauntlet.css). */
+
+/* ---- medals */
+
+.rush-medal {
+  flex: none;
+  vertical-align: middle;
+}
+
+.rush-medal circle {
+  fill: var(--medal);
+  stroke: var(--dark);
+  stroke-width: 1.5;
+}
+
+.rush-medal text {
+  fill: var(--dark);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rush-ribbon {
+  fill: var(--signal);
+  stroke: var(--dark);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.rush-gold {
+  --medal: var(--mark);
+}
+
+.rush-silver {
+  --medal: #d5d8da;
+}
+
+.rush-bronze {
+  --medal: #d08a4e;
+}
+
+/* The times to beat, side by side. */
+.rush-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  margin-top: 0.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rush-lines div,
+.rush-prize {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.rush-lines dt {
+  display: flex;
+}
+
+.golf-final > .rush-prize {
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+/* ---- the entrance */
+
+.rush-bosses {
+  margin: 0.5rem 0 0;
+  padding-left: 1.5rem;
+  list-style: decimal;
+  line-height: 1.35;
+}
+
+.gt-news.rush-closed {
+  max-width: 26rem;
+  text-wrap: balance;
+}
+
+/* ---- on the game screen */
+
+/* What starting over costs, in place of the gauntlet's life. It is PENALTY in fair/rush/run.ts. */
+.rush-stats ~ .actions[data-life] .btn:first-child::after {
+  content: '+20 s';
+  content: '+20 s' / '';
+}
+
+/* Going back to a flag costs as much, for as long as the clock runs. */
+.rush-stats ~ .tall-controls:has(~ .actions[data-life]) .btn:nth-child(3):not([aria-disabled='true']) {
+  position: relative;
+}
+
+.rush-stats ~ .tall-controls:has(~ .actions[data-life]) .btn:nth-child(3):not([aria-disabled='true'])::after {
+  content: '+20 s';
+  content: '+20 s' / '';
+  position: absolute;
+  right: -0.3rem;
+  top: -0.3rem;
+  padding: 0.12rem 0.3rem;
+  border-radius: 4px;
+  background: var(--signal);
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---- between the bosses */
+
+/* On a small board the replay button sits in the corner of the card. The split stays clear of it. */
+@container board (max-height: 30rem) {
+  .gt-sheet:has(.sheet-extras) .rush-split {
+    margin-top: 0.75rem;
+  }
+}

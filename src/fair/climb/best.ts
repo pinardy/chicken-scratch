@@ -1,3 +1,5 @@
+import { nudgeStickers } from '../../stickers/store';
+
 /** What the player did best at the endless climb, kept on the device. Free of the engine, as the hub loads it. */
 const KEY = 'chicken-scratch.climb.v1';
 /** Higher than this nobody gets, so it can't be true. */
@@ -12,6 +14,12 @@ export interface ClimbBest {
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(SKY, Math.floor(v)) : 0);
 
+/** Whatever was saved may be anything. What is no count is none. */
+export function cleanClimb(saved: unknown): ClimbBest {
+  const { height, corn } = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>;
+  return { height: count(height), corn: count(corn) };
+}
+
 export function loadClimb(): ClimbBest {
   let saved: unknown;
   try {
@@ -19,8 +27,7 @@ export function loadClimb(): ClimbBest {
   } catch {
     /* nothing there that can be read */
   }
-  const { height, corn } = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>;
-  return { height: count(height), corn: count(corn) };
+  return cleanClimb(saved);
 }
 
 /** Take a climb into account. Returns what is best from now on. */
@@ -33,6 +40,7 @@ export function saveClimb(height: number, corn: number): ClimbBest {
   } catch {
     /* counts for this visit only */
   }
+  nudgeStickers();
   return now;
 }
 

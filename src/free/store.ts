@@ -4,6 +4,8 @@ import { cleanLevel } from '../editor/validate';
 import { MOST } from '../game/elastic';
 import { INK_IDS } from '../game/inks';
 import type { InkChoice, Vec } from '../game/types';
+import { TOYS } from '../stickers/list';
+import { nudgeStickers } from '../stickers/store';
 import { MOST_LINES, type Line, type Setup } from './freeGame';
 
 /**
@@ -14,13 +16,38 @@ const KEY = 'chicken-scratch.free.v1';
 /** More than any line that can be drawn has. */
 const MOST_POINTS = 800;
 
-export function saveBoard({ level, lines }: Setup): void {
+/** A board as it is kept. Null if it is none. */
+function pack({ level, lines }: Setup): unknown {
+  const clean = cleanLevel(level, { draft: true });
+  if (!clean) return null;
+  const cm = (v: number) => Math.round(v * 100) / 100;
+  return { code: encodeLevel(clean), lines: lines.slice(-MOST_LINES).map((l) => [l.ink, l.points.map(([x, y]) => [cm(x), cm(y)]), ...(l.stretch ? [cm(l.stretch)] : [])]) };
+}
+
+function unpack(saved: unknown): Setup | null {
+  const data = saved as { code?: unknown; lines?: unknown } | null;
+  if (!data || typeof data.code !== 'string') return null;
+  const decoded = decodeLevel(data.code, { draft: true });
+  if (!decoded.ok) return null;
+  return { level: decoded.level, lines: cleanLines(data.lines) };
+}
+
+/** A board from elsewhere (a save code), which may be anything, as it would be kept here. Null if it is none. */
+export function cleanBoard(saved: unknown): unknown {
   try {
-    const clean = cleanLevel(level, { draft: true });
-    if (!clean) return;
-    const cm = (v: number) => Math.round(v * 100) / 100;
-    const data = { code: encodeLevel(clean), lines: lines.slice(-MOST_LINES).map((l) => [l.ink, l.points.map(([x, y]) => [cm(x), cm(y)]), ...(l.stretch ? [cm(l.stretch)] : [])]) };
+    const setup = unpack(saved);
+    return setup && pack(setup);
+  } catch {
+    return null;
+  }
+}
+
+export function saveBoard(setup: Setup): void {
+  try {
+    const data = pack(setup);
+    if (!data) return;
     localStorage.setItem(KEY, JSON.stringify(data));
+    if (setup.level.pieces.length >= TOYS) nudgeStickers('toy-box');
   } catch {
     /* Storage is full or switched off. Then the board is there for today only. */
   }
@@ -28,11 +55,7 @@ export function saveBoard({ level, lines }: Setup): void {
 
 export function loadBoard(): Setup | null {
   try {
-    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { code?: unknown; lines?: unknown } | null;
-    if (!data || typeof data.code !== 'string') return null;
-    const decoded = decodeLevel(data.code, { draft: true });
-    if (!decoded.ok) return null;
-    return { level: decoded.level, lines: cleanLines(data.lines) };
+    return unpack(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {
     return null;
   }

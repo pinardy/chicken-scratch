@@ -2,11 +2,13 @@ import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../gam
 import { kindOf } from './catalog';
 import { NUM } from './limits';
 import { topOf } from '../game/lifts';
+import { BEAM_END, PAN_T } from '../game/scales';
 import { RIM, itemAt, keepOnBoard, patch, resize, setPiece, setRect, setTop, shift, type Sel } from './ops';
+import { fitScale } from './scales';
 import { boundsOf, distanceTo, localBox, toBoard, toLocal } from './shapes';
 
 /** The knobs around whatever is selected, and what dragging each of them does. */
-type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high' | 'to' | 'top';
+type Knob = 'w' | 'h' | 'size' | 'turn' | 'reach' | 'spring' | 'walk' | 'low' | 'high' | 'to' | 'top' | 'tall' | 'arm' | 'drop';
 
 export interface Handle {
   knob: Knob;
@@ -75,6 +77,10 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   dog: ['size'],
   sheep: ['size'],
   bell: ['size'],
+  scale: ['tall', 'arm', 'drop'],
+  spotlight: ['w', 'h', 'turn'],
+  bud: ['w', 'h', 'turn'],
+  tractor: ['size', 'turn'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -144,6 +150,20 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         break;
       case 'top':
         out.push({ knob, at: pull([def.x, topOf(def)]), side: 1 });
+        break;
+      // A pair of scales: on top of its post, at the end of its beam and under a pan.
+      case 'tall':
+        put(knob, [[top, 1]]);
+        break;
+      case 'arm': {
+        const far = def.scale!.arm + BEAM_END + gap;
+        put(knob, [[[far, b.y1], 1], [[-far, b.y1], -1]]);
+        break;
+      }
+      case 'drop': {
+        const { arm, drop } = def.scale!;
+        put(knob, [[[-arm, b.y1 - drop - PAN_T - gap], 1], [[arm, b.y1 - drop - PAN_T - gap], 1]]);
+      }
     }
   }
   return out;
@@ -221,6 +241,12 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
       return set((q) => ({ ...q, gate: { to: slideTo(q, p) } }));
     case 'top':
       return set((q) => setTop(q, nearest(topOf(def) + p[1] - at[1], 0.05)));
+    case 'tall':
+      return set((q) => fitScale(resize(q, { h: nearest(b.y1 - b.y0 + now[1] - start[1], 0.05) })));
+    case 'arm':
+      return set((q) => fitScale({ ...q, scale: { ...q.scale!, arm: nearest(def.scale!.arm + side * (now[0] - start[0]), 0.1) } }));
+    case 'drop':
+      return set((q) => fitScale({ ...q, scale: { ...q.scale!, drop: nearest(def.scale!.drop - (now[1] - start[1]), 0.1) } }));
     default:
       return from;
   }
