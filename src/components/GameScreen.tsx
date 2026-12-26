@@ -65,6 +65,7 @@ import { InkPicker } from './InkPicker';
 import { BackIcon, HintIcon, LetGoIcon, ReplayIcon, RestartIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { PinStat } from './PinStat';
+import { RemixButton } from './Remix';
 import { ReplayNote } from './ReplayNote';
 import { SettingsButton } from './Settings';
 import { ShareWin } from './ShareWin';
@@ -142,6 +143,8 @@ interface Props {
   nav?: ReactNode;
   /** What the latest solve added to the hen collection, if it earned any new stars. */
   reward: Reward | null;
+  /** For built-in levels: a copy of this one is among the player's own now, to be opened in the editor. */
+  onRemix?: (id: string) => void;
 }
 
 /** What to do next while a pin level is held still. */
@@ -170,7 +173,7 @@ function settledNote({ inkOut, drawn, eraser, slings, flags }: Game, canGoToFlag
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
 }
 
-export default function GameScreen({ level, number, custom, journey, best, feather = false, onBack, onSolved, onNext, nav, reward }: Props) {
+export default function GameScreen({ level, number, custom, journey, best, feather = false, onBack, onSolved, onNext, nav, reward, onRemix }: Props) {
   // One per attempt. Undoing swaps in another one, as it was a moment earlier.
   const [game, setGame] = useState(() => new Attempt(level));
 
@@ -605,6 +608,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
                 <>
                   {replayButton}
                   <ShareWin game={game} result={result} number={number} link={custom?.link} daily={custom?.daily?.date} />
+                  {onRemix && <RemixButton level={level} onMade={onRemix} />}
                 </>
               }
               onRestart={restart}

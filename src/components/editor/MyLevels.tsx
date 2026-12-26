@@ -4,6 +4,7 @@ import { deleteLevel, isSolved, myLevels, newId, saveLevel, type MyLevel } from 
 import type { LevelDef } from '../../game/types';
 import { BackIcon } from '../icons';
 import { CopyIcon, EditIcon, PlayIcon, PlusIcon, ShareIcon, TrashIcon } from './icons';
+import { RemixPick } from './RemixPick';
 import { paintThumb } from './scene';
 
 export function Thumb({ level, width }: { level: LevelDef; width: number }) {
@@ -76,6 +77,7 @@ export function MyLevels({ onNew, onEdit, onPlay, onBack }: Props) {
             <PlusIcon />
             Build a new level
           </button>
+          <RemixPick onMade={onEdit} onFull={() => setFailed(true)} />
           {failed && (
             <p className="field-note field-warn" role="alert">
               That can’t be saved: the browser’s storage is full or switched off.

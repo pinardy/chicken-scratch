@@ -765,6 +765,34 @@
   font-size: 1.125rem;
 }
 
+/* Under it: a level of the game to start from. */
+.remix-pick {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  text-align: center;
+}
+
+.remix-pick select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0 0.6rem;
+  border: 2px solid rgba(43, 26, 18, 0.45);
+  border-radius: 6px;
+  background: rgba(255, 246, 227, 0.75);
+  color: var(--dark);
+  /* Anything smaller makes iOS zoom the page in when it is tapped. */
+  font: inherit;
+  font-size: 1rem;
+}
+
+.remix-pick small {
+  max-width: 38ch;
+  font-size: 0.875rem;
+  color: #5c463a;
+  text-wrap: balance;
+}
+
 .workbench-empty {
   max-width: 34ch;
   margin: 0.5rem auto;

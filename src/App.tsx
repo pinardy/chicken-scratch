@@ -163,6 +163,15 @@ export function App() {
     setWorkshop(place && { ...place, code: place.view.startsWith('link') ? workshopPlace()?.code : undefined });
   }, []);
 
+  /** Into the editor with a copy of a solved level. The list comes first, so that Back from the editor shows where the copy is kept. */
+  const openRemix = useCallback(
+    (id: string) => {
+      goWorkshop({ view: 'list' }, 'push');
+      goWorkshop({ view: 'edit', id }, 'push');
+    },
+    [goWorkshop],
+  );
+
   const openFree = useCallback(() => {
     cameFrom.current = 'free';
     navigate('push', { free: true });
@@ -294,6 +303,7 @@ export function App() {
             onBack={back}
             onSolved={onSolved}
             reward={reward}
+            onRemix={openRemix}
             onNext={next === null ? undefined : () => moveOn(next)}
             nav={<LevelNav find={(way) => neighbourStop(place, way, progress, LEVELS)} count={STOPS.length} onGo={moveOn} />}
           />
@@ -340,6 +350,7 @@ export function App() {
           onBack={back}
           onSolved={onSolved}
           reward={reward}
+          onRemix={openRemix}
           onNext={hasNext ? () => move(nextIndex) : undefined}
           nav={<LevelNav find={(way) => neighbour(LEVELS, playing, way, progress)} count={LEVELS.length} onGo={move} />}
         />
