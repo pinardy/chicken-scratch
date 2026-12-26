@@ -12,6 +12,12 @@ export interface ClimbBest {
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(SKY, Math.floor(v)) : 0);
 
+/** Whatever was saved may be anything. What is no count is none. */
+export function cleanClimb(saved: unknown): ClimbBest {
+  const { height, corn } = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>;
+  return { height: count(height), corn: count(corn) };
+}
+
 export function loadClimb(): ClimbBest {
   let saved: unknown;
   try {
@@ -19,8 +25,7 @@ export function loadClimb(): ClimbBest {
   } catch {
     /* nothing there that can be read */
   }
-  const { height, corn } = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>;
-  return { height: count(height), corn: count(corn) };
+  return cleanClimb(saved);
 }
 
 /** Take a climb into account. Returns what is best from now on. */
