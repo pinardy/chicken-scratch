@@ -72,6 +72,7 @@ function played(): Record<string, string> {
     [K('duo')]: text({ stars: { meet: 3, hop: 1 }, wins: [4, 2], next: 3 }),
     [K('gauntlet')]: text({ runs: {}, best: { passed: 3, ink: 40, lives: 1 }, today: { day: 5, best: { passed: 2, ink: 10, lives: 0 } } }),
     [K('rush')]: text({ runs: {}, best: { full: { bosses: 6, time: 2000, par: 1500 } }, today: { day: 5, best: { bosses: 5, time: 900, par: 800 } } }),
+    [K('runs')]: text({ nudge: { f: '1biaiiplsy57i', w: 178, n: 1, o: 1, i: [['s', 0, 0, 0, 'zve 1qby b56 -f4j', 2.4348847417854165, 0]] } }),
     [K('free')]: text({ code: level(3, ''), lines: [['normal', [[2, 2], [3, 2.5], [4, 2]]]] }),
   };
 }
@@ -420,25 +421,25 @@ describe('what is carried', () => {
   it('leaves out what is heavy when the code would be too long to copy, and only then', async () => {
     const { int } = dice(5);
     const noise = (n: number) => Array.from({ length: n }, () => int(1e9));
-    const carried: Carried[] = [...CARRIED, { key: K('runs'), clean: plainData, merge: fillIn, most: 2_000_000, heavy: true, what: 'your best runs' }, { key: K('films'), clean: plainData, merge: fillIn, most: 2_000_000, heavy: true }];
-    const a = shelf({ ...played(), [K('runs')]: text({ runs: noise(30_000) }), [K('films')]: text({ films: noise(40) }) });
+    const carried: Carried[] = [...CARRIED, { key: K('reels'), clean: plainData, merge: fillIn, most: 2_000_000, heavy: true, what: 'your best runs' }, { key: K('films'), clean: plainData, merge: fillIn, most: 2_000_000, heavy: true }];
+    const a = shelf({ ...played(), [K('reels')]: text({ runs: noise(30_000) }), [K('films')]: text({ films: noise(40) }) });
     const whole = await makeCode(a.store, NOW, { carried });
     expect(whole.left).toEqual([]);
     expect(whole.code.length).toBeGreaterThan(EASY_TO_COPY);
-    expect(open(whole.code, carried).values.get(K('runs'))).toEqual(JSON.parse(a.kept.get(K('runs'))!));
+    expect(open(whole.code, carried).values.get(K('reels'))).toEqual(JSON.parse(a.kept.get(K('reels'))!));
     // The biggest goes first, and that is enough.
     const short = await makeCode(a.store, NOW, { carried, most: EASY_TO_COPY });
-    expect(short.left).toEqual([K('runs')]);
+    expect(short.left).toEqual([K('reels')]);
     expect(short.code.length).toBeLessThan(EASY_TO_COPY);
     const opened = open(short.code, carried);
-    expect(opened.values.has(K('runs'))).toBe(false);
+    expect(opened.values.has(K('reels'))).toBe(false);
     expect(opened.values.has(K('films'))).toBe(true);
     expect(opened.values.size).toBe(CARRIED.length + 1);
     // With little of it, it all goes in.
-    const little = shelf({ ...played(), [K('runs')]: text({ runs: noise(30) }) });
+    const little = shelf({ ...played(), [K('reels')]: text({ runs: noise(30) }) });
     expect((await makeCode(little.store, NOW, { carried, most: EASY_TO_COPY })).left).toEqual([]);
     // What is too heavy for anything is not carried at all.
-    const far = shelf({ [K('runs')]: text({ runs: noise(300_000) }) });
+    const far = shelf({ [K('reels')]: text({ runs: noise(300_000) }) });
     expect(open((await makeCode(far.store, NOW, { carried })).code, carried).values.size).toBe(0);
   });
 
@@ -566,6 +567,20 @@ describe('adding a code to what is here', () => {
     const score = (passed: number, ink: number, lives = 1) => ({ passed, ink, lives });
     expect(merged('gauntlet', { runs: {}, best: score(3, 10), today: { day: 7, best: score(2, 5) } }, { runs: {}, best: score(2, 90), today: { day: 7, best: score(2, 50) } })).toEqual({ runs: {}, best: score(3, 10), today: { day: 7, best: score(2, 50) } });
     expect(merged('gauntlet', { runs: {}, best: null, today: { day: 9, best: score(1, 5) } }, { runs: {}, best: score(1, 1), today: { day: 7, best: score(5, 50) } })).toEqual({ runs: {}, best: score(1, 1), today: { day: 9, best: score(1, 5) } });
+  });
+
+  it('keeps the better boss rush of each kind, and the quicker run of each level to race against', () => {
+    const rush = (bosses: number, time: number, par = 1000) => ({ bosses, time, par });
+    // A full rush counts by its bosses first; a short one by how far over its target it was.
+    expect(merged('rush', { runs: {}, best: { full: rush(6, 900), short: rush(5, 1300) }, today: null }, { runs: {}, best: { full: rush(8, 5000), short: rush(5, 1100) }, today: { day: 7, best: rush(5, 1100) } })).toEqual({
+      runs: {},
+      best: { full: rush(8, 5000), short: rush(5, 1100) },
+      today: { day: 7, best: rush(5, 1100) },
+    });
+    expect(merged('rush', { runs: {}, best: { full: rush(8, 4000) }, today: null }, { runs: {}, best: { full: rush(8, 5000) }, today: null }).best).toEqual({ full: rush(8, 4000) });
+    const run = (w: number, o = 1) => ({ f: '1biaiiplsy57i', w, n: 1, o, i: [['s', 0, 0, 0, 'zve 1qby b56 -f4j', 2.4348847417854165, 0]] });
+    expect(merged('runs', { nudge: run(178), 'first-drop': run(90) }, { nudge: run(120), 'the-gap': run(200) })).toEqual({ nudge: run(120), 'first-drop': run(90), 'the-gap': run(200) });
+    expect(merged('runs', { nudge: run(100) }, { nudge: run(120) })).toEqual({ nudge: run(100) });
   });
 
   it('is the same done twice, and loses nothing either way round', async () => {
@@ -966,14 +981,14 @@ describe('a key that somebody adds', () => {
       ...CARRIED,
       { key: K('stickers'), clean: plainData, merge: records({ sets: ['seen'] }), most: 100_000 },
       { key: K('boat-race'), clean: plainData, merge: records({ higher: ['bosses', 'streak'], lower: ['time'] }) },
-      { key: K('runs'), clean: plainData, merge: eachBest((a, b) => a.time < b.time), most: 2_000_000, heavy: true, what: 'your best runs' },
+      { key: K('reels'), clean: plainData, merge: eachBest((a, b) => a.time < b.time), most: 2_000_000, heavy: true, what: 'your best runs' },
     ];
-    const a = shelf({ [K('stickers')]: text({ got: { egg: 5, fox: 9 }, seen: ['egg'] }), [K('boat-race')]: text({ bosses: 4, time: 300, streak: 1, last: 'a' }), [K('runs')]: text({ 'barn-door': { time: 5, inputs: [1, 2, 3] }, yard: { time: 9, inputs: [[1, 2]] } }) });
-    const b = shelf({ [K('stickers')]: text({ got: { egg: 7, hen: 1 }, seen: ['hen'] }), [K('boat-race')]: text({ bosses: 6, time: 400, streak: 0 }), [K('runs')]: text({ 'barn-door': { time: 4, inputs: [9] }, yard: { time: 12, inputs: [7] } }) });
+    const a = shelf({ [K('stickers')]: text({ got: { egg: 5, fox: 9 }, seen: ['egg'] }), [K('boat-race')]: text({ bosses: 4, time: 300, streak: 1, last: 'a' }), [K('reels')]: text({ 'barn-door': { time: 5, inputs: [1, 2, 3] }, yard: { time: 9, inputs: [[1, 2]] } }) });
+    const b = shelf({ [K('stickers')]: text({ got: { egg: 7, hen: 1 }, seen: ['hen'] }), [K('boat-race')]: text({ bosses: 6, time: 400, streak: 0 }), [K('reels')]: text({ 'barn-door': { time: 4, inputs: [9] }, yard: { time: 12, inputs: [7] } }) });
     expect(await move(a.store, b.store, 'add', carried)).toBe('done');
     expect(JSON.parse(b.kept.get(K('stickers'))!)).toEqual({ got: { egg: 7, hen: 1, fox: 9 }, seen: ['hen', 'egg'] });
     expect(JSON.parse(b.kept.get(K('boat-race'))!)).toEqual({ bosses: 6, time: 300, streak: 1, last: 'a' });
-    expect(JSON.parse(b.kept.get(K('runs'))!)).toEqual({ 'barn-door': { time: 4, inputs: [9] }, yard: { time: 9, inputs: [[1, 2]] } });
+    expect(JSON.parse(b.kept.get(K('reels'))!)).toEqual({ 'barn-door': { time: 4, inputs: [9] }, yard: { time: 9, inputs: [[1, 2]] } });
     expect(undo(b.store, carried)).toBe(true);
     expect(JSON.parse(b.kept.get(K('boat-race'))!)).toEqual({ bosses: 6, time: 400, streak: 0 });
     const c = shelf();

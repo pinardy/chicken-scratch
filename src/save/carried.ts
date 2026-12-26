@@ -12,6 +12,8 @@ import { cleanBoard } from '../free/store';
 import { cleanLog, withWin, type DailyLog } from '../game/daily/calendar';
 import { cleanFeathers } from '../game/feathers';
 import { cleanOutfit, cleanPrizes } from '../game/flock';
+import { LEVELS } from '../game/levels';
+import { betterKept, clean as cleanRuns, type Book as RunBook } from '../game/race/runs';
 import { cleanWhereabouts } from '../game/journey';
 import { cleanProgress, isLevelId, type Progress } from '../game/storage';
 import type { Result } from '../game/types';
@@ -212,6 +214,15 @@ function mergeRush(here: RushBook, code: RushBook): RushBook {
   return { runs: { ...code.runs, ...here.runs }, best, today };
 }
 
+/** The best runs to race against: for each level the better of the two, a run of the level as it is now before one of how it used to be. */
+function mergeRuns(here: RunBook, code: RunBook): RunBook {
+  const all: RunBook = { ...code, ...here };
+  for (const [id, run] of Object.entries(code)) {
+    if (here[id]) all[id] = betterKept(here[id], run, LEVELS.find((l) => l.id === id));
+  }
+  return cleanRuns(all) ?? here;
+}
+
 /** For what is plain text in localStorage: the name of a level. */
 const cleanId = (data: unknown): string | null => (isLevelId(data) ? data : null);
 
@@ -247,6 +258,8 @@ export const CARRIED: readonly Carried[] = [
   { key: 'chicken-scratch.duo.v1', clean: cleanDuoKept, merge: mergeDuo },
   { key: 'chicken-scratch.gauntlet.v1', clean: cleanGauntlet, merge: mergeGauntlet },
   { key: 'chicken-scratch.rush.v1', clean: cleanRush, merge: mergeRush },
+  // Big, and the game is whole without them: the first to be left out of a code that is too long to copy.
+  { key: 'chicken-scratch.runs.v1', clean: cleanRuns, merge: mergeRuns, most: 2_000_000, heavy: true, what: 'your best runs' },
   // The free play yard is one board. Merged: the one here stays.
   { key: 'chicken-scratch.free.v1', clean: cleanBoard, merge: mine, most: 300_000 },
 ];
@@ -261,6 +274,8 @@ export const STAYS: readonly string[] = [
   'chicken-scratch.vibration.v1',
   'chicken-scratch.motion.v1',
   'chicken-scratch.tilt-phone.v1',
+  // Whether the race against the best run is switched on.
+  'chicken-scratch.race.v1',
   // What was here before the last load, for Undo (door.ts).
   'chicken-scratch.before-load.v1',
 ];
