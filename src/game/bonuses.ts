@@ -449,6 +449,16 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+
+  // ---- county fair
+  'county-power-hog': ink(1.7),
+  'county-bees-knees': time(7.2),
+  'county-blue': avoid('Don\u2019t touch the beam with anything you draw.', touch(DRAWN, 'sill')),
+  'county-marrow': ink(2.1),
+  'county-striker': straight,
+  'county-coconut': ink(3.3),
+  'county-wheel': time(12.4),
+  'county-best': ink(10.6),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

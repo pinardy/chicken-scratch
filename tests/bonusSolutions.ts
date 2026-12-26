@@ -704,4 +704,21 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: loop(8.6, 9, 0.5) },
     { at: 1, points: loop(1, 6.5, 0.4) },
   ],
+  // ---- county fair
+  'county-power-hog': [{ at: 0, points: [[6.7, 0.15], [7, 0.9], [7.3, 0.15]] }],
+  'county-bees-knees': [{ at: 0, points: [[3, 3.4], [5.1, 3.4]] }, tip(0.1, -14), tip(1.4, 14)],
+  // It lies on top of the battery, with its weight doubled back over it.
+  'county-blue': [{ at: 0, points: [[7.7, 9.1], [7.1, 9.1], [7.1, 8.6], [9.24, 8.6]] }],
+  'county-marrow': [{ at: 0, points: [[2, 5], [4, 5.35]] }],
+  'county-striker': [{ at: 0, points: [[3.7, 3.2], [3.7, 2.8]] }],
+  'county-coconut': [
+    { at: 0, points: [[3.5, 10], [5.3, 9.9]] },
+    { at: 0, points: [[6.7, 3.35], [8.05, 3.3]] },
+  ],
+  'county-wheel': [{ at: 0, points: [[0.25, 3.4], [2.9, 3.5]] }, tip(0, -15), tip(2.2, 15), tip(4, -15)],
+  'county-best': [
+    { at: 0, ink: 'normal', points: [[0.8, 5.4], [0.5, 11]] },
+    { at: 0, ink: 'normal', points: [[3.9, 7], [5.6, 7.1]] },
+    { at: 0, ink: 'copper', points: [[7, 9.8], [8.1, 10.3], [9, 10.3], [9.5, 10.1]] },
+  ],
 };
