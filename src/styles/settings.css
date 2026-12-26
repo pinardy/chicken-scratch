@@ -66,6 +66,20 @@ html[data-motion='less'] .setting-switch::before {
   font-weight: 700;
 }
 
+/* A row that leads to another sheet. It has the width to itself where the others go two by two. */
+.setting-go {
+  grid-column: 1 / -1;
+  text-wrap: balance;
+}
+
+.setting-arrow {
+  flex: none;
+  width: 1.5rem;
+  font-size: 1.6rem;
+  line-height: 1;
+  text-align: center;
+}
+
 /* A sliding bolt: over to the right on green is on, back to the left on bare wood is off. */
 .setting-switch {
   position: relative;

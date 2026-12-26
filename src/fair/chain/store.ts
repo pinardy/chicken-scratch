@@ -6,7 +6,7 @@ const KEY = 'chicken-scratch.chain.v1';
 /** More than any line that can be drawn has. */
 const MOST_POINTS = 800;
 /** Bests on surprise boards are kept for the last so many. */
-const MOST_SURPRISES = 30;
+export const MOST_SURPRISES = 30;
 /** No board has this much to give. Anything above it was not scored in the game. */
 const MOST_SCORE = 100_000;
 
@@ -46,21 +46,27 @@ function cleanBest(v: unknown): Best | null {
   return { score, line: line as Vec[] };
 }
 
-export function loadChain(): ChainLog {
+/** Whatever was saved may be anything. What doesn't look like a best is left out. */
+export function cleanChain(saved: unknown): ChainLog {
   const log: ChainLog = { best: {} };
-  try {
-    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { best?: unknown; last?: unknown } | null;
-    if (typeof data?.best === 'object' && data.best !== null) {
-      for (const [id, v] of Object.entries(data.best)) {
-        const best = isBoard(id) ? cleanBest(v) : null;
-        if (best) log.best[id] = best;
-      }
+  const data = (typeof saved === 'object' ? saved : null) as { best?: unknown; last?: unknown } | null;
+  if (typeof data?.best === 'object' && data.best !== null) {
+    for (const [id, v] of Object.entries(data.best)) {
+      const best = isBoard(id) ? cleanBest(v) : null;
+      if (best) log.best[id] = best;
     }
-    if (isBoard(data?.last)) log.last = data.last;
+  }
+  if (isBoard(data?.last)) log.last = data.last;
+  return log;
+}
+
+export function loadChain(): ChainLog {
+  try {
+    return cleanChain(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {
     /* Storage is switched off, or what is in it is no good. */
+    return { best: {} };
   }
-  return log;
 }
 
 export function saveChain(log: ChainLog): void {

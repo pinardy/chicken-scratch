@@ -24,6 +24,24 @@ export function loadProgress(): Progress {
   }
 }
 
+/** What a level is called in everything that is saved. */
+export const isLevelId = (id: unknown): id is string => typeof id === 'string' && /^[a-z0-9][a-z0-9:-]{0,63}$/.test(id);
+
+/**
+ * The bests in something from elsewhere (a save code), which may be anything. Levels this copy of the game doesn't
+ * know are kept, as a newer one may. Null if it is no progress at all.
+ */
+export function cleanProgress(data: unknown): Progress | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const good: Progress = {};
+  for (const [id, best] of Object.entries(data).slice(0, 5000)) {
+    const { stars, time, shapes } = (best && typeof best === 'object' ? best : {}) as Partial<Record<keyof Best, unknown>>;
+    const whole = (v: unknown, most: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= most;
+    if (isLevelId(id) && whole(stars, 3) && whole(shapes, 9999) && typeof time === 'number' && time >= 0 && time <= 1e6) good[id] = { stars, time, shapes };
+  }
+  return good;
+}
+
 export function saveProgress(p: Progress): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(p));

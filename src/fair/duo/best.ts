@@ -27,6 +27,11 @@ export function loadDuo(): DuoLog {
   } catch {
     /* nothing there that can be read */
   }
+  return cleanDuo(saved);
+}
+
+/** Whatever was saved may be anything. What doesn't look like a score is left out. */
+export function cleanDuo(saved: unknown): DuoLog {
   const { stars, wins, next } = record(saved);
   const log: DuoLog = { stars: {}, matches: 0, wins: [0, 0], next: count(next) };
   for (const id of TOGETHER_IDS) {

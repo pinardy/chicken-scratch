@@ -146,6 +146,18 @@ function write(key: string, value: unknown): void {
   }
 }
 
+/** A list of prizes (kept, or seen) from something that may be anything, such as a save code. Null if it is no list. */
+export const cleanPrizes = (data: unknown): string[] | null =>
+  Array.isArray(data) ? [...new Set(data.slice(0, 500).filter((id): id is string => typeof id === 'string' && /^[a-z][a-z-]{0,23}$/.test(id)))] : null;
+
+/** An outfit from the same. Whether it has been earned is looked at when it is put on (validOutfit). Null if it is none. */
+export function cleanOutfit(data: unknown): Partial<Outfit> | null {
+  const { breed, hat } = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  const b = BREEDS.find((i) => i.id === breed)?.id;
+  const h = HATS.find((i) => i.id === hat)?.id;
+  return b || h ? { ...(b && { breed: b }), ...(h && { hat: h }) } : null;
+}
+
 /** The chapters there were before the game began to remember what had been earned. Their bosses came later. */
 const FIRST_CHAPTERS: unknown[] = [undefined, 'inks', 'yard', 'pins'];
 

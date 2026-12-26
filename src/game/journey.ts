@@ -153,6 +153,12 @@ export function loadWhereabouts(): Whereabouts {
   }
 }
 
+/** The same from something that may be anything, such as a save code. Null if it is no place. */
+export function cleanWhereabouts(data: unknown): Whereabouts | null {
+  const { at, on } = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  return typeof at === 'string' && STOPS.includes(at) ? { at, on: on === true } : null;
+}
+
 /** A stop of the journey was opened, or with null a level of the barn. */
 export function rememberStop(id: string | null): void {
   const was = loadWhereabouts();
