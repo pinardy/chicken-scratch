@@ -29,7 +29,7 @@ export const LEGS: Leg[] = [
     id: 'ink',
     name: 'Pots of ink',
     blurb: 'Not every line is as stiff as the next.',
-    stops: ['ink-spring-chicken', 'ink-up-and-in', 'ink-slippery-slope', 'mix-up-and-down', 'mix-hop-and-stop', 'thrift-chicken-feed', 'mix-obstacle-course'],
+    stops: ['ink-spring-chicken', 'ink-up-and-in', 'ink-slippery-slope', 'elastic-pick-up', 'mix-up-and-down', 'mix-hop-and-stop', 'thrift-chicken-feed', 'mix-obstacle-course'],
   },
   {
     id: 'pond',
@@ -41,25 +41,25 @@ export const LEGS: Leg[] = [
     id: 'machines',
     name: 'In the machine shed',
     blurb: 'Ropes, buttons and belts. Mind your tail feathers.',
-    stops: ['pin-hang', 'gates-open-sesame', 'rope-tether', 'belt-gap', 'mill-run', 'mill-winch', 'snips-above', 'snips-madness'],
+    stops: ['pin-hang', 'gates-open-sesame', 'rope-tether', 'belt-gap', 'mill-run', 'mill-winch', 'gear-ride', 'snips-above', 'snips-madness'],
   },
   {
     id: 'sparks',
     name: 'Sparks and bangs',
     blurb: 'Things to smash, to shoot and to set alight.',
-    stops: ['crate-expectations', 'sling-take-flight', 'fire-beacon', 'fire-crossing', 'rocket-fuse', 'rocket-cannon', 'rocket-finale'],
+    stops: ['crate-expectations', 'sling-take-flight', 'bells-door', 'fire-beacon', 'fire-crossing', 'popcorn-quiz', 'rocket-fuse', 'rocket-cannon', 'rocket-finale'],
   },
   {
     id: 'weather',
     name: 'Wild weather',
     blurb: 'Dress for thunder, high water, mud and snow.',
-    stops: ['storm-heads-down', 'flood-rising-damp', 'snow-mudlark', 'snow-effect', 'snow-thaw', 'snow-avalanche'],
+    stops: ['storm-heads-down', 'flood-rising-damp', 'geyser-liftoff', 'snow-mudlark', 'snow-effect', 'snow-thaw', 'snow-avalanche'],
   },
   {
     id: 'neighbours',
     name: 'Meet the neighbours',
     blurb: 'They all want something. Mostly, it is in your way.',
-    stops: ['chick-mind-the-gap', 'goat-butt', 'honey-stay', 'bees-line', 'bees-trap', 'mole-hill', 'pig-fence', 'pig-back', 'pig-fly'],
+    stops: ['chick-mind-the-gap', 'goat-butt', 'sheep-pen', 'honey-stay', 'bees-line', 'bees-trap', 'mole-hill', 'pig-fence', 'pig-back', 'pig-fly'],
   },
   {
     id: 'beyond',
