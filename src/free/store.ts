@@ -4,6 +4,8 @@ import { cleanLevel } from '../editor/validate';
 import { MOST } from '../game/elastic';
 import { INK_IDS } from '../game/inks';
 import type { InkChoice, Vec } from '../game/types';
+import { TOYS } from '../stickers/list';
+import { nudgeStickers } from '../stickers/store';
 import { MOST_LINES, type Line, type Setup } from './freeGame';
 
 /**
@@ -43,7 +45,9 @@ export function cleanBoard(saved: unknown): unknown {
 export function saveBoard(setup: Setup): void {
   try {
     const data = pack(setup);
-    if (data) localStorage.setItem(KEY, JSON.stringify(data));
+    if (!data) return;
+    localStorage.setItem(KEY, JSON.stringify(data));
+    if (setup.level.pieces.length >= TOYS) nudgeStickers('toy-box');
   } catch {
     /* Storage is full or switched off. Then the board is there for today only. */
   }

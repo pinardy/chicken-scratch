@@ -432,6 +432,13 @@ export const sfx = {
     const drift = [2093, 1760, 1975.53, 1567.98, 2637.02];
     drift.forEach((f, i) => note(f, 0.55 + i * 0.09, 0.22, 'sine', 0.06));
   },
+  /** A sticker for the book, `at` seconds from now: peeled off its sheet, pressed down, and a glint to go with it. */
+  sticker(at = 0): void {
+    hush(at, 0.11, 2600, 0.05, 1.2, 0.07);
+    note(240, at + 0.13, 0.09, 'sine', 0.1, 130);
+    note(1318.51, at + 0.2, 0.12, 'triangle', 0.05);
+    note(1760, at + 0.29, 0.2, 'sine', 0.045);
+  },
   /** Something else has been set off in a chain reaction: higher the further down the chain it is, from 1 to 10. */
   link(n: number): void {
     // A scale without a wrong note in it, as they come in any order and on top of each other.

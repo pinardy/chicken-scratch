@@ -71,6 +71,8 @@ import { ReplayNote } from './ReplayNote';
 import { SettingsButton } from './Settings';
 import { ShareWin } from './ShareWin';
 import { StampTray, stampNote } from './StampTray';
+import { StickerRow } from './stickers/StickerRow';
+import { useStickers } from './stickers/useStickers';
 import { TallControls, useFlagNote } from './Tall';
 import { TiltControls, useTilt } from './TiltControls';
 import { TuneStrip } from './Tune';
@@ -242,6 +244,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     ),
     gauntlet ? (onFlag ? 'undo' : true) : false,
   );
+  const stickers = useStickers(game, result, hud.status, told, custom);
 
   const hint = useHint(game, {
     shapes: hud.shapes + hud.shots,
@@ -610,7 +613,13 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               reward={reward}
               bonus={bonus}
               hadFeather={featherAtStart.current}
-              note={<>{race.line}{journey?.note ?? custom?.daily?.note}</>}
+              note={
+                <>
+                  {race.line}
+                  {journey?.note ?? custom?.daily?.note}
+                  <StickerRow ids={stickers} cheering={cheering} />
+                </>
+              }
               cheering={cheering}
               extras={
                 <>

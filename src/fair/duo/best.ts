@@ -1,3 +1,5 @@
+import { nudgeStickers } from '../../stickers/store';
+
 /** What two players have done together and against each other, kept on the device. Free of the engine, as the hub loads it. */
 const KEY = 'chicken-scratch.duo.v1';
 
@@ -51,6 +53,7 @@ function save(log: DuoLog): DuoLog {
   } catch {
     /* counts for this visit only */
   }
+  nudgeStickers();
   return log;
 }
 

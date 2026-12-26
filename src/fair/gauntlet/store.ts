@@ -1,4 +1,5 @@
 import { LEVELS } from '../../game/levels';
+import { nudgeStickers } from '../../stickers/store';
 import { fields, isCount, isDay } from '../clean';
 import { LIVES, STAGES, beats, comeBack, endOf, scoreOf, type Kind, type Run, type Score } from './run';
 
@@ -79,4 +80,5 @@ export function saveBook(book: GauntletBook): void {
   } catch {
     /* play on without saving */
   }
+  nudgeStickers();
 }
