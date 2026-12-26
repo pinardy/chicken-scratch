@@ -39,7 +39,9 @@ export type ShapeDef =
   /** A goat, w long. He butts whatever comes close in front of him (see `butts`), and does no harm otherwise. */
   | { kind: 'goat'; w: number }
   /** A crow, w long. He fetches the nearest small thing and drops it somewhere else (see `drops`). */
-  | { kind: 'crow'; w: number };
+  | { kind: 'crow'; w: number }
+  /** A pig, w long. He trots to any corn he can reach and eats it (see `trots`). */
+  | { kind: 'pig'; w: number };
 
 export interface PieceDef {
   id: string;
@@ -154,12 +156,34 @@ export interface PieceDef {
   butts?: number;
   /** Crow only: where he drops what he has fetched. */
   drops?: Vec;
+  /** A battery: whatever is joined to it by copper is under power. Boxes only, fixed or loose. */
+  battery?: boolean;
+  /** A light bulb, and how far it shines while it is under power. Boxes only, fixed or loose. */
+  bulb?: number;
+  /** This fan, magnet, mill or belt only works, and this gate also opens, while it is under power. */
+  wired?: boolean;
+  /** A lightning rod: takes any stroke of lightning without harm. Fixed boxes only. */
+  rod?: boolean;
+  /** A patch of mushrooms: what passes through it comes out half as big, or twice as big. Fixed boxes only. */
+  mushroom?: 'shrink' | 'grow';
+  /** Can be passed from below, and stood on from above. Turned round, the way through turns with it. Fixed boxes only. */
+  oneway?: boolean;
+  /** A turnstile: a mill that nothing drives. It can be pushed round this way (left is anticlockwise) and not the other. */
+  ratchet?: 'left' | 'right';
+  /** Eggs only: seconds of warmth it takes for it to hatch. */
+  hatches?: number;
+  /** A bee hive, and for how many seconds the swarm chases whoever bumps into it. Fixed boxes only. */
+  bees?: number;
+  /** A molehill: every so many seconds the mole pops up, and throws what rests on it upwards at `kick` metres per second. Fixed boxes only. */
+  mole?: { every: number; first?: number; kick: number };
+  /** Pigs only: how fast he trots, in metres per second. */
+  trots?: number;
   /**
    * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
    */
   half?: { broken: 1 | -1; along: boolean; hangs?: boolean };
-  /** Foxes and goats only: which way he faces when he stands still. */
+  /** Foxes, goats and pigs only: which way he faces when he stands still. */
   faces?: 'left' | 'right';
 }
 
@@ -201,13 +225,21 @@ export type Cond =
   | { type: 'fled'; a: string }
   /** The block of ice `a` has melted away. As with `broken`, nothing else is ever true of it from then on. */
   | { type: 'melted'; a: string }
+  /** The piece `a` is under power right now. */
+  | { type: 'powered'; a: string }
+  /** The egg `a` has hatched. The chick goes by the same name. */
+  | { type: 'hatched'; a: string }
+  /** A pig has eaten the corn `a`. Nothing can touch it from then on. */
+  | { type: 'eaten'; a: string }
+  /** Lightning has struck the piece `a` at least once. */
+  | { type: 'struck'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'barnyard' | 'night';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'barnyard' | 'night';
 
 /** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
 export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';
@@ -215,7 +247,7 @@ export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
 
@@ -285,6 +317,12 @@ export interface LevelDef {
   flood?: { to: number; speed: number; after?: number };
   /** Nothing can be drawn freely here. Instead there are these ready-made shapes, each to be placed and turned once. */
   stamps?: StampId[];
+  /** A thunderstorm: lightning strikes the highest thing on the board every so many seconds, the first time after `first` (or `every`). */
+  storm?: { every: number; first?: number };
+  /** Parts of the board where everything falls upwards. */
+  upside?: Rect[];
+  /** The player can tip the board, by this many degrees at most to either side. */
+  tilt?: number;
   /** How tall the board is, in metres, if that is more than BOARD_H. Then only part of it is on screen (see camera.ts). Never in a link. */
   tall?: number;
   /** Areas (corner-based) to get the hen to on the way. After a loss the player can go on from the last one. For `tall` levels. */

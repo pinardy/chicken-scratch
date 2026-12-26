@@ -1,7 +1,7 @@
 import type { Game, Pose } from '../engine';
 import { hubRadius, sailOutline, sailsOf, type Mill, type Mills } from '../mills';
 import type { PieceDef } from '../types';
-import { COLORS, P, SH, TAU, trace } from './theme';
+import { COLORS, INK_LOOKS, P, SH, TAU, trace } from './theme';
 
 /**
  * Windmills. Only the sails and the hub are solid, and those are painted boldly, right up to their outline. The
@@ -11,6 +11,8 @@ const M = {
   tower: 'rgba(255, 252, 240, 0.5)',
   towerLine: 'rgba(120, 98, 70, 0.34)',
   ring: 'rgba(58, 36, 24, 0.42)',
+  /** It takes power anywhere in here (see circuits.ts). */
+  live: INK_LOOKS.copper.edge,
   sweep: 'rgba(255, 250, 240, 0.16)',
   slat: '#c4473a',
   slatLight: '#fbe7c6',
@@ -34,7 +36,7 @@ export function paintMillPosts(ctx: Ctx, { mills }: Mills): void {
     ctx.fillStyle = M.sweep;
     ctx.fill();
     ctx.setLineDash([0.01, 0.22]);
-    ctx.strokeStyle = M.ring;
+    ctx.strokeStyle = def.wired ? M.live : M.ring;
     ctx.lineWidth = 0.055;
     ctx.stroke();
     ctx.setLineDash([]);

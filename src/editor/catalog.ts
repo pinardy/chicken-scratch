@@ -37,7 +37,17 @@ export type Kind =
   | 'thin'
   | 'iceblock'
   | 'goat'
-  | 'crow';
+  | 'crow'
+  | 'battery'
+  | 'bulb'
+  | 'rod'
+  | 'mushroom'
+  | 'oneway'
+  | 'turnstile'
+  | 'hatcher'
+  | 'hive'
+  | 'mole'
+  | 'pig';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -88,17 +98,28 @@ export const CATALOG: Record<Kind, Entry> = {
   iceblock: { label: 'Ice block', noun: 'block of ice', plural: 'blocks of ice', make: () => ({ shape: { kind: 'box', w: 1, h: 1 }, density: 0.9, melts: 3 }) },
   goat: { label: 'Goat', noun: 'goat', plural: 'goats', make: () => ({ shape: { kind: 'goat', w: 1.6 }, fixed: true, butts: 8, faces: 'left' }) },
   crow: { label: 'Crow', noun: 'crow', plural: 'crows', make: () => ({ shape: { kind: 'crow', w: 1 }, fixed: true, drops: [2.5, -2] }) },
+  battery: { label: 'Battery', noun: 'battery', plural: 'batteries', make: () => ({ shape: { kind: 'box', w: 1.2, h: 0.7 }, fixed: true, battery: true }) },
+  bulb: { label: 'Light bulb', noun: 'light bulb', plural: 'light bulbs', make: () => ({ shape: { kind: 'box', w: 0.6, h: 0.8 }, fixed: true, bulb: 3 }) },
+  rod: { label: 'Lightning rod', noun: 'lightning rod', plural: 'lightning rods', make: () => ({ shape: { kind: 'box', w: 0.2, h: 3 }, fixed: true, rod: true }) },
+  mushroom: { label: 'Mushrooms', noun: 'mushroom patch', plural: 'mushroom patches', make: () => ({ shape: { kind: 'box', w: 1.6, h: 1 }, fixed: true, mushroom: 'shrink' }) },
+  oneway: { label: 'One-way platform', noun: 'one-way platform', plural: 'one-way platforms', make: () => ({ shape: { kind: 'box', w: 3, h: 0.2 }, fixed: true, oneway: true }) },
+  turnstile: { label: 'Turnstile', noun: 'turnstile', plural: 'turnstiles', make: () => ({ shape: { kind: 'mill', r: 1.2, sails: 4 }, fixed: true, ratchet: 'right' }) },
+  hatcher: { label: 'Hatching egg', noun: 'hatching egg', plural: 'hatching eggs', make: () => ({ shape: { kind: 'ball', r: 0.35 }, skin: 'egg', fragile: 5, hatches: 3 }) },
+  hive: { label: 'Bee hive', noun: 'hive', plural: 'hives', make: () => ({ shape: { kind: 'box', w: 0.9, h: 1.1 }, fixed: true, bees: 5 }) },
+  mole: { label: 'Molehill', noun: 'molehill', plural: 'molehills', make: () => ({ shape: { kind: 'box', w: 1.4, h: 0.5 }, fixed: true, mole: { every: 3, kick: 8 } }) },
+  pig: { label: 'Pig', noun: 'pig', plural: 'pigs', make: () => ({ shape: { kind: 'pig', w: 1.6 }, density: 1, trots: 1.2, faces: 'left' }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
 
 /** Areas of the board, as opposed to pieces on it. */
-export type Region = 'zone' | 'wire' | 'pond' | 'mud';
+export type Region = 'zone' | 'wire' | 'pond' | 'mud' | 'flip';
 export const REGIONS: Record<Region, { label: string }> = {
   zone: { label: 'Goal zone' },
   wire: { label: 'Chicken wire' },
   pond: { label: 'Pond' },
   mud: { label: 'Mud' },
+  flip: { label: 'Upside-down zone' },
 };
 
 /** The skins that make sense on each shape. The first is what a piece without one looks like. */
@@ -114,6 +135,7 @@ export const SKINS: Record<PieceDef['shape']['kind'], Skin[]> = {
   cart: [],
   goat: [],
   crow: [],
+  pig: [],
 };
 
 export function kindOf(def: PieceDef): Kind {
@@ -134,6 +156,15 @@ export function kindOf(def: PieceDef): Kind {
   if (def.sling) return 'sling';
   if (def.snips) return 'snips';
   if (def.lamp) return 'lantern';
+  if (def.battery) return 'battery';
+  if (def.bulb) return 'bulb';
+  if (def.rod) return 'rod';
+  if (def.mushroom) return 'mushroom';
+  if (def.oneway) return 'oneway';
+  if (def.ratchet) return 'turnstile';
+  if (def.hatches) return 'hatcher';
+  if (def.bees) return 'hive';
+  if (def.mole) return 'mole';
   switch (def.shape.kind) {
     case 'fox':
       return 'fox';
@@ -145,6 +176,8 @@ export function kindOf(def: PieceDef): Kind {
       return 'goat';
     case 'crow':
       return 'crow';
+    case 'pig':
+      return 'pig';
     case 'star':
       return 'corn';
     case 'cup':

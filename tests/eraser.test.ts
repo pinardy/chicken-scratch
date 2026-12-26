@@ -215,7 +215,11 @@ describe('undo and replay', () => {
     const g = new Attempt(level);
     const pending = [...SOLUTIONS[id]];
     while (g.status !== 'won' && g.steps < 1200) {
-      while (pending.length && g.time >= pending[0].at) expect(g.drawShape(pending.shift()!.points)).toBe(true);
+      while (pending.length && g.time >= pending[0].at) {
+        const { ink, points } = pending.shift()!;
+        if (ink) g.inkPick = ink;
+        expect(g.drawShape(points)).toBe(true);
+      }
       expect(rubDue(g, SOLUTIONS[id])).toBe(true);
       g.step();
     }
@@ -245,6 +249,7 @@ describe('hints', () => {
         run(g, 0.4);
         g.waiting = g.status === 'running';
         run(g, 3);
+        g.inkPick = plan[next.at].ink;
         expect(g.drawShape(plan[next.at].points)).toBe(true);
       } else if (next.type === 'rub') {
         expect(sayWhere(level, plan, next)).toMatch(/rub/);

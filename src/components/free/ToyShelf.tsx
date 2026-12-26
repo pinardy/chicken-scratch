@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type PointerEvent } from 'react';
 import { CATALOG, KINDS, type Kind } from '../../editor/catalog';
-import { MudIcon, PondIcon } from '../editor/icons';
+import { FlipIcon, MudIcon, PondIcon } from '../editor/icons';
 import { paintPiece } from '../editor/scene';
 
 /** A press that travels no further than this many pixels is a tap. */
@@ -11,9 +11,11 @@ interface Props {
   isOut: (kind: Kind) => boolean;
   water: boolean;
   mud: boolean;
+  upside: boolean;
   onTap: (kind: Kind) => void;
   onWater: () => void;
   onMud: () => void;
+  onUpside: () => void;
   /** One has been pulled out of the box. From here on the board follows the pointer. False if there is none. */
   onTake: (kind: Kind, e: PointerEvent<HTMLElement>) => boolean;
   onCarry: (e: PointerEvent<HTMLElement>) => void;
@@ -27,7 +29,7 @@ function Picture({ kind }: { kind: Kind }) {
 }
 
 /** The box of toys: everything the level editor has. Tap one to drop it in, or drag it to where it should go. */
-export function ToyShelf({ isOut, water, mud, onTap, onWater, onMud, onTake, onCarry, onDrop }: Props) {
+export function ToyShelf({ isOut, water, mud, upside, onTap, onWater, onMud, onUpside, onTake, onCarry, onDrop }: Props) {
   const press = useRef<{ id: number; x: number; y: number; taken: boolean } | null>(null);
   /** The click at the end of a drag is not a tap. */
   const dragged = useRef(false);
@@ -85,6 +87,12 @@ export function ToyShelf({ isOut, water, mud, onTap, onWater, onMud, onTake, onC
         <button type="button" className="palette-item" aria-pressed={mud} onClick={onMud}>
           <MudIcon />
           <span>Mud</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" className="palette-item" aria-pressed={upside} onClick={onUpside}>
+          <FlipIcon />
+          <span>Upside down</span>
         </button>
       </li>
     </ul>

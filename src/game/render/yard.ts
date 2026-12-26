@@ -33,7 +33,7 @@ const WOBBLE = 0.6;
 export function paintYard(ctx: CanvasRenderingContext2D, game: Game, clock: number, pose: Pose): void {
   const yard = game.yard;
   if (!yard) return;
-  for (const w of yard.winds) paintWind(ctx, w, clock);
+  for (const w of yard.winds) if (!w.off) paintWind(ctx, w, clock);
   for (const pass of ['shadow', 'body'] as const) {
     for (const piece of game.pieces) {
       const fan = yard.winds.find((w) => w.body === piece.body);
@@ -49,7 +49,7 @@ export function paintYard(ctx: CanvasRenderingContext2D, game: Game, clock: numb
         silhouette(ctx, piece.def, fox?.dir ?? 1);
         ctx.fillStyle = COLORS.shadow;
         ctx.fill();
-      } else if (fan) paintFan(ctx, piece.def, clock);
+      } else if (fan) paintFan(ctx, piece.def, fan.off ? 0 : clock);
       else if (tramp) paintTrampoline(ctx, tramp, yard.time);
       else if (fox) paintFox(ctx, fox);
       ctx.restore();

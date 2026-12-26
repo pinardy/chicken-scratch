@@ -128,6 +128,15 @@ export class Carts {
     }
   }
 
+  /** It has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    const cart = this.carts.find((c) => c.body === body);
+    if (!cart || def.shape.kind !== 'cart') return;
+    const { r, axles } = cartPlan(def.shape);
+    Object.assign(cart, { def, r });
+    cart.wheels.forEach((w, i) => (w.at = axles[i]));
+  }
+
   after(dt: number): void {
     for (const cart of this.carts) {
       const { body, r, wheels } = cart;

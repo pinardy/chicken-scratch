@@ -9,9 +9,10 @@ import { safeDrop } from '../../game/eggs';
 import { METAL_DENSITY } from '../../game/magnets';
 import { gravityOf } from '../../game/moon';
 import type { LevelDef, PieceDef } from '../../game/types';
-import { CrowFields, GoatFields } from './AnimalFields';
+import { CrowFields, GoatFields, MoleFields, PigFields } from './AnimalFields';
 import { BeltFields } from './BeltFields';
 import { BurrowFields } from './BurrowFields';
+import { BatteryNote, BulbFields, NeedsPower } from './CircuitFields';
 import { CoatField, takesCoat } from './CoatField';
 import { Check, Choice, Slider, Turned, deg, m } from './fields';
 import { ButtonFields, GateFields } from './GateFields';
@@ -19,7 +20,10 @@ import { seconds } from './GoalPanel';
 import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
 import { LiftFields } from './LiftFields';
+import { HiveFields } from './HiveFields';
 import { MillFields } from './MillFields';
+import { MushroomFields } from './MushroomFields';
+import { OnewayFields, TurnstileFields } from './OnewayFields';
 import { RocketFields } from './RocketFields';
 import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
@@ -110,6 +114,7 @@ const ABOUT = {
   wire: 'Players can’t draw in here. Drawn shapes can still pass through.',
   pond: 'Water, up to the top edge.',
   mud: 'Slows down whatever goes in. What is heavy sinks slowly, and long, light lines lie on top.',
+  flip: 'Whatever is in here falls upwards. At the top edge things come to float, half in and half out.',
 };
 
 export function titleOf(level: LevelDef, item: Item): string {
@@ -204,8 +209,15 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
         </>
       );
     case 'egg':
+    case 'hatcher':
       return (
         <>
+          {p.hatches && (
+            <>
+              <Slider label="Hatches after" value={p.hatches} min={0.5} max={15} step={0.5} show={seconds} onChange={(v) => set({ hatches: v }, 'hatches')} />
+              <p className="field-note">It has to be warm for that long, all told: inside the ring around a fire, or right next to a hen. The chick follows her.</p>
+            </>
+          )}
           {/* A knock is a speed to the engine. How far she can be dropped is easier to picture. */}
           <Slider
             label="Survives"
@@ -330,6 +342,7 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
             onChange={(v) => set({ magnet: { reach, pull: side * v } }, 'pull')}
           />
           <Slider label="Reaches" value={reach} min={1} max={14} step={0.5} show={m} onChange={(v) => set({ magnet: { reach: v, pull } }, 'reach')} />
+          <NeedsPower p={p} set={set} />
           {size('Width', 'w', 0.4, 3)}
           {size('Height', 'h', 0.4, 3)}
           {angle}
@@ -341,6 +354,18 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
         <>
           <Slider label="Lights up" value={p.lamp!} min={NUM.lamp.min} max={NUM.lamp.max} step={0.1} show={(v) => `${v.toFixed(1)} m around`} onChange={(lamp) => set({ lamp }, 'lamp')} />
           <p className="field-note">For levels at night. A fox who paces won’t walk into the light.</p>
+          {loose}
+          {size('Width', 'w', 0.3, 2)}
+          {size('Height', 'h', 0.3, 2)}
+          {angle}
+          {weight}
+        </>
+      );
+    case 'battery':
+    case 'bulb':
+      return (
+        <>
+          {kind === 'battery' ? <BatteryNote /> : <BulbFields p={p} set={set} />}
           {loose}
           {size('Width', 'w', 0.3, 2)}
           {size('Height', 'h', 0.3, 2)}
@@ -405,6 +430,7 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
             onChange={(push) => set({ wind: { ...p.wind!, push } }, 'push')}
           />
           <Slider label="Reaches" value={p.wind!.reach} min={1} max={14} step={0.5} show={m} onChange={(reach) => set({ wind: { ...p.wind!, reach } }, 'reach')} />
+          <NeedsPower p={p} set={set} />
           {size('Size', 'h', 0.6, 3)}
           {angle}
         </>
@@ -421,11 +447,32 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <SlingFields p={p} gravity={gravity} onChange={onChange} />;
     case 'mill':
       return s.kind === 'mill' ? <MillFields p={p} s={s} onChange={onChange} /> : null;
+    case 'oneway':
+      return <OnewayFields p={p} onChange={onChange} />;
+    case 'turnstile':
+      return <TurnstileFields p={p} onChange={onChange} />;
     case 'rocket':
       return (
         <>
           <RocketFields p={p} gravity={gravity} onChange={onChange} />
           {weight}
+        </>
+      );
+    case 'rod':
+      return (
+        <>
+          <p className="field-note">For levels with a thunderstorm. It takes any strike without harm, as long as it is the highest thing on the board.</p>
+          {size('Height', 'h', 0.5, 12)}
+          {angle}
+        </>
+      );
+    case 'mushroom':
+      return (
+        <>
+          <MushroomFields p={p} onChange={onChange} />
+          {size('Width', 'w', 0.4, 6)}
+          {size('Height', 'h', 0.4, 6)}
+          {angle}
         </>
       );
     case 'snips':
@@ -434,6 +481,12 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <GoatFields p={p} gravity={gravity} onChange={onChange} />;
     case 'crow':
       return <CrowFields p={p} onChange={onChange} />;
+    case 'hive':
+      return <HiveFields p={p} onChange={onChange} />;
+    case 'mole':
+      return <MoleFields p={p} gravity={gravity} onChange={onChange} />;
+    case 'pig':
+      return <PigFields p={p} onChange={onChange} />;
     case 'fox': {
       const paces = Boolean(p.patrol);
       return (

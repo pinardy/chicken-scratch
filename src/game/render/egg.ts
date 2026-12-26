@@ -1,4 +1,5 @@
 import { CRACK_AT, SPILL_TIME, safeDrop, type Egg, type Eggs } from '../eggs';
+import { turnOf } from '../turns';
 import type { PieceDef } from '../types';
 import { COLORS, P, SH, TAU, strokeMark } from './theme';
 
@@ -15,6 +16,9 @@ const E = {
   yolk: '#f7a81b',
   yolkEdge: '#a85f08',
 };
+
+/** One that hatches is blue (hatching.ts). */
+export const BLUE = { shell: '#8fd0cc', shade: '#5ba6a6', speck: '#2f6f73', edge: '#1d4a50' };
 
 /** Outline weight, in radii. */
 const LINE = 0.1;
@@ -108,14 +112,16 @@ export function paintCracks(ctx: Ctx, egg: Egg): void {
 export function paintSafeDrop(ctx: Ctx, { body, def, limit }: Egg, gravity: number): void {
   const r = eggRadius(def);
   const { x, y } = body.getPosition();
-  const low = y - safeDrop(limit, gravity);
+  // Where things fall up it hangs above.
+  const way = turnOf(body) < 0 ? -1 : 1;
+  const low = y - way * safeDrop(limit, gravity);
   ctx.save();
   ctx.setLineDash([0.1, 0.12]);
   ctx.lineCap = 'butt';
   ctx.globalAlpha = 0.85;
   ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.lineTo(x, Math.max(0, low + r));
+  ctx.moveTo(x, y - way * r);
+  ctx.lineTo(x, Math.max(0, low + way * r));
   strokeMark(ctx, 0.05, 'ink');
   if (low >= r) {
     ctx.translate(x, low);
@@ -128,7 +134,7 @@ export function paintSafeDrop(ctx: Ctx, { body, def, limit }: Egg, gravity: numb
 }
 
 /** Half a shell with a ragged rim, open end up. */
-function halfShell(ctx: Ctx): void {
+export function halfShell(ctx: Ctx, { shell, speck, edge }: typeof BLUE = E): void {
   const rim = () => {
     ctx.moveTo(-0.84, 0.05);
     for (const [x, y] of [[-0.56, 0.26], [-0.3, 0.0], [0.0, 0.24], [0.28, -0.02], [0.56, 0.22], [0.84, 0.05]]) ctx.lineTo(x, y);
@@ -138,12 +144,12 @@ function halfShell(ctx: Ctx): void {
   ctx.bezierCurveTo(0.84, -0.62, 0.5, -0.86, 0, -0.86);
   ctx.bezierCurveTo(-0.5, -0.86, -0.84, -0.62, -0.84, 0.05);
   ctx.closePath();
-  ctx.fillStyle = E.shell;
+  ctx.fillStyle = shell;
   ctx.fill();
-  ctx.strokeStyle = E.edge;
+  ctx.strokeStyle = edge;
   ctx.lineWidth = LINE * 1.2;
   ctx.stroke();
-  ctx.fillStyle = E.speck;
+  ctx.fillStyle = speck;
   for (const [x, y] of [[-0.4, -0.3], [0.12, -0.5], [0.42, -0.2]]) {
     ctx.beginPath();
     ctx.arc(x, y, 0.09, 0, TAU);
@@ -196,7 +202,7 @@ export function paintSpill(ctx: Ctx, { spill, time }: Pick<Eggs, 'spill' | 'time
     ctx.translate(side * (0.5 + 0.8 * spread), 0.5 + 0.08 * spread);
     ctx.rotate(-side * (0.5 + 0.55 * spread));
     ctx.scale(0.66, 0.66);
-    halfShell(ctx);
+    halfShell(ctx, spill.egg.def.hatches ? BLUE : E);
     ctx.restore();
   }
   // Yolk on top, a dome that sags as it spreads.

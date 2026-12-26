@@ -3,6 +3,8 @@ import type { Body, Contact, World } from 'planck';
 import { DEG } from './geometry';
 import { HALF } from './stroke';
 import { weightIn } from './moon';
+import { turnOf } from './turns';
+import { upright } from './tilt';
 import type { PieceDef } from './types';
 
 /**
@@ -44,6 +46,9 @@ const stepAngle = (r: number) => Math.acos(Math.max(0, (r - HALF) / (r + HALF)))
 const SPARE = 9 * DEG;
 /** ...and over the last of that it slows down, so that at the foot of a wall it comes to rest instead of slipping back. */
 const TIRING = 6 * DEG;
+
+/** With bees behind it it runs, this many times as fast. */
+const RUN = 1.6;
 
 /** It peeps once it has really set off, this far (m) after standing this long (s), or when it arrives after walking a while... */
 const PEEP_REST = 1;
@@ -87,7 +92,7 @@ export function isFollower(def: PieceDef): boolean {
   return Boolean(def.follows) && def.shape.kind === 'ball' && def.skin === 'chick' && !def.metal && !def.fixed;
 }
 
-function isHen(def: PieceDef): boolean {
+export function isHen(def: PieceDef): boolean {
   return def.shape.kind === 'ball' && !def.metal && !def.fire && (def.skin ?? 'hen') === 'hen';
 }
 
@@ -96,6 +101,9 @@ export class Followers {
   /** How many times one has set off and arrived so far, for the peeps. */
   setOffs = 0;
   arrivals = 0;
+
+  /** Which way one runs from the bees, if they are after it (see bees.ts). */
+  scared: ((body: Body) => 1 | -1 | null) | null = null;
 
   private readonly hens: Bird[] = [];
   /** Seconds of simulation. */
@@ -109,17 +117,14 @@ export class Followers {
   /** Grip goes by weight, and so does how soon it can stop. */
   private readonly weight: number;
 
-  constructor(world: World, pieces: Array<{ def: PieceDef; body: Body }>) {
+  constructor(private readonly world: World, pieces: Array<{ def: PieceDef; body: Body }>) {
     this.weight = weightIn(world);
     for (const { def, body } of pieces) {
       if (def.shape.kind !== 'ball') continue;
       const { r } = def.shape;
       if (isHen(def)) this.hens.push({ body, r });
       if (!isFollower(def)) continue;
-      this.followers.push({
-        def, body, r, hen: null, dir: 1, pace: 0, there: false, happy: false, stands: true,
-        walked: 0, rested: 0, out: 0, since: 0, climbs: stepAngle(r) + SPARE,
-      });
+      this.add(def, body, r);
     }
     // So that they can be painted looking the right way before anything has moved.
     for (const f of this.followers) this.look(f);
@@ -127,6 +132,18 @@ export class Followers {
     world.on('pre-solve', (c) => this.tread(c));
     world.on('post-solve', (c) => this.giveBack(c));
     world.on('end-contact', (c) => this.borrowed.delete(c));
+  }
+
+  private add(def: PieceDef, body: Body, r: number): void {
+    this.followers.push({
+      def, body, r, hen: null, dir: 1, pace: 0, there: false, happy: false, stands: true,
+      walked: 0, rested: 0, out: 0, since: 0, climbs: stepAngle(r) + SPARE,
+    });
+  }
+
+  /** One more, fresh from the egg (hatching.ts). */
+  hatched(def: PieceDef, body: Body): void {
+    if (def.shape.kind === 'ball') this.add(def, body, def.shape.r);
   }
 
   /** Carry on for the chicks of another board that this one is made after. `twin` is what stands in for a body here. */
@@ -149,6 +166,15 @@ export class Followers {
     }
   }
 
+  /** One of the birds has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    if (def.shape.kind !== 'ball') return;
+    const { r } = def.shape;
+    for (const bird of [...this.hens, ...this.followers]) if (bird.body === body) bird.r = r;
+    const f = this.followers.find((x) => x.body === body);
+    if (f) Object.assign(f, { def, climbs: stepAngle(r) + SPARE });
+  }
+
   /** Ahead of a physics step: make up their minds. */
   before(dt: number): void {
     this.time += dt;
@@ -157,6 +183,8 @@ export class Followers {
       const { dir, pace } = f;
       if (!this.sure.delete(f)) this.look(f);
       f.pace = f.hen && !f.there ? this.paceOf(f) : 0;
+      const away = this.scared?.(f.body);
+      if (away) Object.assign(f, { dir: away, pace: RUN * f.def.follows!, there: false, happy: false });
       // One that is stuck may sleep, still wanting to go the same way. If what is in its way moves, that wakes it.
       if (f.pace > 0 && (pace === 0 || f.dir !== dir)) f.body.setAwake(true);
       f.rested = f.pace > 0 ? 0 : f.rested + dt;
@@ -253,26 +281,31 @@ export class Followers {
 
   /** What is under its feet gets to work like a belt. */
   private tread(contact: Contact): void {
+    // It is on its way through that.
+    if (!contact.isEnabled()) return;
     const a = contact.getFixtureA().getBody();
     const b = contact.getFixtureB().getBody();
     const fa = this.followers.find((f) => f.body === a);
     const fb = this.followers.find((f) => f.body === b);
     if (!fa && !fb) return;
-    const n = contact.getWorldManifold(null)?.normal;
-    if (!n) return;
-    // Points from A to B, so up is towards whoever stands on the other.
-    const f = n.y > 0 ? fb : fa;
+    const normal = contact.getWorldManifold(null)?.normal;
+    if (!normal) return;
+    // On a board that is tipped, everything is a slope.
+    const n = upright(this.world, normal);
+    // Points from A to B, so up is towards whoever stands on the other. Where things fall up it is down, and the ceiling is the ground.
+    const f = fb && n.y * turnOf(b) > 0 ? fb : fa && n.y * turnOf(a) < 0 ? fa : null;
     if (!f) return;
+    const over = Math.sign(turnOf(f.body));
     const slope = Math.atan2(Math.abs(n.x), Math.abs(n.y));
     if (slope > f.climbs) return;
     f.stands = true;
     // Kept by whoever changed it first, should this be asked again before the contact has been solved.
     const was = this.borrowed.get(contact) ?? { speed: contact.getTangentSpeed(), friction: contact.getFriction() };
     this.borrowed.set(contact, was);
-    const uphill = (n.y > 0 ? n.x : -n.x) * f.dir < 0;
+    const uphill = (f === fb ? n.x : -n.x) * f.dir < 0;
     const vigour = uphill ? Math.min(1, (f.climbs - slope) / TIRING) : 1;
     contact.setFriction(was.friction * (1 + LEAN * Math.tan(slope)));
-    contact.setTangentSpeed(was.speed + f.dir * f.pace * vigour);
+    contact.setTangentSpeed(was.speed + f.dir * f.pace * vigour * over);
   }
 
   private giveBack(contact: Contact): void {

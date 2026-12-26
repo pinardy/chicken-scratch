@@ -28,12 +28,14 @@ export const MAX_CODE = 8000;
 const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
   (Object.keys(numbers) as T[]).sort((a, b) => numbers[a] - numbers[b]);
 
-const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10 });
+const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11 });
 const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8 });
-const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7 });
 /** "Not" has no number: it is a flag on the others. */
-const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10 });
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
+const MUSHROOMS = numbered<NonNullable<PieceDef['mushroom']>>({ shrink: 0, grow: 1 });
+const RATCHETS = numbered<NonNullable<PieceDef['ratchet']>>({ left: 0, right: 1 });
 const SEASONS = numbered<Season>({ spring: 0, summer: 1, autumn: 2, winter: 3 });
 const STAMPS = numbered<StampId>({ dot: 0, stick: 1, pole: 2, vee: 3, hook: 4, bowl: 5, ring: 6, zigzag: 7 });
 /** Things a condition can mention besides pieces. Pieces are numbered after these. */
@@ -193,6 +195,8 @@ function writeShape(w: Writer, s: ShapeDef): void {
       return w.num(s.w, NUM.goatW);
     case 'crow':
       return w.num(s.w, NUM.crowW);
+    case 'pig':
+      return w.num(s.w, NUM.pigW);
   }
 }
 
@@ -278,8 +282,32 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
     [p.melts, () => w.num(p.melts!, NUM.melts)],
     [p.butts, () => w.num(p.butts!, NUM.butts)],
     [p.drops, () => writeVec(w, p.drops!)],
+    // A number can't hold many more flags than this, so the rest have a set of their own.
+    [more(w, p).some(([there]) => there), () => w.optional(more(w, p))],
   ]);
 }
+
+/** The second set of flags of a piece. New fields go at the end of this one. */
+const more = (w: Writer, p: PieceDef): Array<[present: unknown, write: () => void]> => [
+  [p.battery, () => {}],
+  [p.bulb, () => w.num(p.bulb!, NUM.bulb)],
+  [p.wired, () => {}],
+  [p.rod, () => {}],
+  [p.mushroom, () => w.uint(MUSHROOMS.indexOf(p.mushroom!))],
+  [p.oneway, () => {}],
+  [p.ratchet, () => w.uint(RATCHETS.indexOf(p.ratchet!))],
+  [p.hatches, () => w.num(p.hatches!, NUM.hatches)],
+  [p.bees, () => w.num(p.bees!, NUM.bees)],
+  [
+    p.mole,
+    () => {
+      w.num(p.mole!.every, NUM.moleEvery);
+      w.num(p.mole!.first ?? p.mole!.every, NUM.moleEvery);
+      w.num(p.mole!.kick, NUM.moleKick);
+    },
+  ],
+  [p.trots, () => w.num(p.trots!, NUM.trots)],
+];
 
 function writeVec(w: Writer, [x, y]: Vec): void {
   w.num(x, NUM.x);
@@ -320,6 +348,10 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     case 'lit':
     case 'fled':
     case 'melted':
+    case 'powered':
+    case 'hatched':
+    case 'eaten':
+    case 'struck':
       return;
   }
 }
@@ -368,6 +400,15 @@ export function encodeLevel(level: LevelDef): string {
       },
     ],
     [level.stamps?.length, () => each(level.stamps!, (s) => w.uint(STAMPS.indexOf(s)))],
+    [
+      level.storm,
+      () => {
+        w.num(level.storm!.every, NUM.storm);
+        w.num(level.storm!.first ?? level.storm!.every, NUM.storm);
+      },
+    ],
+    [level.upside?.length, () => each(level.upside!, (r) => writeArea(w, r))],
+    [level.tilt, () => w.num(level.tilt!, NUM.tip)],
   ]);
   return seal(w.bytes);
 }
@@ -401,6 +442,8 @@ function readShape(r: Reader): ShapeDef {
       return { kind, w: r.num(NUM.goatW) };
     case 'crow':
       return { kind, w: r.num(NUM.crowW) };
+    case 'pig':
+      return { kind, w: r.num(NUM.pigW) };
   }
 }
 
@@ -461,6 +504,21 @@ function readPiece(r: Reader, i: number): PieceDef {
     () => (p.melts = r.num(NUM.melts)),
     () => (p.butts = r.num(NUM.butts)),
     () => (p.drops = readVec(r)),
+    () =>
+      // In the order of `more`.
+      r.optional([
+        () => (p.battery = true),
+        () => (p.bulb = r.num(NUM.bulb)),
+        () => (p.wired = true),
+        () => (p.rod = true),
+        () => (p.mushroom = r.pick(MUSHROOMS)),
+        () => (p.oneway = true),
+        () => (p.ratchet = r.pick(RATCHETS)),
+        () => (p.hatches = r.num(NUM.hatches)),
+        () => (p.bees = r.num(NUM.bees)),
+        () => (p.mole = { every: r.num(NUM.moleEvery), first: r.num(NUM.moleEvery), kick: r.num(NUM.moleKick) }),
+        () => (p.trots = r.num(NUM.trots)),
+      ]),
   ]);
   return p;
 }
@@ -500,6 +558,10 @@ function readCond(r: Reader): Cond {
     case 'lit':
     case 'fled':
     case 'melted':
+    case 'powered':
+    case 'hatched':
+    case 'eaten':
+    case 'struck':
       c = { type, a };
       break;
     default:
@@ -550,6 +612,9 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
     () => (level.mirror = true),
     () => (level.flood = { to: r.num(NUM.floodTo), speed: r.num(NUM.floodSpeed), after: r.num(NUM.floodAfter) }),
     () => (level.stamps = r.many(() => r.pick(STAMPS))),
+    () => (level.storm = { every: r.num(NUM.storm), first: r.num(NUM.storm) }),
+    () => (level.upside = r.many(() => readArea(r))),
+    () => (level.tilt = r.num(NUM.tip)),
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };

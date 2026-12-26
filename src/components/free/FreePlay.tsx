@@ -34,8 +34,11 @@ const REACH = { touch: 0.18, mouse: 0.04 };
 const SLACK = { touch: 8, mouse: 4 };
 /** Where the water comes to when it is let in. */
 const WATER = { x: 0, y: 0, w: BOARD_W, h: 3 };
+const STORM = { every: 6 };
 /** And the mud, which lies underneath if there are both. */
 const MUD = { x: 0, y: 0, w: BOARD_W, h: 1.5 };
+/** Where things fall up: the right-hand side, so that they can be put in there and taken out again. */
+const UPSIDE = { x: 5.5, y: 1.5, w: 4.5, h: 9 };
 
 interface Props {
   onBack: () => void;
@@ -234,6 +237,12 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     say(now.moon ? 'Back on the farm. Everything has its weight again.' : 'On the moon everything falls slowly.');
   };
 
+  const thunder = () => {
+    const now = live.current.board();
+    act(live.current.changed({ now, next: { ...now, storm: now.storm ? undefined : STORM } }));
+    say(now.storm ? 'The storm has blown over.' : 'Lightning strikes whatever is highest.');
+  };
+
   const water = () => {
     const now = live.current.board();
     const on = Boolean(now.water?.length);
@@ -246,6 +255,13 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const on = Boolean(now.mud?.length);
     act(live.current.changed({ now, next: { ...now, mud: on ? undefined : [MUD] } }));
     sfx.splat(on ? 0.2 : 0.8);
+  };
+
+  const upside = () => {
+    const now = live.current.board();
+    const on = Boolean(now.upside?.length);
+    act(live.current.changed({ now, next: { ...now, upside: on ? undefined : [UPSIDE] } }));
+    say(on ? 'Everything falls down again.' : 'In the marked area everything falls up.');
   };
 
   const bin = (id: string) => {
@@ -404,10 +420,10 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const at = toWorld(e);
     const kind = e.pointerType === 'mouse' ? 'mouse' : 'touch';
     const target = thingAt(game, at, REACH[kind]);
-    // Rope and honey are begun on what they are to hold on to, so with those a press on a thing is the start of a line.
+    // Rope and honey are begun on what they are to hold on to, so with those a press on a thing is the start of a line. So is one on a battery with copper.
     // And a slingshot is pulled by what lies in it. A tap there still picks that out.
     const pouch = (game.slings?.gripAt(at) ?? -1) >= 0;
-    if (target && !holdsOn(ink) && !pouch) {
+    if (target && !holdsOn(ink) && !(ink === 'copper' && game.circuits?.conductsAt(at)) && !pouch) {
       e.currentTarget.setPointerCapture(e.pointerId);
       grab.current = {
         pointer: e.pointerId, sel: target, screen: [e.clientX, e.clientY], from: at, at, slack: SLACK[kind], moved: false,
@@ -663,7 +679,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
           <InkPicker inks={INK_IDS} picked={ink} onPick={setInk} disabled={false} />
         </div>
         <div className="tray-body">
-          <ToyShelf isOut={(kind) => noRoomFor(now, kind) !== null} water={Boolean(now.water?.length)} onTap={drop} onWater={water} mud={Boolean(now.mud?.length)} onMud={mud} onTake={onTake} onCarry={(e) => grab.current && carry(grab.current, e)} onDrop={onDrop} />
+          <ToyShelf isOut={(kind) => noRoomFor(now, kind) !== null} water={Boolean(now.water?.length)} onTap={drop} onWater={water} mud={Boolean(now.mud?.length)} onMud={mud} upside={Boolean(now.upside?.length)} onUpside={upside} onTake={onTake} onCarry={(e) => grab.current && carry(grab.current, e)} onDrop={onDrop} />
         </div>
         <p className="free-away" aria-hidden>
           Back in the box
@@ -680,10 +696,12 @@ export default function FreePlay({ onBack, onLevel }: Props) {
           lines={hud.shapes > 0}
           pieces={now.pieces.length > 0}
           moon={Boolean(now.moon)}
+          storm={Boolean(now.storm)}
           onScene={open}
           onSurprise={() => open(surprise())}
           onWipe={wipe}
           onMoon={toTheMoon}
+          onStorm={thunder}
           onLevel={makeLevel}
           onClose={() => setBoards(false)}
         />
@@ -707,7 +725,7 @@ const asIs = (game: FreeGame) => {
 /** What a press at p is on, if anything. Something small in front of something big comes first. */
 function thingAt(game: FreeGame, p: Vec, reach: number): string | null {
   const named = (d: DrawnShape | null) => (d && game.lineOf.get(d)?.id) ?? null;
-  const pieces = (slop: number) => pick({ ...game.board(), water: undefined, mud: undefined, zones: undefined, noDraw: undefined }, p, slop)[0] ?? null;
+  const pieces = (slop: number) => pick({ ...game.board(), water: undefined, mud: undefined, upside: undefined, zones: undefined, noDraw: undefined }, p, slop)[0] ?? null;
   return named(game.shapeAt(p, 0)) ?? pieces(0) ?? named(game.shapeAt(p, reach)) ?? pieces(reach);
 }
 

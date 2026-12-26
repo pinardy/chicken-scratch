@@ -266,13 +266,13 @@ export class Goats {
 const speedFor = (def: PieceDef, mass: number): number => (def.butts ?? 8) * Math.min(1, Math.sqrt(HEN / mass));
 
 /** The first bit of the way that a hen on level ground in front of him would go. */
-export function goatDots({ def, body, dir, w }: Goat, gravity: number): Vec[] {
+export function goatDots({ def, body, dir, w }: Goat, gravity: number, aside = 0): Vec[] {
   const v = speedFor(def, HEN) * WAY;
   const from = body.getWorldPoint(new Vec2(dir * 0.62 * w, -0.05 * w));
   const out = body.getWorldVector(new Vec2(dir * v, v));
   return Array.from({ length: DOTS }, (_, i): Vec => {
     const t = (i + 1) * DOT_GAP;
-    return [from.x + out.x * t, from.y + out.y * t + (gravity * t * t) / 2];
+    return [from.x + out.x * t + (aside * t * t) / 2, from.y + out.y * t + (gravity * t * t) / 2];
   });
 }
 

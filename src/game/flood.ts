@@ -103,6 +103,11 @@ export class Flood {
     return this.runaways.some((f) => f.scare!.since < FLIGHT);
   }
 
+  /** An egg is a chick from now on (hatching.ts). */
+  hatched(body: Body): void {
+    for (const l of this.lungs) if (l.body === body) l.bird = 'chick';
+  }
+
   /** Where the surface is, `t` of the way from the last step to this one. */
   surface(t: number): number {
     return this.was + (this.deep - this.was) * t;

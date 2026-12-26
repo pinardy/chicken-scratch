@@ -392,6 +392,12 @@
     padding: 0.85rem 2rem 0.95rem;
   }
 
+  /* In large letters these would push the buttons off a laptop's screen. */
+  .goal-long {
+    font-size: 1.65rem;
+    max-width: 19ch;
+  }
+
   .stats {
     gap: 2rem;
   }
@@ -443,6 +449,12 @@
     max-width: 24ch;
     padding: 0.6rem 1.9rem 0.65rem;
     font-size: 1.25rem;
+  }
+
+  .goal-long {
+    max-width: 31ch;
+    padding-block: 0.4rem 0.45rem;
+    font-size: 1.0625rem;
   }
 
   .stats dd {

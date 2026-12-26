@@ -4,11 +4,13 @@ import type { DrawnShape, Pin, PieceInstance, Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength, turnAngle } from './geometry';
 import type { Honey } from './honey';
 import { heldTo, jointsOn, moveJoint, undoJoint } from './joints';
+import type { Mushrooms } from './mushrooms';
 import type { Pond } from './pond';
 import type { Rockets } from './rockets';
 import type { Rope, Ropes } from './rope';
 import type { Snow } from './snow';
 import { DOT_R, DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
+import { ownScale } from './turns';
 import type { InkChoice, PieceDef, Vec } from './types';
 
 /**
@@ -115,6 +117,7 @@ interface Board {
   readonly honey: Honey | null;
   readonly snow: Snow | null;
   readonly rockets: Rockets | null;
+  readonly mushrooms: Mushrooms | null;
   readonly level: { free?: boolean };
 }
 
@@ -203,6 +206,11 @@ export class Fires {
     return this.puffs.some((p) => this.time - p.time < PUFF_TIME) || Boolean(this.scorched && this.time - this.scorched.at < PUFF_TIME);
   }
 
+  /** An egg is a chick from now on (hatching.ts). */
+  hatched(def: PieceDef, body: Body): void {
+    this.birds.set(body, { def, bird: 'chick' });
+  }
+
   // ----------------------------------------------------------- free play
 
   /** Free play goes on after a bird has touched the fire. Tells which, and the next can come. */
@@ -232,6 +240,37 @@ export class Fires {
       this.kindling.push(k);
       this.byBody.set(body, k);
     }
+  }
+
+  /** Lightning has struck this fixture (storm.ts). Whatever can burn is alight at once, unless it is wet. */
+  strike(body: Body, fixture: Fixture, at: Vec): void {
+    const k = this.byBody.get(body);
+    if (k && !k.forever && k.litAt === null && !k.burnt && !this.isWet(k)) {
+      k.warm = 0;
+      k.litAt = this.time;
+      this.count.lit++;
+    }
+    const shape = this.board.drawn.find((d) => !d.gone && bodiesOf(d).includes(body));
+    if (shape?.ink === 'balloon') this.pop(shape);
+    else if (shape && shape.ink !== 'ice' && shape.ink !== 'copper') this.kindle(shape, fixture, at);
+  }
+
+  /** A piece has another size than it had (mushrooms.ts). */
+  resized(body: Body, def: PieceDef): void {
+    const k = this.byBody.get(body);
+    if (k) k.def = def;
+    const bird = this.birds.get(body);
+    if (bird) bird.def = def;
+  }
+
+  /** So has a line, or what is left of it on this body: `to` is where a spot on it is now. Returns its outline, if fire has been at it. */
+  stretched(shape: DrawnShape, body: Body, to: (p: Vec) => Vec, times: number): Vec[] | undefined {
+    const bits = this.byShape.get(shape)?.bits.filter((b) => b.body === body);
+    for (const b of bits ?? []) {
+      b.points = b.points.map(to);
+      b.length *= times;
+    }
+    return bits?.length ? outline(bits) : undefined;
   }
 
   /** Is this within `far` metres of anything that is alight, or of the top of its flames? */
@@ -448,7 +487,7 @@ export class Fires {
           if (jet) k.warm = CATCH;
         }
         const shape = shapes.get(body);
-        if (!shape || shape === mine || shape.ink === 'ice') return;
+        if (!shape || shape === mine || shape.ink === 'ice' || shape.ink === 'copper') return;
         if (shape.ink === 'balloon') popped.add(shape);
         else caught.push({ shape, fixture: other, at });
       });
@@ -614,7 +653,7 @@ export class Fires {
       angle: from.getAngle(),
       linearDamping: from.getLinearDamping(),
       angularDamping: from.getAngularDamping(),
-      gravityScale: from.getGravityScale(),
+      gravityScale: ownScale(from),
     });
     const old = run.flatMap((b) => b.fixtures);
     for (const b of run) {
@@ -622,6 +661,7 @@ export class Fires {
       b.fixtures = b.fixtures.map((f) => body.createFixture({ shape: f.getShape(), density: 0, ...materialOf(f) }));
     }
     this.board.honey?.know(body, ink);
+    this.board.mushrooms?.parted(from, body);
     run.flatMap((b) => b.fixtures).forEach((f, i) => f.setDensity(old[i].getDensity()));
     body.resetMassData();
     body.setLinearVelocity(from.getLinearVelocityFromWorldPoint(body.getWorldCenter()));
@@ -655,6 +695,7 @@ export class Fires {
 /** What a screen reader is told about it. */
 export function describeFires({ kindling }: Fires): string {
   const n = kindling.filter((k) => !k.forever).length;
+  if (!kindling.some((k) => k.forever)) return `Fire runs along a drawn line like a fuse${n ? `, and ${n === 1 ? 'one thing' : `${n} things`} on the board can burn` : ''}. Birds must not touch it.`;
   const what = n ? `There is fire on the board, and ${n === 1 ? 'one thing' : `${n} things`} that can burn.` : 'There is fire on the board.';
   return `${what} Fire runs along a drawn line like a fuse. Birds must not touch it.`;
 }

@@ -1,4 +1,4 @@
-import { loop, pull, stamp, zigzag, type ScriptedShape } from './shapes';
+import { loop, pull, stamp, tip, zigzag, type ScriptedShape } from './shapes';
 
 /** One script per level that wins it with its extra challenge met (src/game/bonuses.ts), by level id. */
 export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
@@ -571,5 +571,137 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'animals-goat': [
     { at: 0, points: [[7.08, 11.66], [7.08, 12.2], [7.96, 12.2], [7.96, 11.66]] },
     { at: 0, points: [[5.72, 1.66], [7.7, 1.41]] },
+  ],
+  // ---- thunderstorm
+  'storm-heads-down': [{ at: 0, points: [[2.7, 5.2], [1.8, 5.6]] }],
+  // It stands on the bale by itself.
+  'storm-fuse': [{ at: 0, points: [[4.5, 1.1], [5.2, 6.2], [5.8, 1.1]] }],
+  'storm-pulley': [{ at: 0, points: [[7.6, 6], [8.2, 6], [7.6, 6.1], [8.2, 6.2]] }],
+  // It stands next to her.
+  'storm-umbrella': [{ at: 0, ink: 'ice', points: [[3.65, 6.35], [4, 7.4], [4.35, 6.35]] }],
+  'storm-foxfire': [{ at: 0, points: [[0.95, 8]] }],
+  'storm-thunder-cluck': [{ at: 0, points: [[7.75, 3.7], [8.35, 9.5]] }],
+  // ---- circuits
+  'circuits-bright-idea': [{ at: 0, points: [[3, 4.1], [7.15, 3.3]] }],
+  'circuits-trapdoor': [{ at: 0, points: [[1.2, 7.4], [3.54, 7.4]] }],
+  'circuits-missing-link': [{ at: 0, points: [[2.5, 3], [3.5, 3]] }],
+  'circuits-high-and-dry': [{ at: 0, points: [[5.68, 3.1], [4.85, 3.1], [4.85, 3.85], [5.9, 3.85], [0.3, 3.98]] }],
+  'circuits-crane': [{ at: 0, points: [[4.1, 6.45], [5.7, 6.45]], rub: 3.5 }],
+  'circuits-boss': [
+    { at: 0, points: [[5.4, 7.65], [8.65, 7.75]] },
+    { at: 0.5, points: [[3.45, 6.95], [4.3, 6.95]] },
+    { at: 4, points: [[0.15, 5.3], [3.75, 7.3]] },
+  ],
+  // ---- hatching eggs
+  'hatch-toasty': [{ at: 0, points: [[5.8, 6.17], [6.3, 6.1]] }],
+  'hatch-sitting': [{ at: 0, points: [[4, 3.51], [4.3, 3.45], [6.6, 1.92]] }],
+  'hatch-service': [{ at: 0, points: [[3.42, 6.84], [3.75, 6.79], [5.6, 5.24]] }],
+  // Up on the slope, right at the edge of the ring.
+  'hatch-coddled': [{ at: 0, ink: 'normal', points: [[3.3, 3.99], [3.72, 3.91], [3.72, 4.4]] }],
+  'hatch-stairway': [{ at: 0, points: [[5, 5.48], [7.5, 6.57]] }],
+  'hatch-boss': [
+    { at: 0, points: [[3.7, 8.8], [3.5, 6.2]] },
+    { at: 0, points: [[3.27, 6.18], [1.68, 6.18]] },
+    { at: 0, points: [[1.47, 6.35], [0.8, 5.42]] },
+    { at: 0, points: [[5, 9.94], [5.9, 9.9]] },
+    { at: 0, points: [[6, 4.5], [8.2, 4.5]] },
+  ],
+  // ---- bees
+  'bees-line': [{ at: 0, points: [[1.4, 9]] }],
+  'bees-back': [{ at: 0, points: [[4.9, 5.2], [6.95, 4.75]] }],
+  // The second one is on its way down while the bees are still on their way home.
+  'bees-rewind': [
+    { at: 0, points: [[5, 9.4]] },
+    { at: 5.65, points: [[5, 9.6]] },
+  ],
+  // The honey hangs from the far slope.
+  'bees-trap': [
+    { at: 0, ink: 'normal', points: [[3.6, 6.7], [5.9, 6.25]] },
+    { at: 0, ink: 'honey', points: [[6.5, 5.65], [6.5, 5.1]] },
+  ],
+  // Gone again as soon as they are past her.
+  'bees-switch': [
+    { at: 0, ink: 'honey', points: [[1.7, 5.2], [2.1, 5.2]], rub: 2.6 },
+    { at: 0, ink: 'normal', points: [[9.1, 9.9]] },
+  ],
+  // The honey goes in the moment the fox has gone, and there is little of it to burn.
+  'bees-sting': [
+    { at: 0, ink: 'normal', points: [[3.75, 4.65], [5.8, 5.3]] },
+    { at: 0, ink: 'normal', points: [[9.1, 10.3]] },
+    { at: 1.9, ink: 'honey', points: [[0.5, 5.25], [0.8, 5.9]] },
+  ],
+  // ---- upside down
+  // It falls up into the gap.
+  'flip-upstairs': [{ at: 0, points: [[4.1, 1], [6.8, 1.6]] }],
+  'flip-thin-air': [{ at: 0, points: [[1.9, 6.2], [6.4, 4.9]] }],
+  'flip-above': [{ at: 0, points: loop(8.3, 2, 0.42) }],
+  'flip-ceiling': [{ at: 0, points: [[3.8, 6.2], [6.15, 5.9]] }],
+  'flip-shove': [{ at: 0, points: zigzag(4.6, 5.4, 8.9, 12.4, 14) }],
+  // A pile of lines, one below the other.
+  'flip-cake': [
+    { at: 0, points: [[2.5, 7.3], [4.6, 8]] },
+    { at: 0, points: [[4.9, 5], [7, 4.45]] },
+    { at: 0, points: [[5.2, 12.5], [6.8, 12.5]] },
+    { at: 0, points: [[5.2, 12.1], [6.8, 12.1]] },
+    { at: 0, points: [[5.2, 11.7], [6.8, 11.7]] },
+    { at: 0, points: [[5.2, 11.3], [6.8, 11.3]] },
+  ],
+  // ---- mole and pig
+  'mole-hill': [{ at: 0, points: [[2.65, 3.9], [4.3, 3.62]] }],
+  'pig-fence': [{ at: 0, points: loop(7.3, 0.6, 0.45) }],
+  'mole-lid': [
+    { at: 0, points: [[0.3, 1.45], [9.7, 1.45]] },
+    { at: 0, points: [[0.3, 1.7], [9.7, 1.7]] },
+  ],
+  // The fence stands on the button, and he has his front feet on it.
+  'pig-button': [{ at: 0, points: [[6.2, 1.07], [6.5, 2.2], [6.8, 1.07]] }],
+  // The first leans on the beam.
+  'pig-back': [
+    { at: 0, points: [[3, 2.2], [2.37, 3.6]] },
+    { at: 0, points: [[4.8, 2.2], [7.8, 2.2]] },
+  ],
+  // He is kept waiting at the ditch, so that he walks over the molehill at just the right moment.
+  'pig-fly': [
+    { at: 0, points: [[2.7, 7.7], [3.55, 8.7]] },
+    { at: 2.2, points: [[2.55, 0.16], [2.55, 0.98], [3.35, 0.98], [3.35, 0.16]] },
+  ],
+  // ---- tilt
+  'tilt-tip': [{ at: 0, points: [[3.8, 7.6], [5.8, 7.6]] }, tip(0.8, 20)],
+  'tilt-maze': [{ at: 0, points: [[5, 12]] }, tip(0, 20), tip(2.8, -20), tip(5.8, 20)],
+  'tilt-marble': [{ at: 0, points: [[2.5, 10.2]] }, tip(0.5, 20), tip(3.8, -20), tip(7.5, 20)],
+  // Flat at its feet, and it can't roll over it.
+  'tilt-chick': [{ at: 0, points: [[2.45, 7.35], [3, 7.35]] }, tip(0.8, 20)],
+  // From so high up that the plank has cleared off by the time it lands.
+  'tilt-plank': [tip(0, -20), { at: 0, points: [[8.55, 12.5], [9.75, 12.5]] }, tip(4, 20)],
+  'tilt-boss': [
+    { at: 0, points: [[0.7, 10.92], [0.7, 12.02], [2.1, 12.02], [2.1, 10.92]] },
+    { at: 0, points: [[1.7, 2.85], [4.9, 2.85]] },
+    { at: 0, points: loop(5.7, 11.7, 0.25) },
+    tip(1, 20),
+    tip(4, -20),
+    tip(7.4, 20),
+  ],
+  'grow-small-fry': [{ at: 0, points: [[2.56, 5.6], [2.86, 8.2], [4.6, 7.8]] }],
+  'grow-stretch': [{ at: 0, points: [[3.5, 6.7], [6.3, 6.7]] }],
+  'grow-hay': [{ at: 0, points: [[6.95, 8.9], [6.95, 12.5]] }],
+  'grow-cosy': [{ at: 0, points: [[4.8, 5.75], [6.6, 6.25], [6.7, 8]] }],
+  'grow-jack': [{ at: 0, points: [[0.9, 0.2], [0.9, 1.75], [2.25, 1.6], [2.25, 0.2], [0.9, 0.2]] }],
+  'grow-boss': [
+    { at: 0, points: [[7.25, 10.6], [5.6, 9.98]] },
+    { at: 9, points: zigzag(1.5, 1.95, 10.75, 11.1, 4) },
+  ],
+  // ---- one-way platforms and turnstiles
+  'oneway-upstairs': [{ at: 0, points: loop(7, 6, 0.5) }],
+  'oneway-good-turn': [{ at: 0, points: [[6.1, 8], [6.1, 12.5]] }],
+  // Two layers rise faster than one.
+  'oneway-high-spirits': [{ at: 0, points: [[3.1, 2.9], [5, 1.8], [6.9, 2.9], [6.9, 2.5], [5, 1.4], [3.1, 2.5]] }],
+  'oneway-winch': [
+    { at: 0, ink: 'rope', points: [[3.3, 1.1], [3.2, 5.8]] },
+    { at: 0.5, ink: 'normal', points: zigzag(6.1, 7.1, 11.4, 12.84, 12) },
+  ],
+  'oneway-lift-under': [{ at: 0, points: [[3, 1], [3, 4]] }],
+  'oneway-ticket': [
+    { at: 0, points: loop(8.6, 9, 0.5) },
+    { at: 1, points: loop(1, 6.5, 0.4) },
   ],
 };

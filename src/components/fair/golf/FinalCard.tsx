@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { COURSE_NAMES, against, inkText, parTo, sum, type CourseId } from '../../../fair/golf/score';
 import { cardText } from '../../../fair/golf/share';
 import { HenPicture, useOutfit } from '../../Hen';
 import { ShareIcon } from '../../editor/icons';
 import { BackIcon } from '../../icons';
+import { useShareText } from '../useShareText';
 import { ScoreCard } from './ScoreCard';
 
 interface Props {
@@ -18,7 +19,6 @@ interface Props {
 /** The end of a round. */
 export function FinalCard({ course, titles, scores, best, onNew, onBack }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const [said, setSaid] = useState('');
   const outfit = useOutfit();
   const total = sum(scores);
   const isBest = best?.every((score, hole) => score === scores[hole]);
@@ -33,17 +33,7 @@ export function FinalCard({ course, titles, scores, best, onNew, onBack }: Props
     return () => window.removeEventListener('keydown', onKey);
   }, [onBack]);
 
-  const share = async () => {
-    const text = cardText(course, scores);
-    try {
-      if (typeof navigator.share === 'function') return await navigator.share({ text });
-      await navigator.clipboard.writeText(text);
-      setSaid('Copied. Paste it to a friend.');
-    } catch (e) {
-      // Closing the share sheet is not a failure.
-      if (!(e instanceof DOMException && e.name === 'AbortError')) setSaid('Your browser won\u2019t share it. A screenshot will do.');
-    }
-  };
+  const { share, said } = useShareText(() => cardText(course, scores));
 
   return (
     <main className="select fair golf-house">

@@ -3,6 +3,7 @@ import type { Body, Fixture, World } from 'planck';
 import { DEG, centroid, dist, pathLength, turnAngle } from './geometry';
 import { INK_CHOICES } from './inks';
 import { paceIn } from './moon';
+import { ownScale } from './turns';
 import type { InkChoice, Vec } from './types';
 
 /** The player's lines: how thick they are, what they cost, and how one becomes a solid shape. Rope is made in rope.ts. */
@@ -92,7 +93,7 @@ export function copyBody(world: World, from: Body): Body {
     type: 'dynamic',
     linearDamping: from.getLinearDamping() * change,
     angularDamping: from.getAngularDamping(),
-    gravityScale: from.getGravityScale(),
+    gravityScale: ownScale(from),
   });
   const weights: Array<[Fixture, number]> = [];
   for (let f = from.getFixtureList(); f; f = f.getNext()) {

@@ -104,6 +104,13 @@ export class Ice {
     }
   }
 
+  /** Mushrooms (mushrooms.ts) have made one this many times as big, and would have done so with the whole of it. */
+  scaled(body: Body, times: number): void {
+    const b = this.byBody.get(body);
+    const by = (def: PieceDef): PieceDef => (def.shape.kind === 'box' ? { ...def, shape: { kind: 'box', w: def.shape.w * times, h: def.shape.h * times } } : def);
+    if (b) Object.assign(b, { def: by(b.def), now: by(b.now) });
+  }
+
   after(dt: number, isWarm: (body: Body, far: number) => boolean): void {
     this.time += dt;
     for (const b of this.blocks) {
@@ -120,6 +127,16 @@ export class Ice {
         takeAway(b.body);
       }
     }
+  }
+
+  /** Lightning has struck this (storm.ts). If it is a block of ice, that is the end of it. */
+  strike(body: Body): void {
+    const b = this.byBody.get(body);
+    if (!b || b.goneAt !== null) return;
+    b.melting = false;
+    b.goneAt = this.time;
+    this.melted++;
+    takeAway(body);
   }
 
   private shrink(b: Block): void {

@@ -5,6 +5,7 @@ import { lessMotion, subscribeMotion } from '../game/motion';
 import { paintStatic } from '../game/render/backdrop';
 import { LivePainter } from '../game/render/live';
 import { backdropDpr } from '../game/render/tall';
+import { leanOf } from '../game/render/tilt';
 import { stagesOf } from '../game/render/vanish';
 import { BOARD_ASPECT, FLOOR_BAND, MAX_DPR, makeView, type Overlay } from '../game/render/theme';
 import { sfx } from '../game/sound';
@@ -41,6 +42,8 @@ interface Hud {
   bonus: 'missed' | 'done' | null;
   /** Flags that are up. */
   flags: number;
+  /** How often the player has tipped the board. */
+  tips: number;
   /** What the high water is up to. */
   flood: 'coming' | 'rising' | 'full' | null;
 }
@@ -63,6 +66,7 @@ const hudOf = (game: Attempt): Hud => ({
   waiting: game.waiting,
   bonus: game.bonus?.missed ? 'missed' : game.bonus?.done ? 'done' : null,
   flags: game.flags?.reached ?? 0,
+  tips: game.tilt?.count ?? 0,
   flood: game.flood?.state ?? null,
 });
 
@@ -85,6 +89,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
   const overlayRef = useRef<Overlay>({ clock: 0 });
   /** Whether the player has things hurry along. */
   const fastRef = useRef(false);
+  /** Whether the picture of a board that can be tipped has to stay straight. */
+  const straightRef = useRef(false);
   /** Cached position of the board on screen; cleared whenever it may have changed. */
   const boardRect = useRef<DOMRect | null>(null);
 
@@ -165,8 +171,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let reduceMotion = lessMotion();
     if (camera) camera.calm = reduceMotion;
     // What is there to help with drawing outlives the attempt, but a replay has no use for it.
-    const { ghost, hint } = overlayRef.current;
-    overlayRef.current = game.playback ? { clock: 0 } : { clock: 0, ghost, hint };
+    const { ghost, hint, lean } = overlayRef.current;
+    overlayRef.current = game.playback ? { clock: 0, lean } : { clock: 0, lean, ghost, hint };
     look();
     const unsubscribeMotion = subscribeMotion(() => {
       reduceMotion = lessMotion();
@@ -228,20 +234,30 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
         tellView(true);
       }
 
+      if (game.tilt) {
+        const lean = leanOf(game, overlay.lean ?? 0, reduceMotion || straightRef.current, dt);
+        if (lean !== (overlay.lean ?? 0)) {
+          overlay.lean = lean;
+          board.style.transform = lean ? `rotate(${lean.toFixed(3)}deg)` : '';
+          // So that a line in progress stays under the finger.
+          boardRect.current = null;
+        }
+      }
+
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && game.restless;
-      const moving = pacing || Boolean(game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.fires?.smoking || game.rockets?.sparkling || game.slings?.twanging || game.snips?.scattering) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.mushrooms?.puffing || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.slings?.twanging || game.snips?.scattering || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving());
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker and ponds ripple until the board has settled, then rest along with everything else.
       const blowing =
-        Boolean(game.yard?.winds.length || game.pond?.water.length || game.fires?.flickering) &&
+        Boolean(game.yard?.winds.some((w) => !w.off) || game.circuits?.flowing || game.pond?.water.length || game.fires?.flickering) &&
         !reduceMotion &&
         !game.waiting &&
         (game.status === 'ready' || (game.status === 'running' && game.settledFor < SETTLED_AFTER));
       // A belt's surface goes by for as long as there is anything on the board to carry.
       // So does the weather (see weather.ts), which has died down by the time the board counts as settled.
-      const running = Boolean(game.belts || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
+      const running = Boolean(game.belts?.belts.some((b) => !b.off) || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
       const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub || overlay.stamp !== lastStamp)) {
         painter.paint(game, overlay);
@@ -295,5 +311,5 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     };
   }, [game, onSolved]);
 
-  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, boardRect, cameraRef, view, hud, result, reset };
+  return { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, spentRef, overlayRef, fastRef, straightRef, boardRect, cameraRef, view, hud, result, reset };
 }

@@ -23,6 +23,8 @@ const scene = (id: string, title: string, view: number, placed: Placed[], water?
 
 const onTheMoon = (s: Scene): Scene => ({ ...s, level: { ...s.level, moon: true } });
 
+const upsideDown = (s: Scene, ...upside: Rect[]): Scene => ({ ...s, level: { ...s.level, upside } });
+
 const shelf = (w: number): Partial<PieceDef> => ({ shape: { kind: 'box', w, h: 0.3 } });
 const mat = (w: number, spring: number, angle?: number): Partial<PieceDef> => ({ shape: { kind: 'box', w, h: 0.5 }, spring, ...(angle ? { angle } : {}) });
 
@@ -79,6 +81,20 @@ export const SCENES: Scene[] = [
     ['crate', 3.6, 1.8],
     ['chick', 3.6, 2.8],
   ]),
+  scene('power', 'Power station', 11, [
+    ['battery', 5, 0.35],
+    ['bulb', 8.6, 0.4],
+    ['bulb', 1, 5.1],
+    ['shelf', 1.2, 4.55, shelf(2.4)],
+    ['fan', 0.35, 1.3, { shape: { kind: 'box', w: 0.7, h: 1.8 }, wired: true }],
+    ['hen', 2.2, 0.45],
+    ['magnet', 5, 8.4, { wired: true }],
+    ['bucket', 6.6, 0.65],
+    ['cannonball', 3.4, 0.45],
+    ['battery', 8.6, 8.35],
+    ['shelf', 8.6, 7.85, shelf(2.8)],
+    ['chick', 7.6, 8.3],
+  ]),
   scene('foxes', 'Fox trouble', 47, [
     ['fox', 2, 0.53, { patrol: { to: 8 }, faces: undefined }],
     ['fox', 7.8, 6.68, { patrol: { to: 5 }, faces: undefined, shape: { kind: 'fox', w: 1.2 } }],
@@ -118,6 +134,21 @@ export const SCENES: Scene[] = [
       ['hay', 4.8, 0.5],
       ['cannonball', 4.9, 11],
     ]),
+  ),
+  upsideDown(
+    scene('topsy', 'Topsy-turvy', 83, [
+      ['shelf', 2.2, 6.4, { ...shelf(3.6), angle: -9 }],
+      ['hen', 1.2, 7.2],
+      ['chick', 3, 0.35],
+      ['trampoline', 8.4, 10.6, mat(2.4, 5, 180)],
+      ['hen', 8.3, 3],
+      ['shelf', 6.2, 8.4, shelf(1.2)],
+      ['chick', 6.1, 3.6],
+      ['hay', 7.2, 13],
+      ['basket', 3.4, 12.2, { shape: { kind: 'cup', w: 1.8, h: 1.2, t: 0.2 } }],
+      ['egg', 1.4, 0.4],
+    ]),
+    { x: 5, y: 1.5, w: 5, h: 10 },
   ),
   scene('empty', 'Empty yard', 2, []),
 ];

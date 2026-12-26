@@ -38,10 +38,12 @@ export type Input = Moment &
     | { type: 'rub'; shape: number }
     /** A slingshot let go. */
     | { type: 'shot'; pull: Pull }
+    /** From here on the player has the board tipped this far. Undo takes no notice of these: they go along with the shape before them. */
+    | { type: 'tip'; to: number }
   );
 
 /** What undo would take back. */
-export type Undoable = Exclude<Input['type'], 'aim'>;
+export type Undoable = Exclude<Input['type'], 'aim' | 'tip'>;
 
 /** A moment to go back to: just before input number `at`, which may be yet to come, once this many steps have run. */
 interface Goal {
@@ -54,6 +56,9 @@ interface Stop extends Goal {
   /** The step after which it was quiet on the board, if that was before the player did anything else. */
   calm?: number;
 }
+
+/** A new angle is noted at most once in this many steps. A phone in the hand is never quite still, and its sensor has 60 readings a second. */
+export const TIP_GAP = 6;
 
 /** One attempt that remembers how it came about. */
 export class Attempt extends Game {
@@ -70,6 +75,13 @@ export class Attempt extends Game {
   /** One for each flag that is up, in the order they went up. */
   readonly stops: Stop[] = [];
 
+  /**
+   * How far the player has it tipped right now, by the buttons or the phone. The board hears of it when it next moves, and only
+   * what it has heard is an input. So this isn't part of the attempt: whoever swaps in another one has to tell that as well.
+   */
+  private askedTip = 0;
+  private tippedAt = -Infinity;
+
   /** Every aim taken, with the input it would be, and how many came before it. */
   private readonly aims = new Map<PinAim, { input: Input; after: number }>();
 
@@ -81,7 +93,9 @@ export class Attempt extends Game {
   // ------------------------------------------------------------ recording
 
   override step(): void {
-    if (this.waiting || this.status === 'ready') return;
+    if (this.waiting) return;
+    if (this.status === 'ready') return super.step();
+    if (this.steps - this.tippedAt >= TIP_GAP) this.noteTip();
     this.steps++;
     super.step();
     if (this.flags) this.noteStops(this.flags.reached);
@@ -159,6 +173,23 @@ export class Attempt extends Game {
     return true;
   }
 
+  override tip(angle: number): boolean {
+    if (!this.tilt || this.playback || this.status === 'won' || this.status === 'lost') return false;
+    this.askedTip = this.tilt.within(angle);
+    // There are no steps yet to wait for.
+    if (this.status === 'ready') this.noteTip();
+    return true;
+  }
+
+  private noteTip(): void {
+    const { inputs, askedTip } = this;
+    if (askedTip === (this.tilt?.target ?? 0) || !super.tip(askedTip)) return;
+    this.tippedAt = this.steps;
+    // While nothing moves they can tip it to and fro for as long as they like, and only the last of it counts.
+    if (this.status === 'ready' && inputs.at(-1)?.type === 'tip') inputs.pop();
+    inputs.push({ type: 'tip', ...this.now(), to: askedTip });
+  }
+
   private now(): Moment {
     return { step: this.steps, picked: this.inkPick };
   }
@@ -192,6 +223,11 @@ export class Attempt extends Game {
         break;
       case 'shot':
         super.shoot(input.pull);
+        break;
+      case 'tip':
+        this.askedTip = input.to;
+        this.tippedAt = this.steps;
+        super.tip(input.to);
     }
     // The very same record, so that it can be told whether two attempts share a past.
     this.inputs.push(input);
@@ -222,7 +258,7 @@ export class Attempt extends Game {
 /** The place in `inputs` of each thing that can be taken back, latest first. */
 function undoable({ inputs, status, playback }: Attempt): number[] {
   if (status === 'won' || playback) return [];
-  return inputs.flatMap((input, i) => (input.type === 'aim' ? [] : i)).reverse();
+  return inputs.flatMap((input, i) => (input.type === 'aim' || input.type === 'tip' ? [] : i)).reverse();
 }
 
 /** What undo would take back now, if there is anything. */

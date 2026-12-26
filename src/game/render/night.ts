@@ -2,7 +2,9 @@ import type { Game, PieceInstance, Pose } from '../engine';
 import { lightsOf, type Light } from '../lights';
 import { BOARD_W, type Cond, type LevelDef, type PieceDef, type Rect, type Vec } from '../types';
 import { isAnimal } from '../animals';
+import { isOneway } from '../oneway';
 import { slingParts } from '../sling';
+import { moundParts } from '../mole';
 import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
 import { outlineOf, paintDrops } from './animals';
@@ -10,8 +12,10 @@ import { sunOf } from './backdrop';
 import { MOON_R, disc } from './dusk';
 import { paintFloodMark } from './flood';
 import { paintNightMirror } from './mirror';
+import { onewayMarks } from './oneway';
 import { piecePath } from './pieces';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
+import { paintUpside } from './upside';
 
 /**
  * Night. The backdrop is a moonlit one (see dusk.ts), on which lit things look as they do by day. Over the board lies
@@ -120,6 +124,7 @@ export class NightPainter {
     for (const { x, y, w, h } of level.water ?? []) line(c, [x, y + h], [x + w, y + h], N.water, 0.07);
     if (level.flood) paintFloodMark(c, level.flood);
     for (const { x, y, w, h } of level.mud ?? []) line(c, [x, y + h], [x + w, y + h], N.mud, 0.07);
+    if (level.upside) paintUpside(c, level.upside, true);
     line(c, [0, 0], [BOARD_W, 0], N.rim, 0.05);
     const goals = goalPieces(level);
     for (const p of game.pieces) if (isStill(p.def)) this.outline(c, game, p, goals.has(p.def.id));
@@ -155,12 +160,14 @@ export class NightPainter {
     else if (isAnimal(def.shape)) polygons(c, outlineOf(game, piece));
     else if (def.shape.kind === 'mill') sailsPath(c, piece);
     else if (def.sling) polygons(c, slingParts(def).fork);
+    else if (def.mole) polygons(c, moundParts(def));
     else if (def.snips) polygons(c, [handleOutline(def)]);
     else piecePath(c, def);
+    if (isOneway(def)) onewayMarks(c, def);
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
     c.stroke();
-    if (fox || def.sling || isAnimal(def.shape) || def.shape.kind === 'mill') {
+    if (fox || def.sling || def.bees || def.mole || isAnimal(def.shape) || def.shape.kind === 'mill') {
       // They are made of parts, and only the outer edge is wanted: put the dark back inside.
       c.globalCompositeOperation = 'destination-out';
       c.fillStyle = '#000';

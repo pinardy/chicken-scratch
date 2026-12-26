@@ -176,7 +176,8 @@ export class Mud {
     const [weight, pace] = [weightIn(this.world), paceIn(this.world)];
     // Which way it is headed, or would be if nothing held it. Sinking, its width counts, and going along, its depth.
     const down = v.y + this.world.getGravity().y * body.getGravityScale() * dt;
-    const across = (Math.abs(v.x) * h + Math.abs(down) * w) / (Math.hypot(v.x, down) || 1);
+    const aside = v.x + this.world.getGravity().x * body.getGravityScale() * dt;
+    const across = (Math.abs(aside) * h + Math.abs(down) * w) / (Math.hypot(aside, down) || 1);
     joint.setMaxForce(across * (HOLD * weight * (speed < IDLE_SPEED * pace ? IDLE_HOLD : 1) + DRAG * pace * speed));
     const arm = Math.max(w, h) / 2;
     joint.setMaxTorque(arm * arm * (HOLD * weight + DRAG * pace * arm * Math.abs(body.getAngularVelocity())));

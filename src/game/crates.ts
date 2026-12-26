@@ -198,6 +198,15 @@ export class Crates {
     for (const part of snapped) part();
   }
 
+  /** Lightning has struck this at that spot (storm.ts). However strong it is, it goes to pieces where it stands. */
+  strike(body: Body, [x, y]: Vec): void {
+    const crate = this.byBody.get(body);
+    if (!crate || crate.brokenAt !== null) return;
+    this.smash(crate, 1, new Map());
+    const at = body.getLocalPoint(new Vec2(x, y));
+    if (crate.def.snaps !== undefined) this.onSnap(crate, [at.x, at.y], motionAfter(body, undefined, 1));
+  }
+
   /** Where the blow came down on a thin plank, all in all, in its own frame. */
   private spotOn(crate: Crate): Vec {
     let [x, y, all] = [0, 0, 0];

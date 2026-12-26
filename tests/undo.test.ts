@@ -9,7 +9,7 @@ import type { ScriptedShape } from './shapes';
 import { SOLUTIONS } from './solutions';
 
 /** What an Attempt has over a Game, and how far the current frame is between two steps. Neither is state of the board. */
-const NOT_STATE = new Set(['inputs', 'steps', 'waiting', 'holdAt', 'aims', 'acc', 'alpha', 'stops']);
+const NOT_STATE = new Set(['inputs', 'steps', 'waiting', 'holdAt', 'aims', 'acc', 'alpha', 'stops', 'askedTip', 'tippedAt']);
 
 /**
  * Everything there is to know about a game, physics engine and all: every object reachable from it, with every
@@ -144,7 +144,9 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('undo on %s', (id, level) =
         const { pull, ink = g.inkPick, pins = [] } = pending[0];
         if (!pull) g.inkPick = ink;
         else if (!g.slings!.isCalm(pull.sling ?? 0)) break;
-        act(() => follow(g, pending[0]) === true);
+        // Tipping the board is not undone by itself, but along with the shape before it.
+        if (pending[0].tip !== undefined) expect(follow(g, pending[0])).toBe(true);
+        else act(() => follow(g, pending[0]) === true);
         pending.shift();
         for (const p of pins) act(() => g.tapPin(p) === 'pinned');
       }

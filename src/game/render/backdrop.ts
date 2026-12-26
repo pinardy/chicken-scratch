@@ -2,6 +2,7 @@ import type { Game, Pose } from '../engine';
 import { BOARD_H, BOARD_W, type LevelDef, type Season, type Vec } from '../types';
 import { paintDrops } from './animals';
 import { paintBurrows } from './burrow';
+import { paintMushrooms } from './mushrooms';
 import { paintDusk } from './dusk';
 import { paintFlag, paintTurf } from './golf';
 import { paintFloodMark } from './flood';
@@ -14,8 +15,11 @@ import { drawPiece, layerOf } from './pieces';
 import { paintPondBack } from './pond';
 import { dressFar, dressFloor, dressNear, farmOf, type Farm } from './season';
 import { paintCutLines } from './snips';
+import { paintStormSky } from './storm';
 import { paintHeights, paintPoles } from './tall';
+import { paintTurnstileWalls } from './turnstile';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
+import { paintUpside } from './upside';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
 const FARM = {
@@ -48,14 +52,17 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   const level = game.level;
   if (level.moon) paintMoonFarm(ctx, seeded(hash(level.id) + 1), game.height, sunOf(level));
   else paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season);
+  if (level.storm) paintStormSky(ctx, game.height);
   if (level.dark) paintDusk(ctx, game.height, sunOf(level));
   if (level.dark && level.moon) paintEarth(ctx, sunOf(level));
   if (level.water) paintPondBack(ctx, level.water);
   if (level.mud) paintMudBack(ctx, level.mud);
+  if (level.upside) paintUpside(ctx, level.upside);
 
   if (game.mirror) paintMirror(ctx, game.height);
   if (game.magnets) paintField(ctx, game.magnets.magnets);
   if (game.mills) paintMillPosts(ctx, game.mills);
+  if (game.turnstiles) paintTurnstileWalls(ctx, game.turnstiles);
   if (game.snips) paintCutLines(ctx, game.snips);
 
   // No-draw areas are fenced off with chicken wire.
@@ -92,6 +99,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   }
 
   if (game.crows) paintDrops(ctx, game.crows);
+  if (game.mushrooms) paintMushrooms(ctx, game.mushrooms);
   if (game.burrows) paintBurrows(ctx, game.burrows);
   if (game.flags) paintPoles(ctx, game.flags);
 

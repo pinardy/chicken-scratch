@@ -29,8 +29,9 @@ export function rubDue(game: Game, script: ScriptedShape[]): boolean {
   });
 }
 
-/** Do what one line of a script says, as far as shapes and slingshots go. 'wait' if the pouch has yet to fill, false if it can't be done. */
-export function act(game: Game, { points, ink = game.inkPick, pull }: ScriptedShape): boolean | 'wait' {
+/** Do what one line of a script says, as far as shapes, slingshots and tipping go. 'wait' if the pouch has yet to fill, false if it can't be done. */
+export function act(game: Game, { points, ink = game.inkPick, pull, tip }: ScriptedShape): boolean | 'wait' {
+  if (tip !== undefined) return game.tip(tip);
   if (pull) {
     const { sling = 0, to } = pull;
     // A player lets it come to rest first. Before anything moves there is nothing to wait for.

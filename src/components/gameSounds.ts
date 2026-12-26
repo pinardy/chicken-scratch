@@ -8,6 +8,8 @@ const SWEEP_GAP = 1.2;
 const AXLE_GAP = 0.8;
 /** And for the wheels of lifts. */
 const CREAK_GAP = 0.5;
+/** And for things that slip through a one-way platform: a rope does so link by link. */
+const SLIP_GAP = 0.3;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
@@ -18,12 +20,16 @@ const tally = (game: Game) => ({
   crunches: game.snow?.crunches,
   clanks: game.magnets?.clankCount,
   ...game.gates?.count,
+  ...game.circuits?.count,
   turns: game.belts?.turns,
   stuck: game.honey?.count,
   ...game.mills?.count,
   ...game.lifts?.count,
+  ...game.turnstiles?.count,
+  ...game.oneways?.count,
   squeaks: game.carts?.squeaks,
   ...game.snips?.count,
+  ...game.storm?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
   chinks: game.crates?.chinks,
@@ -34,17 +40,23 @@ const tally = (game: Game) => ({
   setOffs: game.followers?.setOffs,
   arrivals: game.followers?.arrivals,
   burrowed: game.burrows?.count,
+  ...game.mushrooms?.count,
   ...game.fires?.count,
   fizzes: game.rockets?.count.fizzed,
   launches: game.rockets?.count.launched,
   bangs: game.rockets?.count.burst,
   ...game.goats?.count,
   ...game.crows?.count,
+  ...game.bees?.count,
+  ...game.moles?.count,
+  ...game.pigs?.count,
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
+  ...game.hatching?.count,
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   flags: game.flags?.reached,
+  tipped: game.tilt?.count,
   lost: game.status === 'lost',
 });
 
@@ -57,6 +69,7 @@ export function gameSounds(game: Game): () => void {
   let swept = -Infinity;
   let squeaked = -Infinity;
   let creaked = -Infinity;
+  let slipped = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -73,6 +86,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('stuck')) sfx.stick();
     if (isNew('vanished')) sfx.vanish();
     if (isNew('flags')) sfx.flag();
+    if (isNew('tipped')) sfx.tipBoard();
 
     if (isNew('press')) sfx.press();
     else if (isNew('release')) sfx.release();
@@ -81,7 +95,13 @@ export function gameSounds(game: Game): () => void {
     if (isNew('shut')) sfx.shut();
     if (isNew('turns')) sfx.turnRound();
 
+    if (isNew('shorts')) sfx.shortOut();
+    else if (isNew('powerUps')) sfx.powerUp();
+    else if (isNew('powerDowns')) sfx.powerDown();
+
     if (isNew('burrowed')) sfx.burrow(game.burrows!.size);
+    if (isNew('swelled')) sfx.swell();
+    if (isNew('shrunk')) sfx.shrink();
 
     if (isNew('jams')) sfx.jam();
     else if (isNew('sweeps') && game.status === 'running' && game.time - swept >= SWEEP_GAP) {
@@ -97,6 +117,11 @@ export function gameSounds(game: Game): () => void {
       sfx.creak();
       creaked = game.time;
     }
+    if (isNew('clicks') && game.status === 'running') sfx.ratchet();
+    if (isNew('passed') && game.status === 'running' && game.time - slipped >= SLIP_GAP) {
+      sfx.slipThrough();
+      slipped = game.time;
+    }
     // Scissors that cut its rope can be heard already.
     if (isNew('parted') && !isNew('snipped')) sfx.part();
     if (isNew('snipped')) sfx.cut();
@@ -111,12 +136,17 @@ export function gameSounds(game: Game): () => void {
     if (isNew('melted')) sfx.meltedAway();
     else if (isNew('drips')) sfx.drip();
 
+    if (isNew('hatched')) sfx.hatch();
+    else if (isNew('pecks')) sfx.pip();
     if (isNew('arrivals')) sfx.peepHome();
     else if (isNew('setOffs')) sfx.peep();
     if (isNew('popped')) sfx.pop();
     if (isNew('quenched')) sfx.hiss();
     if (isNew('lit')) sfx.ignite();
     else if (isNew('crackle')) sfx.crackle();
+
+    if (isNew('thunders')) sfx.thunder();
+    else if (isNew('brewed')) sfx.brew();
 
     if (isNew('bangs')) sfx.bang();
     if (isNew('launches')) sfx.whoosh();
@@ -127,7 +157,18 @@ export function gameSounds(game: Game): () => void {
     if (isNew('caws')) sfx.caw();
     else if (isNew('grabs') || isNew('letGos')) sfx.flap();
 
-    if (isNew('flights') || isNew('bolts')) sfx.yelp(true);
+    if (isNew('swarms')) sfx.swarm();
+    else if (isNew('swarmHums')) sfx.hum();
+    if (isNew('swarmed')) sfx.cluck();
+
+    if (isNew('bonks')) sfx.moleBonk();
+    else if (isNew('peeks')) sfx.moleUp(isNew('heaves'));
+    else if (isNew('trembles')) sfx.tremble();
+    if (isNew('bites')) sfx.munch();
+    else if (isNew('meals')) sfx.snort();
+    else if (isNew('oinks')) sfx.oink();
+
+    if (isNew('flights') || isNew('bolts') || isNew('dashes') || isNew('foxStung')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);
     else if (isNew('hops')) sfx.leap();
 

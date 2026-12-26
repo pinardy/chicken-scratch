@@ -1,5 +1,5 @@
 import type { Body } from 'planck';
-import { animalParts, crowParts, goatParts } from '../animals';
+import { animalParts, crowParts, goatParts, pigParts } from '../animals';
 import type { Crow, Crows } from '../crow';
 import type { Game, PieceInstance, Pose } from '../engine';
 import { TELL, LUNGE, goatDots, type Goat } from '../goat';
@@ -101,6 +101,8 @@ export function paintAnimals(ctx: Ctx, game: Game, still: boolean, pose: Pose): 
 export function outlineOf(game: Game, { def, body }: PieceInstance): Vec[][] {
   const crow = game.crows?.crows.find((c) => c.body === body);
   if (crow && crow.mood !== 'sits') return crowParts(crow.w, crow.dir).perch;
+  const pig = game.pigs?.pigs.find((p) => p.body === body);
+  if (pig) return pigParts(pig.w, pig.dir);
   const goat = game.goats?.goats.find((g) => g.body === body);
   return goat && butting(goat, true).down ? goatParts(goat.w, goat.dir).trunk : animalParts(def);
 }
@@ -253,7 +255,7 @@ export function paintIntents(ctx: Ctx, game: Game): void {
     for (const g of game.goats?.goats ?? []) {
       // Not on the sheet with the pictures of all pieces.
       if (!g.def.fixed) continue;
-      goatDots(g, game.world.getGravity().y).forEach((at, i) => {
+      goatDots(g, game.world.getGravity().y, game.world.getGravity().x).forEach((at, i) => {
         const r = 0.085 - 0.006 * i;
         dot(ctx, at, r + 0.035, COLORS.inkEdge);
         dot(ctx, at, r, COLORS.ink);

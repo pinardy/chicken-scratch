@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { CATALOG, KINDS, REGIONS, type Kind, type Region } from '../../editor/catalog';
 import { full } from '../../editor/ops';
 import type { LevelDef } from '../../game/types';
-import { MudIcon, PondIcon, WireIcon, ZoneIcon } from './icons';
+import { FlipIcon, MudIcon, PondIcon, WireIcon, ZoneIcon } from './icons';
 import { paintPiece } from './scene';
 
 function PiecePicture({ kind }: { kind: Kind }) {
@@ -11,7 +11,7 @@ function PiecePicture({ kind }: { kind: Kind }) {
   return <canvas ref={ref} aria-hidden />;
 }
 
-const REGION_ICONS: Record<Region, () => React.JSX.Element> = { zone: ZoneIcon, wire: WireIcon, pond: PondIcon, mud: MudIcon };
+const REGION_ICONS: Record<Region, () => React.JSX.Element> = { zone: ZoneIcon, wire: WireIcon, pond: PondIcon, mud: MudIcon, flip: FlipIcon };
 /** The things most levels are made of come first; the areas follow the pieces they are used with. */
 const ORDER: Array<Kind | Region> = [...KINDS, ...(Object.keys(REGIONS) as Region[])];
 

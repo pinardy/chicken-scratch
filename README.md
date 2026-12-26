@@ -15,7 +15,7 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🧩 **272 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
+- 🧩 **326 levels:** 30 classics from Easy to Expert, a chapter for each new mechanic, a Barnyard chapter that mixes them, and a chapter at night. Every row is open from the start
 - 🫧 **Special inks:** bouncy ink springs, ice ink slides and balloon ink floats up
 - 🦊 **Farm hazards:** fans that blow, trampolines that launch, and a fox to keep away from the hens
 - 🎨 **Ink choice:** pick a different ink for each shape
@@ -49,11 +49,20 @@ A draw-to-solve physics puzzle game with chickens.
 - 🪟 **Breakables:** panes that shatter, planks that snap and ice that melts by a fire
 - 🌊 **High water:** it is coming up, so build a boat or let it lift you
 - 🔖 **Stamps:** no drawing, only a few ready-made shapes to put in the right place
+- 🔌 **Copper ink and circuits:** draw a wire from the battery, and lights, fans, magnets and gates come on
+- ⛈️ **Thunderstorms:** lightning strikes whatever is highest, so make sure that is not the hen
+- 🙃 **Upside-down zones:** where the arrows are, everything falls up
+- 🍄 **Mushrooms:** blue ones make things half as big, red ones twice as big, and that goes for your lines too
+- 🚏 **One-way platforms and turnstiles:** up through the floor, round with the wheel, and no way back
+- 🐣 **Hatching eggs:** keep one warm by a fire or a hen until the chick comes out
+- 🐝 **Bees:** knock on the hive, and the swarm chases hens along and foxes away. They would rather have honey
+- 🐷 **Mole and pig:** a mole who throws what lies on his hill, and a pig who is after your corn
+- 📐 **Tilt:** tip the whole board with two buttons, the arrow keys or your phone
 - 🦊 **Boss levels:** a tough one at the end of every chapter, some with a big, clever fox
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
 - 📅 **Daily puzzle:** a familiar level with a twist every day, and a streak to keep up
 - 🛝 **Free play:** a yard full of toys, and nothing to solve
-- 🎪 **Fairground:** set off the longest chain reaction, climb as high as you can, or play a round of golf
+- 🎪 **Fairground:** set off the longest chain reaction, climb as high as you can, play a round of golf, or run the gauntlet: five levels on one pot of ink and three lives
 - 👫 **Two players on one device:** solve a board together, or play hen against fox
 - 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
 - 🎩 **Hen collection:** stars unlock breeds and hats for your hen to wear

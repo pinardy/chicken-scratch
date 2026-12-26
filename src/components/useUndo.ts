@@ -30,9 +30,9 @@ const TOLD: Record<Way, string> = {
 
 /**
  * Taking back the last shape, pin, rubbing out or "Let go". `inputs` is anything that changes when the player does one of
- * those, or gets to a flag. `onUndone` gets the attempt to carry on with in place of this one.
+ * those, or gets to a flag. `onUndone` gets the attempt to carry on with in place of this one. With `off` only a line in progress can be given up.
  */
-export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attempt, toFlag: boolean) => void) {
+export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attempt, toFlag: boolean) => void, off = false) {
   const [rewinder] = useState(() => new Rewinder());
   /** What the latest undo did, for screen readers. */
   const [told, setTold] = useState('');
@@ -54,6 +54,7 @@ export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attem
   );
 
   useEffect(() => {
+    if (off) return;
     let raf = 0;
     const asked = rewinding?.attempt === attempt ? rewinding.to : null;
     const work = () => {
@@ -69,11 +70,11 @@ export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attem
     };
     raf = requestAnimationFrame(work);
     return () => cancelAnimationFrame(raf);
-  }, [attempt, inputs, rewinder, rewinding, swap]);
+  }, [attempt, inputs, rewinder, rewinding, swap, off]);
 
   const goBack = useCallback(
     (to: Way | null) => {
-      if (!to || rewinding?.attempt === attempt) return;
+      if (off || !to || rewinding?.attempt === attempt) return;
       const until = performance.now() + INSTANT;
       const next = to === 'flag' ? rewinder.toFlag(attempt, until) : rewinder.undo(attempt, until);
       if (next) return swap(next, to);
@@ -81,7 +82,7 @@ export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attem
       attempt.waiting = true;
       setRewinding({ attempt, to });
     },
-    [attempt, rewinder, rewinding, swap],
+    [attempt, rewinder, rewinding, swap, off],
   );
 
   const undo = useCallback(() => {
@@ -95,5 +96,5 @@ export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attem
     goBack(flagGoal(attempt) && 'flag');
   }, [attempt, goBack]);
 
-  return { undo, last: lastInput(attempt), toFlag, canGoToFlag: flagGoal(attempt) !== null, told, rewinding: rewinding?.attempt === attempt };
+  return { undo, last: off ? null : lastInput(attempt), toFlag, canGoToFlag: !off && flagGoal(attempt) !== null, told, rewinding: rewinding?.attempt === attempt };
 }

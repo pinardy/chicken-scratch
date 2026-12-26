@@ -4,7 +4,8 @@ import { pathLength, simplify } from '../geometry';
 import { INK_CHOICES } from '../inks';
 import { DOT_INK } from '../stroke';
 import { BOARD_W, type Vec } from '../types';
-import { COLORS, P, SH } from './theme';
+import { paintSocket } from './bulb';
+import { COLORS, INK_LOOKS, P, SH } from './theme';
 
 /**
  * Buttons, gates and what joins them. Every gate has a sign of its own, and the buttons that open it carry the
@@ -100,8 +101,10 @@ function paintTrack(ctx: CanvasRenderingContext2D, g: Gate): void {
     ctx.strokeStyle = COLORS.goalHalo;
     ctx.lineWidth = 0.1;
     ctx.stroke();
-    ctx.strokeStyle = G.doorDark;
-    ctx.lineWidth = 0.05;
+    // One that needs power takes it here, wherever the door is (see circuits.ts).
+    const live = g.def.wired && x === g.from[0] && y === g.from[1];
+    ctx.strokeStyle = live ? INK_LOOKS.copper.fill : G.doorDark;
+    ctx.lineWidth = live ? 0.09 : 0.05;
     ctx.stroke();
     ctx.restore();
   }
@@ -151,7 +154,8 @@ function paintRope(ctx: CanvasRenderingContext2D, g: Gate, now: Pose, height: nu
   ctx.strokeStyle = P.eye;
   ctx.lineWidth = 0.04;
   ctx.stroke();
-  sign(ctx, g.sign, wheel, PULLEY_R - 0.05, g.open);
+  if (g.def.wired && !g.buttons.length) paintSocket(ctx, ...wheel, PULLEY_R - 0.05, !g.off);
+  else sign(ctx, g.sign, wheel, PULLEY_R - 0.05, g.open);
 }
 
 // -------------------------------------------------------------------- pieces
@@ -252,6 +256,11 @@ function paintButton(ctx: CanvasRenderingContext2D, b: Button, pass: 'shadow' | 
   const face = h - cap;
   const mid = -h / 2 + face / 2;
   const r = Math.min(face / 2 - 0.02, w * 0.16);
+  // Whichever way up it is, what it says can be read.
+  if (Math.cos(((b.def.angle ?? 0) * Math.PI) / 180) < 0) {
+    ctx.translate(0, 2 * mid);
+    ctx.rotate(Math.PI);
+  }
   const items = (b.sign !== null ? 1 : 0) + 1 + (b.def.button!.stays ? 1 : 0);
   const span = w / items;
   let x = -w / 2 + span / 2;

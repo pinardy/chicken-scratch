@@ -4,6 +4,7 @@ import { reflect } from './mirror';
 import { alike, marksOf, pullMark, scribbled, type Mark } from './marks';
 import type { ScriptedShape } from './solutions/shapes';
 import { readStamp, turnText } from './stamps';
+import { sideAfter } from './tilt';
 import type { LevelDef, Vec } from './types';
 import { flagGoal, type Attempt } from './undo';
 
@@ -29,14 +30,21 @@ export interface Planned extends Omit<Mark, 'rub'> {
   flag: number;
   /** Seconds to wait after the one before it, where that matters. */
   wait?: number;
+  /** On levels where the board can be tipped: how far it is while this one is drawn, if it isn't level. */
+  lean?: number;
+  /** And how it is tipped after that: how many seconds after this one, and how far from then on. */
+  tips?: Array<{ after: number; to: number }>;
 }
 
-export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
+export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
+  const script = lines.filter((s) => s.tip === undefined);
   let ink = level.inks?.[0] ?? level.ink ?? 'normal';
   const inks = script.map((s) => (ink = s.ink ?? ink));
   // A big fox who is still flinching, or not there yet, makes a waste of the next load.
-  // And water that is coming up waits for nobody, except that every flag begins anew.
-  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.pieces.some((p) => p.nerve);
+  // What has to be another size first takes its time, and bees are only out for so long.
+  // And neither lightning nor water that is coming up waits for anybody, except that every flag begins anew.
+  // What is given power sets to work at once, whether or not everybody is in place for it.
+  const timed = level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom);
   // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
   const brief = inks.includes('vanish');
@@ -51,8 +59,18 @@ export function planOf(level: LevelDef, script: ScriptedShape[]): Planned[] {
     at: s.at,
     gone: s.rub,
     flag: s.flag ?? 0,
+    ...tipping(lines, s),
     wait: i > 0 && (brief || (timed && s.at > script[i - 1].at)) ? s.at - script[i - 1].at : undefined,
   }));
+}
+
+/** What there is to do with the board around one shape of a solution. */
+function tipping(lines: ScriptedShape[], shape: ScriptedShape): Pick<Planned, 'lean' | 'tips'> {
+  const i = lines.indexOf(shape);
+  const lean = lines.slice(0, i).findLast((s) => s.tip !== undefined)?.tip;
+  const next = lines.findIndex((s, k) => k > i && s.tip === undefined);
+  const tips = lines.slice(i + 1, next < 0 ? undefined : next).map((s) => ({ after: s.at - shape.at, to: s.tip! }));
+  return { ...(lean && { lean }), ...(tips.length && { tips }) };
 }
 
 /** What asking for a hint again leads to. Levels without a known solution only have words. */
@@ -70,6 +88,8 @@ export type Todo =
   | { type: 'pull'; at: number }
   /** Put pins here, through what has been drawn. */
   | { type: 'pin'; pins: Vec[] }
+  /** Tip the board, as is said with number `at`. */
+  | { type: 'tip'; at: number }
   /** Everything is in place. */
   | { type: 'letGo' }
   /** Rub out shape number `at` of the plan, which is number `drawn` on the board, once `due` physics steps have run. */
@@ -109,6 +129,8 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
     return i < 0;
   });
   if (missing.length) return free.length ? { type: 'restart' } : { type: 'pin', pins: missing };
+  const tip = nextTip(plan, attempt, Math.max(...placed));
+  if (tip) return tip;
   if (left.length) {
     const { wait } = plan[left[0]];
     if (wait === undefined || !placed.length) return doing(plan, left[0]);
@@ -119,6 +141,28 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
     return { type: 'draw', at: left[0], due };
   }
   return { type: held ? 'letGo' : 'restart' };
+}
+
+/** The board still has to be tipped after that shape, or null if that has been done, or there is no need to. */
+function nextTip(plan: Planned[], { inputs, tilt, settledFor }: Attempt, at: number): Todo | null {
+  const tips = plan[at]?.tips;
+  if (!tips || !tilt) return null;
+  // To which sides it went, one after the other.
+  const sides = (angles: number[]) => {
+    let side = 0;
+    return angles.flatMap((to) => {
+      const was = side;
+      side = sideAfter(was, to, tilt.most);
+      return side && side !== was ? side : [];
+    });
+  };
+  const since = inputs.slice(inputs.findLastIndex((input) => input.type === 'shape') + 1);
+  const done = sides([plan[at].lean ?? 0, ...since.flatMap((input) => (input.type === 'tip' ? input.to : []))]);
+  const wanted = sides([plan[at].lean ?? 0, ...tips.map((t) => t.to)]);
+  if (done.length > wanted.length || done.some((side, i) => side !== wanted[i])) return { type: 'restart' };
+  if (done.length < wanted.length) return { type: 'tip', at };
+  if (at < plan.length - 1) return null;
+  return settledFor > GONE_STILL ? { type: 'restart' } : { type: 'tip', at };
 }
 
 const doing = (plan: Planned[], at: number): Todo => ({ type: plan[at].pull ? 'pull' : 'draw', at });
@@ -170,7 +214,7 @@ function nextWithEraser(plan: Planned[], { shapes: drawn, inputs, steps, settled
 export function afterInput(next: Todo): Step | null {
   if (next.type === 'draw') return next.due === undefined ? 'more' : 'where';
   if (next.type === 'pull' || next.type === 'watch') return 'more';
-  return next.type === 'pin' || next.type === 'rub' ? 'where' : null;
+  return next.type === 'pin' || next.type === 'rub' || next.type === 'tip' ? 'where' : null;
 }
 
 /** What to say along with the outline. */
@@ -180,6 +224,8 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
       return next.flag ? 'One way that works goes on from the last flag.' : 'One way that works starts from an empty board.';
     case 'watch':
       return 'Now watch. The next one is for when the flag is up.';
+    case 'tip':
+      return sayTips(plan[next.at].tips!);
     case 'letGo':
       return 'That is all of it. Now press Let\u00a0go.';
     case 'rub':
@@ -189,12 +235,26 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
     case 'pin':
       return next.pins.length > 1 ? 'Tap your shape inside each ring to pin it there.' : 'Tap your shape inside the ring to pin it there.';
     case 'draw': {
-      const { points, ink, pins, stamp } = plan[next.at];
+      const { points, ink, pins, stamp, lean } = plan[next.at];
+      if (lean) return `Hold the board tipped to the ${sideOf(lean)}, and meanwhile ${points.length === 1 ? 'tap inside the ring' : 'draw along the dashes'}.`;
       const draw = stamp ? `put the ${stamp} where the dashes are, turned the same way` : points.length === 1 ? 'tap inside the ring' : scribbled(points) ? 'scribble along the dashes in one go' : 'draw along the dashes';
       const say = level.inks && level.inks.length > 1 ? `Pick ${inkName(ink)}, then ${draw}.` : `${draw[0].toUpperCase()}${draw.slice(1)}.`;
       return pins.length ? `${say} The ${pins.length > 1 ? 'rings are' : 'ring is'} for ${pins.length > 1 ? 'pins' : 'a pin'}.` : say;
     }
   }
+}
+
+const sideOf = (to: number) => (to < 0 ? 'left' : 'right');
+
+/** Now tip the board to the right for 2 seconds, to the left for 3 seconds, and then to the right and keep it there. */
+function sayTips(tips: Array<{ after: number; to: number }>): string {
+  const parts = tips.flatMap(({ after, to }, i) => {
+    if (!to) return [];
+    const until = tips[i + 1]?.after;
+    const long = until === undefined ? ' and keep it there' : ` for about ${Math.max(1, Math.round(until - after))} ${Math.round(until - after) <= 1 ? 'second' : 'seconds'}`;
+    return `to the ${sideOf(to)}${long}`;
+  });
+  return parts.length ? `Now tip the board ${parts.join(', then ')}.` : 'Now let the board come level again.';
 }
 
 /** Before that, while there is still something to wait for. */
@@ -205,7 +265,8 @@ export const WAIT_TO_DRAW = 'Now wait. It all stops when it is time for the next
 export const WAIT_TO_PULL = 'Now wait until something lies in the pouch of the slingshot.';
 
 /** What to say when one shape is in place and another is to follow. */
-export function sayMore(plan: Planned[], next: Todo, done?: 'rub' | 'shot'): string {
+export function sayMore(plan: Planned[], next: Todo, done?: 'rub' | 'shot' | 'tip'): string {
+  if (done === 'tip') return 'That is the way. When that has done its work, there is another to draw.';
   if (done === 'rub') return 'That one is gone. Now there is another to draw.';
   if (next.type === 'pull') return done === 'shot' ? 'And off it goes. The slingshot has more to do after that.' : 'That one is in place. Now it is up to the slingshot.';
   if (done === 'shot') return 'And off it goes. Then there is something to draw.';

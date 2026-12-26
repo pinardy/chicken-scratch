@@ -24,6 +24,7 @@ import './styles/season.css';
 import './styles/tall.css';
 import './styles/boss.css';
 import './styles/stamps.css';
+import './styles/tilt.css';
 import { App } from './App';
 import { initMusic } from './game/music';
 

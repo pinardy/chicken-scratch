@@ -23,7 +23,11 @@ export const MOON = 2.5;
 export const gravityOf = (level: Pick<LevelDef, 'moon'>): number => (level.moon ? MOON : EARTH);
 
 /** What things weigh here, as a share of what they do on the farm. */
-export const weightIn = (world: World): number => -world.getGravity().y / EARTH;
+export const weightIn = (world: World): number => {
+  const { x, y } = world.getGravity();
+  // On a board that is tipped (tilt.ts), part of it is sideways.
+  return (x ? Math.hypot(x, y) : -y) / EARTH;
+};
 
 /** How fast things fall over the same distance, as a share of that. What slows them down goes by this too, or they would stop short. */
 export const paceIn = (world: World): number => Math.sqrt(weightIn(world));

@@ -1,5 +1,6 @@
 import type { Game, Pose } from '../engine';
 import type { Follower } from '../followers';
+import { turnOf } from '../turns';
 import { COLORS, P, SH, TAU } from './theme';
 
 /**
@@ -30,15 +31,17 @@ export function paintFollowers(ctx: CanvasRenderingContext2D, game: Game, still:
         ctx.fill();
       } else {
         // One unit is its radius, and it always faces right. Leaving out the turn is no lie: it never rolls.
-        ctx.scale(f.dir * f.r, f.r);
-        paintChick(ctx, f, still, p);
+        // Where things fall up its feet are on the ceiling.
+        const over = turnOf(f.body) < 0 ? -1 : 1;
+        ctx.scale(f.dir * f.r, over * f.r);
+        paintChick(ctx, f, still, p, over);
       }
       ctx.restore();
     }
   }
 }
 
-function paintChick(ctx: CanvasRenderingContext2D, f: Follower, still: boolean, at: Pose): void {
+function paintChick(ctx: CanvasRenderingContext2D, f: Follower, still: boolean, at: Pose, over: 1 | -1): void {
   const blob = (x: number, y: number, rx: number, ry: number, color: string, turn = 0) => {
     ctx.beginPath();
     ctx.ellipse(x, y, rx, ry, turn, 0, TAU);
@@ -103,7 +106,7 @@ function paintChick(ctx: CanvasRenderingContext2D, f: Follower, still: boolean, 
   let look = 0;
   if (f.hen) {
     const q = f.hen.body.getPosition();
-    look = Math.atan2(q.y - at.y, Math.max(0.01, (q.x - at.x) * f.dir));
+    look = Math.atan2(over * (q.y - at.y), Math.max(0.01, (q.x - at.x) * f.dir));
   }
   blob(0.3, 0.32, 0.3, 0.32, P.eye);
   blob(0.3, 0.32, 0.24, 0.26, '#fff');

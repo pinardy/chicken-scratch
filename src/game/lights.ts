@@ -1,4 +1,5 @@
 import type { Body } from 'planck';
+import type { Circuits } from './circuits';
 import type { DrawnShape, PieceInstance, Pose } from './engine';
 import type { Fires } from './fire';
 import type { Flood } from './flood';
@@ -12,6 +13,7 @@ import type { PieceDef, Vec } from './types';
  * The rules, kept to what a player can guess:
  *  - A lantern lights a round patch as wide as its `lamp`, wherever it goes. So does anything that is on fire.
  *  - Only a flood puts a lantern out (flood.ts).
+ *  - A light bulb does the same for as long as it has power (circuits.ts).
  *  - Light goes through things. What can be seen of it on the board is all there is to know.
  *  - Something is `lit` if its middle is in the light.
  *  - A fox who paces won't go on towards a light once it reaches his nose: he turns round. So he stays out of it, and
@@ -36,6 +38,7 @@ interface Board {
   readonly fires: Fires | null;
   readonly rockets?: Rockets | null;
   readonly flood: Flood | null;
+  readonly circuits?: Circuits | null;
 }
 
 /** How far a burning piece gives light: a bigger fire, a bigger patch. */
@@ -44,13 +47,14 @@ export function fireLight({ shape }: PieceDef): number {
   return 1.8 + Math.min(1.6, size);
 }
 
-export function lightsOf({ pieces, fires, rockets, flood }: Board): Light[] {
+export function lightsOf({ pieces, fires, rockets, flood, circuits }: Board): Light[] {
   const lights: Light[] = [];
   const add = (body: Body, prev: Pose, reach: number, fire: boolean) => {
     const { x, y } = body.getPosition();
     lights.push({ at: [x, y], reach, item: { body, prev }, fire });
   };
   for (const { def, body, prev } of pieces) if (def.lamp && body.isActive() && !flood?.isOut(body)) add(body, prev, def.lamp, false);
+  for (const { def, body, prev } of circuits?.shining ?? []) add(body, prev, def.bulb!, false);
   for (const k of fires?.kindling ?? []) if (fires!.isBurning(k.body)) add(k.body, k.prev, fireLight(k.def), true);
   for (const r of rockets?.rockets ?? []) if (r.flying && r.body.isActive()) add(r.body, r.prev, fireLight(r.def), true);
   for (const f of fires?.fuses ?? []) {
@@ -78,6 +82,6 @@ export function shuns(board: Board, [x, y]: Vec, dir: 1 | -1): boolean {
 export function describeNight(pieces: PieceDef[]): string {
   const lamps = pieces.filter((p) => p.lamp).length;
   const foxes = pieces.some((p) => p.patrol);
-  const what = lamps ? `It is night, and there ${lamps === 1 ? 'is a lantern' : `are ${lamps} lanterns`} on the board.` : 'It is night. Fire gives light.';
+  const what = lamps ? `It is night, and there ${lamps === 1 ? 'is a lantern' : `are ${lamps} lanterns`} on the board.` : `It is night. ${pieces.some((p) => p.bulb) ? 'A light bulb gives light while it has power.' : 'Fire gives light.'}`;
   return foxes ? `${what} A fox on his round won\u2019t walk into the light.` : what;
 }

@@ -66,6 +66,10 @@
   --stripe: #6b4a8f;
 }
 
+.booth-gauntlet {
+  --stripe: #a8641c;
+}
+
 /* Striped cloth with a scalloped hem, a little wider than the stall. */
 .booth-awning {
   height: 3.5rem;
