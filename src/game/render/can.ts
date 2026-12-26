@@ -24,6 +24,7 @@ export function paintCan(ctx: Ctx, def: PieceDef): string {
   ctx.fillStyle = C.tin;
   ctx.fill();
   ctx.clip();
+  if (def.faces === 'left') ctx.scale(-1, 1);
   // The spout is a shade darker than what it comes out of, and its rose lighter.
   ctx.beginPath();
   ctx.moveTo(0.143 * w, -0.3 * h);
@@ -88,6 +89,7 @@ export function paintWater(ctx: Ctx, game: Game, pose: Pose): void {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.a);
+    if (item.def.faces === 'left') ctx.scale(-1, 1);
     windowOn(ctx, item.def, left / of);
     ctx.restore();
   }

@@ -268,6 +268,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   // It can burn as well, unlike the others.
   const pours = bare && !fixed && !lift && !rocket && !melts ? maybe(r.pours, NUM.pours) : undefined;
   if (pours) out.pours = pours;
+  if (pours && r.faces === 'left') out.faces = 'left';
   const snaps = (bare || (burns && isBox && !breaks && !out.fragile)) && !lift && !rocket && !melts && !pours ? maybe(r.snaps, NUM.snaps) : undefined;
   if (snaps) out.snaps = snaps;
   if (isGoat) {

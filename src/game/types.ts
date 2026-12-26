@@ -210,7 +210,7 @@ export interface PieceDef {
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
    */
   half?: { broken: 1 | -1; along: boolean; hangs?: boolean };
-  /** Foxes, goats, pigs, dogs and sheep only: which way he faces when he stands still. */
+  /** Foxes, goats, pigs, dogs and sheep only: which way he faces when he stands still. And for a watering can, which side its spout is on. */
   faces?: 'left' | 'right';
 }
 

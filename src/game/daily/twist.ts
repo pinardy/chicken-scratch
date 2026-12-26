@@ -70,13 +70,13 @@ function flipPiece(def: PieceDef): PieceDef {
   return {
     ...def,
     x: BOARD_W - def.x,
-    // A fan blows out of its right-hand face, so it has to turn round. For all others, up stays up.
-    angle: def.wind ? 180 - angle : -angle,
+    // A fan blows out of its right-hand face and scissors open to the right, so they have to turn round. For all others, up stays up.
+    angle: def.wind || def.snips ? 180 - angle : -angle,
     ...(shape.kind === 'poly' && { shape: { ...shape, points: shape.points.map(([x, y]): Vec => [-x, y]).reverse() } }),
     ...(def.pivot && { pivot: flip(def.pivot) }),
     ...(def.gate && { gate: { to: flip(def.gate.to) } }),
     ...(def.patrol && { patrol: { ...def.patrol, to: BOARD_W - def.patrol.to } }),
-    ...((shape.kind === 'fox' || shape.kind === 'goat' || shape.kind === 'pig' || shape.kind === 'dog' || shape.kind === 'sheep') && { faces: def.faces === 'left' ? 'right' : 'left' }),
+    ...((shape.kind === 'fox' || shape.kind === 'goat' || shape.kind === 'pig' || shape.kind === 'dog' || shape.kind === 'sheep' || def.pours) && { faces: def.faces === 'left' ? 'right' : 'left' }),
     ...(def.drops && { drops: flip(def.drops) }),
     ...(def.belt && { belt: -def.belt }),
     ...(def.turn && { turn: -def.turn }),

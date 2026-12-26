@@ -4,6 +4,9 @@ import { CATALOG } from '../src/editor/catalog';
 import { cleanLevel } from '../src/editor/validate';
 import { FreeGame } from '../src/free/freeGame';
 import { blank } from '../src/free/toys';
+import { flipShape, mirrored } from '../src/game/daily/twist';
+import { VINE_LEVELS } from '../src/game/chapters/vines';
+import { VINE_SOLUTIONS } from '../src/game/solutions/vines';
 import { canOutline, describeCans, spoutOf } from '../src/game/cans';
 import { REACH } from '../src/game/climb';
 import type { Game } from '../src/game/engine';
@@ -12,6 +15,7 @@ import type { LevelDef, PieceDef } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { describeVines } from '../src/game/vines';
 import { bare, board, run } from './board';
+import { replay } from './replay';
 
 const pot = (more: Partial<PieceDef> = {}): PieceDef => ({ id: 'pot', shape: { kind: 'box', w: 0.9, h: 0.7 }, x: 5, y: 0.35, fixed: true, vine: 6, ...more });
 const can = (more: Partial<PieceDef> = {}): PieceDef => ({ id: 'can', shape: { kind: 'box', w: 1.1, h: 0.8 }, x: 3, y: 0.4, density: 0.6, pours: 3, ...more });
@@ -232,6 +236,24 @@ describe('a watering can', () => {
       expect(Math.abs(px)).toBeLessThanOrEqual(0.55 + 1e-9);
       expect(Math.abs(py)).toBeLessThanOrEqual(0.4 + 1e-9);
     }
+  });
+
+  it('can have its spout on the left instead, and pours when it is tipped that way', () => {
+    const spilt = (more: Partial<PieceDef>) => {
+      const g = board([can({ y: 5, fixed: true, ...more })]);
+      g.drawShape([[9, 0.1], [9.5, 0.1]]);
+      run(g, 1);
+      return g.cans!.cans[0].poured;
+    };
+    expect(spoutOf(can({ faces: 'left' }))).toEqual([-spoutOf(can())[0], spoutOf(can())[1]]);
+    expect([spilt({ angle: -60 }), spilt({ angle: 60 })].map(Boolean)).toEqual([true, false]);
+    expect([spilt({ angle: -60, faces: 'left' }), spilt({ angle: 60, faces: 'left' })].map(Boolean)).toEqual([false, true]);
+    const level = bare([can({ faces: 'left' })], { win: [{ type: 'above', a: 'can', y: 3 }] });
+    expect(decodeLevel(encodeLevel(cleanLevel(level)!))).toMatchObject({ level: { pieces: [{ faces: 'left' }] } });
+  });
+
+  it('is mirrored with the rest of the level', () => {
+    for (const l of VINE_LEVELS) expect(replay(mirrored(l), VINE_SOLUTIONS[l.id].map(flipShape)).game.status, l.id).toBe('won');
   });
 });
 

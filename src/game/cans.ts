@@ -63,26 +63,28 @@ const inside = ([x, y]: Vec, r: Rect) => x > r.x && x < r.x + r.w && y > r.y && 
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 1.1, h: 0.8 });
 
-/** The can and its spout, as shares of its width and height. The spout widens into a rose, and is on the right. */
+/** The can and its spout, as shares of its width and height. The spout widens into a rose, and is on the right, unless it `faces` left. */
 const BODY: Vec[] = [[-0.5, -0.5], [0.16, -0.5], [0.1, 0.5], [-0.44, 0.5]];
 const SPOUT: Vec[] = [[0.143, -0.22], [0.5, 0.2], [0.36, 0.5], [0.125, 0.08]];
+
+const sideOf = (def: PieceDef): 1 | -1 => (def.faces === 'left' ? -1 : 1);
 
 /** Its outline, which the picture goes by as well. */
 export function canOutline(def: PieceDef): Vec[] {
   const { w, h } = sizeOf(def);
-  return [BODY[0], BODY[1], ...SPOUT, BODY[2], BODY[3]].map(([x, y]) => [x * w, y * h]);
+  return [BODY[0], BODY[1], ...SPOUT, BODY[2], BODY[3]].map(([x, y]) => [x * w * sideOf(def), y * h]);
 }
 
 /** Give a body that shape. */
 export function shapeCan(body: Body, def: PieceDef, mat: { density: number; friction: number; restitution: number }): void {
   const { w, h } = sizeOf(def);
-  for (const part of [BODY, SPOUT]) body.createFixture({ shape: new PolygonShape(part.map(([x, y]) => new Vec2(x * w, y * h))), ...mat });
+  for (const part of [BODY, SPOUT]) body.createFixture({ shape: new PolygonShape(part.map(([x, y]) => new Vec2(x * w * sideOf(def), y * h))), ...mat });
 }
 
 /** Where the water comes out, in the frame of the can. */
 export function spoutOf(def: PieceDef): Vec {
   const { w, h } = sizeOf(def);
-  return [0.43 * w, 0.35 * h];
+  return [0.43 * w * sideOf(def), 0.35 * h];
 }
 
 export class Cans {
@@ -120,7 +122,7 @@ export class Cans {
   after(dt: number, running: boolean): void {
     this.steps++;
     for (const c of this.cans) {
-      c.pouring = running && c.left > 0 && this.isTipped(c.piece.body);
+      c.pouring = running && c.left > 0 && this.isTipped(c.piece);
       if (!c.pouring) continue;
       if (c.poured % DRIP === 0) this.drip(c);
       if (c.poured % TRICKLE === 0) this.count.trickles++;
@@ -138,12 +140,12 @@ export class Cans {
     return [g.x * way, g.y * way];
   }
 
-  private isTipped(body: Body): boolean {
+  private isTipped({ def, body }: Can['piece']): boolean {
     if (!body.isActive()) return false;
     const g = this.board.world.getGravity();
     const way = turnOf(body) < 0 ? -1 : 1;
     const l = body.getLocalVector(new Vec2(g.x * way, g.y * way));
-    const a = Math.atan2(l.x, -l.y) / DEG;
+    const a = Math.atan2(l.x * sideOf(def), -l.y) / DEG;
     return (a < 0 ? a + 360 : a) > TIPPED && (a < 0 ? a + 360 : a) < OVER;
   }
 
