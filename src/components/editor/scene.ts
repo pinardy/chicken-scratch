@@ -115,6 +115,8 @@ function pictures(): Sheet {
     if (p.lift) [p.y, p.lift] = [y - 0.6, { top: y + 0.45 }];
     const b = boundsOf(p);
     if (p.lift) b.y1 = y + 0.95;
+    // The arrows round a motor.
+    if (p.hub) [b.x0, b.x1] = [b.x0 - 0.25, b.x1 + 0.25];
     const x1 = b.x1 + (p.wind?.reach ?? 0);
     at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
     return p;

@@ -323,6 +323,22 @@ export const sfx = {
     note(1050, 0, 0.03, 'triangle', 0.045, 520);
     hush(0, 0.025, 2600, 0.03, 1.2, 0.004);
   },
+  /** A shape goes on its hub: a nut is turned tight. */
+  mountUp(): void {
+    note(300, 0, 0.05, 'triangle', 0.09, 420);
+    note(460, 0.07, 0.05, 'triangle', 0.07, 560);
+    hush(0.13, 0.03, 1900, 0.03, 1.1, 0.004);
+  },
+  /** A wheel takes hold of another: two teeth knock together. */
+  meshUp(): void {
+    note(300, 0, 0.05, 'triangle', 0.09, 420);
+    [0.08, 0.14, 0.2].forEach((at, i) => note(700 - i * 90, at, 0.035, 'triangle', 0.07 - i * 0.014, 380));
+  },
+  /** A hub winds up a gate: a pawl drops behind one tooth after another. */
+  windUp(): void {
+    note(760, 0, 0.03, 'triangle', 0.035, 430);
+    hush(0, 0.02, 2200, 0.018, 1.2, 0.004);
+  },
   /** Something has got through a one-way platform: its laths fall shut again. */
   slipThrough(): void {
     [0, 0.05, 0.09].forEach((at, i) => note(420 - i * 70, at, 0.05, 'triangle', 0.04 - i * 0.01, 260));

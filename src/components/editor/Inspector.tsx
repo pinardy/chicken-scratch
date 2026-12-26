@@ -21,6 +21,7 @@ import { CopyIcon, DoneIcon, TrashIcon } from './icons';
 import { FoxFields } from './FoxFields';
 import { LiftFields } from './LiftFields';
 import { HiveFields } from './HiveFields';
+import { HubFields } from './HubFields';
 import { MillFields } from './MillFields';
 import { MushroomFields } from './MushroomFields';
 import { OnewayFields, TurnstileFields } from './OnewayFields';
@@ -87,6 +88,8 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
           <ButtonFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.gate ? (
           <GateFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' && item.def.hub ? (
+          <HubFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.belt ? (
           <BeltFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.burrow ? (

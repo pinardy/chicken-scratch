@@ -440,7 +440,7 @@ export class FreeGame extends Attempt {
   /** The loose thing with this body follows the pointer from now on. False if it is nailed down, or stuck to what is. */
   grab(body: Body, p: Vec): boolean {
     this.letGo();
-    // A mill turns, but its hub is nailed down.
+    // A mill turns, but its hub is nailed down. A wheel that was drawn on one can be turned by hand, though.
     if (this.still || !body.isDynamic() || !body.isActive() || this.mills?.has(body) || this.turnstiles?.has(body) || this.honey?.isFast(body)) return false;
     const joint = new MouseJoint(
       { maxForce: PULL * Math.max(body.getMass(), 0.3), frequencyHz: 6, dampingRatio: 0.8 },

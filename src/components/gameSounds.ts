@@ -24,6 +24,7 @@ const tally = (game: Game) => ({
   turns: game.belts?.turns,
   stuck: game.honey?.count,
   ...game.mills?.count,
+  ...game.gears?.count,
   ...game.lifts?.count,
   ...game.turnstiles?.count,
   ...game.oneways?.count,
@@ -103,7 +104,10 @@ export function gameSounds(game: Game): () => void {
     if (isNew('swelled')) sfx.swell();
     if (isNew('shrunk')) sfx.shrink();
 
-    if (isNew('jams')) sfx.jam();
+    if (isNew('meshes')) sfx.meshUp();
+    else if (isNew('mounts')) sfx.mountUp();
+    if (isNew('ratchets') && game.status === 'running') sfx.windUp();
+    if (isNew('jams') || isNew('stalls')) sfx.jam();
     else if (isNew('sweeps') && game.status === 'running' && game.time - swept >= SWEEP_GAP) {
       sfx.sweep();
       swept = game.time;

@@ -180,9 +180,9 @@ export function addPiece(level: LevelDef, kind: Kind, broken?: PieceDef[]): { le
 
 /**
  * A new button works a gate or belt that has none, if there is one, or else the first. A new gate or belt is worked by the
- * buttons that did nothing.
+ * buttons that did nothing. A hub winds up a gate that nothing else works, and the other way round.
  */
-function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, hub }: PieceDef): LevelDef {
   if (lift) return findPartner(level, id);
   if (burrow) return pairUp(level, id);
   if (button) {
@@ -190,9 +190,18 @@ function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift }: Piece
     const opens = gates.find((g) => !level.pieces.some((p) => p.button?.opens === g.id)) ?? gates[0];
     return opens ? setPiece(level, id, (p) => wire(p, opens.id)) : level;
   }
+  if (hub) {
+    const idle = level.pieces.find((g) => g.gate && !g.wired && !isWorked(level, g.id));
+    return idle ? setPiece(level, id, (p) => windUp(p, idle.id)) : level;
+  }
   if (!gate && !belt) return level;
-  return { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
+  const next = { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
+  const winder = gate && !isWorked(next, id) && next.pieces.find((p) => p.hub && !p.hub.opens);
+  return winder ? setPiece(next, winder.id, (p) => windUp(p, id)) : next;
 }
+
+/** Is there a button or a hub for this gate? */
+const isWorked = (level: LevelDef, id: string): boolean => level.pieces.some((p) => p.button?.opens === id || p.hub?.opens === id);
 
 /** What a button can work, in the order of the signs they carry on the board (see belts.ts). */
 export const worked = (level: LevelDef): PieceDef[] => [...level.pieces.filter((p) => p.gate), ...level.pieces.filter((p) => p.belt)];
@@ -201,6 +210,11 @@ export const worked = (level: LevelDef): PieceDef[] => [...level.pieces.filter((
 export function wire(p: PieceDef, gate?: string): PieceDef {
   const { opens: _, ...button } = p.button ?? {};
   return { ...p, button: gate ? { opens: gate, ...button } : button };
+}
+
+/** Have a hub wind this gate up, or none. */
+export function windUp(p: PieceDef, gate?: string): PieceDef {
+  return { ...p, hub: { turn: p.hub?.turn ?? 0, ...(gate && { opens: gate }) } };
 }
 
 /** The kinds that cost the engine enough to have a limit of their own. */
@@ -420,7 +434,7 @@ export function snap(level: LevelDef, sel: Sel, x: number, y: number): { x: numb
 /** How wide a hive can be made (m). */
 export const HIVE_W = { min: 0.6, max: 1.8 };
 /** The same for a hub, a bell and a watering can. */
-const HUB_W = { min: 0.4, max: 1.4 };
+export const HUB_W = { min: 0.4, max: 1.4 };
 const BELL_W = { min: 0.5, max: 1.8 };
 const CAN_W = { min: 0.7, max: 2 };
 

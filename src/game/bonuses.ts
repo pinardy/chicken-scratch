@@ -449,6 +449,14 @@ export const BONUSES: Record<string, Bonus> = {
   'tilt-chick': straight,
   'tilt-plank': { type: 'shapes', max: 1 },
   'tilt-boss': time(14),
+
+  // ---- gears
+  'gear-ride': straight,
+  'gear-pair': time(6.8),
+  'gear-wind': circles,
+  'gear-idler': ink(15.5),
+  'gear-power': ink(13.5),
+  'gear-clockwork': ink(25),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

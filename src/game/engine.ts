@@ -18,6 +18,7 @@ import { Fires } from './fire';
 import { Flags } from './flags';
 import { Flood } from './flood';
 import { Gates, cutAtGates, isGatePiece } from './gates';
+import { Gears, isHub } from './gears';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { Goats } from './goat';
 import { Hatching, hatches } from './hatching';
@@ -232,6 +233,8 @@ export class Game {
   readonly carts: Carts | null;
   /** Windmills, on levels that have them. */
   readonly mills: Mills | null;
+  /** Hubs and the wheels on them, on levels that have them. */
+  readonly gears: Gears | null;
   /** Turnstiles, on levels that have them. */
   readonly turnstiles: Turnstiles | null;
   /** One-way platforms, on levels that have them. */
@@ -321,7 +324,9 @@ export class Game {
     this.followers = level.pieces.some((p) => isFollower(p) || hatches(p)) ? new Followers(this.world, this.pieces) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
-    this.mills = level.pieces.some(isMill) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
+    this.gears = level.pieces.some(isHub) ? new Gears(this, this.byId.get('floor')!, this.pieces, (f) => this.blocksInk(f)) : null;
+    // A motor on a hub is as tireless as a mill, so it takes the same eye to tell when all the rest has come to a stop.
+    this.mills = level.pieces.some(isMill) || this.gears?.hubs.some((h) => h.speed) ? new Mills(this.world, this.byId.get('floor')!, this.pieces) : null;
     this.turnstiles = level.pieces.some(isTurnstile) ? new Turnstiles(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
     this.ropes = this.inks.includes('rope')
@@ -580,7 +585,8 @@ export class Game {
 
   /** `copied` is for a shape from another board, where it has already stuck to what it sticks to. */
   protected addSolid({ body, points }: { body: Body; points: Vec[] }, half: number, ink: InkChoice, copied = false): void {
-    this.pond?.addDrawn(body, points, half, ink);
+    if (!copied && this.gears) points = this.gears.take(body, points);
+    if (!this.gears?.mountedOn(body)) this.pond?.addDrawn(body, points, half, ink);
     this.belts?.addDrawn(body, points);
     this.drawn.push({ body, points, ink, prev: poseOf(body), goes: this.vanish?.dueFor(ink) });
     if (copied) this.honey?.know(body, ink);
@@ -930,6 +936,7 @@ export class Game {
     this.lifts?.before();
     this.eraser?.before(STEP);
     this.mills?.before(this.status === 'running');
+    this.gears?.before(STEP, round, this.status === 'running');
     this.crows?.before(STEP, this.status === 'running');
     this.bees?.before(STEP, this.status === 'running');
     if (this.ropes) this.ropes.step(STEP);
@@ -939,7 +946,8 @@ export class Game {
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
     this.honey?.after();
     this.yard?.after(clump);
-    this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf)]);
+    this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf).filter((b) => !this.gears?.isKeptGoing(b))]);
+    this.gears?.after(STEP);
     this.turnstiles?.after();
     this.oneways?.after();
     this.followers?.after(STEP);
@@ -1000,7 +1008,7 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return Boolean(this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.snips || this.storm || this.moles);
+    return Boolean(this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.gears?.driving || this.snips || this.storm || this.moles);
   }
 
   /** True while something is under way that is not a body on the move. */

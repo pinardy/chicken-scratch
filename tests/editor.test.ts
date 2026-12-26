@@ -58,6 +58,7 @@ function canonical(l: LevelDef): LevelDef {
       ...p,
       id: name(p.id),
       ...(p.button?.opens ? { button: { ...p.button, opens: name(p.button.opens) } } : {}),
+      ...(p.hub?.opens ? { hub: { ...p.hub, opens: name(p.hub.opens) } } : {}),
       ...(p.burrow?.to ? { burrow: { to: name(p.burrow.to) } } : {}),
       ...(p.lift?.to ? { lift: { ...p.lift, to: name(p.lift.to) } } : {}),
     })),

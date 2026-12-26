@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { nameOf } from '../../editor/catalog';
 import { cap } from '../../editor/goals';
-import { patch, resize, setPiece, wire, worked } from '../../editor/ops';
+import { patch, resize, setPiece, windUp, wire, worked } from '../../editor/ops';
 import { DEFAULT_LOAD } from '../../game/gates';
 import { sign } from '../../game/render/gates';
 import { MAX_DPR } from '../../game/render/theme';
@@ -116,6 +116,27 @@ export function WorkedBy({ level, p, label, onChange }: Props & { label: string 
   );
 }
 
+/** The same for the hubs that wind up a gate. */
+function WoundBy({ level, p, onChange }: Props) {
+  const hubs = level.pieces.filter((q) => q.hub);
+  if (hubs.length === 0) return null;
+  return (
+    <Choice
+      label="Wound up by"
+      options={hubs.map((h) => ({
+        value: h.id,
+        label: (
+          <>
+            {h.hub!.opens && <SignPicture level={level} of={h.hub!.opens} />} {cap(nameOf(level, h))}
+          </>
+        ),
+      }))}
+      value={hubs.filter((h) => h.hub!.opens === p.id).map((h) => h.id)}
+      onChange={(id) => onChange(setPiece(level, id, (h) => windUp(h, h.hub!.opens === p.id ? undefined : p.id)), `${p.id} wound by`)}
+    />
+  );
+}
+
 export function GateFields({ level, p, onChange }: Props) {
   if (p.shape.kind !== 'box') return null;
   const { w, h } = p.shape;
@@ -136,10 +157,11 @@ export function GateFields({ level, p, onChange }: Props) {
   return (
     <>
       {buttons.length === 0 ? (
-        !p.wired && <p className="field-note">It needs a button or power to open it. Add a button, and they are joined up at once.</p>
+        !p.wired && !level.pieces.some((q) => q.hub) && <p className="field-note">It needs a button, a turning hub or power to open it. Add a button, and they are joined up at once.</p>
       ) : (
         <WorkedBy level={level} p={p} label="Opened by" onChange={onChange} />
       )}
+      <WoundBy level={level} p={p} onChange={onChange} />
       <NeedsPower p={p} set={(change, tag) => set((q) => patch(q, change), tag)} />
       <Choice label="Slides" options={WAYS} value={now ? now.value : NONE} onChange={(v) => {
         const { way } = WAYS.find((x) => x.value === v)!;
