@@ -79,6 +79,7 @@ import { useGameLoop } from './useGameLoop';
 import { useHint } from './useHint';
 import { useLookAround } from './useLookAround';
 import { useNoteSpot } from './useNoteSpot';
+import { useRace } from './race/useRace';
 import { ownAttempt, useReplay } from './useReplay';
 import { useStamps } from './useStamps';
 import { UNDO_LABEL, useUndo } from './useUndo';
@@ -272,6 +273,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   );
   const goingOn = replay.playing ? hud.status !== 'won' : hud.status === 'running' && !hud.waiting && (!hud.settled || game.restless);
   const fast = useFastForward(game, goingOn, fastRef);
+  const race = useRace(game, { kept: !custom, fresh: hud.status === 'ready' && hud.shapes === 0, result, overlayRef, low: view.low });
 
   // ---- pin levels: the board is held still until the player lets go
   const pinsLeft = (level.pins ?? 0) - hud.pins;
@@ -497,6 +499,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
       <section className="stage" ref={stageRef}>
         <div className="board" ref={boardRef}>
           <canvas ref={matRef} className="board-layer" aria-hidden />
+          {race.layer}
           <canvas
             ref={liveRef}
             className="board-layer board-live"
@@ -607,7 +610,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               reward={reward}
               bonus={bonus}
               hadFeather={featherAtStart.current}
-              note={journey?.note ?? custom?.daily?.note}
+              note={<>{race.line}{journey?.note ?? custom?.daily?.note}</>}
               cheering={cheering}
               extras={
                 <>
