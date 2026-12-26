@@ -488,7 +488,7 @@ export const BONUSES: Record<string, Bonus> = {
   'county-blue': avoid('Don\u2019t touch the beam with anything you draw.', touch(DRAWN, 'sill')),
   'county-marrow': ink(2.1),
   'county-striker': straight,
-  'county-coconut': ink(3.3),
+  'county-coconut': avoid('Keep your lines off the shelf with the mushrooms.', touch(DRAWN, 'shelf1')),
   'county-wheel': time(12.4),
   'county-best': ink(10.6),
 
@@ -502,7 +502,7 @@ export const BONUSES: Record<string, Bonus> = {
 
   // ---- popcorn
   'popcorn-quiz': ink(2.1),
-  'popcorn-fuse': ink(2.8),
+  'popcorn-fuse': avoid('Don\u2019t touch the campfire with anything you draw.', touch(DRAWN, 'fire')),
   'popcorn-jump': ink(0.35),
   'popcorn-cushion': ink(0.45),
   'popcorn-full': straight,
