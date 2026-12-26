@@ -62,6 +62,7 @@ import { HintNote } from './HintNote';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
 import { InkPicker } from './InkPicker';
+import { inkForKey } from './inkPots';
 import { BackIcon, HintIcon, LetGoIcon, ReplayIcon, RestartIcon, Star, Stars } from './icons';
 import { LostSheet, ResultSheet } from './ResultSheet';
 import { PinStat } from './PinStat';
@@ -313,7 +314,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
       } else if ((e.key === 'g' || e.key === 'G') && game.flags) toFlag();
       else if (e.key === 'r' || e.key === 'R') restart();
       else if (e.key === 'h' || e.key === 'H') hint.ask();
-      else if (e.key >= '1' && e.key <= String(inks.length) && !over) setInk(inks[Number(e.key) - 1]);
+      else if (!over && inkForKey(e.key, inks)) setInk(inkForKey(e.key, inks)!);
       else if (e.key === 'Escape' && eraser.on) eraser.toggle();
       else if (e.key === 'Escape' && hint.on && !over) hint.close();
       else if (e.key === 'Escape') {
