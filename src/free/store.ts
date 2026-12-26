@@ -4,6 +4,8 @@ import { cleanLevel } from '../editor/validate';
 import { MOST } from '../game/elastic';
 import { INK_IDS } from '../game/inks';
 import type { InkChoice, Vec } from '../game/types';
+import { TOYS } from '../stickers/list';
+import { nudgeStickers } from '../stickers/store';
 import { MOST_LINES, type Line, type Setup } from './freeGame';
 
 /**
@@ -21,6 +23,7 @@ export function saveBoard({ level, lines }: Setup): void {
     const cm = (v: number) => Math.round(v * 100) / 100;
     const data = { code: encodeLevel(clean), lines: lines.slice(-MOST_LINES).map((l) => [l.ink, l.points.map(([x, y]) => [cm(x), cm(y)]), ...(l.stretch ? [cm(l.stretch)] : [])]) };
     localStorage.setItem(KEY, JSON.stringify(data));
+    if (clean.pieces.length >= TOYS) nudgeStickers('toy-box');
   } catch {
     /* Storage is full or switched off. Then the board is there for today only. */
   }

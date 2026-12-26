@@ -1,3 +1,5 @@
+import { nudgeStickers } from '../../stickers/store';
+
 /** What the player did best at the endless climb, kept on the device. Free of the engine, as the hub loads it. */
 const KEY = 'chicken-scratch.climb.v1';
 /** Higher than this nobody gets, so it can't be true. */
@@ -33,6 +35,7 @@ export function saveClimb(height: number, corn: number): ClimbBest {
   } catch {
     /* counts for this visit only */
   }
+  nudgeStickers();
   return now;
 }
 

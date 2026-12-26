@@ -25,11 +25,13 @@ const Workshop = lazy(() => import('./components/editor/Workshop'));
 const FreePlay = lazy(() => import('./components/free/FreePlay'));
 const JourneyScreen = lazy(() => import('./components/JourneyScreen'));
 const Fairground = lazy(() => import('./components/fair/Fairground'));
+const StickerBook = lazy(() => import('./components/stickers/StickerBook'));
 
 /** History entries carry the open screen, so the browser/Android back button returns to the level list. */
 interface NavState {
   level?: number;
   henhouse?: boolean;
+  stickers?: boolean;
   /** Not the date: whoever comes back to it the next morning gets the new one. */
   daily?: DailyPick;
   /** Somewhere among the player's own levels, or a level someone sent them. */
@@ -76,6 +78,7 @@ export function App() {
   const [playing, setPlaying] = useState<number | null>(null);
   // Survives a reload, because the history entry does.
   const [inHenhouse, setInHenhouse] = useState(() => (history.state as NavState | null)?.henhouse === true);
+  const [inStickers, setInStickers] = useState(() => (history.state as NavState | null)?.stickers === true);
   const [daily, setDaily] = useState(dailyPick);
   const [workshop, setWorkshop] = useState(workshopPlace);
   const [inFree, setInFree] = useState(() => (history.state as NavState | null)?.free === true);
@@ -88,13 +91,17 @@ export function App() {
   const latest = useRef(progress);
   const latestFeathers = useRef(feathers);
   /** Where the player was last; the level list puts focus back there. */
-  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | null>(journeyPlace() ? 'journey' : fairPlace() ? 'fair' : dailyPick() && 'daily');
+  const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | null>(journeyPlace() ? 'journey' : fairPlace() ? 'fair' : dailyPick() && 'daily');
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 300));
     idle(() => void loadGame());
+    // What the saved progress has earned already goes into the sticker book, without a word.
+    idle(() => void import('./components/stickers/StickerToasts').then((m) => m.startStickers()));
     const onPop = (e: PopStateEvent) => {
-      const { level, henhouse, free } = (e.state as NavState | null) ?? {};
+      const { level, henhouse, free, stickers } = (e.state as NavState | null) ?? {};
+      setInStickers(stickers === true);
+      if (stickers) cameFrom.current = 'stickers';
       setInFree(free === true);
       if (free) cameFrom.current = 'free';
       setInHenhouse(henhouse === true);
@@ -150,6 +157,12 @@ export function App() {
     setInHenhouse(true);
   }, []);
 
+  const openStickers = useCallback(() => {
+    cameFrom.current = 'stickers';
+    navigate('push', { stickers: true });
+    setInStickers(true);
+  }, []);
+
   const openDaily = useCallback((pick: DailyPick) => {
     cameFrom.current = 'daily';
     navigate('push', { daily: pick });
@@ -192,13 +205,14 @@ export function App() {
 
   const back = useCallback(() => {
     const state = history.state as NavState | null;
-    if (typeof state?.level === 'number' || state?.henhouse || state?.daily || state?.free || state?.fair || state?.journey) history.back();
+    if (typeof state?.level === 'number' || state?.henhouse || state?.stickers || state?.daily || state?.free || state?.fair || state?.journey) history.back();
     else {
       setInFree(false);
       setFair(null);
       setJourney((at) => (typeof at === 'string' ? true : null));
       setPlaying(null);
       setInHenhouse(false);
+      setInStickers(false);
       setDaily(null);
     }
   }, []);
@@ -306,6 +320,14 @@ export function App() {
     return <Henhouse stars={totalStars(progress)} feathers={countFeathers(feathers)} onBack={back} />;
   }
 
+  if (playing === null && inStickers) {
+    return (
+      <Suspense fallback={<main className="select" aria-busy="true" />}>
+        <StickerBook onBack={back} />
+      </Suspense>
+    );
+  }
+
   if (playing === null) {
     return (
       <LevelSelect
@@ -318,6 +340,7 @@ export function App() {
         onWorkshop={() => goWorkshop({ view: 'list' }, 'push')}
         onFree={openFree}
         onFair={() => openFair('hub')}
+        onStickers={openStickers}
         onJourney={openJourney}
         returnTo={cameFrom.current}
       />

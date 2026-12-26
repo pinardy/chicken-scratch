@@ -1,0 +1,29 @@
+/* ---------------------------------------------- the sticker book's sign */
+
+/* It shares a row with the fairground, which had one to itself: now each has half, like the two above them. */
+.sign-pair:has(.sticker-sign) .fair-sign {
+  grid-column: auto;
+  width: 100%;
+}
+
+.sign-pair .sticker-sign {
+  transform: rotate(0.4deg);
+}
+
+.sign-pair .sticker-sign:hover {
+  transform: rotate(0.4deg) translateY(-3px);
+}
+
+@media (max-width: 40rem) {
+  .sign-pair:has(.sticker-sign) .fair-sign {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  /* How many there are is worth a line, also where the other signs have room for their names only. */
+  .sign-pair .sticker-sign .henhouse-sign-text .sticker-sign-count {
+    display: block;
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+}

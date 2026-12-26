@@ -1,4 +1,5 @@
 import { LEVELS } from '../../game/levels';
+import { nudgeStickers } from '../../stickers/store';
 import { LIVES, STAGES, beats, comeBack, endOf, scoreOf, type Kind, type Run, type Score } from './run';
 
 /** What the player has done at the gauntlet: a run of each kind, under way or the last one finished, and the best there has been. */
@@ -82,4 +83,5 @@ export function saveBook(book: GauntletBook): void {
   } catch {
     /* play on without saving */
   }
+  nudgeStickers();
 }
