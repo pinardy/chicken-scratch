@@ -179,7 +179,7 @@ const A_SHAPE: Option = { id: DRAWN, label: 'a drawn shape' };
 /** Everything that could stand in the first place of a goal of this kind, likeliest first. */
 export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const birds = level.pieces.filter(isBird);
-  const rest = level.pieces.filter((p) => !isBird(p) && moves(p));
+  const rest = level.pieces.filter((p) => !isBird(p) && moves(p)).sort((a, b) => Number(b.shape.kind === 'sheep') - Number(a.shape.kind === 'sheep'));
   if (kind === 'smash') return level.pieces.filter((p) => p.breaks || p.snaps).map(option(level));
   if (kind === 'melt') return level.pieces.filter((p) => p.melts).map(option(level));
   if (kind === 'power') return level.pieces.filter((p) => p.bulb || p.wired).map(option(level));

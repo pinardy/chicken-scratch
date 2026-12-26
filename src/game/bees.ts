@@ -3,6 +3,7 @@ import type { Body, Contact, World } from 'planck';
 import type { DrawnShape } from './engine';
 import type { Fires } from './fire';
 import type { Followers } from './followers';
+import type { Herd } from './herd';
 import { FLIGHT } from './foxes';
 import { dist, nearestOnPath } from './geometry';
 import { closingSpeed } from './knocks';
@@ -89,6 +90,7 @@ interface Board {
   readonly pond: Pond | null;
   readonly fires: Fires | null;
   readonly followers: Followers | null;
+  readonly herd: Herd | null;
   readonly level: { free?: boolean };
 }
 
@@ -136,6 +138,7 @@ export class Bees {
     const all: Victim[] = [];
     for (const { def, body } of this.board.pieces) if (isBird(def) && def.shape.kind === 'ball') all.push({ body, r: def.shape.r });
     for (const fox of this.board.yard?.foxes ?? []) all.push({ body: fox.body, r: fox.def.shape.kind === 'fox' ? fox.def.shape.w / 2 : 0, fox });
+    for (const { body, w } of [...(this.board.herd?.dogs ?? []), ...(this.board.herd?.sheep ?? [])]) all.push({ body, r: w / 2 });
     return all;
   }
 
@@ -210,6 +213,7 @@ export class Bees {
     this.clock += dt;
     const { followers } = this.board;
     if (followers) followers.scared ??= (body) => this.flees(body);
+    if (this.board.herd) this.board.herd.scared ??= (body) => this.flees(body);
     for (const f of this.runaways) {
       // Not in the step he left in, as the solver still holds on to what touched him then.
       if (f.body.isActive()) leave(f.body);

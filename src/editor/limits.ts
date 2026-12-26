@@ -134,9 +134,9 @@ export const NUM = {
   geyserLasts: { min: 0.5, max: 10, per: 10 },
   geyserHigh: { min: 1, max: 13, per: 10 },
   pops: { min: 0.5, max: 20, per: 10 },
-  dogW: { min: 0.8, max: 2.5, per: 1000 },
+  dogW: { min: 1.1, max: 2.5, per: 1000 },
   herds: { min: 0.5, max: 6, per: 100 },
-  sheepW: { min: 0.7, max: 2.5, per: 1000 },
+  sheepW: { min: 1.1, max: 2.5, per: 1000 },
   shies: { min: 0.5, max: 6, per: 100 },
   /** Notes of the scale, from the lowest up. */
   bell: { min: 1, max: 8, per: 1 },

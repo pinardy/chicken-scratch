@@ -25,6 +25,7 @@ import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, s
 import { Geysers } from './geyser';
 import { Goats } from './goat';
 import { Hatching, hatches } from './hatching';
+import { Herd, isHerder } from './herd';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
 import { InkPot } from './inkPot';
 import { INK_CHOICES, isRope, springOf } from './inks';
@@ -278,6 +279,8 @@ export class Game {
   readonly geysers: Geysers | null;
   /** Pigs, on levels that have them. */
   readonly pigs: Pigs | null;
+  /** Sheepdogs and sheep, on levels that have them. */
+  readonly herd: Herd | null;
   /** Which way is down, on levels where the board can be tipped. */
   readonly tilt: Tilt | null;
   /** Mushrooms that shrink and grow things, on levels that have them. */
@@ -379,6 +382,7 @@ export class Game {
     this.moles = level.pieces.some((p) => p.mole) ? new Moles(this) : null;
     this.geysers = level.pieces.some((p) => p.geyser) ? new Geysers(this) : null;
     this.pigs = level.pieces.some((p) => p.shape.kind === 'pig') ? new Pigs(this) : null;
+    this.herd = level.pieces.some(isHerder) ? new Herd(this) : null;
     this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
     this.mushrooms = level.pieces.some(isPatch) ? new Mushrooms(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
@@ -576,6 +580,7 @@ export class Game {
       Object.assign(this.drawn[this.drawn.length - 1], { half: true, twin: shape });
     });
 
+    this.herd?.order(line[line.length - 1]);
     this.bonus?.drew(pts, inkCost(pts), ink);
     this.settledFor = 0;
     if (this.status === 'ready' && !this.level.pins) this.status = 'running';
@@ -942,6 +947,7 @@ export class Game {
     this.crates?.before(STEP);
     this.followers?.before(STEP);
     this.pigs?.before(STEP, this.status === 'running');
+    this.herd?.before(STEP, this.status === 'running');
     this.honey?.before();
     this.fires?.before(STEP);
     this.ropes?.before(STEP, clump);
@@ -971,6 +977,7 @@ export class Game {
     this.moles?.after(this.status === 'running');
     this.geysers?.after(STEP, this.status === 'running');
     this.pigs?.after(STEP);
+    this.herd?.after(STEP);
     this.belts?.after(STEP, Boolean(this.gates?.busy || this.fires?.busy || this.rockets?.busy));
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
@@ -1032,7 +1039,7 @@ export class Game {
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
+    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.flood?.busy || this.storm?.busy)));
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */

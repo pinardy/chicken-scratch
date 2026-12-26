@@ -491,6 +491,14 @@ export const BONUSES: Record<string, Bonus> = {
   'county-coconut': ink(3.3),
   'county-wheel': time(12.4),
   'county-best': ink(10.6),
+
+  // ---- the sheepdog
+  'sheep-pen': dots,
+  'sheep-gate': avoid('Don\u2019t touch the button with anything you draw.', touch(DRAWN, 'button')),
+  'sheep-bridge': ink(2.7),
+  'sheep-leap': ink(2.4),
+  'sheep-turn': { type: 'shapes', max: 1 },
+  'sheep-trials': time(17),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

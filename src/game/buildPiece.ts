@@ -10,6 +10,7 @@ import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { shapeCone } from './geyser';
 import { isHub } from './gears';
+import { shapeHerder } from './herd';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
 import { shapeMound } from './mole';
@@ -49,9 +50,11 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'goat':
     case 'crow':
+      shapeAnimal(body, def, mat);
+      break;
     case 'dog':
     case 'sheep':
-      shapeAnimal(body, def, mat);
+      shapeHerder(body, def);
       break;
     case 'pig':
       shapePig(body, def);
