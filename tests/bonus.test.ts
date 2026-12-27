@@ -36,17 +36,14 @@ describe('the challenge of each level', () => {
     }
   });
 
-  it.each(withBonus.map((l) => [l.id, l] as const))('%s can be done, but not the usual way', (id, level) => {
+  // That the usual solution doesn't meet it is in levels.test.ts, which plays that one anyway.
+  it.each(withBonus.map((l) => [l.id, l] as const))('%s can be done', (id, level) => {
     expect(BONUS_SOLUTIONS[id], `no script for ${id} in tests/bonusSolutions.ts`).toBeDefined();
     const { game, drawable } = replay(level, BONUS_SOLUTIONS[id]);
     expect(drawable).toBe(true);
     expect(game.status).toBe('won');
     expect(game.bonusMet, bonusText(level.bonus!)).toBe(true);
     expect(game.result().bonus).toBe(true);
-
-    const usual = replay(level, SOLUTIONS[id]).game;
-    expect(usual.status).toBe('won');
-    expect(usual.bonusMet, 'the solution in tests/solutions.ts meets it too').toBe(false);
   });
 
   it.each(withBonus.map((l) => [l.id, l] as const))('%s survives a shaky hand', (id, level) => {
@@ -54,13 +51,13 @@ describe('the challenge of each level', () => {
     let seed = 4242;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     let met = 0;
-    for (let run = 0; run < 4; run++) {
+    for (let run = 0; run < 4 && met < 2; run++) {
       const [dx, dy] = [(rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.12];
       const nudge = ([x, y]: Vec): Vec => [x + dx + (rnd() - 0.5) * 0.03, y + dy + (rnd() - 0.5) * 0.03];
       const script = BONUS_SOLUTIONS[id].map((s) => ({ ...s, points: s.points.map(nudge), pins: s.pins?.map(nudge), pull: s.pull && { ...s.pull, to: nudge(s.pull.to) } }));
       if (replay(level, script, Math.max(14, level.par.time)).game.bonusMet) met++;
     }
-    expect(met).toBeGreaterThanOrEqual(2);
+    expect(met, 'times out of four').toBe(2);
   });
 });
 
