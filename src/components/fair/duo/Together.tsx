@@ -109,7 +109,7 @@ export function Together({ at, onNext, onBack }: Props) {
             </ul>
           ) : (
             <p>
-              {game.lostMessage} {tries.current >= 2 ? level.hint : 'The faint lines show what you drew.'}
+              {game.lostMessage} {tries.current >= 2 && level.hint}
             </p>
           )}
         </div>

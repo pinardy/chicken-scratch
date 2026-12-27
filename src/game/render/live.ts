@@ -38,7 +38,7 @@ import { paintCageBars, paintLocks } from './keys';
 import { paintLifts } from './lift';
 import { paintCourses, paintDarts } from './glider';
 import { paintGears, paintNuts, paintPlan } from './gears';
-import { GhostPainter, paintHint } from './marks';
+import { paintHint } from './marks';
 import { paintMills } from './mill';
 import { copyAcross, paintStop } from './mirror';
 import { paintMoleDots, paintMoles } from './mole';
@@ -110,7 +110,6 @@ export class LivePainter {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly sprites = new WeakMap<DrawnShape, Sprite>();
   private readonly pose: Pose = { x: 0, y: 0, a: 0 };
-  private readonly ghost: GhostPainter;
   private readonly weather = new WeatherPainter();
   /** For people who prefer less motion. */
   private still = false;
@@ -136,7 +135,6 @@ export class LivePainter {
     canvas.width = view.width;
     canvas.height = view.height;
     this.ctx = canvas.getContext('2d')!;
-    this.ghost = new GhostPainter(view);
   }
 
   paint(game: Game, overlay: Overlay): void {
@@ -211,12 +209,7 @@ export class LivePainter {
     paintCageBars(ctx, game, overlay.clock === 0);
     this.paintPivots(game);
     this.paintStars(game);
-    // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
-    const guides = () => {
-      const guided = !overlay.hint && this.paintGuide(game, overlay);
-      if (!overlay.hint && !guided) this.ghost.paint(ctx, game, overlay.ghost);
-    };
-    if (!game.level.dark) guides();
+    if (!game.level.dark) this.paintGuide(game, overlay);
     paintRubMark(ctx, game, overlay, this.pose);
     // Light turns in the middle of a line, so by day the ink goes over it. At night it shines on top of the dark.
     if (!game.level.dark) paintBeams(ctx, game);
@@ -237,7 +230,6 @@ export class LivePainter {
     paintFlames(ctx, game, overlay.clock, this.pose);
     paintSinged(ctx, game, overlay.clock, this.pose);
     paintScraps(ctx, game, overlay.clock === 0);
-    if (!overlay.hint) this.ghost.paintPins(ctx, game, overlay.ghost);
     paintDrips(ctx, game, overlay.clock === 0, this.pose);
     paintPops(ctx, game, overlay.clock === 0);
     if (game.crates) {
@@ -253,7 +245,7 @@ export class LivePainter {
         this.paintShapes(game, dark);
       }, (dark) => this.paintStars(game, dark));
       paintBeams(ctx, game);
-      guides();
+      this.paintGuide(game, overlay);
     }
     paintBubbles(ctx, game, overlay.clock === 0);
     paintCircuits(ctx, game, overlay.clock, this.pose);
@@ -379,25 +371,23 @@ export class LivePainter {
     }
   }
 
-  /** "Draw here" guide on the first level, until the player has drawn something. True while it is there. */
-  private paintGuide(game: Game, overlay: Overlay): boolean {
+  /** "Draw here" guide on the first level, until the player has drawn something or asked for a hint. */
+  private paintGuide(game: Game, overlay: Overlay): void {
     const { ctx } = this;
-    if (!game.level.guide || game.status !== 'ready' || game.drawn.length > 0) return false;
-    if (!game.stroke && !game.pull && !overlay.stamp) {
-      ctx.save();
-      ctx.setLineDash([0.22, 0.2]);
-      ctx.lineDashOffset = -overlay.clock * 0.6;
-      ctx.globalAlpha = 0.7 + 0.3 * Math.sin(overlay.clock * 3);
-      inkPath(ctx, game.level.guide);
-      strokeMark(ctx, STROKE_W * 0.55, 'ink');
-      if (game.mirror) {
-        ctx.globalAlpha *= 0.55;
-        inkPath(ctx, reflect(game.level.guide));
-        strokeMark(ctx, STROKE_W * 0.4, 'ink');
-      }
-      ctx.restore();
+    if (overlay.hint || !game.level.guide || game.status !== 'ready' || game.drawn.length > 0) return;
+    if (game.stroke || game.pull || overlay.stamp) return;
+    ctx.save();
+    ctx.setLineDash([0.22, 0.2]);
+    ctx.lineDashOffset = -overlay.clock * 0.6;
+    ctx.globalAlpha = 0.7 + 0.3 * Math.sin(overlay.clock * 3);
+    inkPath(ctx, game.level.guide);
+    strokeMark(ctx, STROKE_W * 0.55, 'ink');
+    if (game.mirror) {
+      ctx.globalAlpha *= 0.55;
+      inkPath(ctx, reflect(game.level.guide));
+      strokeMark(ctx, STROKE_W * 0.4, 'ink');
     }
-    return true;
+    ctx.restore();
   }
 
   /** Drawn shapes, from cached sprites. */

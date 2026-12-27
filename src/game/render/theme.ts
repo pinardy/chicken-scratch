@@ -112,8 +112,6 @@ export interface Overlay {
   dim?: boolean;
   /** Without the sky of day and night, which is on the backdrop then. For pictures. */
   bare?: boolean;
-  /** The shapes of the last try. Those the new one has got past are left out when it is painted. */
-  ghost?: readonly Mark[];
   /** What a hint points out: where to draw a shape, or with no points only where to put pins. Replaced, never changed. */
   hint?: Mark;
   /**

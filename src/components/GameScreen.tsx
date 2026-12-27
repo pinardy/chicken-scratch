@@ -60,7 +60,6 @@ import { describeFoxes } from '../game/foxes';
 import { describeGliders } from '../game/glider';
 import { INK_CHOICES, isRope } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
-import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
 import { inkLook } from '../game/render/theme';
 import { describeUpside } from '../game/upside';
 import { LASTS } from '../game/vanish';
@@ -241,11 +240,10 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     setInk((picked) => ownAttempt(game).drawn[0]?.ink ?? picked);
     bestAtStart.current = best;
     featherAtStart.current = feather;
-    overlayRef.current.ghost = ghostAfterRestart(overlayRef.current.ghost ?? [], ownAttempt(game));
     const fresh = new Attempt(again);
     reset(fresh);
     setGame(fresh);
-  }, [game, level, best, feather, reset, overlayRef, final, onGoBack, onAgain]);
+  }, [game, level, best, feather, reset, final, onGoBack, onAgain]);
 
   const { undo, last, toFlag, canGoToFlag, told, rewinding } = useUndo(
     game,
@@ -253,14 +251,13 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     useCallback(
       (next: Attempt, flag: boolean) => {
         setInk(next.inkPick);
-        overlayRef.current.ghost = ghostAfterUndo(overlayRef.current.ghost ?? [], game);
         if (flag) cameraRef.current?.release();
         if (flag) onFlag?.(game);
         onGoBack?.(next.drawn.length > 0);
         reset(next, true);
         setGame(next);
       },
-      [game, reset, overlayRef, cameraRef, onGoBack, onFlag],
+      [game, reset, cameraRef, onGoBack, onFlag],
     ),
     gauntlet ? (onFlag ? 'undo' : true) : false,
   );

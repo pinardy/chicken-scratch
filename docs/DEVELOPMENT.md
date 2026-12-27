@@ -137,16 +137,14 @@ spare moments, so that the next undos are ready when they are asked for.
 - **Two rules keep it working.** All the state of an attempt lives in its `Game`, and never comes from the clock
   or `Math.random`. And any new kind of player input has to be noted and repeated in `Attempt`.
 
-### Ghost and hints
+### Hints
 
-Both show where to draw without being on the board: a `Mark` (`src/game/marks.ts`) is painted, never simulated.
+They show where to draw without being on the board: a `Mark` (`src/game/marks.ts`) is painted, never simulated.
 
-- **Ghost:** the shapes of the attempt just given up, where they were drawn. Each goes once the new shape with its
-  number has landed. Restarting an empty board keeps the earlier ghost, and leaving the level forgets it.
-- **Hints:** the level's `hint` first, then the outline of a known solution, one shape at a time
+- The level's `hint` comes first, then the outline of a known solution, one shape at a time
   (`src/game/hints.ts`). The solutions are in `src/game/solutions/`, a chunk that is fetched when a hint is first
   opened. The tests play the same ones, so an outline is always one that works. Player-made levels have words only.
-- One guide shows at a time: the hint, else the level's own `guide`, else the ghost.
+- One guide shows at a time: the hint, else the level's own `guide`.
 - Hints cost no stars or feathers.
 
 ### Fast-forward and replay
@@ -966,7 +964,7 @@ src/
     undo.ts      Attempt (a Game that remembers its inputs) and Rewinder
     playback.ts  an attempt that plays itself, for replays
     speed.ts     fast-forward
-    marks.ts     shapes that are shown and not simulated: the ghost, and comparing shapes
+    marks.ts     shapes that are shown and not simulated, and comparing them
     hints.ts     hints in steps
     noteSpot.ts  where the opening note is in nobody's way
     daily/       the daily puzzle: its table, the twists, and which day it is
@@ -989,7 +987,7 @@ src/
       pond.ts      water, splashes and the dry inside of boats
       rope.ts, magnet.ts, gates.ts, crate.ts, burrow.ts, honey.ts, belts.ts, mill.ts, fire.ts, flame.ts, follower.ts, eraser.ts,
                    sling.ts, snips.ts, mud.ts, snow.ts, cart.ts, season.ts, weather.ts, tall.ts, night.ts, ...
-      marks.ts     the ghost and the hint's outline
+      marks.ts     the hint's outline
       confetti.ts
       live.ts      live layer: moving pieces, ink (with its sprite cache), feedback
     audio.ts     shared audio context and saved on/off switches

@@ -7,7 +7,7 @@ import type { Game } from '../src/game/engine';
 import { dist } from '../src/game/geometry';
 import { WAIT_TO_PULL, planOf, sayWhere, todo } from '../src/game/hints';
 import { LEVELS } from '../src/game/levels';
-import { alike, ghostAfterRestart, ghostAfterUndo, marksOf } from '../src/game/marks';
+import { alike, marksOf } from '../src/game/marks';
 import { Playback } from '../src/game/playback';
 import { FULL, GRIP, LEAST, describeSlings } from '../src/game/sling';
 import type { PieceDef, Vec } from '../src/game/types';
@@ -290,15 +290,13 @@ describe('undo and replays', () => {
     expect(again.beginPull()).toBe(false);
   });
 
-  it('leaves a mark to go by after a restart', () => {
+  it('leaves a mark to compare with a hint', () => {
     const g = new Attempt(level);
     g.drawShape(SOLUTIONS[level.id][0].points);
     g.shoot({ sling: 0, to: [1.4, 1] });
     const marks = marksOf(g);
     expect(marks.map((m) => Boolean(m.pull))).toEqual([false, true]);
     expect(marks[1].pull).toEqual({ from: pouch(g), to: [1.4, 1] });
-    expect(ghostAfterRestart([], g)).toHaveLength(2);
-    expect(ghostAfterUndo([], g)).toEqual(marks);
     expect(alike(marks[1], { ...marks[1], pull: { from: pouch(g), to: [1.5, 1.1] } })).toBe(true);
     expect(alike(marks[1], { ...marks[1], pull: { from: pouch(g), to: [2, 0.5] } })).toBe(false);
     expect(alike(marks[0], marks[1])).toBe(false);

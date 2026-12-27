@@ -235,28 +235,6 @@ export function paintPullHint(ctx: CanvasRenderingContext2D, { pull }: Mark): vo
   ctx.restore();
 }
 
-/** How far it was pulled last time. */
-export function paintPullGhost(ctx: CanvasRenderingContext2D, { pull }: Mark, alpha: number): void {
-  if (!pull) return;
-  const to = within(pull.from, pull.to);
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.strokeStyle = COLORS.inkEdge;
-  ctx.lineWidth = 0.045;
-  ctx.setLineDash([0.1, 0.12]);
-  ctx.beginPath();
-  ctx.moveTo(...pull.from);
-  ctx.lineTo(...to);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  ctx.arc(to[0], to[1], 0.2, 0, TAU);
-  ctx.fillStyle = 'rgba(255, 250, 240, 0.35)';
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-}
-
 /** The same on a picture of a win, in the style of the lines there. */
 export function paintPullTrace(ctx: CanvasRenderingContext2D, { pull }: Mark): void {
   if (!pull) return;

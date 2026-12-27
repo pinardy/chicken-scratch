@@ -378,7 +378,7 @@ describe('undo, replay and links', () => {
     expect(back.waiting).toBe(true);
     const first = new Rewinder().undo(back)!;
     expect(first.drawn).toHaveLength(1);
-    // The ghost and hints go by what was drawn, not by what it was cut into.
+    // Hints go by what was drawn, not by what it was cut into.
     expect(marksOf(a).map((m) => m.ink)).toEqual(['rope', 'normal', 'honey']);
   });
 
