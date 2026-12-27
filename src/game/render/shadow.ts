@@ -40,7 +40,7 @@ interface Sprite {
   of: unknown;
 }
 
-const isBird = ({ shape, metal, fire, planet, key, firefly, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && ['hen', 'chick', 'egg'].includes(skin ?? 'hen');
+const isBird = ({ shape, metal, fire, planet, key, firefly, inkDrop, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && !inkDrop && ['hen', 'chick', 'egg'].includes(skin ?? 'hen');
 
 /** Paints the shadow on a canvas of its own, over the board. One instance per canvas size. */
 export class ShadowPainter {
@@ -123,7 +123,7 @@ export class ShadowPainter {
 
   /** A chick that walks stands upright whichever way its body has turned. On a planet up is away from it. */
   private standing({ def, body }: PieceInstance, p: Pose): Pose {
-    if (def.follows) {
+    if (def.follows || def.walks) {
       const up = upOn(body);
       p.a = up ? Math.atan2(up[1], up[0]) - Math.PI / 2 : 0;
     }

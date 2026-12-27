@@ -108,6 +108,32 @@
   }
 }
 
+/* A drop of ink has come in: the pot swells, and says how much it was. */
+.ink-gauge-gaining .ink-gauge-pot {
+  animation: gauge-gulp 420ms ease-out;
+}
+
+.ink-gauge-gaining .ink-gauge-state {
+  background: #cfe8a8;
+}
+
+.ink-gauge-gaining .ink-gauge-tube {
+  box-shadow: 0 0 0 2px #cfe8a8;
+}
+
+.ink-gauge-gaining .ink-gauge-fill {
+  transition: transform 260ms ease-out;
+}
+
+@keyframes gauge-gulp {
+  35% {
+    transform: scale(1.45, 1.3);
+  }
+  65% {
+    transform: scale(0.92, 1.05);
+  }
+}
+
 /* Landscape: an upright tube in the gap between the panel and the board. */
 @media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
   .ink-gauge {
@@ -198,6 +224,10 @@
   }
 }
 
-html[data-motion='less'] .ink-gauge-refused .ink-gauge-meter {
+html[data-motion='less'] :is(.ink-gauge-refused .ink-gauge-meter, .ink-gauge-gaining .ink-gauge-pot) {
   animation: none;
+}
+
+html[data-motion='less'] .ink-gauge-gaining .ink-gauge-fill {
+  transition: none;
 }

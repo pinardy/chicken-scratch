@@ -2,10 +2,10 @@ import { Vec2 } from 'planck';
 import type { Body, World } from 'planck';
 import { isCircle } from './bonus';
 import { WHEEL_ON_BELT, isWheel } from './carts';
-import { isFollower } from './followers';
 import { isHeld, type Button, type Gates } from './gates';
 import { pullOn } from './planets';
 import type { PieceDef, Vec } from './types';
+import { isOnFeet } from './walkers';
 
 /**
  * Conveyor belts. The engine calls `before` and `after` around every physics step; levels without a belt never
@@ -82,7 +82,7 @@ export class Belts {
   ) {
     for (const { def, body } of pieces) {
       // Chicks that walk have their own two feet on it.
-      if (def.shape.kind === 'ball' && !isFollower(def)) this.round.add(body);
+      if (def.shape.kind === 'ball' && !isOnFeet(def)) this.round.add(body);
       if (!isBeltPiece(def)) continue;
       const buttons = gates?.buttons.filter((b) => b.def.button!.opens === def.id) ?? [];
       // Gates have the first signs.

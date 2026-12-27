@@ -3,6 +3,7 @@ import type { Body, Fixture, Joint } from 'planck';
 import { isAsleep } from './animals';
 import { Beams } from './beams';
 import { Bees } from './bees';
+import { Bellows } from './bellows';
 import { Bells } from './bells';
 import { Belts } from './belts';
 import { BonusTracker } from './bonus';
@@ -19,6 +20,8 @@ import { Crates } from './crates';
 import { Crows } from './crow';
 import { DayNight, goesByTheSun } from './daynight';
 import { Dominoes, isDomino } from './dominoes';
+import { Echoes } from './echo';
+import { Drops, isDrop } from './drops';
 import { Eggs } from './eggs';
 import { DRAWN as FRESH } from './elastic';
 import { Eraser } from './eraser';
@@ -32,6 +35,7 @@ import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, s
 import { Geysers } from './geyser';
 import { Gliders } from './glider';
 import { Goats } from './goat';
+import { Golden } from './golden';
 import { Hatching, hatches } from './hatching';
 import { Silos, isGrain } from './grain';
 import { Herd, isHerder } from './herd';
@@ -52,6 +56,7 @@ import { Moles } from './mole';
 import { gravityOf } from './moon';
 import { Mud } from './mud';
 import { Pigs } from './pig';
+import { Placing } from './placing';
 import { Planets, footingOf, isPlanet } from './planets';
 import { Mushrooms, isPatch } from './mushrooms';
 import { Oneways, isOneway } from './oneway';
@@ -59,14 +64,17 @@ import { Paint, isPainty } from './paint';
 import { Pond } from './pond';
 import { Popcorn, isCorn } from './popcorn';
 import { Rockets } from './rockets';
-import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope } from './rope';
+import { MAX_ROPE, SUBSTEPS, Ropes, middleOf, type Rope, type RopeLink } from './rope';
 import { Scales } from './scales';
+import { inksOf, nailsOf, type SketchLine } from './sketch';
 import { Slings, type Pull } from './sling';
 import { Snaps } from './snaps';
+import { Knife } from './knife';
 import { Snips } from './snips';
 import { Snow, isSnowball } from './snow';
 import { Storm } from './storm';
 import { Stamps, readStamp, stampLine, type StampPose } from './stamps';
+import { isSparing } from './thirdStar';
 import { Tilt } from './tilt';
 import { Tractors, isTractor } from './tractor';
 import { DOT_INK, DOT_R, DRAWN_DAMPING, HALF, bodiesOf, buildDot, buildLine, inkCost } from './stroke';
@@ -86,7 +94,9 @@ import { Upside } from './upside';
 import { Turnstiles, isTurnstile } from './turnstile';
 import { Vanish } from './vanish';
 import { Vines } from './vines';
+import { Walkers, isWalker } from './walkers';
 import { Whirls } from './whirl';
+import { Whistle } from './whistle';
 import { Yard, isYardPiece } from './yard';
 import { Zip, isHook, isZip } from './zip';
 
@@ -139,7 +149,7 @@ export interface DrawnShape {
   gone?: boolean;
   /** It is gone because the player rubbed it out. */
   rubbed?: boolean;
-  /** Not something the player drew: scissors have cut it off another shape. It lives its own life from then on, but doesn't count (see `Game.shapes`). */
+  /** Not something the player drew: it was there from the start (sketch.ts), or scissors have cut it off another shape. It lives its own life from then on, but doesn't count (see `Game.shapes`). */
   half?: boolean;
   /** Vanishing ink only: when it goes, by the clock in vanish.ts. */
   goes?: number;
@@ -153,6 +163,8 @@ export interface Pin {
   at: Vec;
   shape: DrawnShape;
   joint: Joint;
+  /** It belongs to the level, and holds up a line that was there from the start. The player can't take it out. */
+  built?: true;
 }
 
 /** What a tap would act on: a spot on a drawn shape, or the pin already there. */
@@ -252,6 +264,8 @@ export class Game {
   readonly belts: Belts | null;
   /** Chicks that walk after the hen, on levels that have them. */
   readonly followers: Followers | null;
+  /** Hens that walk in their sleep, on levels that have them. */
+  readonly walkers: Walkers | null;
   /** Eggs that hatch, on levels that have them. */
   readonly hatching: Hatching | null;
   /** Holes that lead to each other, on levels that have them. */
@@ -286,8 +300,13 @@ export class Game {
   readonly slings: Slings | null;
   /** For rubbing out what has been drawn, on levels that allow it. */
   readonly eraser: Eraser | null;
+  readonly knife: Knife | null;
+  /** For having things stand still for a while, on levels that allow it. */
+  readonly whistles: Whistle | null;
   /** Vanishing ink, on levels that offer it. */
   readonly vanish: Vanish | null;
+  /** Echo ink, on levels that offer it. */
+  readonly echoes: Echoes | null;
   /** Glider ink, on levels that offer it. */
   readonly gliders: Gliders | null;
   /** Ready-made shapes, on levels where those take the place of drawing. */
@@ -304,6 +323,8 @@ export class Game {
   readonly bees: Bees | null;
   /** Bells, and the tune to play on them, on levels that have them. */
   readonly bells: Bells | null;
+  /** Bellows, on levels that have them. */
+  readonly bellows: Bellows | null;
   /** Dominoes, on levels that have them. */
   readonly dominoes: Dominoes | null;
   /** Moles, on levels that have them. */
@@ -344,12 +365,18 @@ export class Game {
   readonly zip: Zip | null;
   /** Keys, and the doors and cages they open, on levels that have them. */
   readonly keys: Keys | null;
+  /** Drops of ink that fill the pot up again, on levels that have them. */
+  readonly drops: Drops | null;
   /** The time of day, on levels where anything goes by it. */
   readonly daynight: DayNight | null;
+  /** The piece that the player puts somewhere before it all starts, on levels that have one. */
+  readonly placing: Placing | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
   readonly bonus: BonusTracker | null;
+  /** The hidden golden egg, where there is one still to be found. */
+  readonly golden: Golden | null;
 
   private readonly byId = new Map<string, Body>();
   /** Only on levels with an `inkLimit`. */
@@ -370,7 +397,8 @@ export class Game {
     this.pot = level.inkLimit === undefined ? null : new InkPot(level.inkLimit, DOT_INK, (path) => simplify(path, SIMPLIFY_EPS));
     this.inks = level.inks?.length ? level.inks : [level.ink ?? 'normal'];
     this.picked = this.strokeInk = this.inks[0];
-    this.softenLandings();
+    const inked = inksOf(this.inks, level);
+    this.softenLandings(inked);
     // Before anybody makes a list of what there is on the board: their beams and pans are bodies that are no pieces.
     this.jellies = level.pieces.some(isJelly) ? new Jellies(this.world, this.pieces) : null;
     this.scales = level.pieces.some((p) => p.scale) ? new Scales(this) : null;
@@ -378,7 +406,7 @@ export class Game {
     this.oneways = level.pieces.some(isOneway) ? new Oneways(this.world, this.pieces) : null;
     this.paint = level.pieces.some(isPainty) ? new Paint(this) : null;
     this.mirror = level.mirror ? new Mirror() : null;
-    this.yard = level.pieces.some(isYardPiece) ? new Yard(this.world, this.pieces) : null;
+    this.yard = level.pieces.some((p) => isYardPiece(p) || p.bellows) ? new Yard(this.world, this.pieces) : null;
     if (this.oneways && this.yard) {
       this.yard.lets = (body, dir) => this.oneways!.isOpenTo(body, dir);
       this.yard.look();
@@ -404,6 +432,7 @@ export class Game {
     this.belts = level.pieces.some((p) => p.belt) ? new Belts(this.world, this.pieces, this.gates) : null;
     // After the belts: their legs add to what a belt does.
     this.followers = level.pieces.some((p) => isFollower(p) || hatches(p)) ? new Followers(this.world, this.pieces) : null;
+    this.walkers = level.pieces.some(isWalker) ? new Walkers(this) : null;
     this.burrows = level.pieces.some((p) => p.burrow) ? new Burrows(this.world, this.pieces, level.free) : null;
     this.carts = level.pieces.some(isCart) ? new Carts(this.pieces) : null;
     this.gears = level.pieces.some((p) => isHub(p) || isTractor(p)) ? new Gears(this, this.byId.get('floor')!, this.pieces, (f) => this.blocksInk(f)) : null;
@@ -412,17 +441,21 @@ export class Game {
     this.tractors = level.pieces.some(isTractor) ? new Tractors(this.world, this.pieces, this.gears!, () => this.ropes) : null;
     this.turnstiles = level.pieces.some(isTurnstile) ? new Turnstiles(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
-    this.ropes = this.inks.includes('rope') || this.inks.includes('elastic')
+    this.ropes = inked.has('rope') || inked.has('elastic')
       ? new Ropes(this.world, (body, at) => !foxes.has(body) && !isGrain(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
-    this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
+    this.honey = inked.has('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
     for (const p of this.pieces) if (isSlick(p.def)) this.honey?.know(p.body, 'ice');
     if (this.eggs && (this.honey || level.pieces.some(isCorn) || level.pieces.some((p) => p.silo))) this.eggs.soft = (body) => Boolean(this.honey?.has(body) || this.popcorn?.isPopped(body) || isGrain(body));
     this.slings = level.pieces.some((p) => p.sling) ? new Slings(this.world, this.pieces, (body) => (this.honey ? this.honey.clump(body) : [body])) : null;
     this.stamps = level.stamps?.length ? new Stamps(level.stamps, this.world, this.height, level.noDraw ?? [], (f) => this.blocksInk(f), this.mirror, (p) => Boolean(this.keys?.shuts(p))) : null;
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
-    this.vanish = this.inks.includes('vanish') ? new Vanish(this) : null;
-    this.gliders = this.inks.includes('glider') ? new Gliders(this) : null;
+    this.whistles = level.whistles ? new Whistle(this, level.whistles) : null;
+    if (this.whistles && this.yard) this.yard.halted = (fox, dir) => this.whistles!.inFrontOf(fox, dir);
+    if (this.whistles && this.gates) this.gates.still = this.whistles.still;
+    this.vanish = inked.has('vanish') ? new Vanish(this) : null;
+    this.echoes = this.inks.includes('echo') ? new Echoes(this, (f) => this.blocksInk(f) || Boolean(this.tractors?.letsPen(f.getBody())), (solid, half) => this.addSolid(solid, half, 'echo')) : null;
+    this.gliders = inked.has('glider') ? new Gliders(this) : null;
     this.snow = level.pieces.some(isSnowball)
       ? new Snow(this.pieces, (body, r) => {
           this.pond?.resize(body, r);
@@ -444,6 +477,7 @@ export class Game {
     this.snaps = level.pieces.some((p) => p.snaps !== undefined || p.half) ? new Snaps(this, (def) => this.addPiece(def)) : null;
     this.lifts = level.pieces.some((p) => p.lift) ? new Lifts(this) : null;
     this.snips = level.pieces.some((p) => p.snips) ? new Snips(this, this.pieces) : null;
+    this.knife = level.knives ? new Knife(this, level.knives, (at) => this.inNoDraw(at)) : null;
     this.goats = level.pieces.some((p) => p.shape.kind === 'goat') ? new Goats(this) : null;
     this.crows = level.pieces.some((p) => p.shape.kind === 'crow') ? new Crows(this) : null;
     this.storm = level.storm ? new Storm(this, level.storm) : null;
@@ -452,6 +486,7 @@ export class Game {
     this.hatching = level.pieces.some(hatches) ? new Hatching(this) : null;
     this.bees = level.pieces.some((p) => p.bees) ? new Bees(this) : null;
     this.bells = level.pieces.some((p) => p.bell) ? new Bells(this) : null;
+    this.bellows = level.pieces.some((p) => p.bellows) ? new Bellows(this) : null;
     this.dominoes = level.pieces.some(isDomino) ? new Dominoes(this) : null;
     this.moles = level.pieces.some((p) => p.mole) ? new Moles(this) : null;
     this.cannons = level.pieces.some((p) => p.cannon) ? new Cannons(this) : null;
@@ -472,13 +507,35 @@ export class Game {
     this.airships = level.pieces.some(isAirship) ? new Airships(this) : null;
     this.zip = level.pieces.some(isZip) ? new Zip(this) : null;
     this.keys = level.pieces.some(isKeyPiece) ? new Keys(this) : null;
+    this.drops = this.pot && level.pieces.some(isDrop) ? new Drops(this, (metres) => this.pot!.pour(metres)) : null;
     this.daynight = goesByTheSun(level) ? new DayNight(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
+    this.golden = level.golden ? new Golden(this.world, this.pieces, level.golden.at, level.golden.secret) : null;
+    for (const line of level.sketch ?? []) this.addSketch(line);
+    this.placing = level.placing ? new Placing(this, level.placing) : null;
     this.paint?.look();
   }
 
   // ---------------------------------------------------------------- setup
+
+  /** A line that is there from the start. */
+  private addSketch(line: SketchLine): void {
+    const { points, ink = 'normal' } = line;
+    const dot = pathLength(points) < MIN_STEP;
+    if (dot) this.addSolid(buildDot(this.world, points[0], ink), DOT_R, ink);
+    else if (isRope(ink)) this.addRope(this.ropes!, points, ink);
+    else this.addSolid(buildLine(this.world, points, ink), HALF, ink);
+    const shape = this.drawn[this.drawn.length - 1];
+    shape.half = true;
+    for (const at of nailsOf(line)) {
+      const reach = (link: RopeLink) => dist(at, nearestOnPath(at, [link.a, link.b].map((p): Vec => [p[0] + link.body.getPosition().x, p[1] + link.body.getPosition().y])));
+      const body = shape.rope ? shape.rope.links.reduce((a, b) => (reach(b) < reach(a) ? b : a)).body : shape.body;
+      this.pins.push({ at, shape, joint: this.nail(body, body.getLocalPoint(new Vec2(...at))), built: true });
+      body.setAngularDamping(PIN_DAMPING);
+    }
+  }
+
 
   private buildBounds(): void {
     const mk = (id: string, hw: number, hh: number, cx: number, cy: number) => {
@@ -503,8 +560,8 @@ export class Game {
   }
 
   /** Bouncy shapes don't spring off everything they meet (see springOf), so contacts are sorted out as they begin. */
-  private softenLandings(): void {
-    if (!this.inks.includes('bouncy')) return;
+  private softenLandings(inked: ReadonlySet<InkChoice>): void {
+    if (!inked.has('bouncy')) return;
     this.world.on('begin-contact', (contact) => {
       const a = contact.getFixtureA().getBody();
       const b = contact.getFixtureB().getBody();
@@ -515,9 +572,9 @@ export class Game {
     });
   }
 
-  /** The shapes the player has drawn, in order. What scissors have cut off them is in `drawn` as well, and so are reflections. */
+  /** The shapes the player has drawn, in order. What scissors or the knife have cut off them is in `drawn` as well, and so are reflections and echoes. */
   get shapes(): readonly DrawnShape[] {
-    return this.snips || this.mirror ? this.drawn.filter((d) => !d.half) : this.drawn;
+    return this.snips || this.knife || this.mirror || this.echoes || this.level.sketch ? this.drawn.filter((d) => !d.half) : this.drawn;
   }
 
   // ----------------------------------------------------------------- inks
@@ -545,7 +602,7 @@ export class Game {
 
   /** Start a line at p. Returns false if p is inside something or in a no-draw area, or the ink has run out. */
   beginStroke(p: Vec): boolean {
-    if (this.status === 'won' || this.status === 'lost' || this.stamps) return false;
+    if (this.status === 'won' || this.status === 'lost' || this.stamps || this.placing) return false;
     const inside = clampToBoard(p, HALF, this.height);
     const q = this.mirror?.aside(inside) ?? inside;
     // There a press takes hold of the slingshot.
@@ -653,6 +710,7 @@ export class Game {
       if (isDot) this.addSolid(buildDot(this.world, line[0], ink), DOT_R, ink);
       else if (roping) this.addRope(roping, line, ink);
       else this.addSolid(buildLine(this.world, line, ink), HALF, ink);
+      this.echoes?.hear(line, ink);
     };
     // A rope begun on a piece has its first point right on the edge of it, so a dot of one goes at its other end.
     const spot = pts[roping ? pts.length - 1 : 0];
@@ -747,7 +805,7 @@ export class Game {
 
   /** Put one of the ready-made shapes on the board. False if there is no such one left, or no room for it there. */
   placeStamp(pose: StampPose): boolean {
-    if (this.status === 'won' || this.status === 'lost' || !this.stamps?.left.includes(pose.id) || !this.stamps.fits(pose)) return false;
+    if (this.status === 'won' || this.status === 'lost' || this.placing || !this.stamps?.left.includes(pose.id) || !this.stamps.fits(pose)) return false;
     this.stroke = stampLine(pose);
     this.strokeInk = this.picked;
     this.ink = pathLength(this.stroke);
@@ -791,6 +849,7 @@ export class Game {
 
   /** Whether a line has to stop at this. */
   protected blocksInk(f: Fixture): boolean {
+    if (this.drops?.has(f.getBody())) return true;
     return !f.isSensor() && !isHook(f) && !isGrain(f.getBody()) && !this.tractors?.letsPen(f.getBody());
   }
 
@@ -858,12 +917,14 @@ export class Game {
   // ----------------------------------------------------------------- pins
 
   get pinsLeft(): number {
-    return (this.level.pins ?? 0) - this.pins.length;
+    return (this.level.pins ?? 0) - this.pins.filter((q) => !q.built).length;
   }
 
-  /** On levels with pins: let go of everything drawn so far and start the clock. */
+  /** On levels with pins, or with a piece to place: let go of everything and start the clock. */
   start(): boolean {
-    if (!this.level.pins || this.status !== 'ready' || this.drawn.length === 0) return false;
+    if (this.status !== 'ready' || !(this.placing || (this.level.pins && this.shapes.length > 0))) return false;
+    // Whatever the player still has hold of goes where it is.
+    if (this.placing?.held) this.place(this.placing.at);
     this.status = 'running';
     return true;
   }
@@ -911,6 +972,7 @@ export class Game {
   togglePin({ shape, local, pin, link }: PinAim): PinResult {
     const body = link ?? shape.body;
     if (shape.gone || !this.drawn.includes(shape) || this.status === 'won' || this.status === 'lost') return 'missed';
+    if (pin?.built) return 'denied';
     if (pin) {
       const i = this.pins.indexOf(pin);
       if (i < 0) return 'missed';
@@ -922,22 +984,7 @@ export class Game {
       const at: Vec = [w.x, w.y];
       // Chicken wire keeps pins out as well as lines, even once a shape has slid behind it.
       if (this.pinsLeft <= 0 || this.inNoDraw(at)) return 'denied';
-      const mass = body.getMass();
-      const arm = dist([body.getLocalCenter().x, body.getLocalCenter().y], local);
-      const inertia = body.getInertia() - mass * body.getLocalCenter().lengthSquared() + mass * arm * arm;
-      const joint = new RevoluteJoint(
-        {
-          enableMotor: true,
-          motorSpeed: 0,
-          maxMotorTorque: PIN_FRICTION * gravityOf(this.level) * Math.sqrt(mass * inertia),
-          // The other end of the joint is the floor, which the shape must still be able to land on.
-          collideConnected: true,
-        },
-        this.byId.get('floor')!,
-        body,
-        w,
-      );
-      this.world.createJoint(joint);
+      const joint = this.nail(body, new Vec2(local[0], local[1]));
       if (!link) body.setAngularDamping(PIN_DAMPING);
       this.pins.push({ at, shape, joint });
       this.bonus?.pinned();
@@ -945,6 +992,27 @@ export class Game {
     body.setAwake(true);
     this.settledFor = 0;
     return pin ? 'unpinned' : 'pinned';
+  }
+
+  /** A joint that a drawn shape turns around, with a bit of drag. */
+  private nail(body: Body, local: Vec2): Joint {
+    const mass = body.getMass();
+    const arm = dist([body.getLocalCenter().x, body.getLocalCenter().y], [local.x, local.y]);
+    const inertia = body.getInertia() - mass * body.getLocalCenter().lengthSquared() + mass * arm * arm;
+    const joint = new RevoluteJoint(
+      {
+        enableMotor: true,
+        motorSpeed: 0,
+        maxMotorTorque: PIN_FRICTION * gravityOf(this.level) * Math.sqrt(mass * inertia),
+        // The other end of the joint is the floor, which the shape must still be able to land on.
+        collideConnected: true,
+      },
+      this.byId.get('floor')!,
+      body,
+      body.getWorldPoint(local),
+    );
+    this.world.createJoint(joint);
+    return joint;
   }
 
   /** Tap at p: aim and toggle in one go. */
@@ -999,6 +1067,51 @@ export class Game {
     return null;
   }
 
+  // ---------------------------------------------- knife, whistle and placing
+
+  /**
+   * On levels with `knives`: cut through what has been drawn, along the line between these two places. False if there is nothing there to cut.
+   * Where the board is held for the player that can be before it all starts.
+   */
+  cut(from: Vec, to: Vec): boolean {
+    if (!this.canCut || !this.knife!.cut(from, to)) return false;
+    this.settledFor = 0;
+    return true;
+  }
+
+  /** Whether there is a knife to be used, and something it could have been drawn for. */
+  get canCut(): boolean {
+    return Boolean(this.knife?.left) && (this.status === 'running' || (this.status === 'ready' && this.drawn.length > 0));
+  }
+
+  /** In a replay: the cut that is about to be made, and how far along the swipe is, 0..1. For the painter. */
+  get cutting(): { from: Vec; to: Vec; done: number } | null {
+    return null;
+  }
+
+  /**
+   * On levels with `whistles`: have whatever is at p hold still for three seconds, or let it go again if it does already. False if nothing
+   * there can, or they are used up.
+   */
+  whistle(at: Vec): boolean {
+    if (this.status !== 'running' || !this.whistles?.blow(at)) return false;
+    this.settledFor = 0;
+    return true;
+  }
+
+  /**
+   * On levels with `placing`: put that piece at p, before anything moves. False if that can't be done. Where it ends up must depend on p
+   * alone and not on where it was put before, as only the last of several goes is kept on record (see placing.ts).
+   */
+  place(at: Vec): boolean {
+    if (this.status !== 'ready' || !this.placing?.put(at)) return false;
+    this.placing.held = false;
+    // Power and paint show where they get to before anything moves.
+    this.circuits?.look();
+    this.paint?.look();
+    return true;
+  }
+
   // -------------------------------------------------------------- tipping
 
   /** On levels with `tilt`: have the board tipped this many degrees, right side down, or left if below 0. It sets nothing going by itself. */
@@ -1026,6 +1139,7 @@ export class Game {
     if (this.status === 'ready') return this.tilt?.idle();
     this.tilt?.before();
     this.vanish?.before(STEP, this.status === 'running');
+    this.echoes?.before(STEP, this.status === 'running');
     this.daynight?.before(this.status === 'running');
     // First of all, so that nothing is seen to fly across the board from one end to the other.
     this.burrows?.before(STEP, this.pieces, this.drawn, this.silos?.grains ?? []);
@@ -1038,10 +1152,11 @@ export class Game {
     this.planets?.before(STEP);
     this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)), clump);
     this.belts?.before(STEP, round);
+    this.bellows?.before(STEP);
     // Sails change what the wind gets to, and keep things that touch them awake.
-    this.yard?.before(STEP, this.status === 'running', !this.mills && !this.geysers && !this.bubbles && !this.whirls && !this.isMoving());
+    this.yard?.before(STEP, this.status === 'running', !this.walkers && !this.mills && !this.geysers && !this.bubbles && !this.whirls && !this.isMoving());
     this.flood?.before(STEP, this.status === 'running');
-    this.pond?.before(STEP, !this.mills && !this.geysers && !this.bubbles && !this.whirls && !this.isMoving());
+    this.pond?.before(STEP, !this.walkers && !this.mills && !this.geysers && !this.bubbles && !this.whirls && !this.isMoving());
     this.mud?.before(STEP);
     this.magnets?.before(STEP);
     this.rockets?.before(STEP, (body) => this.fires?.melt(body));
@@ -1049,6 +1164,7 @@ export class Game {
     this.eggs?.before(STEP);
     this.crates?.before(STEP);
     this.followers?.before(STEP);
+    this.walkers?.before(STEP);
     this.pigs?.before(STEP, this.status === 'running');
     this.herd?.before(STEP, this.status === 'running');
     this.honey?.before();
@@ -1068,6 +1184,7 @@ export class Game {
     this.whirls?.before(STEP, this.status === 'running');
     this.cannons?.before(STEP);
     this.zip?.before(STEP);
+    this.whistles?.before();
     if (this.ropes) this.ropes.step(STEP);
     else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else if (this.lifts) this.world.step(STEP, ...LIFT_ROUNDS);
@@ -1081,6 +1198,7 @@ export class Game {
     this.turnstiles?.after();
     this.oneways?.after();
     this.followers?.after(STEP);
+    this.walkers?.after(STEP);
     this.carts?.after(STEP);
     this.circuits?.after(STEP);
     this.gates?.after(STEP, round, this.honey ? (body, up) => this.honey!.bearing(body, up, round) : undefined);
@@ -1103,8 +1221,10 @@ export class Game {
     this.hatching?.after(STEP, this.status === 'running' && !this.fires?.scorched);
     this.lifts?.after(STEP);
     this.scales?.after(STEP, round);
+    this.bellows?.after(STEP, round);
     this.zip?.after(STEP);
     this.snips?.after(this.status === 'running');
+    this.knife?.blade.after(false);
     this.storm?.after(STEP, this.status === 'running');
     this.bells?.after(STEP, this.status === 'running');
     this.beams?.after(STEP, this.status === 'running');
@@ -1116,22 +1236,27 @@ export class Game {
     this.popcorn?.after(STEP, this.status === 'running');
     this.paint?.after(STEP);
     this.keys?.after(STEP);
+    this.drops?.after(STEP, this.status === 'running');
+    this.whistles?.after(STEP);
     // After whatever else can be loud.
     this.hush?.after(STEP, this.status === 'running');
     this.daynight?.after(this.status === 'running');
+    this.placing?.after(this.status === 'running');
     this.flags?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
-    this.settledFor = (this.isMoving() && !this.belts?.idle) || this.vanish?.pending || this.daynight?.busy ? 0 : this.settledFor + STEP;
+    this.settledFor = (this.isMoving() && !this.belts?.idle) || this.vanish?.pending || this.echoes?.pending || this.whistles?.holds.length || this.daynight?.busy ? 0 : this.settledFor + STEP;
     this.bonus?.step(this);
+    this.golden?.step(this.time);
     if (this.level.free) return;
 
     if (this.yard?.caught || this.eggs?.spill || this.fires?.scorched || this.flood?.drowned || this.pigs?.robbed || this.level.lose?.some((c) => this.check(c))) {
       this.status = 'lost';
       return;
     }
-    if (this.level.win.every((c) => this.check(c))) {
+    // Nor is anything won by having it stand still.
+    if (!this.whistles?.holds.length && this.level.win.every((c) => this.check(c))) {
       this.held += STEP;
       if (this.held >= this.level.hold) this.status = 'won';
     } else {
@@ -1162,12 +1287,12 @@ export class Game {
 
   /** The same, but only while there is something to see of it. */
   get pacing(): boolean {
-    return Boolean(this.geysers?.showing || this.geysers?.stale || this.bubbles?.showing || this.bubbles?.stale || this.yard?.patrolled || this.whirls?.roving || this.mills?.mills.some((m) => !m.off) || this.gears?.driving || this.snips || this.storm || this.moles);
+    return Boolean(this.echoes?.showing || this.geysers?.showing || this.geysers?.stale || this.bubbles?.showing || this.bubbles?.stale || this.yard?.patrolled || this.whirls?.roving || this.walkers?.idle || this.mills?.mills.some((m) => !m.off) || this.gears?.driving || this.snips || this.storm || this.moles);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.jellies?.busy || this.silos?.busy || this.airships?.busy || this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.scales?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.beams?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.cannons?.busy || this.flood?.busy || this.storm?.busy || this.daynight?.busy)) || this.bubbles?.busy || this.whirls?.busy || this.hush?.busy);
+    return Boolean(this.whistles?.holds.length || this.jellies?.busy || this.silos?.busy || this.airships?.busy || this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.scales?.busy || this.bellows?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.beams?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.cannons?.busy || this.flood?.busy || this.storm?.busy || this.daynight?.busy)) || this.bubbles?.busy || this.whirls?.busy || this.hush?.busy);
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
@@ -1175,6 +1300,7 @@ export class Game {
     const running = this.status === 'running';
     if (running && this.tractors?.busy) return true;
     if (running && (this.mills?.idle || this.geysers?.stale || this.bubbles?.stale || this.whirls?.stale)) return this.busy;
+    if (running && this.walkers?.idle) return this.busy;
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
     for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive() && !(running && isMill(p.def)) && !this.whirls?.hangs(p.body)) return true;
@@ -1239,14 +1365,17 @@ export class Game {
 
   result(): Result {
     const underTime = this.time <= this.level.par.time;
-    const underShapes = this.shapes.length <= this.level.par.shapes;
+    const shapes = this.placing?.missed ?? this.shapes.length;
+    const underShapes = isSparing(this.level, shapes);
     return {
       time: this.time,
-      shapes: this.shapes.length,
+      shapes,
+      ...(this.placing?.star && { star: this.placing.caught }),
       underTime,
       underShapes,
       stars: (1 + (underTime ? 1 : 0) + (underShapes ? 1 : 0)) as 1 | 2 | 3,
       bonus: this.bonusMet,
+      ...(this.golden && { golden: this.status === 'won' && this.golden.foundAt !== null }),
     };
   }
 

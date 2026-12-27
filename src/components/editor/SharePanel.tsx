@@ -4,8 +4,7 @@ import { unfinished } from '../../editor/goals';
 import { isSolved, type Solve } from '../../editor/store';
 import type { LevelDef } from '../../game/types';
 import { CopyIcon, PlayIcon, ShareIcon } from './icons';
-import { shapes } from './LevelPanel';
-import { seconds } from './GoalPanel';
+import { runText } from './LevelPanel';
 import { LINK_PREFIX } from './place';
 import { winsByItself } from './winsByItself';
 
@@ -34,7 +33,7 @@ export function SharePanel({ level, solved, onTest, onGoals }: Props) {
         </li>
         <li className={done ? 'ok' : 'todo'}>
           <span>
-            {done ? `You solved it: ${shapes(solved.shapes)}, ${seconds(solved.time)}` : 'Solve it yourself'}
+            {done ? `You solved it: ${runText(level, solved)}` : 'Solve it yourself'}
             {!done && <small>{solved ? 'It has changed since you last did.' : 'So your friends know it can be done.'}</small>}
           </span>
           {!done && !problem && (

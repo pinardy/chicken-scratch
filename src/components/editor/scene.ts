@@ -145,6 +145,8 @@ function pictures(): Sheet {
     if (p.naps) [p.x, p.y] = [x + 0.35, y - 0.6];
     const b = boundsOf(p);
     if (p.naps) [b.x0, b.y1] = [x - 0.9, y + 0.85];
+    // With her Zs, and the arrow that says which way she goes.
+    if (p.walks) [b.x0, b.x1, b.y1] = [b.x0 - 0.3, b.x1 + 0.7, b.y1 + 0.65];
     if (p.lift) b.y1 = y + 0.95;
     if (p.scale) b.y1 = y + 1.05;
     // The arrows round a motor.

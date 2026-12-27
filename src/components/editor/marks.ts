@@ -3,6 +3,7 @@ import { nameOf } from '../../editor/catalog';
 import type { Handle } from '../../editor/handles';
 import { itemAt, type Guides, type Sel } from '../../editor/ops';
 import { boundsOf, localBox, toBoard } from '../../editor/shapes';
+import { boxOf } from '../../editor/sketchLines';
 import { walkRound } from '../../game/planets';
 import { COLORS, P, strokeMark, toWorldSpace, type View } from '../../game/render/theme';
 import { BOARD_H, BOARD_W, type LevelDef, type PieceDef, type Vec } from '../../game/types';
@@ -57,6 +58,9 @@ export function paintMarks(canvas: HTMLCanvasElement, view: View, { level, sel, 
       outline(ctx, { ...item.def, angle: walkRound(level.pieces, item.def)?.angle ?? item.def.angle });
       if (item.def.spring) paintBounce(ctx, item.def);
       if (item.def.lamp) paintReach(ctx, item.def, item.def.lamp);
+    } else if (item.type === 'sketch') {
+      const { x0, y0, x1, y1 } = boxOf(item.line);
+      ctx.rect(x0 - 2 * AIR, y0 - 2 * AIR, x1 - x0 + 4 * AIR, y1 - y0 + 4 * AIR);
     } else {
       const { x, y, w, h } = item.rect;
       ctx.rect(x, y, w, h);
@@ -259,7 +263,7 @@ function paintKnob(ctx: CanvasRenderingContext2D, { knob, side }: Handle, [x, y]
     ctx.moveTo(3.2, 7.4);
     ctx.lineTo(-0.3, 5);
     ctx.lineTo(2.8, 2);
-  } else if (knob === 'to') {
+  } else if (knob === 'to' || knob === 'star' || knob.startsWith('dot')) {
     // Four ways: it can go anywhere.
     for (let i = 0; i < 4; i++) {
       ctx.moveTo(0, 0);

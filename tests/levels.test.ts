@@ -35,7 +35,7 @@ describe('difficulty tiers', () => {
   it('ends every chapter with its boss', () => {
     // The classics have no chapter, and are sorted by difficulty.
     const chapters = SECTIONS.map(({ id }) => LEVELS.filter((l) => l.chapter === id)).filter((c) => c.length);
-    expect(chapters.length).toBe(69);
+    expect(chapters.length).toBe(78);
     for (const c of chapters) expect(c.map((l) => Boolean(l.boss)), c[0].chapter).toEqual(c.map((_, i) => i === c.length - 1));
   });
 
@@ -93,6 +93,13 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, level) =>
         expect(game.time, id).toBeGreaterThan(0);
         expect(game.status, id).not.toBe('won');
       }
+      return;
+    }
+    if (level.placing) {
+      // Nor should letting go without having put anything anywhere.
+      const { game } = replay(level, [], 12);
+      expect(game.time).toBeGreaterThan(0);
+      expect(game.status).not.toBe('won');
       return;
     }
     const row = (y: number) => Array.from({ length: 48 }, (_, i): Vec => [0.3 + i * 0.2, y]);

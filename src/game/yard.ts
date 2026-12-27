@@ -44,6 +44,8 @@ export interface Wind {
   free: number[];
   /** It needs power, and has none (circuits.ts). */
   off?: boolean;
+  /** Bellows (bellows.ts): how hard they blow at this moment, in place of a fan's `push`. */
+  gust?: number;
 }
 
 export interface Trampoline {
@@ -86,7 +88,7 @@ interface Landing {
 
 /** Hens and chicks are what the fox is after. A ball with no skin is a hen, unless it is made of iron or fire. */
 function isBird(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && !def.key && !def.firefly && ['hen', 'chick'].includes(def.skin ?? 'hen');
+  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && !def.key && !def.firefly && !def.inkDrop && ['hen', 'chick'].includes(def.skin ?? 'hen');
 }
 
 /** Fan, trampoline or fox. They are painted by render/yard.ts instead of the usual piece painters. */
@@ -104,6 +106,8 @@ export class Yard {
   shuns: ((nose: Vec, dir: 1 | -1) => boolean) | null = null;
   /** Whether the wind goes through this, blowing that way: a one-way platform (see oneway.ts). */
   lets: ((body: Body, dir: Vec) => boolean) | null = null;
+  /** What stands still right in front of a fox who faces that way (whistle.ts). He would walk through it, as neither of them can be pushed. */
+  halted: ((fox: Body, dir: 1 | -1) => Body | null) | null = null;
   /** Seconds of simulation. Unlike `game.time` it runs on after a win, while things are still coming to rest. */
   time = 0;
   /** How often a fox has hopped over something, for the sounds. */
@@ -248,7 +252,7 @@ export class Yard {
     const total = new Map<Body, { force: number; pushes: Array<{ f: Vec2; at: Vec2 }> }>();
     for (const w of this.winds) {
       const [dx, dy] = w.dir;
-      const perRay = w.def.wind!.push * HEN_LOAD * (w.width / w.from.length);
+      const perRay = (w.gust ?? w.def.wind!.push) * HEN_LOAD * (w.width / w.from.length);
       this.cast(w, (fixture, i, at, facing) => {
         const body = fixture.getBody();
         if (!body.isDynamic()) return;
@@ -417,6 +421,9 @@ export class Yard {
   }
 
   private blocked(f: Fox): boolean {
+    const still = this.halted?.(f.body, f.dir);
+    if (still) this.caught ??= this.birds.get(still) ?? null;
+    if (still) return true;
     const ahead = f.round && f.body.getWorldVector(new Vec2(1, 0));
     for (let e = f.body.getContactList(); e; e = e.next ?? null) {
       if (!e.contact.isTouching()) continue;

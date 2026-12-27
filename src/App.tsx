@@ -7,13 +7,15 @@ import { forgetFilter } from './components/LevelFilter';
 import { LevelSelect } from './components/LevelSelect';
 import { LINK_PREFIX, type Place } from './components/editor/place';
 import type { Booth } from './components/fair/booths';
+import { countEggs, loadBasket, saveBasket } from './game/eggBasket';
 import { countFeathers, loadFeathers, saveFeathers } from './game/feathers';
-import { keepEarned, keepFeathered, rewardFor, totalStars, type Reward } from './game/flock';
+import { keepEarned, keepEgged, keepFeathered, rewardFor, totalStars, type Item, type Reward } from './game/flock';
+import { hideEgg } from './game/goldenEggs';
 import { LEGS, STOPS, arrive, legOf, neighbourStop, rememberStop, type Arrival } from './game/journey';
 import { LEVELS, type SectionId } from './game/levels';
 import { neighbour } from './game/neighbours';
 import { isUnlocked, loadProgress, mergeResult, saveProgress, type Progress } from './game/storage';
-import type { Result } from './game/types';
+import type { LevelDef, Result } from './game/types';
 import { rememberLevel } from './game/whatsLeft';
 
 // The physics engine is the heaviest part of the bundle. Loading it separately lets the
@@ -78,6 +80,7 @@ function navigate(mode: 'push' | 'replace', state: NavState): void {
 export function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [feathers, setFeathers] = useState(loadFeathers);
+  const [basket, setBasket] = useState(loadBasket);
   const [playing, setPlaying] = useState<number | null>(null);
   // Survives a reload, because the history entry does.
   const [inHenhouse, setInHenhouse] = useState(() => (history.state as NavState | null)?.henhouse === true);
@@ -94,6 +97,7 @@ export function App() {
   /** The latest progress, so that a solve can be compared with what came before it. */
   const latest = useRef(progress);
   const latestFeathers = useRef(feathers);
+  const latestBasket = useRef(basket);
   /** Where the player was last; the level list puts focus back there. */
   const cameFrom = useRef<number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | 'tally' | { chapter: SectionId } | null>(journeyPlace() ? 'journey' : fairPlace() ? 'fair' : dailyPick() && 'daily');
 
@@ -261,16 +265,26 @@ export function App() {
     }
     const won = rewardFor(before, next);
     keepEarned(totalStars(next));
+    const bought: Item[] = [];
+    if (result.golden && !latestBasket.current.has(levelId)) {
+      const more = new Set([...latestBasket.current, levelId]);
+      latestBasket.current = more;
+      saveBasket(more);
+      setBasket(more);
+      bought.push(...keepEgged(countEggs(more)));
+    }
     if (result.bonus && !latestFeathers.current.has(levelId)) {
       const plucked = new Set([...latestFeathers.current, levelId]);
       latestFeathers.current = plucked;
       saveFeathers(plucked);
       setFeathers(plucked);
-      const bought = keepFeathered(countFeathers(plucked));
-      if (bought.length) return setReward({ unlocked: [...(won?.unlocked ?? []), ...bought], next: null });
+      bought.push(...keepFeathered(countFeathers(plucked)));
     }
-    setReward(won);
+    setReward(bought.length ? { unlocked: [...(won?.unlocked ?? []), ...bought], next: null } : won);
   }, []);
+
+  /** The level with its golden egg, for as long as that hasn't been found. */
+  const withEgg = (level: LevelDef) => (basket.has(level.id) ? level : hideEgg(level, !progress[level.id]));
 
   if (workshop) {
     return (
@@ -323,7 +337,7 @@ export function App() {
         <Suspense fallback={<main className="play" aria-busy="true" />}>
           <GameScreen
             key={stop.id}
-            level={stop}
+            level={withEgg(stop)}
             number={number + 1}
             journey={{
               label: (
@@ -350,7 +364,7 @@ export function App() {
   }
 
   if (playing === null && inHenhouse) {
-    return <Henhouse stars={totalStars(progress)} feathers={countFeathers(feathers)} onBack={back} />;
+    return <Henhouse stars={totalStars(progress)} feathers={countFeathers(feathers)} eggs={countEggs(basket)} onBack={back} />;
   }
 
   if (playing === null && inStickers) {
@@ -375,6 +389,7 @@ export function App() {
         levels={LEVELS}
         progress={progress}
         feathers={feathers}
+        basket={basket}
         onPlay={open}
         onDaily={openDaily}
         onHenhouse={openHenhouse}
@@ -398,7 +413,7 @@ export function App() {
       <Suspense fallback={<main className="play" aria-busy="true" />}>
         <GameScreen
           key={level.id}
-          level={level}
+          level={withEgg(level)}
           number={playing + 1}
           best={progress[level.id]}
           feather={feathers.has(level.id)}

@@ -75,8 +75,11 @@ export interface Cut {
   step: number;
 }
 
+/** The two ends of a cut. */
+export type Edge = readonly [Vec, Vec];
+
 /** What Snips needs of the game. */
-interface Board {
+export interface Board {
   readonly world: World;
   readonly drawn: DrawnShape[];
   readonly pins: Pin[];
@@ -154,7 +157,7 @@ export class Snips {
 
   /** True while the next snap will still change something, so the board has not settled yet. */
   get busy(): boolean {
-    if (this.threat.step !== this.steps) this.threat = { step: this.steps, is: this.blades.some((b) => this.board.drawn.some((d) => this.isBetween(b, d)) || this.liftsAt(b).length > 0 || this.board.vines?.isAcross(...this.bite(b))) };
+    if (this.threat.step !== this.steps) this.threat = { step: this.steps, is: this.blades.some((b) => this.isAnythingOn(this.bite(b))) };
     return this.threat.is;
   }
 
@@ -188,61 +191,80 @@ export class Snips {
       if (this.wait(b).left === quiverOf(b)) this.count.quivers++;
       if (b.age < b.first || (b.age - b.first) % b.every) continue;
       this.count.snaps++;
-      const { snipped } = this.count;
-      // A copy, because halves are added on the way.
-      for (const d of [...this.board.drawn]) if (this.snap(b, d)) this.count.snipped = snipped + 1;
-      for (const { tackle, at } of this.liftsAt(b)) {
-        this.board.lifts!.part(tackle);
-        this.cuts.push({ at, ink: 'rope', step: this.steps });
-        this.count.snipped = snipped + 1;
-      }
-      for (const at of this.board.vines?.snip(...this.bite(b)) ?? []) {
-        this.cuts.push({ at, ink: 'rope', step: this.steps });
-        this.count.snipped = snipped + 1;
-      }
+      if (this.slash(this.bite(b))) this.count.snipped++;
     }
   }
 
+  /** Cut whatever lies across this line. The knife goes by the same rules (knife.ts). False if there was nothing. */
+  slash(edge: Edge): boolean {
+    let cut = false;
+    // A copy, because halves are added on the way.
+    for (const d of [...this.board.drawn]) if (this.snap(edge, d)) cut = true;
+    for (const { tackle, at } of this.liftsAt(edge)) {
+      this.board.lifts!.part(tackle);
+      this.cuts.push({ at, ink: 'rope', step: this.steps });
+      cut = true;
+    }
+    for (const at of this.board.vines?.snip(...edge) ?? []) {
+      this.cuts.push({ at, ink: 'rope', step: this.steps });
+      cut = true;
+    }
+    return cut;
+  }
+
+  /** Where that would cut something, for the painter. */
+  spotsOn(edge: Edge): Vec[] {
+    return [...this.board.drawn.flatMap((d) => this.spotsOf(edge, d)), ...this.liftsAt(edge).map(({ at }) => at), ...(this.board.vines?.across(...edge) ?? [])];
+  }
+
+  private isAnythingOn(edge: Edge): boolean {
+    return this.board.drawn.some((d) => this.spotsOf(edge, d).length > 0) || this.liftsAt(edge).length > 0 || Boolean(this.board.vines?.isAcross(...edge));
+  }
+
   /** The ropes of lifts that are between the blades. */
-  private liftsAt(b: Blades): ReturnType<Lifts['between']> {
-    return this.board.lifts?.between(...this.bite(b)) ?? [];
+  private liftsAt(edge: Edge): ReturnType<Lifts['between']> {
+    return this.board.lifts?.between(...edge) ?? [];
   }
 
   /** Both ends of the dashed line. */
-  private bite({ body, rivet, tip }: Blades): [Vec, Vec] {
+  private bite({ body, rivet, tip }: Blades): Edge {
     const [a, b] = [rivet, tip].map((x) => body.getWorldPoint(new Vec2(x, 0)));
     return [[a.x, a.y], [b.x, b.y]];
   }
 
-  private isBetween(b: Blades, d: DrawnShape): boolean {
-    if (d.gone) return false;
+  /** Where a cut gets at this shape, on the board. */
+  private spotsOf(edge: Edge, d: DrawnShape): Vec[] {
+    if (d.gone) return [];
+    const on = (body: Body, points: Vec[]) => this.crossings(edge, body, points).map((s): Vec => {
+      const { x, y } = body.getWorldPoint(new Vec2(...along(points, s)));
+      return [x, y];
+    });
     const burnt = this.board.fires?.fuseOf(d);
-    if (burnt) return burnt.bits.some((x) => this.crossings(b, x.body, x.points).length > 0);
-    if (d.rope) return ropesOf(d).some((r) => (r.links.length > 1 || r.ties.some(Boolean)) && r.links.some((l, i) => this.crossings(b, l.body, spanOf(r, i)).length > 0));
-    return pathLength(d.points) >= LEAST && this.crossings(b, d.body, d.points).length > 0;
+    if (burnt) return burnt.bits.flatMap((x) => on(x.body, x.points));
+    if (d.rope) return ropesOf(d).flatMap((r) => (r.links.length > 1 || r.ties.some(Boolean) ? r.links.flatMap((l, i) => on(l.body, spanOf(r, i))) : []));
+    return pathLength(d.points) >= LEAST ? on(d.body, d.points) : [];
   }
 
-  private snap(b: Blades, d: DrawnShape): boolean {
+  private snap(edge: Edge, d: DrawnShape): boolean {
     if (d.gone) return false;
     // What fire has been at is in bits already, and one of those goes.
     if (this.board.fires?.fuseOf(d)) {
       return this.board.fires.snip(d, (body, points) => {
-        const [at] = this.crossings(b, body, points);
+        const [at] = this.crossings(edge, body, points);
         if (at === undefined) return false;
         this.scatter(body, along(points, at), d.ink);
         return true;
       });
     }
-    return d.rope ? this.cutRope(b, d) : this.cutLine(b, d);
+    return d.rope ? this.cutRope(edge, d) : this.cutLine(edge, d);
   }
 
-  /** How far along a line (m) it crosses the dashed line, in order. `points` are in the frame of `body`. */
-  private crossings({ body: own, rivet, tip }: Blades, body: Body, points: Vec[]): number[] {
-    const here = (x: number): Vec => {
-      const l = body.getLocalPoint(own.getWorldPoint(new Vec2(x, 0)));
+  /** How far along a line (m) a cut crosses it, in order. `points` are in the frame of `body`. */
+  private crossings(edge: Edge, body: Body, points: Vec[]): number[] {
+    const [a, b] = edge.map((p): Vec => {
+      const l = body.getLocalPoint(new Vec2(...p));
       return [l.x, l.y];
-    };
-    const [a, b] = [here(rivet), here(tip)];
+    });
     const found: number[] = [];
     let walked = 0;
     for (let i = 1; i < points.length; i++) {
@@ -257,12 +279,12 @@ export class Snips {
 
   // -------------------------------------------------------------- cutting
 
-  private cutLine(b: Blades, d: DrawnShape): boolean {
+  private cutLine(edge: Edge, d: DrawnShape): boolean {
     const { board } = this;
     const { body, points, ink } = d;
     const trim = ink === 'copper' ? WIRE_TRIM : TRIM;
     const total = pathLength(points);
-    const at = total < LEAST ? [] : this.crossings(b, body, points);
+    const at = total < LEAST ? [] : this.crossings(edge, body, points);
     if (at.length === 0) return false;
     for (const s of at) this.scatter(body, along(points, s), ink);
 
@@ -336,7 +358,7 @@ export class Snips {
     return true;
   }
 
-  private cutRope(b: Blades, d: DrawnShape): boolean {
+  private cutRope(edge: Edge, d: DrawnShape): boolean {
     const { board } = this;
     let cut = false;
     const parts = ropesOf(d).flatMap((rope) => {
@@ -344,7 +366,7 @@ export class Snips {
       const bends = new Set<number>();
       links.forEach((l, i) => {
         const span = spanOf(rope, i);
-        const [s] = this.crossings(b, l.body, span);
+        const [s] = this.crossings(edge, l.body, span);
         if (s === undefined) return;
         const bend = s < dist(...span) / 2 ? i : i + 1;
         // Rather between two links than at a knot. A rope of a single link comes off what it is tied to.

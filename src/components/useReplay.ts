@@ -27,7 +27,8 @@ export function useReplay(game: Attempt, status: Status, swap: (next: Attempt) =
     // The win may have come in the middle of another line, with the finger still down.
     game.cancelStroke();
     setShown(game);
-    const sound = { shape: () => sfx.draw(), pin: () => sfx.pin(), start: () => sfx.letGo(), rub: () => sfx.rub(), shot: () => sfx.twang(1) };
+    // A whistle is heard from the board itself.
+    const sound = { shape: () => sfx.draw(), pin: () => sfx.pin(), start: () => sfx.letGo(), rub: () => sfx.rub(), shot: () => sfx.twang(1), cut: () => sfx.cut(), whistle: () => {}, place: () => sfx.setDown() };
     swap(
       new Playback(
         game,

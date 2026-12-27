@@ -43,6 +43,23 @@ export const FlipIcon = () => (
   </svg>
 );
 
+/** An area with a hen's footprint in it. */
+export const PlaceIcon = () => (
+  <svg viewBox="0 0 44 44" aria-hidden fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="8" y="9" width="28" height="26" fill="rgba(240,194,79,0.28)" stroke="#8a6a18" strokeWidth="2.6" strokeDasharray="6 4" />
+    <path d="M22 29V16M22 24l-6-6M22 24l6-6" stroke="#5a4310" strokeWidth="2.8" />
+  </svg>
+);
+
+/** A line in the player's own ink, with a pin at its end. */
+export const SketchIcon = () => (
+  <svg viewBox="0 0 44 44" aria-hidden fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 31q6-16 13-9t13-9" stroke="#3a2418" strokeWidth="7" />
+    <path d="M9 31q6-16 13-9t13-9" stroke="#fffaf0" strokeWidth="3.4" />
+    <circle cx="35" cy="13" r="4.6" fill="#b5392c" stroke="#2b1a12" strokeWidth="1.8" />
+  </svg>
+);
+
 export const MudIcon = () => (
   <svg viewBox="0 0 44 44" aria-hidden fill="none" strokeLinecap="round" strokeLinejoin="round">
     <path d="M6 18q9-3 16 0t16 0v18H6z" fill="#6b4729" stroke="#2f1d12" strokeWidth="2.2" />

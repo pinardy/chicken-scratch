@@ -1,4 +1,5 @@
 import { INK_IDS } from '../game/inks';
+import { canPlace } from '../game/placing';
 import { ROW, type Boundary, type Cond, type LevelDef, type PieceDef, type Rect, type Season, type ShapeDef, type StampId, type Vec, type ZoneDef } from '../game/types';
 import { SKINS } from './catalog';
 import { MOST, NUM, TEXT, fit, type Num } from './limits';
@@ -12,6 +13,7 @@ import { MOST, NUM, TEXT, fit, type Num } from './limits';
 
 const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
 const STAMPS: StampId[] = ['dot', 'stick', 'pole', 'vee', 'hook', 'bowl', 'ring', 'zigzag'];
+const HELD = ['middle', 'ends'] as const;
 
 class Bad extends Error {}
 const bad = (why: string): never => {
@@ -169,10 +171,12 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const locked = open && !cable && !whirl && !silo ? maybe(r.locked, NUM.sign) : undefined;
   const cage = open && !cable && !whirl && !silo && !locked ? maybe(r.cage, NUM.sign) : undefined;
   const blooms = open && !cable && !whirl && !silo && !locked && !cage && (r.blooms === 'day' || r.blooms === 'night') ? r.blooms : undefined;
+  const bellows = open && !cable && !whirl && !silo && !locked && !cage && !blooms && r.bellows !== undefined ? record(r.bellows) : undefined;
   const planet = shape.kind === 'ball' && r.planet !== undefined ? record(r.planet) : undefined;
   // A planet may be bigger than other balls.
   if (planet && shape.kind === 'ball') shape.r = num(record(r.shape).r, NUM.planetR);
   const firefly = shape.kind === 'ball' && !planet && r.firefly === true;
+  const inkDrop = shape.kind === 'ball' && !planet && !firefly ? maybe(r.inkDrop, NUM.inkDrop) : undefined;
   const isMill = shape.kind === 'mill';
   const ratchet = isMill && (r.ratchet === 'left' || r.ratchet === 'right') ? r.ratchet : undefined;
   const isPig = shape.kind === 'pig' || shape.kind === 'dog' || shape.kind === 'sheep';
@@ -180,7 +184,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const isTractor = shape.kind === 'tractor';
   const isGoat = shape.kind === 'goat';
   const isCrow = shape.kind === 'crow';
-  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || bees || mole || mushroom || rod || oneway || vine || hub || geyser || bell || scale || beam || bud || wand || dye || cannon || cable || whirl || silo || locked || cage || blooms || planet || firefly || isMill || isGoat || isCrow);
+  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || bees || mole || mushroom || rod || oneway || vine || hub || geyser || bell || scale || beam || bud || wand || dye || cannon || cable || whirl || silo || locked || cage || blooms || bellows || planet || firefly || inkDrop || isMill || isGoat || isCrow);
   const isFox = shape.kind === 'fox';
   const patrol = isFox && r.patrol !== undefined ? record(r.patrol) : undefined;
   // Fans, trampolines, magnets, buttons, gates, burrows, belts, slingshots, scissors and mills only work nailed down. A cart would be no use so. A corn target has no weight to fix.
@@ -193,7 +197,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (fixed) out.fixed = true;
   // A key looks like a key, whatever it is made of.
   const isKey = !fixed && (isBox || shape.kind === 'ball') && r.key !== undefined;
-  const skin = planet || firefly || isKey ? undefined : SKINS[shape.kind].find((s) => s === r.skin);
+  const skin = planet || firefly || inkDrop || isKey ? undefined : SKINS[shape.kind].find((s) => s === r.skin);
   if (skin) out.skin = skin;
   for (const key of ['density', 'friction', 'bounce'] as const) {
     const n = maybe(r[key], NUM[key]);
@@ -279,7 +283,9 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   // There has to be some room in it.
   if (cage && shape.kind === 'box') out.shape = { kind: 'box', w: Math.max(0.5, shape.w), h: Math.max(0.5, shape.h) };
   if (blooms) out.blooms = blooms;
+  if (bellows) out.bellows = { reach: num(bellows.reach, NUM.bellowsReach), force: num(bellows.force, NUM.bellowsForce), ...(bellows.left === true ? { left: true } : {}) };
   if (firefly) out.firefly = true;
+  if (inkDrop) out.inkDrop = inkDrop;
   if (planet) out.planet = { reach: num(planet.reach, NUM.planetReach), pull: num(planet.pull, NUM.planetPull) };
   if (sling) out.sling = sling;
   if (snips) {
@@ -300,6 +306,9 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (pops) out.pops = pops;
   // Without that it is popcorn from the start.
   if (!isKey && solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && r.skin === 'kernel') out.skin = 'kernel';
+  // Only a hen does. At 0 she would just stand there.
+  const walks = !isKey && solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && (out.skin ?? 'hen') === 'hen' ? maybe(r.walks, NUM.walks) : undefined;
+  if (walks) out.walks = walks;
   if (r.coat !== undefined && fixed && !nailed && !out.fire && !burns && !breaks && (isBox || shape.kind === 'poly')) {
     if (r.coat === 'ice' || r.coat === 'snow') out.coat = r.coat;
   }
@@ -380,6 +389,16 @@ function cleanArea(v: unknown): Rect {
   const h = num(Math.min(num(r.h, NUM.area), NUM.y.max - y), { ...NUM.area, min: 0 });
   if (w < NUM.area.min || h < NUM.area.min) bad('area off the board');
   return { x, y, w, h };
+}
+
+/** A line that is there from the start. */
+function cleanLine(v: unknown): NonNullable<LevelDef['sketch']>[number] {
+  const r = record(v);
+  const points = list(r.points, MOST.sketchPoints).map((p) => vec(p, NUM.x, NUM.y));
+  if (!points.length) bad('a line without points');
+  const ink = r.ink === undefined ? 'normal' : (INK_IDS.find((k) => k === r.ink) ?? bad('unknown ink'));
+  const held = HELD.find((k) => k === r.held);
+  return { points, ...(ink !== 'normal' && { ink }), ...(held && { held }) };
 }
 
 function cleanZone(v: unknown, used: Set<string>): ZoneDef {
@@ -537,6 +556,9 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.firefly).length > MOST.fireflies) bad('too many fireflies');
     if (pieces.filter((p) => p.blooms).length > MOST.blooms) bad('too many day and night flowers');
     if (pieces.filter((p) => p.jelly).length > MOST.jellies) bad('too many jellies');
+    if (pieces.filter((p) => p.walks).length > MOST.walkers) bad('too many sleepwalkers');
+    if (pieces.filter((p) => p.bellows).length > MOST.bellows) bad('too many bellows');
+    if (pieces.filter((p) => p.inkDrop).length > MOST.inkDrops) bad('too many ink drops');
     for (const { id, lift } of pieces) {
       if (lift?.to !== undefined && !pieces.some((p) => p.id === lift.to && p.id !== id && p.lift?.to === id)) bad('a rope with one end');
     }
@@ -600,6 +622,7 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
       // They come ready-made, so there is no ink to run out of.
       delete out.inkLimit;
     }
+    if (out.inkLimit === undefined && pieces.some((p) => p.inkDrop)) bad('ink drops, but no end of ink');
     if (r.storm !== undefined) {
       const s = record(r.storm);
       const every = num(s.every, NUM.storm);
@@ -617,6 +640,19 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (tilt) out.tilt = tilt;
     const tune = list(r.tune, MOST.tune).map((id) => pieces.find((p) => p.id === id && p.bell)?.id ?? bad('no such bell'));
     if (tune.length) out.tune = tune;
+    const knives = maybe(r.knives, NUM.knives);
+    if (knives) out.knives = knives;
+    const whistles = maybe(r.whistles, NUM.whistles);
+    if (whistles) out.whistles = whistles;
+    const fog = maybe(r.fog, NUM.fog);
+    // The one to put somewhere would be lost in it.
+    if (fog && r.placing === undefined) out.fog = fog;
+    const sketch = list(r.sketch, MOST.sketch).map(cleanLine);
+    if (sketch.length) out.sketch = sketch;
+    if (r.placing !== undefined) {
+      const { piece, star } = record(r.placing);
+      out.placing = { piece: pieces.find((p) => p.id === piece && canPlace(p))?.id ?? bad('nothing to put anywhere'), ...cleanArea(r.placing), ...(star !== undefined && { star: vec(star, NUM.x, NUM.y) }) };
+    }
     if (lose.length) out.lose = lose;
     const lost = cleanText(r.lost, TEXT.lost);
     if (lost) out.lost = lost;

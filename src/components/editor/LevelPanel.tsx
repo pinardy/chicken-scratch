@@ -5,13 +5,17 @@ import type { Solve } from '../../editor/store';
 import { GLIDE } from '../../game/glider';
 import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
+import { LAG } from '../../game/echo';
 import { LASTS } from '../../game/vanish';
 import { TuneFields } from './BellFields';
 import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
 import { DayNightFields } from './DayNightFields';
+import { FogFields } from './FogFields';
+import { KnifeFields } from './KnifeFields';
 import { StampFields } from './StampFields';
 import { StormFields } from './StormFields';
+import { WhistleFields } from './WhistleFields';
 
 interface Props {
   level: LevelDef;
@@ -30,7 +34,10 @@ const SEASONS: Array<{ value: Season | 'any'; label: string }> = [
 ];
 const COUNTS = [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n === 0 ? 'None' : String(n) }));
 
-export const shapes = (n: number) => `${n} ${n === 1 ? 'shape' : 'shapes'}`;
+const shapes = (n: number) => `${n} ${n === 1 ? 'shape' : 'shapes'}`;
+/** How a run went, in words. Where nothing is drawn, it is about the star that hangs there instead (see thirdStar.ts), if there is one. */
+export const runText = ({ placing }: LevelDef, { shapes: n, time }: { shapes: number; time: number }): string =>
+  [placing ? placing.star && (n ? 'without the star' : 'star touched') : shapes(n), seconds(time)].filter(Boolean).join(', ');
 
 function setInks(level: LevelDef, inks: InkChoice[]): LevelDef {
   const { ink: _ink, inks: _inks, ...rest } = level;
@@ -44,7 +51,7 @@ function setInks(level: LevelDef, inks: InkChoice[]): LevelDef {
 export function LevelPanel({ level, solved, onChange }: Props) {
   const inks: InkChoice[] = level.inks ?? [level.ink ?? 'normal'];
   const best = solved && suggestPar(solved);
-  const useBest = best && (best.time !== level.par.time || best.shapes !== level.par.shapes) ? best : null;
+  const useBest = best && (best.time !== level.par.time || (!level.placing && best.shapes !== level.par.shapes)) ? best : null;
   return (
     <div className="panel-body">
       <TextField label="Name" value={level.title} max={TEXT.title} placeholder="Give it a name" onChange={(title) => onChange({ ...level, title }, 'title')} />
@@ -80,6 +87,8 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       <TuneFields level={level} onChange={onChange} />
 
       <h2 className="panel-title">Drawing</h2>
+      {level.placing && <p className="field-note">Nothing is drawn here: the player puts a piece where it should start instead. Take “Where to start” off the board to change that. You can still add lines that are drawn already.</p>}
+      {!level.placing && <>
       <Choice
         label="Ink"
         options={INKS}
@@ -91,6 +100,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       />
       <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
       {inks.includes('vanish') && <p className="field-note">Vanishing ink is as solid as plain ink, and gone {LASTS} seconds after it was drawn{level.pins ? ' or let go' : ''}.</p>}
+      {inks.includes('echo') && <p className="field-note">What is drawn with echo ink comes a second time, in the same place, {LAG} seconds after it was drawn{level.pins ? ' or let go' : ''}. If something is in the way there, it waits for room. It costs no ink and doesn’t count as a shape.</p>}
       {inks.includes('copper') && <p className="field-note">Copper ink carries power from a battery to light bulbs, and to anything set to need power. Metal does so too.</p>}
       {inks.includes('glider') && <p className="field-note">A line in glider ink sails the way it is drawn: {GLIDE} metres across for every metre down, and less with something on it. Bumping into a wall turns it round. Dots, and what is curled up or steep, just drop.</p>}
       {inks.includes('elastic') && <p className="field-note">Elastic wants to be half as long as it is drawn, and stretches to twice that. Its ends hold on to what they touch, or else to each other.</p>}
@@ -105,6 +115,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
           }}
         />
       )}
+      {level.pieces.some((p) => p.inkDrop) && <p className="field-note">The ink drops on the board need this. Without it, they go.</p>}
       {level.inkLimit !== undefined && (
         <Slider label="Enough for" value={level.inkLimit} min={1} max={40} step={0.5} show={(v) => `${v} m of line`} onChange={(inkLimit) => onChange({ ...level, inkLimit }, 'inkLimit')} />
       )}
@@ -118,6 +129,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         }}
       />
       {level.pins !== undefined && <p className="field-note">Everything waits until the player presses “Let go”.</p>}
+      </>}
       <Choice
         label="Rubbing out"
         options={COUNTS}
@@ -132,6 +144,8 @@ export function LevelPanel({ level, solved, onChange }: Props) {
           ? 'How many drawn shapes the player may rub out again. A level has pins or an eraser, not both.'
           : 'Tapping a drawn shape rubs it out, but it still counts as a shape. This takes the place of pins.'}
       </p>
+      <KnifeFields level={level} onChange={onChange} />
+      <WhistleFields level={level} onChange={onChange} />
       <Check
         label="Mirror"
         on={Boolean(level.mirror)}
@@ -207,6 +221,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
           ? 'Fireflies glow by night and light whatever can burn. Flowers hold things up at the time of day they open for. Foxes sleep by day, and are only in the way then. The clock starts with the first shape.'
           : 'The sun goes down and comes up again. Fireflies, flowers and foxes go by it.'}
       </p>
+      {!level.placing && <FogFields level={level} onChange={onChange} />}
       <Check
         label="Tipping the board"
         on={level.tilt !== undefined}
@@ -225,10 +240,10 @@ export function LevelPanel({ level, solved, onChange }: Props) {
 
       <h2 className="panel-title">Stars for</h2>
       <Slider label="Time" value={level.par.time} min={2} max={60} step={1} show={(v) => `${seconds(v)} or less`} onChange={(time) => onChange({ ...level, par: { ...level.par, time } }, 'time')} />
-      <Slider label="Shapes" value={level.par.shapes} min={1} max={10} step={1} show={(v) => `${v} or fewer`} onChange={(n) => onChange({ ...level, par: { ...level.par, shapes: n } }, 'shapes')} />
+      {!level.placing && <Slider label="Shapes" value={level.par.shapes} min={1} max={10} step={1} show={(v) => `${v} or fewer`} onChange={(n) => onChange({ ...level, par: { ...level.par, shapes: n } }, 'shapes')} />}
       {useBest && (
         <button type="button" className="btn btn-add" onClick={() => onChange({ ...level, par: useBest })}>
-          Go by my run: {shapes(useBest.shapes)}, {seconds(useBest.time)}
+          Go by my run: {level.placing ? '' : `${shapes(useBest.shapes)}, `}{seconds(useBest.time)}
         </button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { isSparing } from '../thirdStar';
 import type { LevelDef } from '../types';
 import type { Input } from '../undo';
 
@@ -44,7 +45,7 @@ export interface Kept {
 export type Book = Record<string, Kept>;
 
 /** What is only there to be read by the player, or is worked out again from the run. A change to any of it leaves a run as good as it was. */
-const WORDS = new Set(['title', 'goal', 'hint', 'intro', 'lost', 'difficulty', 'chapter', 'bonus', 'par']);
+const WORDS = new Set(['title', 'goal', 'hint', 'intro', 'lost', 'difficulty', 'chapter', 'bonus', 'golden', 'par']);
 
 const prints = new WeakMap<LevelDef, string>();
 
@@ -230,8 +231,8 @@ export function clockAt(steps: number): number {
   return time;
 }
 
-export const starsOf = ({ steps, shapes }: Pick<Run, 'steps' | 'shapes'>, { par }: LevelDef): number =>
-  1 + (clockAt(steps) <= par.time ? 1 : 0) + (shapes <= par.shapes ? 1 : 0);
+export const starsOf = ({ steps, shapes }: Pick<Run, 'steps' | 'shapes'>, level: LevelDef): number =>
+  1 + (clockAt(steps) <= level.par.time ? 1 : 0) + (isSparing(level, shapes) ? 1 : 0);
 
 /** Whether run `a` is the better one: more stars, else less time, else fewer shapes. */
 export function beats(a: Pick<Run, 'steps' | 'shapes'>, b: Pick<Run, 'steps' | 'shapes'>, level: LevelDef): boolean {

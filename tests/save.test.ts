@@ -60,6 +60,7 @@ function played(): Record<string, string> {
     [K('progress')]: text(progress),
     [K('feathers')]: text(LEVELS.filter((l) => l.bonus).slice(0, 30).map((l) => l.id)),
     [K('favourites')]: text(['nudge', 'rope-well', 'not-here-yet']),
+    [K('eggs')]: text(['catch', 'not-here-yet']),
     [K('flock-kept')]: text(['rhode', 'straw', 'daisy', 'golden']),
     [K('flock-seen')]: text(['rhode', 'straw']),
     [K('outfit')]: text({ breed: 'rhode', hat: 'daisy' }),

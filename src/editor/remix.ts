@@ -60,6 +60,7 @@ function renamed(level: LevelDef): LevelDef | null {
   if (level.zones) out.zones = level.zones.map((z, i) => ({ ...z, id: `z${i}` }));
   if (level.lose) out.lose = level.lose.map(cond);
   if (level.tune) out.tune = level.tune.map(name);
+  if (level.placing) out.placing = { ...level.placing, piece: name(level.placing.piece) };
   return unsure ? null : out;
 }
 

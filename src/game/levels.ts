@@ -65,6 +65,15 @@ import { GLIDE_LEVELS } from './chapters/glide';
 import { KEYS_LEVELS } from './chapters/keys';
 import { DUSK_LEVELS } from './chapters/dusk';
 import { JELLY_LEVELS } from './chapters/jelly';
+import { WALK_LEVELS } from './chapters/walk';
+import { ECHO_LEVELS } from './chapters/echo';
+import { KNIFE_LEVELS } from './chapters/knife';
+import { WHISTLE_LEVELS } from './chapters/whistle';
+import { BELLOWS_LEVELS } from './chapters/bellows';
+import { FOG_LEVELS } from './chapters/fog';
+import { DROPS_LEVELS } from './chapters/drops';
+import { PLACE_LEVELS } from './chapters/place';
+import { HARVEST_LEVELS } from './chapters/harvest';
 import { NIGHT_LEVELS } from './chapters/night';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
@@ -700,6 +709,15 @@ export const LEVELS: LevelDef[] = [
   KEYS_LEVELS,
   DUSK_LEVELS,
   JELLY_LEVELS,
+  WALK_LEVELS,
+  ECHO_LEVELS,
+  KNIFE_LEVELS,
+  WHISTLE_LEVELS,
+  BELLOWS_LEVELS,
+  FOG_LEVELS,
+  DROPS_LEVELS,
+  PLACE_LEVELS,
+  HARVEST_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -781,6 +799,15 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'keys', label: 'Keys and cages', blurb: 'Bring the key to the lock with the same sign.' },
   { id: 'dusk', label: 'Day and night', blurb: 'Fireflies come out at night, and flowers go by the sun. Wait for the right moment.' },
   { id: 'jelly', label: 'Jelly', blurb: 'It wobbles, it gives, and it does not break.' },
+  { id: 'walk', label: 'Sleepwalking', blurb: 'She walks straight on, fast asleep. Smooth the way for her.' },
+  { id: 'echo', label: 'Echo ink', blurb: 'Draw it once, and it comes a second time.' },
+  { id: 'knife', label: 'Knife', blurb: 'Draw it whole, and cut it when the time is right.' },
+  { id: 'whistle', label: 'Whistle', blurb: 'One whistle, and it stands still in mid-air. But not for long.' },
+  { id: 'bellows', label: 'Bellows', blurb: 'Drop something on them, and out comes a puff of air.' },
+  { id: 'fog', label: 'Fog', blurb: 'Have a good look around while you can.' },
+  { id: 'drops', label: 'Ink drops', blurb: 'The pot is nearly empty. There is more of it out there.' },
+  { id: 'place', label: 'Where to start', blurb: 'This time you say where she sits to begin with.' },
+  { id: 'harvest', label: 'Harvest festival', blurb: 'Balloons, dominoes and a cannon full of keys. Everybody brought something.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

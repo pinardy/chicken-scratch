@@ -135,9 +135,9 @@ interface Board {
 /** Told of something solid in a flame, and where on it. */
 export type Found = (other: Fixture, at: Vec) => void;
 
-/** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire, or is a key or a firefly. */
+/** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire, or is a key, a firefly or a drop of ink. */
 export function birdOf(def: PieceDef): Bird | null {
-  if (def.shape.kind !== 'ball' || def.metal || def.fire || def.planet || def.key || def.firefly) return null;
+  if (def.shape.kind !== 'ball' || def.metal || def.fire || def.planet || def.key || def.firefly || def.inkDrop) return null;
   const skin = def.skin ?? 'hen';
   return skin === 'hen' || skin === 'chick' || skin === 'egg' ? skin : null;
 }

@@ -312,6 +312,7 @@ export class Mushrooms {
     game.eggs?.resized(body, def);
     game.fires?.resized(body, def);
     game.followers?.resized(body, def);
+    game.walkers?.resized(body, def);
     game.yard?.resized(body, def);
     game.rockets?.resized(body, def);
     game.carts?.resized(body, def);

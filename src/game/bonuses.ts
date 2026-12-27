@@ -642,6 +642,79 @@ export const BONUSES: Record<string, Bonus> = {
   'glide-about-turn': also('Brush the roof on the way.', touch(DRAWN, 'roof')),
   'glide-in-tow': ink(4.6),
   'glide-wright-bird': time(13),
+
+  // ---- bellows
+  'bellows-first': circles,
+  'bellows-pair': dots,
+  'bellows-shield': ink(4.8),
+  'bellows-twice': straight,
+  'bellows-side': avoid('Don\u2019t touch the wall with anything you draw.', touch(DRAWN, 'leftWall')),
+  'bellows-boss': straight,
+
+  // ---- echo ink
+  'echo-come-again': straight,
+  'echo-one-each': time(6),
+  'echo-spare-plank': time(9),
+  'echo-repeat': circles,
+  'echo-crow': ink(1),
+  'echo-round': time(6.3),
+
+  // ---- ink drops
+  'drops-top-up': circles,
+  'drops-rounds': ink(3.5),
+  'drops-save-some': time(7),
+  'drops-penny': straight,
+  'drops-rising': circles,
+  'drops-boss': time(17.5),
+
+  // ---- sleepwalking
+  'walk-to-bed': also('Have her climb a metre above the shelf on the way.', { type: 'above', a: 'hen', y: 7.6 }),
+  'walk-wrong-way': circles,
+  'walk-upstairs': offTheFloor,
+  'walk-door': also('Let her bump into the gate first.', touch('hen', 'gate')),
+  'walk-twins': ink(3),
+  'walk-night': avoid('Don\u2019t touch the rail with anything you draw.', touch(DRAWN, 'rail')),
+
+  // ---- fog
+  'fog-gone-gap': ink(3.8),
+  'fog-odd-one-out': straight,
+  'fog-join-the-corn': dots,
+  'fog-harbour-light': avoid('Don\u2019t touch either peg with anything you draw.', [touch(DRAWN, 'pegA'), touch(DRAWN, 'pegB')]),
+  'fog-fox-ahead': pins(0),
+  'fog-by-heart': pins(1),
+
+  // ---- where to start
+  'place-over-the-hill': time(2.6),
+  'place-two-chutes': time(2.8),
+  'place-seesaw': avoid('Keep the hen away from the left wall.', touch('hen', 'leftWall')),
+  'place-boing-voyage': time(3.3),
+  'place-chain-of-events': time(6.5),
+  'place-fowl-shot': also('Send the cannonball to the left wall.', touch('shot', 'leftWall')),
+
+  // ---- the knife
+  'knife-bridge': also('Let her set foot on the far side first.', touch('hen', 'right')),
+  'knife-cast-off': avoid('Don\u2019t tie anything to the post.', touch(DRAWN, 'post')),
+  'knife-pole': time(3.5),
+  'knife-fox': ink(4.8),
+  'knife-trim': time(6),
+  'knife-boss': time(8.2),
+
+  'whistle-overshoot': time(6.5),
+  'whistle-plank': also('Let the plank tip while she is on it.', { type: 'tilted', a: 'plank', min: 3 }),
+  'whistle-crate': ink(2.8),
+  'whistle-lift': { type: 'dots' },
+  'whistle-mill': time(8.7),
+  'whistle-boss': time(11),
+
+  // ---- harvest festival
+  'harvest-night-flight': also('Drop a present onto the open sunflower.', touch(DRAWN, 'flower')),
+  'harvest-first-class': also('Let the glider touch the hen\u2019s tub as well.', touch(DRAWN, 'tub')),
+  'harvest-bath-day': time(15.8),
+  'harvest-pudding': ink(5),
+  'harvest-lullaby': time(5.6),
+  'harvest-world-post': circles,
+  'harvest-first-row': time(5.1),
+  'harvest-boss': time(18.7),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

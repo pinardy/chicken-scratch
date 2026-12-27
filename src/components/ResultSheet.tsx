@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { isWorn, markSeen, nameInText, wear, type Item, type Reward } from '../game/flock';
 import type { Bonus, LevelDef, Result } from '../game/types';
 import { BonusCard } from './Bonus';
+import { GoldenCard } from './GoldenEgg';
 import { HenPicture, useOutfit, withItem } from './Hen';
 import { UndoIcon } from './editor/icons';
 import { FlagIcon, RestartIcon, Star } from './icons';
@@ -118,14 +119,15 @@ export function ResultSheet({ level, result, newBest, heart, reward, bonus, hadF
       <ul className="checks">
         <li className="ok">Goal reached</li>
         <li className={result.underShapes ? 'ok' : 'miss'}>
-          {result.shapes} {result.shapes === 1 ? 'shape' : 'shapes'}
-          <span>star at {level.par.shapes} or fewer</span>
+          {result.star === undefined ? `${result.shapes} ${result.shapes === 1 ? 'shape' : 'shapes'}` : `Star ${result.star ? 'touched' : 'missed'}`}
+          <span>{level.placing && result.star === undefined ? 'nothing to draw here' : result.star === undefined ? `star at ${level.par.shapes} or fewer` : 'the one that hangs there'}</span>
         </li>
         <li className={result.underTime ? 'ok' : 'miss'}>
           {result.time.toFixed(1)} s<span>star at {level.par.time} s or less</span>
         </li>
       </ul>
       {bonus && <BonusCard id={bonusId} bonus={bonus} met={result.bonus === true} had={hadFeather} />}
+      {result.golden && <GoldenCard />}
       {reward && (
         <div id={prizeId}>
           {reward.unlocked.map((item) => (

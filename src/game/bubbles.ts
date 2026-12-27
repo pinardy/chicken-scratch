@@ -410,7 +410,7 @@ export class Bubbles {
       if (far < -r || far > w.free[ray] + r) continue;
       const cover = Math.min(across + r, w.width / 2) - Math.max(across - r, -w.width / 2);
       if (cover <= 0) continue;
-      const push = Math.min(MOST_DRIFT, DRIFT * w.def.wind!.push) * Math.max(0, 1 - (Math.max(0, far) / w.reach) ** 2) * Math.min(1, cover / (2 * r));
+      const push = Math.min(MOST_DRIFT, DRIFT * (w.gust ?? w.def.wind!.push)) * Math.max(0, 1 - (Math.max(0, far) / w.reach) ** 2) * Math.min(1, cover / (2 * r));
       [x, y] = [x + dx * push, y + dy * push];
     }
     return [x, y];

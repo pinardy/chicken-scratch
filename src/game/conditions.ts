@@ -139,5 +139,6 @@ function targets(name: string, game: Game): Body[] {
   if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
   // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes, for melted snow and ice, for a plank that has snapped, and for a fox who has run off.
   const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body) || game.pigs?.isEaten(body) || game.keys?.isOpen(body);
-  return gone ? [] : [body];
+  const top = game.bellows?.topOf(body);
+  return gone ? [] : top ? [body, top] : [body];
 }

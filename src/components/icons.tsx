@@ -197,6 +197,13 @@ export function Stars({ count, size }: { count: number; size?: number }) {
   );
 }
 
+export const GoldenEggIcon = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden className="golden-egg">
+    <path d="M10 1.8c3.4 0 6.2 5.2 6.2 9.4a6.2 6.4 0 0 1-12.4 0C3.8 7 6.6 1.8 10 1.8z" fill="#f2b632" stroke="#7d4a05" strokeWidth="1.6" />
+    <path d="M7.9 5.6C7 7 6.5 8.6 6.5 10" fill="none" stroke="#fff0b0" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+
 /** The sign for free play: a chick in mid-air over a trampoline. */
 export const ToysIcon = () => (
   <svg className="workshop-icon" viewBox="0 0 60 60" aria-hidden strokeLinejoin="round" strokeLinecap="round">

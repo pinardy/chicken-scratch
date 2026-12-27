@@ -15,9 +15,9 @@ A draw-to-solve physics puzzle game with chickens.
 
 - ✏️ **Draw anything:** lines, loops, scribbles or dots
 - ⚖️ **Ink is weight:** the more you draw, the heavier the shape
-- 🎨 **Ten inks:** plain ink is heavy, and the others bounce, slide, float, stick, stretch, glide and more
+- 🎨 **Eleven inks:** plain ink is heavy, and the others bounce, slide, float, stick, stretch, glide and more
 - 📌 **Pins:** tap your shape to pin it to the board, and build seesaws, pendulums and levers
-- 🧩 **478 levels in 73 chapters:** almost every chapter brings something new, from trampolines and magnets to whirlwinds and little planets, and ends with a boss
+- 🧩 **534 levels in 82 chapters:** almost every chapter brings something new, from trampolines and magnets to whirlwinds and little planets, and ends with a boss
 - 🪶 **Bonus challenges:** solve a level again with a twist to win its feather
 - 🔨 **Level editor:** build your own levels and send them to friends as a link
 

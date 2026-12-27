@@ -97,7 +97,7 @@ export function ShareDialog({ game, win, from, onClose }: Props) {
         {ready && (
           <img
             src={ready.url}
-            alt={`${title}: ${starsText(result.stars)}, ${shapesText(result.shapes)}, ${timeText(result.time)}${hide ? '' : ', with your drawing'}`}
+            alt={`${title}: ${starsText(result.stars)}, ${result.star === undefined ? shapesText(result.shapes) : `star ${result.star ? 'touched' : 'missed'}`}, ${timeText(result.time)}${hide ? '' : ', with your drawing'}`}
           />
         )}
       </div>

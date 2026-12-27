@@ -28,7 +28,7 @@ export const plain = (text: string) =>
 /** What goes along with the picture. The address is part of it, as many apps drop a separate one next to a picture. */
 export function boast({ result, title, number, link, daily }: Win): string {
   const level = daily ? `the daily puzzle for ${daily}` : number === undefined ? `the level \u201c${plain(title)}\u201d` : `Level ${number}, ${plain(title)},`;
-  const how = `${starsText(result.stars)} with ${shapesText(result.shapes)} in ${timeText(result.time)}`;
+  const how = `${starsText(result.stars)}${result.star === undefined ? ` with ${shapesText(result.shapes)}` : ''} in ${timeText(result.time)}`;
   return `I solved ${level} in Chicken Scratch: ${how}. ${link?.() ?? `https://${ADDRESS}/`}`;
 }
 

@@ -96,7 +96,7 @@ interface Board {
   readonly level: { free?: boolean };
 }
 
-const isBird = ({ shape, metal, fire, planet, key, firefly, skin = 'hen' }: PieceDef) => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && (skin === 'hen' || skin === 'chick');
+const isBird = ({ shape, metal, fire, planet, key, firefly, inkDrop, skin = 'hen' }: PieceDef) => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && !inkDrop && (skin === 'hen' || skin === 'chick');
 
 export class Bees {
   readonly hives: Hive[] = [];

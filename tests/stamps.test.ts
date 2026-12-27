@@ -12,7 +12,7 @@ import type { LevelDef, StampId, Vec } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
 import { BONUS_SOLUTIONS } from './bonusSolutions';
 import { stamp } from './shapes';
-import { replay } from './replay';
+import { act, replay } from './replay';
 import { SOLUTIONS } from './solutions';
 
 const yard = (stamps: StampId[] | undefined, extra: Partial<LevelDef> = {}): LevelDef => ({
@@ -153,8 +153,7 @@ describe('replays, hints and links', () => {
     const script = [...SOLUTIONS[id]];
     for (let i = 0; i < 30 * 60 && game.status !== 'won'; i++) {
       while (script.length && game.time >= script[0].at) {
-        game.inkPick = script[0].ink ?? game.inkPick;
-        expect(game.drawShape(script.shift()!.points)).toBe(true);
+        expect(act(game, script.shift()!)).toBe(true);
       }
       game.step();
     }
@@ -163,7 +162,7 @@ describe('replays, hints and links', () => {
     for (let i = 0; i < 90 * 60 && again.status !== 'won'; i++) again.step();
     expect(again.status).toBe('won');
     expect(spots(again)).toEqual(spots(game));
-    expect(marksOf(game).map((m) => m.stamp)).toEqual(SOLUTIONS[id].map((s) => readStamp(s.points, STAMP_IDS)!.id));
+    expect(marksOf(game).flatMap((m) => m.stamp ?? [])).toEqual(SOLUTIONS[id].filter((s) => !s.cut).map((s) => readStamp(s.points, STAMP_IDS)!.id));
   });
 
   it('say which shape goes where, and notice when it is there', () => {

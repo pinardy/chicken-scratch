@@ -6,14 +6,14 @@ const DREGS = 1e-6;
 
 /**
  * The ink on a level with an `inkLimit`: one pot, shared by every shape in the attempt, whatever ink
- * each is drawn with.
+ * each is drawn with. Only drops of ink on the board can fill it up again, and then beyond where it began.
  *
  * A line costs the length of the shape it turns into, so ink spent is weight gained and a shaky hand
  * pays nothing extra. That means measuring the smoothed line (`smooth`) as it grows, not the raw path of
  * the pointer: otherwise the gauge would show one price while drawing and another afterwards.
  */
 export class InkPot {
-  /** Spent on finished shapes. Never given back, even if the shape leaves the board. */
+  /** Spent on finished shapes, less what has been poured in. Never given back, even if the shape leaves the board. */
   private spent = 0;
   /** What the line in progress costs so far. Undo sets it when it draws a line again. */
   pending = 0;
@@ -81,6 +81,11 @@ export class InkPot {
   /** Some more ink is poured in, up to what the pot holds. No level does this, but the endless climb does. */
   refill(metres: number): void {
     this.spent = Math.max(0, this.spent - metres);
+  }
+
+  /** The same out of a drop on the board (see drops.ts). All of it goes in, however much there is by then. */
+  pour(metres: number): void {
+    this.spent -= metres;
   }
 
   /** The line was given up, so its ink goes back in the pot. */

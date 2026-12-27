@@ -5,7 +5,6 @@ import { isIcy } from '../coat';
 import { isCart } from '../carts';
 import type { Pose } from '../engine';
 import { currentOutfit } from '../flock';
-import { isFollower } from '../followers';
 import { isGatePiece } from '../gates';
 import { isHub } from '../gears';
 import { hatches } from '../hatching';
@@ -14,6 +13,7 @@ import { isMill } from '../mills';
 import { isOneway } from '../oneway';
 import { isCorn } from '../popcorn';
 import { isTurnstile } from '../turnstile';
+import { isOnFeet } from '../walkers';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
 import { paintSpotlight } from './beam';
@@ -62,12 +62,12 @@ function skinOf(def: PieceDef): Skin {
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
  * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, daynight.ts, belts.ts, burrow.ts, mushrooms.ts, crate.ts, glass.ts, fire.ts,
- * airship.ts, mill.ts, turnstile.ts, gears.ts, cart.ts, sling.ts, snips.ts, mole.ts, geyser.ts, bubbles.ts, whirl.ts, rocket.ts, lift.ts, scales.ts, animals.ts, hush.ts, follower.ts, bees.ts, bell.ts, beam.ts, hatching.ts, vine.ts, grain.ts, paint.ts, keys.ts, zip.ts and popcorn.ts, and live.ts for stars).
+ * airship.ts, drops.ts, mill.ts, turnstile.ts, gears.ts, cart.ts, sling.ts, snips.ts, mole.ts, geyser.ts, bubbles.ts, whirl.ts, bellows.ts, rocket.ts, lift.ts, scales.ts, animals.ts, hush.ts, follower.ts, bees.ts, bell.ts, beam.ts, hatching.ts, vine.ts, grain.ts, paint.ts, keys.ts, zip.ts and popcorn.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
-  if (def.silo) return null;
+  if (def.silo || def.inkDrop) return null;
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.mushroom || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
-  if (def.firefly || def.blooms || def.soars || isLock(def) || def.cable || def.dye || def.vine || def.bees || def.bell || def.bud || isBeltPiece(def) || isFollower(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.cannon || def.geyser || def.wand || def.whirl || def.rocket || def.lift || def.scale || isHub(def) || isAnimal(def.shape)) return null;
+  if (def.firefly || def.blooms || def.soars || isLock(def) || def.cable || def.dye || def.vine || def.bees || def.bell || def.bud || isBeltPiece(def) || isOnFeet(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.cannon || def.geyser || def.wand || def.whirl || def.bellows || def.rocket || def.lift || def.scale || isHub(def) || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';
 }
 

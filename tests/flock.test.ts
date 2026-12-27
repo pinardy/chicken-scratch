@@ -25,8 +25,8 @@ function withStars(n: number): Progress {
   for (let i = 0; n > 0; i++, n -= 3) p[levels[i].id] = { stars: Math.min(3, n), time: 5, shapes: 1 };
   return p;
 }
-/** What stars buy. The rest takes feathers. */
-const starry = ITEMS.filter((i) => !i.feathers);
+/** What stars buy. The rest takes feathers or golden eggs. */
+const starry = ITEMS.filter((i) => !i.feathers && !i.eggs);
 const fixed = starry.filter((i) => i.stars !== 'all');
 const names = (stars: number) => ITEMS.filter((i) => isEarned(i, stars, levels)).map((i) => i.id);
 
@@ -120,8 +120,8 @@ describe('saved outfit', () => {
   it('is kept while it is unlocked', () => {
     const outfit = { breed: 'barred', hat: 'daisy' };
     expect(validOutfit(outfit, 28, levels)).toEqual(outfit);
-    for (const b of BREEDS)
-      for (const h of HATS.filter((hat) => !hat.feathers)) expect(validOutfit({ breed: b.id, hat: h.id }, ALL, levels)).toEqual({ breed: b.id, hat: h.id });
+    for (const b of BREEDS.filter((breed) => !breed.eggs))
+      for (const h of HATS.filter((hat) => !hat.feathers && !hat.eggs)) expect(validOutfit({ breed: b.id, hat: h.id }, ALL, levels)).toEqual({ breed: b.id, hat: h.id });
   });
 
   it('falls back, half by half, when it is locked or unknown', () => {

@@ -148,6 +148,9 @@ describe('a run written down', () => {
       [['r', 0, 0, -1]],
       [['x', 0, 0, 0, 1]],
       [['t', 0, 0, Infinity]],
+      [['c', 0, 0, 1, 2, 3]],
+      [['w', 0, 0, 1]],
+      [['l', 0, 0, 'x', 1]],
     ];
     for (const packed of junk) expect(() => expect(unpack(packed, inks), JSON.stringify(packed).slice(0, 60)).toBeNull()).not.toThrow();
   });

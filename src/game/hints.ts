@@ -1,8 +1,9 @@
 import { dist } from './geometry';
 import { INK_CHOICES } from './inks';
 import { reflect } from './mirror';
-import { alike, endsOf, marksOf, pullMark, scribbled, type Mark } from './marks';
+import { alike, endsOf, isMarked, marksOf, pullMark, scribbled, type Mark } from './marks';
 import type { ScriptedShape } from './solutions/shapes';
+import { placedAs } from './placing';
 import { readStamp, turnText } from './stamps';
 import { sideAfter } from './tilt';
 import type { LevelDef, Vec } from './types';
@@ -51,14 +52,24 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
   // And neither the sun nor the moon waits.
   // The pan of a pair of scales that a shape is drawn into is somewhere else a moment later.
   // And jelly takes its time to get through a gap, and to where somebody can land on it.
-  const timed = level.tune !== undefined || level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.daynight !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom || p.cannon || p.shape.kind === 'dog' || p.pours || p.bud || p.scale || p.jelly);
+  // And bellows have to be full before the next thing lands on them.
+  // And somebody who walks in her sleep doesn't wait for a bridge.
+  // And a cut or a whistle is all about the right moment.
+  // And there is no ink for a line until something has fetched the drop for it.
+  const timed = script.some((s) => s.cut || s.whistle) || level.tune !== undefined || level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.daynight !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom || p.cannon || p.shape.kind === 'dog' || p.pours || p.bud || p.scale || p.jelly || p.bellows || p.inkDrop || p.walks)
+    // Whom a whirlwind drops on a wand is off in a bubble before long.
+    || (level.pieces.some((p) => p.whirl) && level.pieces.some((p) => p.wand));
   // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
-  const brief = inks.includes('vanish');
+  // So does ink that comes a second time.
+  const brief = inks.includes('vanish') || inks.includes('echo');
   return script.map((s, i) => ({
     ...(s.pull && pullMark(level, s.pull.sling ?? 0, s.pull.to)),
+    ...(s.cut && { cut: s.cut }),
+    ...(s.whistle && { whistle: s.whistle }),
+    ...(s.place && { place: s.place }),
     points: s.points,
-    ...(level.mirror && !s.pull && { twin: reflect(s.points) }),
+    ...(level.mirror && s.points.length > 0 && { twin: reflect(s.points) }),
     ...endsOf(level, s.points, inks[i]),
     stamp: level.stamps && readStamp(s.points, level.stamps)?.id,
     ink: inks[i],
@@ -94,6 +105,10 @@ export type Todo =
   | { type: 'draw'; at: number; due?: number }
   /** Let go of a slingshot, as number `at` says. */
   | { type: 'pull'; at: number }
+  /** Cut through something or whistle, as number `at` says, at its moment if it has one. */
+  | { type: 'cut' | 'whistle'; at: number; due?: number }
+  /** Put a piece where number `at` says. */
+  | { type: 'place'; at: number }
   /** Put pins here, through what has been drawn. */
   | { type: 'pin'; pins: Vec[] }
   /** Tip the board, as is said with number `at`. */
@@ -122,15 +137,18 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
   for (const mark of marksOf(attempt)) {
     // In any order: three dabs can be done from right to left as well.
     const i = left.findIndex((k) => alike(plan[k], mark));
-    // But what is shot needs everything that comes before it.
-    if (i < 0 || ((mark.pull || ((mark.stamp || mark.ends) && plan[left[i]].at > plan[left[0]].at)) && i > 0)) return { type: 'restart' };
+    // Until it all starts, what has been put in the wrong place can be put in another.
+    const elsewhere = i < 0 && mark.place && status === 'ready' ? left.find((k) => plan[k].place) : undefined;
+    if (elsewhere !== undefined) return doing(plan, elsewhere);
+    // But what is shot needs everything that comes before it, and so does what is cut or whistled at.
+    if (i < 0 || ((mark.pull || mark.cut || mark.whistle || ((mark.stamp || mark.ends) && plan[left[i]].at > plan[left[0]].at)) && i > 0)) return { type: 'restart' };
     placed.push(...left.splice(i, 1));
   }
-  if (attempt.eraser) return nextWithEraser(plan, attempt, left, placed);
+  if (attempt.eraser) return nextWithEraser(plan, attempt, left, placed.filter((k) => plan[k].points.length > 0));
   // Where the board is held for the player, all of it belongs there before they let go.
-  const held = level.pins !== undefined;
+  const held = level.pins !== undefined || level.placing !== undefined;
   if (held && status !== 'ready') return { type: 'restart' };
-  const free = [...pins];
+  const free = pins.filter((pin) => !pin.built);
   const missing = plan.flatMap((p, i) => (left.includes(i) ? [] : p.pins)).filter((at) => {
     const i = free.findIndex((pin) => dist(pin.at, at) < SAME_PIN);
     if (i >= 0) free.splice(i, 1);
@@ -139,16 +157,20 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
   if (missing.length) return free.length ? { type: 'restart' } : { type: 'pin', pins: missing };
   const tip = nextTip(plan, attempt, Math.max(...placed));
   if (tip) return tip;
+  // Once it has started, it is too late to say where.
+  if (left.length && plan[left[0]].place && status !== 'ready') return { type: 'restart' };
   if (left.length) {
     const { wait } = plan[left[0]];
     if (wait === undefined || !placed.length) return doing(plan, left[0]);
     const due = Math.max(1, (attempt.inputs.at(-1)?.step ?? 0) + Math.round(wait * 60));
     // Ink that should have been there still may be gone by now.
     const gone = attempt.shapes.some((d) => d.gone && d.goes !== undefined && d.goes > due);
-    if (gone || (attempt.steps > due + TOO_LATE && attempt.settledFor === 0)) return { type: 'restart' };
-    return { type: 'draw', at: left[0], due };
+    // And what should have been there before an echo is too late once that has come.
+    const echoed = (attempt.echoes?.last ?? 0) > due;
+    if (gone || echoed || (attempt.steps > due + TOO_LATE && attempt.settledFor === 0)) return { type: 'restart' };
+    return doing(plan, left[0], due);
   }
-  return { type: held ? 'letGo' : 'restart' };
+  return { type: held || status === 'ready' ? 'letGo' : 'restart' };
 }
 
 /** The board still has to be tipped after that shape, or null if that has been done, or there is no need to. */
@@ -173,7 +195,13 @@ function nextTip(plan: Planned[], { inputs, tilt, settledFor }: Attempt, at: num
   return settledFor > GONE_STILL ? { type: 'restart' } : { type: 'tip', at };
 }
 
-const doing = (plan: Planned[], at: number): Todo => ({ type: plan[at].pull ? 'pull' : 'draw', at });
+/** Do what number `at` says, once `due` steps have run if it has to wait for its moment. */
+function doing(plan: Planned[], at: number, due?: number): Todo {
+  const { pull, place, cut, whistle } = plan[at];
+  if (pull && due === undefined) return { type: 'pull', at };
+  if (place) return { type: 'place', at };
+  return { type: cut ? 'cut' : whistle ? 'whistle' : 'draw', at, ...(due !== undefined && { due }) };
+}
 
 /**
  * Every flag begins anew, on whatever is left of what came before. How she got there is of no interest any more, but a
@@ -181,7 +209,7 @@ const doing = (plan: Planned[], at: number): Todo => ({ type: plan[at].pull ? 'p
  */
 function nextWithFlags(plan: Planned[], attempt: Attempt): Todo {
   const reached = attempt.flags!.reached;
-  const before = attempt.inputs.slice(0, attempt.stops.at(-1)?.at ?? 0).filter((input) => input.type === 'shape' || input.type === 'shot').length;
+  const before = attempt.inputs.slice(0, attempt.stops.at(-1)?.at ?? 0).filter(isMarked).length;
   let left = plan.map((_, i) => i).filter((i) => plan[i].flag >= reached);
   for (const [n, mark] of marksOf(attempt).entries()) {
     const i = left.find((k) => alike(plan[k], mark));
@@ -215,14 +243,14 @@ function nextWithEraser(plan: Planned[], { shapes: drawn, inputs, steps, settled
   const since = next.time - (todo[i - 1]?.time ?? 0);
   const due = Math.max(1, (inputs.at(-1)?.step ?? 0) + Math.round(since * 60));
   if (steps > due + TOO_LATE && settledFor === 0) return { type: 'restart' };
-  if (!next.rub) return { type: 'draw', at: next.at, due };
+  if (!next.rub) return doing(plan, next.at, due);
   return { type: 'rub', at: next.at, drawn: placed.indexOf(next.at), due };
 }
 
 /** What is left of the hint once the player has drawn, pinned or rubbed out something with the outline in view. */
 export function afterInput(next: Todo): Step | null {
-  if (next.type === 'draw') return next.due === undefined ? 'more' : 'where';
-  if (next.type === 'pull' || next.type === 'watch') return 'more';
+  if (next.type === 'draw' || next.type === 'cut' || next.type === 'whistle') return next.due === undefined ? 'more' : 'where';
+  if (next.type === 'pull' || next.type === 'place' || next.type === 'watch') return 'more';
   return next.type === 'pin' || next.type === 'rub' || next.type === 'tip' ? 'where' : null;
 }
 
@@ -230,7 +258,7 @@ export function afterInput(next: Todo): Step | null {
 export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
   switch (next.type) {
     case 'restart':
-      return next.flag ? 'One way that works goes on from the last flag.' : 'One way that works starts from an empty board.';
+      return next.flag ? 'One way that works goes on from the last flag.' : level.placing ? `One way that works puts ${placedAs(level)} somewhere before letting go.` : 'One way that works starts from an empty board.';
     case 'watch':
       return 'Now watch. The next one is for when the flag is up.';
     case 'tip':
@@ -241,6 +269,12 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
       return 'Now tap the marked shape to rub it out.';
     case 'pull':
       return 'Pull the slingshot back to the ring, then let go.';
+    case 'cut':
+      return 'Take the knife, then swipe along the dashes to cut through what is there.';
+    case 'whistle':
+      return 'Tap what is inside the ring to whistle at it.';
+    case 'place':
+      return `Put ${placedAs(level)} inside the ring, then press Let\u00a0go.`;
     case 'pin':
       return next.pins.length > 1 ? 'Tap your shape inside each ring to pin it there.' : 'Tap your shape inside the ring to pin it there.';
     case 'draw': {
@@ -270,11 +304,15 @@ function sayTips(tips: Array<{ after: number; to: number }>): string {
 export const WAIT_TO_RUB = 'Now wait. It all stops when it is time to rub the marked shape out.';
 export const WAIT_TO_DRAW = 'Now wait. It all stops when it is time for the next one.';
 
+export const WAIT_TO_ACT = 'Now wait. It all stops when the moment has come.';
+
 /** And while there is nothing in the pouch yet. */
 export const WAIT_TO_PULL = 'Now wait until something lies in the pouch of the slingshot.';
 
 /** What to say when one shape is in place and another is to follow. */
-export function sayMore(plan: Planned[], next: Todo, done?: 'rub' | 'shot' | 'tip'): string {
+export function sayMore(plan: Planned[], next: Todo, done?: 'rub' | 'shot' | 'tip' | 'cut' | 'whistle' | 'place'): string {
+  if (next.type === 'cut' || next.type === 'whistle' || next.type === 'place') return `Good. Next comes ${next.type === 'cut' ? 'the knife' : next.type === 'whistle' ? 'the whistle' : 'something to put in its place'}.`;
+  if (done === 'cut' || done === 'whistle' || done === 'place') return 'Good. There is more to do after that.';
   if (done === 'tip') return 'That is the way. When that has done its work, there is another to draw.';
   if (done === 'rub') return 'That one is gone. Now there is another to draw.';
   if (next.type === 'pull') return done === 'shot' ? 'And off it goes. The slingshot has more to do after that.' : 'That one is in place. Now it is up to the slingshot.';
@@ -292,6 +330,12 @@ export function describe(plan: Planned[], next: Todo): string {
     const { from, to } = plan[next.at].pull!;
     return `Pull the pouch from ${place(from)} back to ${place(to)}.`;
   }
+  if (next.type === 'cut') {
+    const { from, to } = plan[next.at].cut!;
+    return `Take the knife and swipe from ${place(from)} to ${place(to)}.`;
+  }
+  if (next.type === 'whistle') return `Whistle at what is at ${place(plan[next.at].whistle!)}.`;
+  if (next.type === 'place') return `Put it at ${place(plan[next.at].place!)}.`;
   if (next.type !== 'draw' && next.type !== 'rub') return '';
   const { points, pins, stamp } = plan[next.at];
   const pose = stamp && readStamp(points, [stamp]);

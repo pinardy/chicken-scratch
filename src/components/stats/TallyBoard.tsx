@@ -7,7 +7,7 @@ import { figuresOf, loadSources, nextToFill, type Figures, type Share } from '..
 import { clearStats } from '../../stats/store';
 import { CAUSE_TEXT, dayText, greeting, inkText, numberText, sinceText, timeText, times } from '../../stats/words';
 import { HenPicture, useOutfit } from '../Hen';
-import { BackIcon, FeatherIcon, Star } from '../icons';
+import { BackIcon, FeatherIcon, GoldenEggIcon, Star } from '../icons';
 import { InkSwatch } from '../InkChip';
 import { PaperDialog } from '../PaperDialog';
 import { useToday } from '../useToday';
@@ -112,6 +112,7 @@ function SoFar({ f }: { f: Figures }) {
     ['Stars', f.stars, <Star key="i" on size={20} />],
     ['Levels solved', f.solved, null],
     ['Feathers', f.feathers, <FeatherIcon key="i" on size={22} />],
+    ['Golden eggs', f.eggs, <GoldenEggIcon key="i" size={20} />],
     ['Stickers', f.stickers, null],
   ];
   const along = [

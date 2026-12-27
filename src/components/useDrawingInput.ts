@@ -39,6 +39,10 @@ interface Options {
   erasing?: boolean;
   /** Called when a shape has been rubbed out. */
   onRub?: () => void;
+  /** The knife is in hand: a swipe cuts what it crosses, once the finger comes up. */
+  cutting?: boolean;
+  /** Called when something has been cut. */
+  onCut?: () => void;
 }
 
 /**
@@ -47,7 +51,7 @@ interface Options {
  * begun too near a shape does it no harm.
  * Spread the result onto the live canvas.
  */
-export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, erasing, onRub }: Options) {
+export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, erasing, onRub, cutting, onCut }: Options) {
   // Whoever can draw is playing, whichever board it is.
   usePlayClock();
   const drawingPointer = useRef<number | null>(null);
@@ -120,11 +124,28 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
     else if (done === 'denied') deny(at);
   };
 
+  /** The knife comes up. A swipe that went through nothing is as good as none. */
+  const slash = ({ from, to }: { from: Vec; to: Vec }, commit: boolean) => {
+    overlayRef.current.slice = undefined;
+    if (!commit) return;
+    if (game.cut(from, to)) {
+      sfx.cut();
+      onCut?.();
+    } else if (game.canCut) deny(to);
+  };
+
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (drawingPointer.current !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
     boardRect.current = null;
     const p = toWorld(e.clientX, e.clientY, e.currentTarget);
     const mouse = e.pointerType === 'mouse';
+    if (cutting) {
+      drawingPointer.current = e.pointerId;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      onStart();
+      overlayRef.current.slice = { from: p, to: p };
+      return;
+    }
     if (erasing) {
       drawingPointer.current = e.pointerId;
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -158,13 +179,18 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
 
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (drawingPointer.current === null && e.pointerType === 'mouse' && game.slings) {
-      const cursor = !erasing && game.slings.gripAt(toWorld(e.clientX, e.clientY, e.currentTarget)) >= 0 ? 'grab' : '';
+      const cursor = !erasing && !cutting && game.slings.gripAt(toWorld(e.clientX, e.clientY, e.currentTarget)) >= 0 ? 'grab' : '';
       if (e.currentTarget.style.cursor !== cursor) e.currentTarget.style.cursor = cursor;
     }
-    if (drawingPointer.current === null && e.pointerType !== 'touch' && game.eraser) {
+    if (drawingPointer.current === null && e.pointerType !== 'touch' && game.eraser && !cutting) {
       show(toWorld(e.clientX, e.clientY, e.currentTarget), erasing ? MOUSE_WIPE : MOUSE_REACH);
     }
     if (drawingPointer.current !== e.pointerId) return;
+    const { slice } = overlayRef.current;
+    if (slice) {
+      overlayRef.current.slice = { from: slice.from, to: toWorld(e.clientX, e.clientY, e.currentTarget) };
+      return;
+    }
     // Coalesced events keep fast strokes smooth on high-rate touch screens.
     const native = e.nativeEvent;
     const batch = typeof native.getCoalescedEvents === 'function' ? native.getCoalescedEvents() : [];
@@ -185,6 +211,8 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
   const finish = (e: ReactPointerEvent<HTMLCanvasElement>, commit: boolean) => {
     if (drawingPointer.current !== e.pointerId) return;
     drawingPointer.current = null;
+    const { slice } = overlayRef.current;
+    if (slice) return slash(slice, commit);
     const tapped = tap.current;
     tap.current = null;
     // A tap with the eraser that met nothing at all.

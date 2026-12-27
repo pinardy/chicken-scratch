@@ -64,6 +64,12 @@ export const MOST = {
   fireflies: 6,
   blooms: 8,
   jellies: 5,
+  walkers: 4,
+  bellows: 3,
+  inkDrops: 8,
+  /** Lines that are there from the start, and the points of each. */
+  sketch: 6,
+  sketchPoints: 24,
   flip: 4,
   stamps: 8,
   mud: 4,
@@ -192,6 +198,12 @@ export const NUM = {
   /** Which of the signs a key and its lock have. */
   sign: { min: 1, max: 4, per: 1 },
   jelly: { min: 1, max: 10, per: 10 },
+  /** Negative is to the left. Nobody walks at 0. */
+  walks: { min: -2, max: 2, per: 10 },
+  bellowsReach: { min: 1, max: 8, per: 10 },
+  bellowsForce: { min: 1, max: 40, per: 10 },
+  /** Metres of line in a drop. */
+  inkDrop: { min: 0.5, max: 10, per: 10 },
   storm: { min: 2, max: 20, per: 10 },
   /** How long a day or a night is. */
   dayLasts: { min: 1, max: 30, per: 10 },
@@ -201,6 +213,10 @@ export const NUM = {
   floodSpeed: { min: 0.05, max: 3, per: 100 },
   floodAfter: { min: 0, max: 60, per: 10 },
   erasers: { min: 1, max: 6, per: 1 },
+  knives: { min: 1, max: 9, per: 1 },
+  whistles: { min: 1, max: 9, per: 1 },
+  /** How long there is to look before it comes in. */
+  fog: { min: 1, max: 20, per: 10 },
   /** Width and height of zones, chicken wire and ponds. */
   area: { min: 0.3, max: 14, per: 1000 },
   tilt: { min: 5, max: 170, per: 10 },

@@ -4,6 +4,7 @@ import { describeBees } from '../game/bees';
 import { describeBells } from '../game/bells';
 import { describeDominoes, isRowGoal } from '../game/dominoes';
 import { describeBelts } from '../game/belts';
+import { describeDrops } from '../game/drops';
 import { describeBurrows } from '../game/burrows';
 import { describeCarts } from '../game/carts';
 import { describeCircuits } from '../game/circuits';
@@ -33,7 +34,10 @@ import { describeTurnstiles } from '../game/turnstile';
 import { describeRockets } from '../game/rockets';
 import { describeMirror } from '../game/mirror';
 import { describeBubbles } from '../game/bubbles';
+import { describeBellows } from '../game/bellows';
+import { describeWalkers } from '../game/walkers';
 import { describeWhirls } from '../game/whirl';
+import { describeWhistle } from '../game/whistle';
 import { describeGeysers } from '../game/geyser';
 import { describeCannons } from '../game/cannon';
 import { describeMoles } from '../game/mole';
@@ -42,6 +46,7 @@ import { describePigs } from '../game/pig';
 import { describeHerd } from '../game/herd';
 import { describeHush } from '../game/hush';
 import { describeKeys } from '../game/keys';
+import { describePlacing, placedAs, placingNote } from '../game/placing';
 import { describePlanets } from '../game/planets';
 import { describePopcorn } from '../game/popcorn';
 import { describeCans } from '../game/cans';
@@ -49,6 +54,7 @@ import { describeVines } from '../game/vines';
 import { describeCrows } from '../game/crow';
 import { describeGoats } from '../game/goat';
 import { describeSlings } from '../game/sling';
+import { describeKnife } from '../game/knife';
 import { describeSnips } from '../game/snips';
 import { describeStamps } from '../game/stamps';
 import { describeTilt } from '../game/tilt';
@@ -56,12 +62,14 @@ import { describeTractors } from '../game/tractor';
 import { describeMud } from '../game/mud';
 import { describeMushrooms } from '../game/mushrooms';
 import { describeSnow } from '../game/snow';
+import { describeFog } from '../game/fog';
 import { describeFoxes } from '../game/foxes';
 import { describeGliders } from '../game/glider';
 import { INK_CHOICES, isRope } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { inkLook } from '../game/render/theme';
 import { describeUpside } from '../game/upside';
+import { describeEcho } from '../game/echo';
 import { LASTS } from '../game/vanish';
 import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
@@ -74,6 +82,8 @@ import { BossPlaque, BossTag } from './Boss';
 import { Confetti, useCheering } from './Confetti';
 import { DominoCount } from './DominoCount';
 import { EraserStat, eraserNote, useEraser } from './Eraser';
+import { FogExtra, FogTold, fogNote, useSingleLook } from './Fog';
+import { KNIFE_NOTE, KnifeStat, useKnife } from './Knife';
 import { FastForwardButton, useFastForward } from './FastForward';
 import { HeartButton } from './Heart';
 import { HintNote } from './HintNote';
@@ -98,12 +108,14 @@ import { TuneStrip } from './Tune';
 import { useDrawingInput } from './useDrawingInput';
 import { useGameLoop } from './useGameLoop';
 import { useHint } from './useHint';
+import { usePlacing } from './usePlacing';
 import { useLookAround } from './useLookAround';
 import { useNoteSpot } from './useNoteSpot';
 import { useRace } from './race/useRace';
 import { ownAttempt, useReplay } from './useReplay';
 import { useStamps } from './useStamps';
 import { UNDO_LABEL, useUndo } from './useUndo';
+import { WHISTLE_NOTE, WhistleStat, useWhistle } from './Whistle';
 
 /** What sets the daily puzzle apart: its date and twist, and what the win card says about the days. */
 interface Daily {
@@ -188,12 +200,13 @@ function pinNote(level: LevelDef, shapes: number, pinsLeft: number, loaded: bool
 const LONG_GOAL = 50;
 
 /** What to suggest once the board has gone still without a win. */
-function settledNote({ inkOut, drawn, eraser, slings, flags }: Game, canGoToFlag: boolean, price?: string): string {
+function settledNote({ inkOut, drawn, eraser, knife, slings, flags }: Game, canGoToFlag: boolean, price?: string): string {
   if (slings?.loaded) return `Everything has settled. Pull the slingshot, ${inkOut ? '' : 'draw another shape, '}undo or restart.`;
   if (flags?.reached && !inkOut) {
     return canGoToFlag ? 'Everything has settled. Draw another shape, undo the last, or go back to the flag.' : 'So far, so good. Look around for what comes next, then draw.';
   }
   if (price) return `Everything has settled. Draw another shape, or go back: undo and restart cost ${price} each.`;
+  if (knife?.left && drawn.some((d) => !d.gone)) return `Everything has settled. Cut through something, ${inkOut ? '' : 'draw another shape, '}undo or restart.`;
   if (eraser?.left && drawn.some((d) => !d.gone)) return `Everything has settled. Tap a shape to rub it out, ${inkOut ? '' : 'draw another, '}undo the last, or restart.`;
   if (inkOut) return 'Out of ink. Undo a shape to get its ink back, or restart.';
   return 'Everything has settled. Draw another shape, undo the last, or restart.';
@@ -229,7 +242,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   const { onMove, onAgain, onFlag } = gauntlet ?? {};
   useEffect(() => {
     if (!game.playback) onMove?.(game);
-  }, [game, hud.status, hud.shapes, hud.pins, hud.rubs, hud.shots, onMove]);
+  }, [game, hud.status, hud.shapes, hud.pins, hud.rubs, hud.shots, hud.acts, hud.placed, onMove]);
 
   const restart = useCallback(() => {
     if (final && ownAttempt(game).status === 'won') return;
@@ -237,7 +250,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     if (!again) return;
     if (game.drawn.length && ownAttempt(game).status !== 'won') onGoBack?.(false);
     // A retry usually repeats the plan, so it opens with the ink this attempt began with.
-    setInk((picked) => ownAttempt(game).drawn[0]?.ink ?? picked);
+    setInk((picked) => ownAttempt(game).shapes[0]?.ink ?? picked);
     bestAtStart.current = best;
     featherAtStart.current = feather;
     const fresh = new Attempt(again);
@@ -247,7 +260,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
 
   const { undo, last, toFlag, canGoToFlag, told, rewinding } = useUndo(
     game,
-    `${hud.status} ${hud.shapes} ${hud.pins} ${hud.rubs} ${hud.shots} ${hud.flags}`,
+    `${hud.status} ${hud.shapes} ${hud.pins} ${hud.rubs} ${hud.shots} ${hud.acts} ${hud.placed} ${hud.flags}`,
     useCallback(
       (next: Attempt, flag: boolean) => {
         setInk(next.inkPick);
@@ -269,6 +282,8 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     pins: hud.pins,
     rubs: hud.rubs,
     tips: hud.tips,
+    acts: hud.acts,
+    placed: hud.placed,
     loaded: hud.loaded,
     flags: hud.flags,
     settled: hud.settled,
@@ -298,12 +313,14 @@ export default function GameScreen({ level, number, custom, journey, best, feath
 
   // ---- pin levels: the board is held still until the player lets go
   const pinsLeft = (level.pins ?? 0) - hud.pins;
-  const held = !replay.playing && level.pins !== undefined && (hud.status === 'ready' || hud.waiting);
+  const held = !replay.playing && (level.pins !== undefined || game.placing !== null) && (hud.status === 'ready' || hud.waiting);
   const letGo = useCallback(() => {
     if (game.start()) sfx.letGo();
   }, [game]);
 
   const eraser = useEraser(game, hud);
+  const knife = useKnife(game, hud, eraser);
+  const whistle = useWhistle(game, { status: hud.status, overlayRef, boardRect, busy: held, tool: eraser.on ? eraser : knife.on ? knife : null });
 
   // ---- boards taller than the screen
   const tall = game.height > BOARD_H;
@@ -346,6 +363,8 @@ export default function GameScreen({ level, number, custom, journey, best, feath
       else if ((e.key === 'h' || e.key === 'H') && !gauntlet?.noHint) hint.ask();
       else if (!over && inkForKey(e.key, inks)) setInk(inkForKey(e.key, inks)!);
       else if (e.key === 'Escape' && eraser.on) eraser.toggle();
+      else if (e.key === 'Escape' && knife.on) knife.toggle();
+      else if (e.key === 'Escape' && whistle.on) whistle.toggle();
       else if (e.key === 'Escape' && hint.on && !over) hint.close();
       else if (e.key === 'Escape') {
         // Going back may bring up a question, and the same press would close that again.
@@ -355,7 +374,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [game, restart, undo, toFlag, onBack, onNext, result, letGo, inks, over, hint, eraser, gauntlet?.noHint]);
+  }, [game, restart, undo, toFlag, onBack, onNext, result, letGo, inks, over, hint, eraser, knife, whistle, gauntlet?.noHint]);
 
   // Once the player has read the hint and started drawing, get it out of the way.
   const onStart = () => {
@@ -368,11 +387,16 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     onStart,
     erasing: eraser.on,
     onRub: eraser.rubbed,
+    cutting: knife.on,
+    onCut: knife.cut,
   });
 
   // ---- levels with ready-made shapes instead of drawing
   const hands = useStamps(game, { overlayRef, boardRect, liveRef, ink, over, onStart });
   const stampsNote = stampNote(game, hands, hud);
+
+  // ---- levels where the hen is put somewhere instead
+  const putting = usePlacing(game, { overlayRef, boardRect, onStart: hint.hush, ready: hud.status === 'ready' && !over });
 
   const backTo = custom?.back ?? (journey ? 'Journey' : 'Levels');
   const before = bestAtStart.current;
@@ -384,7 +408,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
     (result.stars > before.stars || (result.stars === before.stars && result.time < before.time - 0.05));
 
   const cheering = useCheering(game, result !== null) && !replay.over;
-  const cheer = house ? house.cheer : journey?.milestone ? 'burst' : result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
+  const cheer = house ? house.cheer : journey?.milestone || result?.golden ? 'burst' : result && cheerFor(result.stars, before?.stars, newBest, result.bonus === true && !featherAtStart.current);
 
   // One note at a time sits at the top of the board. It floats over the scene, so showing or
   // hiding it never moves anything else on screen.
@@ -395,14 +419,24 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   else if (tilt.device.note) note = { kind: 'info', text: tilt.device.note };
   else if (flagNote) note = { kind: 'info', text: flagNote };
   else if (eraser.on) note = { kind: 'info', text: eraserNote(level.inkLimit) };
+  else if (knife.on) note = { kind: 'info', text: KNIFE_NOTE };
+  else if (whistle.on) note = { kind: 'info', text: WHISTLE_NOTE };
   else if (stampsNote !== undefined) note = stampsNote === null ? null : { kind: 'info', text: stampsNote };
-  else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : hud.loaded ? ' or pull' : ''}\u00a0again,\u00a0or` };
+  else if (hud.golden && !hud.settled && !hud.waiting) note = { kind: 'info', text: 'A golden egg! Now solve the level, and it is yours.' };
+  else if (game.placing && held) note = { kind: 'info', text: placingNote(level, hud.placed !== '', hud.waiting) };
+  else if (game.placing && hud.settled && !gauntlet) note = { kind: 'info', text: `Everything has settled. Undo to put ${placedAs(level)} somewhere else, or restart.` };
+  else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : knife.usable ? ' or cut' : whistle.usable ? ' or whistle' : hud.loaded ? ' or pull' : ''}\u00a0again,\u00a0or` };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft, hud.loaded) };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : level.flood ? warnOfFlood(level.flood) : level.storm ? warnOfStorm(level.storm) : level.daynight ? warnOfNight(level.daynight) : 'Nothing moves until your first shape lands.') };
   else if (hud.settled) note = { kind: 'info', text: gauntlet ? gauntlet.settled(game) : settledNote(game, canGoToFlag, golf?.price) };
 
+  const aboutFog = level.fog !== undefined && note && fogNote(game, hud.look, hud.fogged, hud.shapes);
+  if (aboutFog) note = { kind: 'info', text: aboutFog };
+  const singleLook = useSingleLook(game, hud.fogged);
+
   const noteRef = useRef<HTMLParagraphElement>(null);
-  useNoteSpot(noteRef, game, hud.status === 'ready' && hud.shapes === 0 && note ? note.text : null, view.low);
+  // In fog it stays at the top, or it would tell where nothing is.
+  useNoteSpot(noteRef, game, hud.status === 'ready' && hud.shapes === 0 && !hud.fogged && note ? note.text : null, view.low);
 
   /** Ink golf and the gauntlet: what it costs to go back right now. */
   const price = golf?.price ? `costs ${golf.price}` : gauntlet?.price;
@@ -415,7 +449,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   );
 
   return (
-    <main className={`play${held ? ' play-held' : ''}${replay.playing ? ' play-replay' : replay.over ? ' play-replayed' : ''}${eraser.on ? ' play-erasing' : ''}${tall ? ' play-tall' : ''}`}>
+    <main className={`play${held ? ' play-held' : ''}${replay.playing ? ' play-replay' : replay.over ? ' play-replayed' : ''}${eraser.on ? ' play-erasing' : ''}${knife.on ? ' play-cutting' : ''}${whistle.on ? ' play-whistling' : ''}${tall ? ' play-tall' : ''}`}>
       <section className="panel">
         <div className="bar">
           <button className="btn btn-quiet btn-back" onClick={onBack} aria-label={backTo} title={`${backTo} (Esc)`}>
@@ -438,23 +472,23 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           {game.dominoes && level.win.some(isRowGoal) && <DominoCount all={game.dominoes.wanted.length} down={hud.tiles} />}
           {game.bells && game.bells.tune.length > 0 && <TuneStrip game={game} played={hud.tune} slips={hud.slips} won={result !== null && !replay.over} />}
         </div>
-        {inks.length > 1 ? (
+        {game.placing ? null : inks.length > 1 ? (
           <InkPicker inks={inks} picked={ink} onPick={setInk} disabled={over} />
         ) : (
           ink !== 'normal' && <InkChip ink={ink} />
         )}
 
         <TiltControls tilt={tilt} />
-        <StampTray game={game} hands={hands} ink={ink} wanted={hint.stamp} />
-        {house?.stats(spentRef, pinsLeft, { time: timeRef, eraser: eraser.total > 0 && <EraserStat eraser={eraser} /> })}
+        {!game.placing && <StampTray game={game} hands={hands} ink={ink} wanted={hint.stamp} />}
+        {house?.stats(spentRef, pinsLeft, { time: timeRef, eraser: <>{eraser.total > 0 && <EraserStat eraser={eraser} />}{knife.total > 0 && <KnifeStat knife={knife} />}{whistle.total > 0 && <WhistleStat whistle={whistle} />}</> })}
         {!house && <dl className="stats">
-          <div>
-            <dt>Shapes</dt>
-            <dd>{hud.shapes}</dd>
+          {(!game.placing || game.placing.star) && <div>
+            <dt>{game.placing?.star ? 'Star' : 'Shapes'}</dt>
+            <dd>{game.placing?.star ? hud.star ? 'Touched' : 'Not yet' : hud.shapes}</dd>
             <dd className="par">
-              <Star on size={13} /> {level.par.shapes} or fewer
+              <Star on size={13} /> {game.placing?.star ? 'touch it' : `${level.par.shapes} or fewer`}
             </dd>
-          </div>
+          </div>}
           <div>
             <dt>Time</dt>
             <dd ref={timeRef}>0.0 s</dd>
@@ -464,6 +498,8 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           </div>
           <PinStat pins={level.pins} left={pinsLeft} />
           {eraser.total > 0 && <EraserStat eraser={eraser} />}
+          {knife.total > 0 && <KnifeStat knife={knife} />}
+          {whistle.total > 0 && <WhistleStat whistle={whistle} />}
           <div className="stat-best">
             <dt>Best</dt>
             <dd>{best ? <Stars count={best.stars} size={17} /> : <span className="dash">Not solved</span>}</dd>
@@ -473,9 +509,9 @@ export default function GameScreen({ level, number, custom, journey, best, feath
 
         {held && (
           <button
-            className={`btn btn-primary let-go${hud.pins > 0 ? ' btn-nudge' : ''}`}
+            className={`btn btn-primary let-go${hud.pins > 0 || hud.placed ? ' btn-nudge' : ''}`}
             onClick={letGo}
-            disabled={hud.shapes === 0}
+            disabled={hud.shapes === 0 && !game.placing}
             title="Let go (Space)"
           >
             <LetGoIcon />
@@ -517,7 +553,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
         </div>
       </section>
 
-      {level.inkLimit !== undefined && <InkGauge ref={gaugeRef} limit={gauntlet?.pot ?? level.inkLimit} shared={gauntlet?.pot !== undefined} look={inkLook(ink)} />}
+      {level.inkLimit !== undefined && !game.placing && <InkGauge ref={gaugeRef} limit={gauntlet?.pot ?? level.inkLimit} shared={gauntlet?.pot !== undefined} look={inkLook(ink)} />}
 
       <section className="stage" ref={stageRef}>
         <div className="board" ref={boardRef}>
@@ -526,19 +562,22 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           <canvas
             ref={liveRef}
             className="board-layer board-live"
-            tabIndex={game.stamps ? 0 : undefined}
+            tabIndex={game.stamps || game.placing ? 0 : undefined}
             aria-label={[
               `Game board. ${level.goal}`,
               inks.length > 1
                 ? 'Pick an ink before each shape.'
                 : ink !== 'normal' && `You draw with ${INK_CHOICES[ink].label.toLowerCase()}.`,
               game.gliders && describeGliders(),
+              game.echoes && describeEcho(),
               game.vanish && `What you draw with vanishing ink is gone after ${LASTS} seconds.`,
               level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
-              game.stamps ? describeStamps(game.stamps) : 'Draw with a finger or the mouse.',
+              game.drops && describeDrops(game.drops),
+              game.placing ? describePlacing(game) : game.stamps ? describeStamps(game.stamps) : 'Draw with a finger or the mouse.',
               tall && `The board is ${game.height} metres tall, and only 14 of them are on screen. Look around with the Page Up and Page Down keys.`,
               game.flags && `There ${game.flags.flags.length === 1 ? 'is a flag' : `are ${game.flags.flags.length} flags`} on the way. If something goes wrong, you can go on from the last one that the hen got to.`,
               game.flood && describeFlood(game.flood),
+              level.fog !== undefined && describeFog(level.fog),
               game.storm && describeStorm(game.storm),
               game.daynight && describeDayNight(game.daynight, level),
               game.tilt && describeTilt(game.tilt),
@@ -570,6 +609,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               level.moon && describeMoon(),
               game.slings && describeSlings(game.slings),
               game.snips && describeSnips(game.snips),
+              level.knives && describeKnife(level.knives),
               game.mud && describeMud(),
               game.upside && describeUpside(game.upside),
               game.planets && describePlanets(game.planets),
@@ -584,7 +624,9 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.cannons && describeCannons(game.cannons),
               game.geysers && describeGeysers(game.geysers),
               game.bubbles && describeBubbles(game.bubbles),
+              game.walkers && describeWalkers(game.walkers),
               game.whirls && describeWhirls(game.whirls),
+              game.bellows && describeBellows(game.bellows),
               game.pigs && describePigs(game.pigs),
               game.herd && describeHerd(game.herd),
               game.hush && describeHush(game.hush),
@@ -593,14 +635,17 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.beams && describeBeams(game.beams),
               game.airships && describeAirships(game.airships),
               game.silos && describeSilos(game.silos),
+              level.golden && !level.golden.secret && 'A golden egg is hidden on it.',
+              level.whistles && describeWhistle(level.whistles),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs?.eggs[0] && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
             ]
               .filter(Boolean)
               .join(' ')}
-            {...drawing}
-            {...(!eraser.on && hands.board)}
+            {...whistle.around(drawing, onStart)}
+            {...(!eraser.on && !knife.on && hands.board)}
+            {...putting.board}
             {...(replay.playing && { onPointerDown: undefined, onClick: replay.stop })}
             style={rewinding ? { pointerEvents: 'none' } : undefined}
             onContextMenu={(e) => e.preventDefault()}
@@ -611,6 +656,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           {note && (
             <p ref={noteRef} className={`board-note board-note-${note.kind}`}>
               {note.text}
+              {level.fog !== undefined && <FogExtra game={game} look={hud.look} fogged={hud.fogged} />}
               {hud.waiting && !held && !rewinding && (
                 <button className="note-btn" onClick={letGo} title="Let go (Space)">
                   Let go
@@ -623,11 +669,21 @@ export default function GameScreen({ level, number, custom, journey, best, feath
             {told}
           </p>
           <p className="hidden-text" role="status">
-            {eraser.told}
+            {!over && hud.golden && 'You have found the golden egg. Solve the level to keep it.'}
+          </p>
+          <p className="hidden-text" role="status">
+            {eraser.told || putting.told}
+          </p>
+          <p className="hidden-text" role="status">
+            {knife.told}
+          </p>
+          <p className="hidden-text" role="status">
+            {whistle.told}
           </p>
           <p className="hidden-text" role="status">
             {!over && flagNote}
           </p>
+          {level.fog !== undefined && <FogTold look={hud.look} fogged={hud.fogged} over={over} />}
           {level.flood && (
             <p className="hidden-text" role="status">
               {!over && (hud.flood === 'rising' ? 'The water is coming up.' : hud.flood === 'full' && 'The water has stopped rising.')}
@@ -664,6 +720,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               note={
                 <>
                   {race.line}
+                  {level.fog !== undefined && singleLook() && <p className="race-line">One look at the board was enough.</p>}
                   {journey?.note ?? custom?.daily?.note}
                   <StickerRow ids={stickers} cheering={cheering} />
                 </>

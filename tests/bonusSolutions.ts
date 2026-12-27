@@ -1,3 +1,4 @@
+import { cut, place, whistle } from '../src/game/solutions/shapes';
 import { DEG } from '../src/game/geometry';
 import type { Vec } from '../src/game/types';
 import { loop, pull, stamp, tip, zigzag, type ScriptedShape } from './shapes';
@@ -1096,5 +1097,150 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[0.3, 9.1], [1.3, 8.4], [3.6, 8.4], [4.7, 9.1]] },
     { at: 0.5, points: [[3.3, 11.5], [4.9, 11.5]] },
     { at: 3, points: [[3.3, 12.5], [4.9, 12.5]] },
+  ],
+
+  // ---- bellows
+  'bellows-first': [{ at: 0, points: loop(1.3, 9, 0.5) }],
+  'bellows-pair': [0.8, 1.2, 1.6].flatMap((x) => [10.5, 11.2].map((y) => ({ at: 0, points: [[x, y]] }))),
+  'bellows-shield': [{ at: 0, points: [[2.75, 0.15], [4.2, 0.15], [4.2, 0.95], [2.75, 0.3]] }],
+  'bellows-twice': [{ at: 0, points: [[0.4, 12], [1.8, 12]], rub: 3 }, { at: 6.5, points: [[0.4, 12], [1.8, 12]] }],
+  'bellows-side': [{ at: 0, points: [[4, 0.15], [0.4, 0.15], [0.6, 2.7], [1.9, 1.2], [4, 0.25]] }],
+  'bellows-boss': [{ at: 0, points: [[4.1, 1.25], [8.1, 1.25]] }, { at: 0, points: [[0.4, 13.2], [2, 13.2]] }],
+
+  // ---- echo ink
+  'echo-come-again': [{ at: 0, points: [[2.15, 4], [2.65, 7.6]] }],
+  'echo-one-each': [{ at: 0, points: [[4.38, 9.85], [5.18, 9.85]] }],
+  'echo-spare-plank': [{ at: 0, points: [[3.35, 7.2], [3.35, 7.45], [6.85, 6.8]] }],
+  'echo-repeat': [{ at: 0, points: loop(2.9, 4.75, 0.35) }],
+  'echo-crow': [{ at: 0, points: [[3.5, 9.12], [4.45, 8.98]] }],
+  'echo-round': [
+    { at: 0, points: [[7.7, 10.6], [8.6, 10.6]] },
+    { at: 0.85, points: [[1.4, 10.6], [2.3, 10.6]] },
+  ],
+
+  // ---- ink drops
+  'drops-top-up': [
+    { at: 0, points: loop(2, 7, 0.21) },
+    { at: 1.6, points: loop(8.2, 7.3, 0.73) },
+  ],
+  'drops-rounds': [
+    { at: 0, points: [[0.3, 13.15], [0.7, 13.6]] },
+    { at: 11, points: [[6.02, 5.45], [8.78, 5.2]] },
+  ],
+  'drops-save-some': [
+    { at: 0, points: [[1.1, 0.7], [2.4, 0.7]] },
+    { at: 1.2, points: [[4.75, 3.7]] },
+    { at: 2, points: [[7.7, 0.9], [8.7, 0.9], [7.7, 1.2], [8.7, 1.2], [7.7, 1.5], [8.7, 1.5]] },
+  ],
+  'drops-penny': [
+    { at: 0, points: [[0.56, 0.8], [1.84, 0.8]] },
+    { at: 0.6, points: [[0.56, 1.1], [1.84, 1.1]] },
+    { at: 1.2, points: [[0.56, 1.4], [1.84, 1.4]] },
+    { at: 3.6, points: [[5.35, 6.7], [8.2, 6.3]] },
+  ],
+  'drops-rising': [
+    { at: 0, points: loop(0.9, 6, 0.21) },
+    { at: 4.6, points: loop(8, 1.8, 0.48) },
+    { at: 4.6, points: loop(8, 0.75, 0.3) },
+  ],
+  'drops-boss': [
+    { at: 0, points: [[1, 3.8]] },
+    { at: 0.6, points: [[0.4, 1.2], [1.6, 1.2]] },
+    { at: 3.5, points: [[5.2, 11.4], [6.8, 11.1]] },
+    { at: 9.8, points: [[5.92, 6], [8.8, 5.75]] },
+  ],
+
+  // ---- sleepwalking
+  'walk-to-bed': [{ at: 0, points: [[1.9, 6.3], [3.9, 7.7], [6.2, 6.3]] }],
+  'walk-wrong-way': [{ at: 0, points: loop(6.2, 6.9, 0.6) }],
+  'walk-upstairs': [{ at: 0, points: [[1.9, 0.8], [7, 3.45]] }],
+  // She meets the heap on her way back.
+  'walk-door': [
+    { at: 0, points: [[9.7, 2]] },
+    { at: 7.6, points: zigzag(2.7, 3.7, 0.9, 1.9, 5) },
+  ],
+  'walk-twins': [
+    { at: 0, points: [[0.25, 7.6]] },
+    { at: 3, points: [[4.4, 7], [6.8, 7]] },
+  ],
+  'walk-night': [
+    { at: 0, points: [[1.3, 11.1], [4.3, 11.1]] },
+    { at: 2, points: [[3.95, 3.8], [3.95, 4.6], [4.75, 4.6], [4.75, 3.8]] },
+    { at: 7, points: [[6.65, 7.2], [6.65, 8.2], [8.3, 7.2], [6.75, 7.2]] },
+  ],
+
+  // ---- fog
+  'fog-gone-gap': [{ at: 0, points: [[3.1, 8.8], [6.3, 7.3]] }],
+  'fog-odd-one-out': [{ at: 0, points: [[5.67, 9.17], [6.32, 6.29]] }],
+  'fog-join-the-corn': [
+    { at: 0, points: [[1.8, 4.75]] },
+    { at: 0, points: [[8.2, 3.25]] },
+    { at: 0.5, points: [[4.4, 9.55]] },
+    { at: 0.75, points: [[4.4, 9.55]] },
+  ],
+  'fog-harbour-light': [{ at: 0, points: [[2.4, 5.5], [9, 0.6]] }],
+  'fog-fox-ahead': [{ at: 0, points: [[6.3, 13], [6.3, 2.1]] }],
+  'fog-by-heart': [
+    { at: 0, points: [[2.4, 11], [6.2, 9.8]] },
+    { at: 0, points: [[7, 7.4], [3.8, 6.2]] },
+    { at: 0, points: [[3.6, 2.7], [7.8, 1.8]], pins: [[4, 2.61]] },
+  ],
+
+  'place-over-the-hill': [place(6.5, 7)],
+  'place-two-chutes': [place(3.25, 8.7)],
+  'place-seesaw': [place(1.47, 9)],
+  'place-boing-voyage': [place(2.7, 6.3)],
+  'place-chain-of-events': [place(1.3, 12.3)],
+  'place-fowl-shot': [place(1, 11.9)],
+
+  // ---- the knife
+  'knife-bridge': [{ at: 0, points: [[2.9, 7.6], [6.4, 7.25]] }, cut(7.7, [5, 6.7], [5, 8.2])],
+  'knife-cast-off': [{ at: 0, points: [[0.95, 4.8], [1.35, 4.5]] }, cut(7.4, [1.15, 4], [1.15, 5.8])],
+  'knife-pole': [stamp('pole', 5, 9.5), cut(0.4, [5, 12], [5, 8])],
+  'knife-fox': [{ at: 0, points: [[5.3, 12.5], [1.3, 10.6]] }, cut(3.6, [4.2, 11.4], [6.4, 11.4])],
+  'knife-trim': [stamp('pole', 2.6, 5.3), cut(0.4, [1.4, 6], [1.4, 3]), cut(0.8, [3.8, 6], [3.8, 3])],
+  'knife-boss': [
+    { at: 0, points: [[0.95, 4], [1.95, 4.6]] },
+    { at: 0.6, points: [[7.4, 12.7], [8.9, 11]] },
+    cut(4.3, [0.8, 3.5], [8, 12]),
+  ],
+
+  // ---- whistle
+  // The second whistle lets go early.
+  'whistle-overshoot': [{ at: 0, points: [[0.4, 2], [1.4, 2]] }, whistle(2.4, 3.78, 10.21), whistle(2.9, 3.78, 10.21)],
+  'whistle-plank': [{ at: 0, points: [[0.6, 2], [1.8, 2]] }, whistle(2.4, 5, 6.6), whistle(4.57, 5, 6.6)],
+  'whistle-crate': [{ at: 0, points: [[6.1, 6.7], [8.8, 6.2]] }, whistle(2.15, 4.4, 7.2)],
+  'whistle-lift': [{ at: 0, points: [[1.1, 10]] }, whistle(1.3, 4.6, 5.4)],
+  'whistle-mill': [{ at: 0, points: [[0.5, 2], [1.7, 2]] }, whistle(2.7, 4.3, 9.6), whistle(5.3, 8, 6.2), whistle(5.7, 8, 6.2)],
+  'whistle-boss': [{ at: 0, points: [[0.4, 2], [1.4, 2]] }, whistle(2.1, 3.4, 7.6), whistle(4.6, 5.9, 6.9), whistle(7, 8, 6.9), whistle(7.4, 8, 6.9)],
+
+  // ---- harvest festival
+  'harvest-night-flight': [
+    { at: 0, points: [[3.6, 0.8], [4.9, 2.6], [6.9, 2.6], [5.2, 2.8]] },
+    { at: 14, points: [[7.2, 5], [7.4, 5]] },
+  ],
+  'harvest-first-class': [{ at: 0, points: [[0.7, 11.9], [4.4, 11.4]] }],
+  'harvest-bath-day': [
+    { at: 0, points: zigzag(5.9, 6.9, 0.2, 1.4, 7) },
+    { at: 12.7, points: [[8.3, 8], [9.1, 8.2]] },
+  ],
+  'harvest-pudding': [{ at: 0, points: [[7.8, 11.2], [3.7, 8.6]] }],
+  'harvest-lullaby': [
+    { at: 0, points: [[0.3, 2.8], [0.8, 5]] },
+    { at: 0.5, points: [[9.6, 4.6], [9, 6.6]] },
+  ],
+  'harvest-world-post': [
+    { at: 0, points: loop(2.95, 2.87, 0.22) },
+    { at: 0.4, points: loop(2.95, 3.35, 0.22) },
+    { at: 0.8, points: loop(2.95, 3.8, 0.22) },
+  ],
+  'harvest-first-row': [
+    { at: 0, points: [[0.35, 1.97], [1.1, 1.22]] },
+    { at: 0.6, points: wheel(2.26, 0.6) },
+    { at: 1.2, points: wheel(3.94, 0.55) },
+  ],
+  'harvest-boss': [
+    { at: 0, points: [[9, 10.8], [8.75, 12.6]] },
+    { at: 7, points: [[5.1, 2.4], [6.3, 2.7], [8.3, 2.7]] },
   ],
 };

@@ -78,7 +78,10 @@ export type Kind =
   | 'cage'
   | 'firefly'
   | 'bloom'
-  | 'jelly';
+  | 'jelly'
+  | 'walker'
+  | 'bellows'
+  | 'inkdrop';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -168,18 +171,23 @@ export const CATALOG: Record<Kind, Entry> = {
   firefly: { label: 'Firefly', noun: 'firefly', plural: 'fireflies', make: () => ({ shape: { kind: 'ball', r: 0.25 }, fixed: true, firefly: true }) },
   bloom: { label: 'Day or night flower', noun: 'flower', plural: 'flowers', make: () => ({ shape: { kind: 'box', w: 1.6, h: 0.4 }, fixed: true, blooms: 'day' }) },
   jelly: { label: 'Jelly', noun: 'jelly', plural: 'jellies', make: () => ({ shape: { kind: 'box', w: 1.6, h: 1 }, density: 1, jelly: 5 }) },
+  walker: { label: 'Sleepwalking hen', noun: 'sleepwalking hen', plural: 'sleepwalking hens', make: () => ({ shape: { kind: 'ball', r: 0.45 }, skin: 'hen', walks: 0.8 }) },
+  bellows: { label: 'Bellows', noun: 'bellows', plural: 'pairs of bellows', make: () => ({ shape: { kind: 'box', w: 1.6, h: 0.7 }, fixed: true, bellows: { reach: 4, force: 20 } }) },
+  inkdrop: { label: 'Ink drop', noun: 'ink drop', plural: 'ink drops', make: () => ({ shape: { kind: 'ball', r: 0.4 }, fixed: true, inkDrop: 2 }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
 
 /** Areas of the board, as opposed to pieces on it. */
-export type Region = 'zone' | 'wire' | 'pond' | 'mud' | 'flip';
+export type Region = 'zone' | 'wire' | 'pond' | 'mud' | 'flip' | 'place' | 'sketch';
 export const REGIONS: Record<Region, { label: string }> = {
   zone: { label: 'Goal zone' },
   wire: { label: 'Chicken wire' },
   pond: { label: 'Pond' },
   mud: { label: 'Mud' },
   flip: { label: 'Upside-down zone' },
+  place: { label: 'Where to start' },
+  sketch: { label: 'Drawn line' },
 };
 
 /** The skins that make sense on each shape. The first is what a piece without one looks like. */
@@ -251,6 +259,9 @@ export function kindOf(def: PieceDef): Kind {
   if (def.firefly) return 'firefly';
   if (def.blooms) return 'bloom';
   if (def.jelly) return 'jelly';
+  if (def.walks) return 'walker';
+  if (def.bellows) return 'bellows';
+  if (def.inkDrop) return 'inkdrop';
   if (def.skin === 'domino') return 'domino';
   if (def.pops || def.skin === 'kernel') return 'kernel';
   switch (def.shape.kind) {

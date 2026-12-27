@@ -172,7 +172,7 @@ const chance = (i: number, k: number) => {
 };
 
 /** Over the shapes: a few scraps where a line has just been cut. */
-export function paintScraps(ctx: Ctx, { snips }: Game, still: boolean): void {
+export function paintScraps(ctx: Ctx, snips: Snips | null, still: boolean): void {
   for (const cut of snips?.cuts ?? []) {
     const t = snips!.fallOf(cut);
     if (t === null) continue;

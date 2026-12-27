@@ -2,7 +2,9 @@ import { BOARD_H, BOARD_W, ROW, type Cond, type LevelDef, type PieceDef, type Re
 import { animalHeight } from '../game/animals';
 import { HANGER, WHEEL_R, lowestTop } from '../game/lifts';
 import { coloursOn } from '../game/paint';
+import { canPlace } from '../game/placing';
 import { DIAL_R } from '../game/scales';
+import type { SketchLine } from '../game/sketch';
 import { tractorHeight } from '../game/tractor';
 import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
@@ -10,6 +12,7 @@ import { findPartner, letDown, untied } from './liftLinks';
 import { dyeId, follow, kindOfGoal, makeGoal, objectOf, subjectOf } from './goals';
 import { MOST, NUM } from './limits';
 import { boundsOf, localBox, restingY, type Box } from './shapes';
+import { addSketch, boxOf, moveLine, newLine, removeSketch, setSketch } from './sketchLines';
 import { freeNote } from './tune';
 import { cleanLevel, levelId } from './validate';
 
@@ -17,14 +20,15 @@ import { cleanLevel, levelId } from './validate';
  * Every change the editor can make to a level, as plain functions from one level to the next.
  *
  * Things on the board are named by a short text: a piece by its id, areas as `zone:0`, `wire:0`,
- * `pond:0`, `mud:0` or `flip:0`, and the height line of a goal or a "lose if" rule as `win:0` or `lose:0`.
+ * `pond:0`, `mud:0` or `flip:0`, the one to put a piece in as `place:0`, lines that are drawn already as `sketch:0`, and the height line of a goal or a "lose if" rule as `win:0` or `lose:0`.
  */
 export type Sel = string;
 
-type AreaKind = 'zone' | 'wire' | 'pond' | 'mud' | 'flip';
+type AreaKind = 'zone' | 'wire' | 'pond' | 'mud' | 'flip' | 'place';
 export type Item =
   | { type: 'piece'; def: PieceDef }
   | { type: AreaKind; i: number; rect: Rect }
+  | { type: 'sketch'; i: number; line: SketchLine }
   | { type: 'line'; list: 'win' | 'lose'; i: number; y: number };
 
 const AREA = { wire: 'noDraw', pond: 'water', mud: 'mud', flip: 'upside' } as const;
@@ -38,6 +42,15 @@ export function itemAt(level: LevelDef, sel: Sel | null): Item | null {
   if (kind === 'zone') {
     const z = level.zones?.[i];
     return z ? { type: 'zone', i, rect: { x: z.x - z.w / 2, y: z.y - z.h / 2, w: z.w, h: z.h } } : null;
+  }
+  if (kind === 'sketch') {
+    const line = level.sketch?.[i];
+    return line ? { type: 'sketch', i, line } : null;
+  }
+  if (kind === 'place') {
+    if (!level.placing || i !== 0) return null;
+    const { x, y, w, h } = level.placing;
+    return { type: 'place', i, rect: { x, y, w, h } };
   }
   if (kind === 'wire' || kind === 'pond' || kind === 'mud' || kind === 'flip') {
     const rect = level[AREA[kind]]?.[i];
@@ -54,6 +67,7 @@ export function itemAt(level: LevelDef, sel: Sel | null): Item | null {
 export function allItems(level: LevelDef): Sel[] {
   return [
     ...level.pieces.map((p) => p.id),
+    ...(level.sketch ?? []).map((_, i) => `sketch:${i}`),
     ...(['win', 'lose'] as const).flatMap((list) =>
       (level[list] ?? []).flatMap((c, i) => (c.type === 'above' || c.type === 'below' ? [`${list}:${i}`] : [])),
     ),
@@ -61,6 +75,7 @@ export function allItems(level: LevelDef): Sel[] {
     ...(level.water ?? []).map((_, i) => `pond:${i}`),
     ...(level.mud ?? []).map((_, i) => `mud:${i}`),
     ...(level.upside ?? []).map((_, i) => `flip:${i}`),
+    ...(level.placing ? ['place:0'] : []),
     ...(level.noDraw ?? []).map((_, i) => `wire:${i}`),
   ];
 }
@@ -127,6 +142,7 @@ export function setRect(level: LevelDef, item: Extract<Item, { rect: Rect }>, r:
   if (item.type === 'zone') {
     return { ...level, zones: level.zones!.map((z, i) => (i === item.i ? { ...z, x: x + w / 2, y: y + h / 2, w, h } : z)) };
   }
+  if (item.type === 'place') return { ...level, placing: { ...level.placing!, x, y, w, h } };
   const key = AREA[item.type];
   return { ...level, [key]: level[key]!.map((q, i) => (i === item.i ? { x, y, w, h } : q)) };
 }
@@ -141,13 +157,14 @@ export function moveTo(level: LevelDef, sel: Sel, x: number, y: number): LevelDe
   const item = itemAt(level, sel);
   if (!item) return level;
   if (item.type === 'line') return setLine(level, item.list, item.i, y);
+  if (item.type === 'sketch') return setSketch(level, item.i, moveLine(item.line, x, y));
   if (item.type !== 'piece') return setRect(level, item, { ...item.rect, x, y });
   const [px, py] = keepOnBoard(item.def, x, y);
   return setPiece(level, sel, (p) => shift(p, px, py));
 }
 
 export const placeOf = (item: Item): Vec =>
-  item.type === 'piece' ? [item.def.x, item.def.y] : item.type === 'line' ? [0, item.y] : [item.rect.x, item.rect.y];
+  item.type === 'piece' ? [item.def.x, item.def.y] : item.type === 'line' ? [0, item.y] : item.type === 'sketch' ? [boxOf(item.line).x0, boxOf(item.line).y0] : [item.rect.x, item.rect.y];
 
 // ------------------------------------------------------------- add and remove
 
@@ -160,7 +177,7 @@ function freshId(level: LevelDef, prefix: string, broken: PieceDef[] = []): stri
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon', 'cable', 'airship', 'whirl', 'key', 'door', 'cage', 'bloom', 'jelly']);
+const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon', 'cable', 'airship', 'whirl', 'key', 'door', 'cage', 'bloom', 'jelly', 'walker', 'bellows']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -190,7 +207,9 @@ export function addPiece(level: LevelDef, kind: Kind, broken?: PieceDef[]): { le
  * buttons that did nothing. A hub winds up a gate that nothing else works, and the other way round. A new key fits a lock without one,
  * and a new lock takes a key that opens nothing.
  */
-function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub, silo, key, locked, cage }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub, silo, key, locked, cage, inkDrop }: PieceDef): LevelDef {
+  // There has to be an end to the ink, or more of it would be no use.
+  if (inkDrop) return level.inkLimit === undefined ? { ...level, inkLimit: 10 } : level;
   if (key || locked || cage) {
     const others = level.pieces.filter((q) => q.id !== id);
     const keys = others.flatMap((q) => q.key ?? []);
@@ -289,6 +308,9 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   firefly: MOST.fireflies,
   bloom: MOST.blooms,
   jelly: MOST.jellies,
+  walker: MOST.walkers,
+  bellows: MOST.bellows,
+  inkdrop: MOST.inkDrops,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -297,7 +319,12 @@ export function full(level: LevelDef, kind: Kind | Region): boolean {
   if (kind === 'pond') return (level.water?.length ?? 0) >= MOST.water;
   if (kind === 'mud') return (level.mud?.length ?? 0) >= MOST.mud;
   if (kind === 'flip') return (level.upside?.length ?? 0) >= MOST.flip;
+  // There is only one piece to put somewhere.
+  if (kind === 'sketch') return (level.sketch?.length ?? 0) >= MOST.sketch;
+  if (kind === 'place') return Boolean(level.placing) || !level.pieces.some(canPlace);
   if (level.pieces.length >= MOST.pieces) return true;
+  // Ready-made shapes take no ink.
+  if (kind === 'inkdrop' && level.stamps) return true;
   const alike = level.pieces.filter((p) => kindOf(p) === kind).length;
   return alike >= (MOST_OF[kind] ?? Infinity);
 }
@@ -313,6 +340,12 @@ export function addRegion(level: LevelDef, kind: Region): { level: LevelDef; sel
     if (goal && next.win.length < MOST.goals) next = { ...next, win: [...next.win, goal] };
     return { level: next, sel: `zone:${i}` };
   }
+  if (kind === 'sketch') return { level: addSketch(level, newLine(level)), sel: `sketch:${level.sketch?.length ?? 0}` };
+  if (kind === 'place') {
+    const could = level.pieces.filter(canPlace);
+    const { id, x, y } = could.find((p) => p.skin === 'hen') ?? could[0];
+    return { level: setRect({ ...level, placing: { piece: id, x: 0, y: 0, w: 1, h: 1 } }, { type: 'place', i: 0, rect: { x, y, w: 1, h: 1 } }, { x: x - 1.5, y: y - 1, w: 3, h: 3 }), sel: 'place:0' };
+  }
   const key = AREA[kind];
   const list = level[key] ?? [];
   const n = list.length;
@@ -320,8 +353,16 @@ export function addRegion(level: LevelDef, kind: Region): { level: LevelDef; sel
   return { level: { ...level, [key]: [...list, rect] }, sel: `${kind}:${n}` };
 }
 
-/** Drop the goals that mention things no longer there, or that are about burning what no longer can, scaring off a fox who no longer minds, or switching on what no longer needs power. */
+/** Drop what makes no sense any more: ink drops where there is no end of ink, the area for a piece that is gone or nailed down, and the goals (see `pruneRules`). */
 function pruneGoals(level: LevelDef): LevelDef {
+  const { placing, ...rest } = level;
+  const kept = placing && !level.pieces.some((p) => p.id === placing.piece && canPlace(p)) ? rest : level;
+  const dry = kept.inkLimit === undefined || Boolean(kept.stamps?.length);
+  return pruneRules(dry && kept.pieces.some((p) => p.inkDrop) ? { ...kept, pieces: kept.pieces.filter((p) => !p.inkDrop) } : kept);
+}
+
+/** Drop the goals that mention things no longer there, or that are about burning what no longer can, scaring off a fox who no longer minds, or switching on what no longer needs power. */
+function pruneRules(level: LevelDef): LevelDef {
   const known = new Set(['drawn', 'leftWall', 'rightWall', ...(level.zones ?? []).map((z) => z.id)]);
   for (const p of level.pieces) known.add(p.id).add(`${p.id}.inside`);
   for (const colour of coloursOn(level.pieces)) known.add(dyeId(colour));
@@ -355,6 +396,11 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
     const tune = level.tune?.filter((id) => id !== sel);
     if (tune?.length) next.tune = tune;
     else delete next.tune;
+  } else if (item.type === 'sketch') {
+    next = removeSketch(level, item.i);
+  } else if (item.type === 'place') {
+    const { placing: _, ...rest } = level;
+    next = rest;
   } else {
     const key = item.type === 'zone' ? 'zones' : AREA[item.type];
     next = { ...level, [key]: (level[key] as unknown[]).filter((_, i) => i !== item.i) };
@@ -411,6 +457,11 @@ export function removeGoal(level: LevelDef, list: 'win' | 'lose', i: number): Le
 export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Sel } | null {
   const item = itemAt(level, sel);
   if (!item || item.type === 'line') return null;
+  if (item.type === 'sketch') {
+    if (full(level, 'sketch')) return null;
+    const { x0, y0, x1 } = boxOf(item.line);
+    return { level: addSketch(level, moveLine(item.line, x1 + 0.5 > BOARD_W ? x0 - 0.5 : x0 + 0.5, y0 + 0.5)), sel: `sketch:${level.sketch!.length}` };
+  }
   if (item.type !== 'piece') {
     const made = addRegion(level, item.type);
     if (!made) return null;
@@ -522,8 +573,8 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
     case 'ball':
     case 'star': {
       const r = lim((size.w ?? size.h ?? 0) / 2, p.planet ? NUM.planetR : NUM.radius);
-      // A bird on a shelf should still be standing on it when she has grown. A planet stands on nothing, and neither does a firefly.
-      return { ...p, shape: { ...s, r }, y: s.kind === 'ball' && !p.planet && !p.firefly ? p.y + r - s.r : p.y };
+      // A bird on a shelf should still be standing on it when she has grown. A planet stands on nothing, and neither does a firefly or a drop of ink.
+      return { ...p, shape: { ...s, r }, y: s.kind === 'ball' && !p.planet && !p.firefly && !p.inkDrop ? p.y + r - s.r : p.y };
     }
     case 'mill':
       return { ...p, shape: { ...s, r: lim((size.w ?? size.h ?? 0) / 2, NUM.millR) } };
@@ -608,5 +659,5 @@ export const DEFAULT_PAR = { time: 10, shapes: 1 };
 
 /** Star targets from the author's own run: their shapes, and their time with room to spare. */
 export function suggestPar({ time, shapes }: { time: number; shapes: number }): LevelDef['par'] {
-  return { time: Math.max(3, Math.ceil(time * 1.35 + 0.5)), shapes: Math.min(shapes, NUM.parShapes.max) };
+  return { time: Math.max(3, Math.ceil(time * 1.35 + 0.5)), shapes: Math.min(Math.max(shapes, NUM.parShapes.min), NUM.parShapes.max) };
 }

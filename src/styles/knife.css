@@ -1,0 +1,55 @@
+/* --------------------------------------------------------------- knife */
+
+/* The button is the eraser's (eraser.css). */
+.rubber-left .knife-blade {
+  fill: #e4ebf0;
+}
+
+.rubber-left .knife-grip {
+  fill: #b98555;
+}
+
+/* The tip is where it cuts. */
+.play-cutting .board-live {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg stroke='%232b1a12' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M2 2c8 1 13 5 17 11l-5 5C8 14 3 9 2 2z' fill='%23e4ebf0'/%3E%3Cpath d='M14.5 17.5l4-4L29 24c2 3-2 7-5 5z' fill='%23b98555'/%3E%3C/g%3E%3C/svg%3E")
+      2 2,
+    crosshair;
+}
+
+/* No room for all five beside the board where there is more than one tool. */
+.stats:has(.stat-pins ~ .stat-eraser) .stat-best {
+  display: none;
+}
+
+/* Player-made levels can have all of them. Then one picture each has to do, and the number under it says how many. */
+.stats:has(.stat-eraser ~ .stat-eraser) .stat-eraser {
+  padding-inline: 7px;
+}
+
+.stats:has(.stat-eraser ~ .stat-eraser) .stat-eraser svg:not(:first-child) {
+  display: none;
+}
+
+@media (max-height: 480px) {
+  .stats:has(.stat-eraser ~ .stat-eraser) {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats:has(.stat-eraser ~ .stat-eraser) {
+    gap: 6px;
+  }
+
+  .stats:has(.stat-eraser ~ .stat-eraser) .stat-eraser {
+    display: grid;
+    justify-items: center;
+    margin-inline: 0;
+  }
+
+  /* The button says its name, too. */
+  .stats:has(.stat-eraser ~ .stat-eraser) .stat-eraser dt {
+    display: none;
+  }
+}

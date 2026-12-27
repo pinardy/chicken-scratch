@@ -67,7 +67,7 @@ describe('the route', () => {
 describe('what is in a level', () => {
   it('is found for every row that has a mechanic of its own', () => {
     // The rest are tiers, scenery and mixtures.
-    const mixed = ['easy', 'medium', 'hard', 'expert', 'county', 'barnyard'];
+    const mixed = ['easy', 'medium', 'hard', 'expert', 'county', 'harvest', 'barnyard'];
     for (const { id } of SECTIONS) {
       const levels = LEVELS.filter((l) => sectionOf(l) === id);
       if (mixed.includes(id) || !levels.length) continue;

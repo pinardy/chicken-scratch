@@ -8,7 +8,9 @@ import { paintDusk } from './dusk';
 import { paintFlag, paintTurf } from './golf';
 import { paintFloodMark } from './flood';
 import { paintBubbleWays } from './bubbles';
+import { paintBellowsWays } from './bellows';
 import { paintPlumes } from './geyser';
+import { paintFestival } from './harvest';
 import { paintField } from './magnet';
 import { paintMillPosts } from './mill';
 import { paintMirror } from './mirror';
@@ -60,6 +62,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View, n
   if (level.moon) paintMoonFarm(ctx, seeded(hash(level.id) + 1), game.height, sunOf(level));
   else if (game.planets && !level.season) paintEvening(ctx, seeded(hash(level.id) + 1), game.height, sunOf(level));
   else paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season, sun);
+  if (level.chapter === 'harvest') paintFestival(ctx, game.height);
   if (level.storm) paintStormSky(ctx, game.height);
   if (level.dark || night) paintDusk(ctx, game.height, sun);
   if ((level.dark || night) && level.moon) paintEarth(ctx, sunOf(level));
@@ -76,6 +79,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View, n
   if (game.geysers) paintPlumes(ctx, game);
   if (game.bubbles) paintBubbleWays(ctx, game.bubbles, game.height);
   if (game.whirls) paintWhirlWays(ctx, game);
+  if (game.bellows) paintBellowsWays(ctx, game);
 
   // No-draw areas are fenced off with chicken wire.
   for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h, level.moon || (game.planets && !level.season) ? MOON_WIRE : undefined);

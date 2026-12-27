@@ -194,7 +194,7 @@ export function StampTray({ game, hands, ink, wanted }: Props) {
 }
 
 /** What the board's note says on these levels. Undefined where the usual one will do, and null for none. */
-export function stampNote({ level, status, stamps, slings, flags, eraser }: Attempt, { held }: StampsInHand, hud: { shapes: number; waiting: boolean; settled: boolean }): string | null | undefined {
+export function stampNote({ level, status, stamps, slings, flags, eraser, knife }: Attempt, { held }: StampsInHand, hud: { shapes: number; waiting: boolean; settled: boolean }): string | null | undefined {
   if (!stamps) return undefined;
   const pinned = level.pins !== undefined;
   if (held) {
@@ -204,6 +204,6 @@ export function stampNote({ level, status, stamps, slings, flags, eraser }: Atte
   }
   if (hud.waiting) return pinned ? 'Held still. Place or pin what you like, then press Let\u00a0go.' : stamps.left.length ? 'Held still. Put\u00a0one\u00a0in,\u00a0or' : 'Held still.';
   if (status === 'ready' && !hud.shapes) return level.intro ?? (pinned ? 'Everything stays put until you let go. Pick a shape from the tray first.' : 'Pick a shape from the tray. Nothing moves until it lands.');
-  if (!hud.settled || slings?.loaded || flags?.reached || eraser?.left) return undefined;
+  if (!hud.settled || slings?.loaded || flags?.reached || eraser?.left || knife?.left) return undefined;
   return stamps.left.length ? 'Everything has settled. Put in another shape, undo the last, or restart.' : 'That was the last one. Undo to get it back, or restart.';
 }

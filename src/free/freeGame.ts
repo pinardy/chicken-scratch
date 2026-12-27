@@ -77,7 +77,7 @@ export interface Change {
   sameSetup?: boolean;
 }
 
-const isBird = (def: PieceDef) => ['hen', 'chick'].includes(kindOf(def));
+const isBird = (def: PieceDef) => ['hen', 'chick', 'walker'].includes(kindOf(def));
 
 /** The level behind a set-up, with everything the engine wants to know. */
 const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef => ({
@@ -172,9 +172,9 @@ export class FreeGame extends Attempt {
     }
   }
 
-  /** What scissors have cut off can be picked up like any other line. It isn't part of the set-up, though: "Again" brings back the whole of it. */
+  /** What scissors have cut off, and an echo, can be picked up like any other line. It isn't part of the set-up, though: "Again" brings back the whole of it. */
   private nameHalves(): void {
-    if (!this.snips?.count.snipped) return;
+    if (!this.snips?.count.snipped && !this.echoes?.count) return;
     for (const d of this.drawn) if (d.half && !this.lineOf.has(d)) this.lineOf.set(d, { id: `half:${this.halves++}`, ink: d.ink, points: d.points });
   }
 
@@ -234,6 +234,7 @@ export class FreeGame extends Attempt {
     const dot = line.points.length === 1;
     this.addSolid(dot ? buildDot(this.world, line.points[0], line.ink) : buildLine(this.world, line.points, line.ink), dot ? DOT_R : HALF, line.ink);
     this.lineOf.set(this.drawn[this.drawn.length - 1], line);
+    this.echoes?.hear(line.points, line.ink);
     this.herd?.order(line.points[line.points.length - 1]);
   }
 

@@ -39,7 +39,7 @@ export const UNFOLDS = 0.7;
 const STUB = 0.75;
 
 /** The inks that are mirrors. Ice is clear, and rope and elastic are too thin to send light anywhere. */
-const SHINY: Record<InkChoice, boolean> = { normal: true, bouncy: true, balloon: true, honey: true, vanish: true, copper: true, ice: false, rope: false, elastic: false, glider: true };
+const SHINY: Record<InkChoice, boolean> = { normal: true, bouncy: true, balloon: true, honey: true, vanish: true, copper: true, ice: false, rope: false, elastic: false, glider: true, echo: true };
 export const isShiny = (ink: InkChoice): boolean => SHINY[ink];
 
 // ------------------------------------------------------------- hand-drawn mirrors

@@ -5,8 +5,11 @@ import { DOT_R, STROKE_W } from '../stroke';
 import type { Vec } from '../types';
 import { paintDart } from './glider';
 import { pennant } from './herd';
+import { paintPlaceHint } from './placing';
+import { paintCutHint } from './knife';
 import { paintPullHint } from './sling';
 import { TAU, inkLook, strokeMark } from './theme';
+import { paintWhistleHint } from './whistle';
 
 /** What the mirror will add to it is this much paler. */
 const TWIN = 0.5;
@@ -30,6 +33,9 @@ function trace(ctx: CanvasRenderingContext2D, points: Vec[], color: string, widt
 export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark): void {
   if (game.status !== 'ready' && game.status !== 'running') return;
   if (mark.pull) return paintPullHint(ctx, mark);
+  if (mark.place) return paintPlaceHint(ctx, game, mark.place);
+  if (mark.cut) return paintCutHint(ctx, mark.cut);
+  if (mark.whistle) return paintWhistleHint(ctx, mark.whistle);
   const { points, twin, ink, pins } = mark;
   const { edge, fill } = inkLook(ink);
   ctx.save();
@@ -70,7 +76,7 @@ export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark)
 }
 
 /** Dashes and gaps of about this size, fitted so that the line has a dash at both of its ends. */
-function dashes(length: number, size: number): number[] {
+export function dashes(length: number, size: number): number[] {
   const dash = Math.min(size, length * 0.3);
   const gaps = Math.max(1, Math.round((length - dash) / (2 * size)));
   return [dash, (length - dash) / gaps - dash];

@@ -243,7 +243,12 @@ export class Vines {
 
   /** Whether anything of a vine lies across the line from a to b. */
   isAcross(a: Vec, b: Vec): boolean {
-    return this.vines.some((v) => v.parts.some((p) => cross(p, a, b)));
+    return this.across(a, b).length > 0;
+  }
+
+  /** And where: each vine once, as that is all it takes. */
+  across(a: Vec, b: Vec): Vec[] {
+    return this.vines.map((v) => v.parts.map((p) => cross(p, a, b)).find(Boolean)).filter((at) => at != null);
   }
 
   /** Scissors close along the line from a to b (snips.ts). Tells where they got something. */
