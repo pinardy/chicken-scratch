@@ -6,6 +6,7 @@ import { stampLine, type StampPose } from '../stamps';
 import type { InkChoice, Vec } from '../types';
 import { paintWetSpots } from './honey';
 import { paintWetKnots } from './rope';
+import { paintHeldGlider } from './glider';
 import { COLORS, INK_INSET, P, SH_HELD, TAU, inkLook } from './theme';
 
 /** A ready-made shape held over the board: not in it yet. */
@@ -57,6 +58,7 @@ function paintHeld(ctx: CanvasRenderingContext2D, game: Game, { ink, fits }: Hel
     // What it would stick or be tied to.
     if (game.honey) paintWetSpots(ctx, game.honey.preview(line, line.length > 1 ? HALF : DOT_R, ink), ink === 'honey' ? line : []);
     if (game.ropes && isRope(ink)) paintWetKnots(ctx, line, game.ropes.preview(line, ink === 'elastic'), ink);
+    if (ink === 'glider') paintHeldGlider(ctx, game, line);
   } else {
     const { globalAlpha } = ctx;
     ctx.globalAlpha = globalAlpha * 0.55;

@@ -46,6 +46,20 @@ export const LookIcon = ({ down }: { down?: boolean }) => (
   </svg>
 );
 
+/** A magnifying glass, for finding a level. */
+export const FindIcon = () => (
+  <svg {...base}>
+    <circle cx="8.8" cy="8.8" r="5.3" />
+    <path d="m12.9 12.9 4 4" />
+  </svg>
+);
+
+export const ClearIcon = () => (
+  <svg {...base}>
+    <path d="m5.5 5.5 9 9m0-9-9 9" />
+  </svg>
+);
+
 /** The way back to the last flag. */
 export const FlagIcon = () => (
   <svg {...base}>

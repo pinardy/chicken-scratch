@@ -130,7 +130,7 @@ function paintArrows(ctx: CanvasRenderingContext2D, b: Belt, bw: number, bh: num
 }
 
 /** From the button to what it turns round. It hangs loose until the button is down, like the rope of a gate. */
-function paintCable(ctx: CanvasRenderingContext2D, belt: Belt, { x, y }: { x: number; y: number }, sunk: number): void {
+export function paintCable(ctx: CanvasRenderingContext2D, belt: Pick<Belt, 'body'>, { x, y }: { x: number; y: number }, sunk: number): void {
   const to = belt.body.getPosition();
   const a: Vec = [x, y];
   const slack = Math.min(0.5, 0.09 * Math.hypot(x - to.x, y - to.y)) * (1 - sunk);

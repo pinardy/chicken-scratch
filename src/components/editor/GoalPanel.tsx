@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { GOALS, LOSES, defaultGoal, defaultLost, kindOfGoal, leastHold, makeGoal, missingFor, objectOf, objects, subjectOf, subjects, verbOf, type GoalKind, type Option } from '../../editor/goals';
-import { MOST, TEXT } from '../../editor/limits';
+import { MOST, NUM, TEXT } from '../../editor/limits';
 import { addGoal, changeGoal, removeGoal, setLine } from '../../editor/ops';
 import type { Cond, LevelDef } from '../../game/types';
 import { Slider, TextField } from './fields';
@@ -16,7 +16,7 @@ export const seconds = (n: number) => `${Number(n.toFixed(1))} ${n === 1 ? 'seco
 /** How the level is won and lost, one plain sentence at a time. */
 export function GoalPanel({ level, onChange }: Props) {
   const birds = level.pieces.some((p) => p.shape.kind === 'fox');
-  const fire = level.pieces.some((p) => p.fire);
+  const fire = level.pieces.some((p) => p.fire || p.firefly);
   return (
     <div className="panel-body">
       <h2 className="panel-title">To win</h2>
@@ -118,7 +118,7 @@ function Rule({ level, cond, losing, onChange, onLine, onRemove }: RuleProps) {
   const a = subjectOf(cond);
   const b = objectOf(cond);
   const swap = (na: string, nb?: string) => {
-    const next = makeGoal(level, kind, na, nb, 'y' in cond ? cond.y : undefined);
+    const next = makeGoal(level, kind, na, nb, 'y' in cond ? cond.y : 'grains' in cond ? cond.grains : undefined);
     if (next) onChange(next);
   };
   return (
@@ -138,6 +138,7 @@ function Rule({ level, cond, losing, onChange, onLine, onRemove }: RuleProps) {
         <TrashIcon />
       </button>
       {'y' in cond && <Slider label="Line at" value={cond.y} min={0.5} max={13.5} step={0.1} show={(v) => `${v.toFixed(1)} m`} onChange={onLine} />}
+      {cond.type === 'filled' && <Slider label="With" value={cond.grains} min={NUM.grains.min} max={NUM.grains.max} step={1} show={(v) => `${v} ${v === 1 ? 'grain' : 'grains'}`} onChange={(grains) => onChange({ ...cond, grains })} />}
     </li>
   );
 }

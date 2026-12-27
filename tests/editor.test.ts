@@ -188,7 +188,7 @@ describe('link format', () => {
     }
     expect(decodeLevel(seal([1, 2, 3], 2))).toEqual({ ok: false, why: 'newer' });
     // No title, no hold..., no pieces, no goals, and then a flag from the future.
-    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x08]))).toEqual({ ok: false, why: 'newer' });
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x10]))).toEqual({ ok: false, why: 'newer' });
     // The same without it is readable, but there is no way to win.
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]))).toEqual({ ok: false, why: 'damaged' });
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]), { draft: true }).ok).toBe(true);
@@ -370,6 +370,90 @@ describe('link format', () => {
     expect([tip(tiles), tip([tiles[2]])]).toEqual(['Topple the dominoes.', 'Topple one of the dominoes.']);
   });
 
+  it('carries zip lines, balloons, whirlwinds, grain, keys, day and night, jelly and glider ink', () => {
+    const box = (w: number, h: number) => ({ kind: 'box' as const, w, h });
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      ink: 'glider',
+      daynight: { day: 6.5, night: 1, from: 'night' },
+      zones: [{ id: 'z0', x: 8, y: 1, w: 2, h: 2 }],
+      pieces: [
+        { id: 'p0', shape: box(0.3, 3), x: 1, y: 1.5, fixed: true, cable: { to: [9.123, 0.5] } },
+        { id: 'p1', shape: { kind: 'cup', w: 1.6, h: 1, t: 0.12 }, x: 3, y: 6, hangs: 0.7 },
+        { id: 'p2', shape: { kind: 'cup', w: 1.6, h: 1, t: 0.12 }, x: 6, y: 0.5, density: 0.4, soars: { lift: 3.5, cools: 0 } },
+        { id: 'p3', shape: box(1.6, 4), x: 4, y: 2, fixed: true, whirl: { to: 7.25, speed: 0.35, lifts: 4.5 } },
+        { id: 'p4', shape: box(1.4, 2), x: 5, y: 12, angle: 30, fixed: true, silo: { grains: 60, every: 0.05, first: 2.5 } },
+        { id: 'p5', shape: box(1.4, 2), x: 8, y: 12, fixed: true, silo: { grains: 1, every: 5 } },
+        { id: 'p6', shape: box(1.4, 0.5), x: 2, y: 0.25, fixed: true, button: { opens: 'p5', load: 1.5 } },
+        { id: 'p7', shape: { kind: 'ball', r: 0.3 }, x: 2, y: 9, key: 4 },
+        { id: 'p8', shape: box(1, 0.5), x: 3, y: 9, metal: undefined, key: 1 },
+        { id: 'p9', shape: box(0.4, 2), x: 9, y: 5, fixed: true, locked: 4 },
+        { id: 'p10', shape: box(1.8, 1.8), x: 7, y: 5, fixed: true, cage: 1 },
+        { id: 'p11', shape: { kind: 'ball', r: 0.25 }, x: 5, y: 8, fixed: true, firefly: true },
+        { id: 'p12', shape: box(1.6, 0.4), x: 1, y: 8, fixed: true, blooms: 'day' },
+        { id: 'p13', shape: box(1.6, 0.4), x: 1, y: 11, fixed: true, blooms: 'night' },
+        { id: 'p14', shape: box(1.6, 1), x: 5, y: 4.5, density: 1, jelly: 7.5 },
+      ],
+      win: [{ type: 'filled', a: 'p1', grains: 12 }, { type: 'filled', a: 'z0', grains: 1 }, { type: 'unlocked', a: 'p9' }],
+      lose: [{ type: 'not', cond: { type: 'filled', a: 'z0', grains: 60 } }, { type: 'not', cond: { type: 'unlocked', a: 'p10' } }],
+    };
+    delete level.pieces[8].metal;
+    expect(opened(encodeLevel(level))).toEqual(level);
+    survive(level, 4);
+    const day: LevelDef = { ...level, daynight: { day: 30, night: 2 } };
+    expect(opened(encodeLevel(day))).toEqual(day);
+    const one = (i: number, more: object) => cleanLevel({ ...level, pieces: [{ ...level.pieces[i], ...more }], win: [{ type: 'above', a: `p${i}`, y: 1 }], lose: [] })!.pieces[0];
+    // Each of these is one thing only, and nailed down.
+    expect(one(0, { fixed: false, angle: 20, whirl: { to: 1, speed: 1, lifts: 1 }, cage: 2 })).toEqual(level.pieces[0]);
+    expect(one(3, { fixed: false, angle: 20, silo: { grains: 1, every: 1 } })).toEqual(level.pieces[3]);
+    expect(one(5, { fixed: false, locked: 1, silo: { grains: 1, every: 5, first: 0 } })).toEqual(level.pieces[5]);
+    expect(one(9, { fixed: false, cage: 1, blooms: 'day', key: 2 })).toEqual(level.pieces[9]);
+    expect(one(10, { cannon: { power: 5, fuse: 1 } })).not.toHaveProperty('cage');
+    expect(one(11, { fixed: false, skin: 'hen', metal: true, fire: true, key: 1, pivot: [1, 1] })).toEqual(level.pieces[11]);
+    expect(one(12, { blooms: 'noon' })).not.toHaveProperty('blooms');
+    // And these can move.
+    for (const [i, key] of [[1, 'hangs'], [2, 'soars'], [7, 'key'], [8, 'key'], [14, 'jelly']] as const) {
+      expect(one(i, {}), key).toHaveProperty(key);
+      expect(one(i, { fixed: true }), key).not.toHaveProperty(key);
+      expect(one(i, { pivot: [1, 1] }), key).not.toHaveProperty(key);
+    }
+    expect(one(1, { soars: { lift: 1, cools: 1 } })).toEqual(level.pieces[1]);
+    expect(one(1, { takes: 2 })).not.toHaveProperty('hangs');
+    expect(one(7, { skin: 'chick', follows: 1 })).toEqual(level.pieces[7]);
+    expect(one(7, { fire: true })).not.toHaveProperty('key');
+    expect(one(14, { skin: 'domino' })).toEqual(level.pieces[14]);
+    expect(one(14, { key: 9 })).toMatchObject({ key: 4 });
+    // A goal has to be about the right kind of thing.
+    const wins = (c: object) => cleanLevel({ ...level, win: [c] });
+    expect(wins({ type: 'filled', a: 'p9', grains: 3 })).toBeNull();
+    expect(wins({ type: 'filled', a: 'p1' })).toBeNull();
+    expect(wins({ type: 'unlocked', a: 'p7' })).toBeNull();
+    expect(wins({ type: 'filled', a: 'p1', grains: 99 })!.win).toEqual([{ type: 'filled', a: 'p1', grains: 60 }]);
+    // Buttons can work a silo, but not a cage.
+    expect(cleanLevel({ ...level, pieces: level.pieces.map((p) => (p.button ? { ...p, button: { opens: 'p10' } } : p)) })).toBeNull();
+    const many = (i: number, n: number) => cleanLevel({ ...level, win: [{ type: 'above', a: 'p0', y: 1 }], lose: [], pieces: Array.from({ length: n }, (_, k) => ({ ...level.pieces[i], id: `p${k}` })) });
+    const most = [[0, MOST.cables], [1, MOST.gondolas], [2, MOST.airships], [3, MOST.whirls], [4, MOST.silos], [7, MOST.keys], [9, MOST.doors], [10, MOST.cages], [11, MOST.fireflies], [12, MOST.blooms], [14, MOST.jellies]];
+    for (const [i, n] of most) expect([many(i, n) !== null, many(i, n + 1)], `p${i}`).toEqual([true, null]);
+  });
+
+  it('puts goals about grain and locks into words', () => {
+    let l: LevelDef = { ...starter(4), win: [], goal: '' };
+    for (const k of ['key', 'door', 'cage', 'button', 'silo'] as const) l = finish(l, addPiece(l, k)!.level);
+    const [, door, cage, button, silo] = l.pieces.slice(-5).map((p) => p.id);
+    expect(itemAt(l, button)).toMatchObject({ def: { button: { opens: silo } } });
+    const open = finish(l, { ...l, win: [makeGoal(l, 'unlock', door)!, makeGoal(l, 'unlock', cage)!] });
+    expect(open.goal).toBe('Open the locked door and the cage.');
+    const fill = finish(l, { ...l, win: [makeGoal(l, 'fill')!] });
+    expect(fill).toMatchObject({ win: [{ type: 'filled', a: 'p2', grains: 10 }], goal: 'Get 10 grains into the basket.' });
+    // Without a silo there is no grain.
+    expect(remove(fill, silo).level.win).toEqual([]);
+    // A zone that was only there to be filled goes with its goal.
+    const spot = addRegion(l, 'zone')!.level;
+    const zoned = finish(l, { ...spot, win: [makeGoal(spot, 'fill', spot.zones![0].id, undefined, 1)!] });
+    expect(zoned.goal).toBe('Get 1 grain into the marked zone.');
+    expect(removeGoal(zoned, 'win', 0).zones).toEqual([]);
+  });
+
   it('shrugs off random and mangled bytes, and whatever does open is safe to play', () => {
     const { int, of } = dice(20260);
     const bodies = LINKABLE.map((l) => [...Buffer.from(encodeLevel(canonical(l)).slice(0, -1), 'base64url')].slice(3));
@@ -481,7 +565,7 @@ describe('goals', () => {
   const board = () => {
     let level: LevelDef = { ...starter(3), win: [], storm: { every: 5 } };
     // All but some that no goal is ever about: there are more kinds than fit on one board.
-    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom', 'wand', 'gate', 'cannon', 'planet'];
+    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom', 'wand', 'gate', 'cannon', 'planet', 'bucket', 'weight', 'rod', 'cable', 'gondola', 'airship', 'whirl', 'key', 'firefly', 'bloom', 'jelly'];
     for (const k of KINDS.filter((x) => !dull.includes(x))) level = addPiece(level, k)!.level;
     return addRegion(level, 'zone')!.level;
   };
@@ -611,17 +695,17 @@ describe('editing', () => {
   });
 
   // More than fit on one board.
-  const HALVES = [KINDS.slice(0, KINDS.length / 2), KINDS.slice(KINDS.length / 2)];
+  const THIRDS = [0, 1, 2].map((i) => KINDS.slice((i * KINDS.length) / 3, ((i + 1) * KINDS.length) / 3));
 
-  it.each(HALVES)('has every kind of piece, each recognised for what it is: %s and on', (...kinds) => {
+  it.each(THIRDS)('has every kind of piece, each recognised for what it is: %s and on', (...kinds) => {
     let level = starter(2);
     for (const k of kinds) {
       const made = addPiece(level, k)!;
       level = finish(level, made.level);
       const p = level.pieces.at(-1)!;
       expect(kindOf(p), k).toBe(k);
-      // Pivots, the far end of a gate's track and a crow's ring move along to where the piece is put.
-      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined, gate: undefined, drops: undefined })));
+      // Pivots, the far end of a gate's track, a zip line or a whirlwind's round, and a crow's ring move along to where the piece is put.
+      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined, gate: undefined, drops: undefined, cable: undefined, whirl: undefined })));
       const b = boundsOf(p);
       expect(b.x0 >= -0.001 && b.x1 <= 10.001 && b.y0 >= -0.001 && b.y1 <= 14.001, k).toBe(true);
     }
@@ -718,7 +802,7 @@ describe('editing', () => {
     expect(restingY({ ...hen, x: 6, y: 0.7 }, [l.pieces[2]], 0.3)).toBeCloseTo(0.65, 3);
   });
 
-  it.each(HALVES)('puts every knob on the board, and dragging any of them anywhere keeps the level sound: %s and on', (...kinds) => {
+  it.each(THIRDS)('puts every knob on the board, and dragging any of them anywhere keeps the level sound: %s and on', (...kinds) => {
     const { rnd } = dice(5);
     let level = starter(2);
     for (const k of kinds) level = finish(level, addPiece(level, k)!.level);

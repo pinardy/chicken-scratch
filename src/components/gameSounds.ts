@@ -23,13 +23,17 @@ const CLACK_GAP = 0.055;
 const KNOCK_GAP = 0.12;
 /** And for elastic with something bobbing on it. */
 const TWANG_GAP = 0.35;
+/** And for the wheel of a gondola. */
+const WHIRR_GAP = 0.3;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
   splashes: game.pond?.splashCount,
   ...game.flood?.count,
   vanished: game.vanish?.count,
+  ...game.gliders?.count,
   splats: game.mud?.splatCount,
+  plops: game.jellies?.plops,
   crunches: game.snow?.crunches,
   clanks: game.magnets?.clankCount,
   pulledIn: game.planets?.entries,
@@ -46,9 +50,11 @@ const tally = (game: Game) => ({
   ...game.turnstiles?.count,
   ...game.oneways?.count,
   ...game.paint?.count,
+  ...game.keys?.count,
   squeaks: game.carts?.squeaks,
   ...game.snips?.count,
   ...game.storm?.count,
+  ...game.daynight?.count,
   splits: game.crates?.splits,
   smashed: game.crates?.smashed,
   chinks: game.crates?.chinks,
@@ -74,11 +80,15 @@ const tally = (game: Game) => ({
   toppled: game.dominoes?.count,
   ...game.geysers?.count,
   ...game.bubbles?.count,
+  ...game.whirls?.count,
   ...game.herd?.count,
   ...game.hush?.count,
   ...game.vines?.count,
   ...game.cans?.count,
   ...game.beams?.count,
+  ...game.airships?.count,
+  ...game.zip?.count,
+  ...game.silos?.count,
   hops: game.yard?.hops,
   hits: game.yard?.nerves?.hits,
   flights: game.yard?.nerves?.flights,
@@ -102,6 +112,7 @@ export function gameSounds(game: Game): () => void {
   let swayed = -Infinity;
   let slipped = -Infinity;
   let twanged = -Infinity;
+  let whirred = -Infinity;
   let putted = -Infinity;
   let knocked = -Infinity;
   return () => {
@@ -114,6 +125,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('gulps')) sfx.gulp();
     if (isNew('snuffed')) sfx.hiss();
     if (isNew('splats')) sfx.splat(game.mud!.splats.at(-1)!.size);
+    if (isNew('plops')) sfx.plop(game.jellies!.plop);
     if (isNew('crunches')) sfx.crunch();
     if (isNew('pulledIn')) sfx.pullIn(game.planets!.entrySize);
     if (isNew('clanks')) sfx.clank(game.magnets!.clankSize);
@@ -124,6 +136,8 @@ export function gameSounds(game: Game): () => void {
       twanged = game.time;
     }
     if (isNew('vanished')) sfx.vanish();
+    if (isNew('takeOffs')) sfx.glide();
+    if (isNew('abouts')) sfx.about();
     if (isNew('flags')) sfx.flag();
     if (isNew('tipped')) sfx.tipBoard();
 
@@ -200,8 +214,14 @@ export function gameSounds(game: Game): () => void {
     if (isNew('lit')) sfx.ignite();
     else if (isNew('crackle')) sfx.crackle();
 
+    if (isNew('heatUps')) sfx.fillCloth();
+    else if (isNew('coolDowns') && game.status === 'running') sfx.airSigh();
+
     if (isNew('thunders')) sfx.thunder();
     else if (isNew('brewed')) sfx.brew();
+
+    if (isNew('dusks')) sfx.crickets();
+    else if (isNew('dawns')) sfx.cockcrow();
 
     if (isNew('bangs')) sfx.bang();
     if (isNew('launches')) sfx.whoosh();
@@ -238,6 +258,9 @@ export function gameSounds(game: Game): () => void {
     if (isNew('rammed')) sfx.ram();
     if (isNew('spouts')) sfx.spout();
     else if (isNew('rumbles')) sfx.rumble();
+    if (isNew('whirlUps')) sfx.whirlUp();
+    if (isNew('whirlDowns')) sfx.whirlDown();
+    if (isNew('whirlBumps')) sfx.whirlBump();
     if (isNew('bubblesBurst')) sfx.burstBubble();
     if (isNew('bubblesFilled')) sfx.fillBubble();
     else if (isNew('bubblesBlown')) sfx.blowBubble();
@@ -247,9 +270,19 @@ export function gameSounds(game: Game): () => void {
     if (isNew('barks')) sfx.bark();
     if (isNew('bleats')) sfx.baa();
 
+    if (isNew('clunks')) sfx.buffer();
+    else if (isNew('clips') && game.status === 'running') sfx.hookOn();
+    else if (isNew('whirrs') && game.status === 'running' && game.time - whirred >= WHIRR_GAP) {
+      sfx.whirr();
+      whirred = game.time;
+    }
+
     if (isNew('painted')) sfx.daub();
     if (isNew('washed')) sfx.rinse();
     if (isNew('refused') && game.status === 'running') sfx.lidShut();
+    if (isNew('doorsOpened')) sfx.unlock();
+    if (isNew('cagesOpened')) sfx.springCage();
+    if (isNew('rattled') && game.status === 'running') sfx.rattle();
     if (isNew('knocks') && game.time - knocked >= KNOCK_GAP) {
       sfx.knock(Math.min(1, game.hush!.rings.at(-1)!.loud / 8));
       knocked = game.time;
@@ -260,6 +293,7 @@ export function gameSounds(game: Game): () => void {
     else if (isNew('snores') && game.status === 'running' && game.settledFor < 1.4) sfx.snore();
 
     if (isNew('trickles')) sfx.pour();
+    if (isNew('grainRuns') && game.status === 'running') sfx.grainRun(game.silos!.stream);
     if (isNew('blooms')) sfx.bloom();
     else if (isNew('sprouts')) sfx.sprout();
     else if (isNew('rustles')) sfx.rustle();

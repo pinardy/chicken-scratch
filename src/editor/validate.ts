@@ -162,9 +162,17 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const wand = free && r.wand !== undefined ? record(r.wand) : undefined;
   const dye = free && !wand ? maybe(r.dye, NUM.colour) : undefined;
   const cannon = free && !wand && !dye && r.cannon !== undefined ? record(r.cannon) : undefined;
+  const open = free && !wand && !dye && !cannon;
+  const cable = open && r.cable !== undefined ? record(r.cable) : undefined;
+  const whirl = open && !cable && r.whirl !== undefined ? record(r.whirl) : undefined;
+  const silo = open && !cable && !whirl && r.silo !== undefined ? record(r.silo) : undefined;
+  const locked = open && !cable && !whirl && !silo ? maybe(r.locked, NUM.sign) : undefined;
+  const cage = open && !cable && !whirl && !silo && !locked ? maybe(r.cage, NUM.sign) : undefined;
+  const blooms = open && !cable && !whirl && !silo && !locked && !cage && (r.blooms === 'day' || r.blooms === 'night') ? r.blooms : undefined;
   const planet = shape.kind === 'ball' && r.planet !== undefined ? record(r.planet) : undefined;
   // A planet may be bigger than other balls.
   if (planet && shape.kind === 'ball') shape.r = num(record(r.shape).r, NUM.planetR);
+  const firefly = shape.kind === 'ball' && !planet && r.firefly === true;
   const isMill = shape.kind === 'mill';
   const ratchet = isMill && (r.ratchet === 'left' || r.ratchet === 'right') ? r.ratchet : undefined;
   const isPig = shape.kind === 'pig' || shape.kind === 'dog' || shape.kind === 'sheep';
@@ -172,7 +180,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const isTractor = shape.kind === 'tractor';
   const isGoat = shape.kind === 'goat';
   const isCrow = shape.kind === 'crow';
-  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || bees || mole || mushroom || rod || oneway || vine || hub || geyser || bell || scale || beam || bud || wand || dye || cannon || planet || isMill || isGoat || isCrow);
+  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || bees || mole || mushroom || rod || oneway || vine || hub || geyser || bell || scale || beam || bud || wand || dye || cannon || cable || whirl || silo || locked || cage || blooms || planet || firefly || isMill || isGoat || isCrow);
   const isFox = shape.kind === 'fox';
   const patrol = isFox && r.patrol !== undefined ? record(r.patrol) : undefined;
   // Fans, trampolines, magnets, buttons, gates, burrows, belts, slingshots, scissors and mills only work nailed down. A cart would be no use so. A corn target has no weight to fix.
@@ -183,7 +191,9 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const angle = maybe(r.angle, NUM.angle);
   if (angle) out.angle = angle === -180 ? 180 : angle;
   if (fixed) out.fixed = true;
-  const skin = planet ? undefined : SKINS[shape.kind].find((s) => s === r.skin);
+  // A key looks like a key, whatever it is made of.
+  const isKey = !fixed && (isBox || shape.kind === 'ball') && r.key !== undefined;
+  const skin = planet || firefly || isKey ? undefined : SKINS[shape.kind].find((s) => s === r.skin);
   if (skin) out.skin = skin;
   for (const key of ['density', 'friction', 'bounce'] as const) {
     const n = maybe(r[key], NUM[key]);
@@ -256,6 +266,20 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const takes = shape.kind === 'cup' && !out.metal ? maybe(r.takes, NUM.colour) : undefined;
   if (takes) out.takes = takes;
   if (cannon) out.cannon = { power: num(cannon.power, NUM.cannonPower), fuse: num(cannon.fuse, NUM.cannonFuse) };
+  if (cable) out.cable = { to: vec(cable.to, NUM.x, NUM.y) };
+  if (whirl) out.whirl = { to: num(whirl.to, NUM.x), speed: num(whirl.speed, NUM.whirlSpeed), lifts: num(whirl.lifts, NUM.whirlLifts) };
+  // Both stand upright.
+  if (cable || whirl) delete out.angle;
+  if (silo) {
+    const first = maybe(silo.first, NUM.grainFirst);
+    out.silo = { grains: num(silo.grains, NUM.grains), every: num(silo.every, NUM.grainEvery), ...(first ? { first } : {}) };
+  }
+  if (locked) out.locked = locked;
+  if (cage) out.cage = cage;
+  // There has to be some room in it.
+  if (cage && shape.kind === 'box') out.shape = { kind: 'box', w: Math.max(0.5, shape.w), h: Math.max(0.5, shape.h) };
+  if (blooms) out.blooms = blooms;
+  if (firefly) out.firefly = true;
   if (planet) out.planet = { reach: num(planet.reach, NUM.planetReach), pull: num(planet.pull, NUM.planetPull) };
   if (sling) out.sling = sling;
   if (snips) {
@@ -272,10 +296,10 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (follows) out.follows = follows;
   const hatches = solid && !fixed && !swings && !out.fire && !out.metal && shape.kind === 'ball' && skin === 'egg' ? maybe(r.hatches, NUM.hatches) : undefined;
   if (hatches) out.hatches = hatches;
-  const pops = solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && r.skin === 'kernel' ? maybe(r.pops, NUM.pops) : undefined;
+  const pops = solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && !isKey && r.skin === 'kernel' ? maybe(r.pops, NUM.pops) : undefined;
   if (pops) out.pops = pops;
   // Without that it is popcorn from the start.
-  if (solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && r.skin === 'kernel') out.skin = 'kernel';
+  if (!isKey && solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && r.skin === 'kernel') out.skin = 'kernel';
   if (r.coat !== undefined && fixed && !nailed && !out.fire && !burns && !breaks && (isBox || shape.kind === 'poly')) {
     if (r.coat === 'ice' || r.coat === 'snow') out.coat = r.coat;
   }
@@ -300,7 +324,24 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   if (pours && r.faces === 'left') out.faces = 'left';
   const snaps = (bare || (burns && isBox && !breaks && !out.fragile)) && !lift && !rocket && !melts && !pours ? maybe(r.snaps, NUM.snaps) : undefined;
   if (snaps) out.snaps = snaps;
-  if (bare && !fixed && !swings && !lift && !rocket && !melts && !pours && !snaps && r.skin === 'domino') out.skin = 'domino';
+  const loose = bare && !fixed && !swings && !lift && !rocket && !melts && !pours && !snaps;
+  const isToken = shape.kind === 'ball' && solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile;
+  const key = isKey && (loose || isToken) ? maybe(r.key, NUM.sign) : undefined;
+  if (key) out.key = key;
+  // Which end its ring is at.
+  if (key && isBox && r.faces === 'left') out.faces = 'left';
+  const jelly = loose && !key ? maybe(r.jelly, NUM.jelly) : undefined;
+  if (jelly) out.jelly = jelly;
+  if (jelly) delete out.skin;
+  if (loose && !key && !jelly && r.skin === 'domino') out.skin = 'domino';
+  // One thing to carry a basket through the air is enough.
+  const flies = shape.kind === 'cup' && solid && !fixed && !swings && !out.metal && !out.fragile && !burns && !takes;
+  const hangs = flies ? maybe(r.hangs, NUM.hangs) : undefined;
+  if (hangs) out.hangs = hangs;
+  if (flies && !hangs && r.soars !== undefined) {
+    const soars = record(r.soars);
+    out.soars = { lift: num(soars.lift, NUM.lift), cools: num(soars.cools, NUM.cools) };
+  }
   if (isGoat) {
     out.butts = maybe(r.butts, NUM.butts) ?? 8;
     if (r.faces === 'left') out.faces = 'left';
@@ -396,6 +437,12 @@ function cleanCond(v: unknown, pieces: PieceDef[], zones: ZoneDef[], inside = fa
       return { type: 'dyed', a: pieces.find((p) => p.id === r.a && !p.fixed && p.shape.kind !== 'star')?.id ?? bad('nothing to paint'), colour: num(r.colour, NUM.colour) };
     case 'toppled':
       return { type: 'toppled', a: pieces.some((p) => p.skin === 'domino' && (r.a === ROW || p.id === r.a)) ? String(r.a) : bad('no such domino') };
+    case 'filled': {
+      const into = zones.find((z) => z.id === r.a) ?? pieces.find((p) => p.id === r.a && (p.shape.kind === 'cup' || p.shape.kind === 'cart'));
+      return { type: 'filled', a: into?.id ?? bad('nothing to fill'), grains: num(r.grains, NUM.grains) };
+    }
+    case 'unlocked':
+      return { type: 'unlocked', a: pieces.find((p) => p.id === r.a && (p.locked || p.cage))?.id ?? bad('no such lock') };
     case 'burning':
     case 'burnt':
       return { type: r.type, a: pieces.find((p) => p.id === r.a && (p.burns || ((p.fire || p.rocket) && r.type === 'burning')))?.id ?? bad('nothing that burns') };
@@ -432,7 +479,7 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.shape.kind === 'fox').length > MOST.foxes) bad('too many foxes');
     if (pieces.filter((p) => p.magnet).length > MOST.magnets) bad('too many magnets');
     for (const { button } of pieces) {
-      if (button?.opens !== undefined && !pieces.some((p) => (p.gate || p.belt) && p.id === button.opens)) bad('a button for nothing');
+      if (button?.opens !== undefined && !pieces.some((p) => (p.gate || p.belt || p.silo) && p.id === button.opens)) bad('a button for nothing');
     }
     for (const { hub } of pieces) {
       if (hub?.opens !== undefined && !pieces.some((p) => p.gate && p.id === hub.opens)) bad('a hub for nothing');
@@ -479,6 +526,17 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.skin === 'domino').length > MOST.dominoes) bad('too many dominoes');
     if (pieces.filter((p) => p.cannon).length > MOST.cannons) bad('too many cannons');
     if (pieces.filter((p) => p.planet).length > MOST.planets) bad('too many planets');
+    if (pieces.filter((p) => p.cable).length > MOST.cables) bad('too many zip lines');
+    if (pieces.filter((p) => p.hangs).length > MOST.gondolas) bad('too many gondolas');
+    if (pieces.filter((p) => p.soars).length > MOST.airships) bad('too many hot-air balloons');
+    if (pieces.filter((p) => p.whirl).length > MOST.whirls) bad('too many whirlwinds');
+    if (pieces.filter((p) => p.silo).length > MOST.silos) bad('too many silos');
+    if (pieces.filter((p) => p.key).length > MOST.keys) bad('too many keys');
+    if (pieces.filter((p) => p.locked).length > MOST.doors) bad('too many locked doors');
+    if (pieces.filter((p) => p.cage).length > MOST.cages) bad('too many cages');
+    if (pieces.filter((p) => p.firefly).length > MOST.fireflies) bad('too many fireflies');
+    if (pieces.filter((p) => p.blooms).length > MOST.blooms) bad('too many day and night flowers');
+    if (pieces.filter((p) => p.jelly).length > MOST.jellies) bad('too many jellies');
     for (const { id, lift } of pieces) {
       if (lift?.to !== undefined && !pieces.some((p) => p.id === lift.to && p.id !== id && p.lift?.to === id)) bad('a rope with one end');
     }
@@ -547,6 +605,12 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
       const every = num(s.every, NUM.storm);
       const first = maybe(s.first, NUM.storm);
       out.storm = { every, ...(first && first !== every ? { first } : {}) };
+    }
+    if (r.daynight !== undefined) {
+      const d = record(r.daynight);
+      out.daynight = { day: num(d.day, NUM.dayLasts), night: num(d.night, NUM.dayLasts), ...(d.from === 'night' ? { from: 'night' } : {}) };
+      // It cannot be night for good as well.
+      delete out.dark;
     }
     if (upside.length) out.upside = upside;
     const tilt = maybe(r.tilt, NUM.tip);

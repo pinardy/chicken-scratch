@@ -28,6 +28,7 @@ import type { InkChoice, PieceDef, Vec } from './types';
  *  - A piece that `burns` takes a moment to catch, burns for that long, and is gone.
  *  - Water puts out whatever gets into it. What sits dry in a boat goes on burning.
  *  - A bird that touches anything alight ends the attempt.
+ *  - A firefly (daynight.ts) is a fire that comes on by night, and that no bird minds.
  *  - Rockets are in rockets.ts. Here they are lit, and light what is in their flame.
  */
 
@@ -134,9 +135,9 @@ interface Board {
 /** Told of something solid in a flame, and where on it. */
 export type Found = (other: Fixture, at: Vec) => void;
 
-/** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire. */
+/** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire, or is a key or a firefly. */
 export function birdOf(def: PieceDef): Bird | null {
-  if (def.shape.kind !== 'ball' || def.metal || def.fire || def.planet) return null;
+  if (def.shape.kind !== 'ball' || def.metal || def.fire || def.planet || def.key || def.firefly) return null;
   const skin = def.skin ?? 'hen';
   return skin === 'hen' || skin === 'chick' || skin === 'egg' ? skin : null;
 }
@@ -144,6 +145,7 @@ export function birdOf(def: PieceDef): Bird | null {
 /** How far flames stand above what is burning (m). They are painted this high, and can be felt that far. */
 export function flameOf(def: PieceDef): number {
   const { shape } = def;
+  if (def.firefly) return 0.05;
   if (!def.fire) return 0.35;
   return shape.kind === 'ball' ? 0.2 + shape.r * 0.4 : shape.kind === 'box' ? Math.min(0.6, 0.25 + shape.w * 0.25) : 0.35;
 }
@@ -170,12 +172,12 @@ export class Fires {
       const bird = birdOf(def);
       // Where nothing can be lost, eggs just lie there.
       if (bird && !(bird === 'egg' && board.level.free)) this.birds.set(body, { def, bird });
-      else if (def.fire || (def.burns && !def.metal && def.shape.kind !== 'ball')) {
-        const forever = Boolean(def.fire);
+      else if (def.fire || def.firefly || (def.burns && !def.metal && def.shape.kind !== 'ball')) {
+        const forever = Boolean(def.fire || def.firefly);
         const k: Kindling = { def, body, prev, forever, litAt: null, warm: 0, left: def.burns ?? Infinity, doused: false, burnt: false };
         this.kindling.push(k);
         this.byBody.set(body, k);
-        if (!forever) continue;
+        if (!forever || def.firefly) continue;
         if (this.isWet(k)) k.doused = true;
         else k.litAt = 0;
       }
@@ -214,6 +216,11 @@ export class Fires {
   /** True while there is smoke in the air that has to be painted. */
   get smoking(): boolean {
     return this.puffs.some((p) => this.time - p.time < PUFF_TIME) || Boolean(this.scorched && this.time - this.scorched.at < PUFF_TIME);
+  }
+
+  /** Night has fallen, or a new day has begun (daynight.ts). A firefly that has been in the water stays dark. */
+  glow(night: boolean): void {
+    for (const k of this.kindling) if (k.def.firefly) k.litAt = night && !k.doused ? (k.litAt ?? this.time) : null;
   }
 
   /** An egg is a chick from now on (hatching.ts). */
@@ -530,14 +537,14 @@ export class Fires {
     const popped = new Set<DrawnShape>();
 
     // The flame of a rocket (`jet`) is so hot that what is in it catches at once.
-    const meet = (mine: DrawnShape | null, near: (found: Found) => void, jet = false) =>
+    const meet = (mine: DrawnShape | null, near: (found: Found) => void, jet = false, kind = false) =>
       near((other, at) => {
         const body = other.getBody();
         this.board.snow?.heat(body);
         this.board.rockets?.light(body);
         this.board.vines?.light(other);
         const bird = this.birds.get(body);
-        if (bird && running) this.scorched ??= { ...bird, body, at: this.time };
+        if (bird && running && !kind) this.scorched ??= { ...bird, body, at: this.time };
         const k = this.byBody.get(body);
         if (k && !k.forever && k.litAt === null && !k.burnt) {
           warmed.add(k);
@@ -548,11 +555,11 @@ export class Fires {
         if (shape.ink === 'balloon') popped.add(shape);
         else caught.push({ shape, fixture: other, at });
       });
-    const feel = (own: Body, mine: DrawnShape | null, fixture: Fixture, flame: number) => meet(mine, (found) => this.reach(own, fixture, flame, found));
+    const feel = (own: Body, mine: DrawnShape | null, fixture: Fixture, flame: number, kind = false) => meet(mine, (found) => this.reach(own, fixture, flame, found), false, kind);
 
     for (const k of this.kindling) {
       if (k.litAt === null || !k.body.isActive()) continue;
-      for (let f = k.body.getFixtureList(); f; f = f.getNext()) feel(k.body, null, f, flameOf(k.def));
+      for (let f = k.body.getFixtureList(); f; f = f.getNext()) feel(k.body, null, f, flameOf(k.def), k.def.firefly);
     }
     for (const { shape, bits } of this.fuses) {
       for (const b of bits) if (b.litAt !== null) for (const f of b.fixtures) feel(b.body, shape, f, LINE_FLAME);
@@ -754,7 +761,7 @@ export class Fires {
 /** What a screen reader is told about it. */
 export function describeFires({ kindling }: Fires): string {
   const n = kindling.filter((k) => !k.forever).length;
-  if (!kindling.some((k) => k.forever)) return `Fire runs along a drawn line like a fuse${n ? `, and ${n === 1 ? 'one thing' : `${n} things`} on the board can burn` : ''}. Birds must not touch it.`;
+  if (!kindling.some((k) => k.forever && !k.def.firefly)) return `Fire runs along a drawn line like a fuse${n ? `, and ${n === 1 ? 'one thing' : `${n} things`} on the board can burn` : ''}. Birds must not touch it.`;
   const what = n ? `There is fire on the board, and ${n === 1 ? 'one thing' : `${n} things`} that can burn.` : 'There is fire on the board.';
   return `${what} Fire runs along a drawn line like a fuse. Birds must not touch it.`;
 }

@@ -47,6 +47,7 @@ export const INK_LOOKS: Record<InkId, InkLook> = {
   vanish: { edge: '#1f5c50', fill: '#8fd6b8', shine: { color: '#1f5c50', width: 0.035, dash: [0, 0.3] } },
   copper: { edge: '#7a3d1c', fill: '#d88a4e', shine: { color: '#ffd9b0', width: 0.04, dash: [0.5, 0.12] } },
   elastic: { edge: '#5c6b12', fill: '#c9dc4a', shine: { color: '#f6ffc2', width: 0.045, dash: [0.08, 0.08] } },
+  glider: { edge: '#33415c', fill: '#dfe6f2', shine: { color: '#7d93bf', width: 0.03, dash: [0.6, 0.06] } },
 };
 
 export function inkLook(ink: InkChoice = 'normal'): InkLook {
@@ -109,6 +110,8 @@ export interface Overlay {
   clock: number;
   /** On a dark level: only just dark, so that it can be worked on. For the editor. */
   dim?: boolean;
+  /** Without the sky of day and night, which is on the backdrop then. For pictures. */
+  bare?: boolean;
   /** The shapes of the last try. Those the new one has got past are left out when it is painted. */
   ghost?: readonly Mark[];
   /** What a hint points out: where to draw a shape, or with no points only where to put pins. Replaced, never changed. */

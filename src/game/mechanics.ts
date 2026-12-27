@@ -91,6 +91,14 @@ const MECHANICS: Mechanic[] = [
   { name: 'dominoes', home: ['tiles'], in: some((p) => p.skin === 'domino') },
   { name: 'cannon', home: ['cannon'], in: has('cannon') },
   { name: 'little planets', home: ['planets'], in: has('planet') },
+  { name: 'zip line', home: ['zip'], in: has('cable', 'hangs') },
+  { name: 'hot-air balloon', home: ['hotair'], in: has('soars') },
+  { name: 'whirlwind', home: ['whirl'], in: has('whirl') },
+  { name: 'grain', home: ['grain'], in: has('silo') },
+  { name: 'glider ink', home: ['glide'], in: ink('glider') },
+  { name: 'keys and cages', home: ['keys'], in: has('key', 'locked', 'cage') },
+  { name: 'day and night', home: ['dusk'], in: any((l) => !!l.daynight, has('firefly', 'blooms')) },
+  { name: 'jelly', home: ['jelly'], in: has('jelly') },
 ];
 
 export const mechanicsOf = (level: LevelDef): Mechanic[] => MECHANICS.filter((m) => m.in(level));

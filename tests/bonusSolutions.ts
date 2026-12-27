@@ -975,6 +975,20 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0.5, points: [[6.6, 0.18], [4.2, 0.88], [2, 0.18]] },
     { at: 1.5, points: [[1, 9.4], [2.2, 9.4], [1, 9.6], [2.2, 9.8]] },
   ],
+  // ---- keys and cages
+  'keys-first': [{ at: 0, points: [[2.85, 3.35], [5.6, 2.85]] }],
+  'keys-jail': [{ at: 0, points: loop(2.3, 8.7, 0.5) }],
+  'keys-well': [{ at: 0, points: [[2.95, 0.9], [3.75, 6.85], [4.3, 7.25], [6.1, 7.25], [6.95, 6.5]] }],
+  'keys-nest': [
+    { at: 0, points: [[2.4, 10.45], [6.2, 9.85]] },
+    { at: 0, points: [[8.8, 5.8], [4.45, 4.6]] },
+  ],
+  'keys-order': [{ at: 0, points: [[2.6, 11.7], [5.6, 11.7]], rub: 3.7 }],
+  'keys-keep': [
+    { at: 0, ink: 'rope', points: [[6.4, 11.6], [6.5, 10.65], [8.4, 10.55], [8.8, 10], [9.2, 6.15]] },
+    { at: 0, ink: 'normal', points: [[1.05, 12.15], [2.8, 11.5]] },
+    { at: 0, ink: 'normal', points: [[4.65, 2.65], [2.8, 2.25]] },
+  ],
 
   // ---- little planets
   'planets-fall': [{ at: 0, points: [[2.12, 9.03], [3.89, 10.11]] }],
@@ -999,5 +1013,88 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'cannon-salute': [
     { at: 0, points: [[2.35, 2.9], [3, 2.9]] },
     { at: 3.9, points: zigzag(2.35, 2.95, 2.6, 3.5, 11) },
+  ],
+
+  // ---- hot air
+  'hotair-off': [{ at: 0, points: [[2.2, 0.6], [4.6, 2.65]] }],
+  'hotair-fuel': [{ at: 0, points: [[8.7, 2.5], [4.4, 2.5], [5.5, 2.8]] }],
+  'hotair-wind': [{ at: 0, points: [[0.6, 0.6], [1.7, 2.65], [2.8, 2.6], [2.2, 2.75], [2.8, 2.9]] }],
+  'hotair-lid': [{ at: 0, ink: 'ice', points: [[7.68, 0.15], [7.68, 0.85], [8.92, 0.85], [8.92, 0.15]] }],
+  'hotair-twins': [{ at: 0, points: [[2.8, 2.55], [3.75, 2.6], [5, 1.6], [6.25, 2.6], [7.2, 2.55]] }],
+  'hotair-boss': [
+    { at: 0, ink: 'ice', points: [[0.8, 7.6], [2.8, 7.6]] },
+    { at: 0, ink: 'normal', points: [[4.35, 0.55], [3.1, 2.55], [1.8, 2.55]] },
+  ],
+  // ---- zip line
+  'zip-gap': [{ at: 0, points: [[3.68, 9.17], [6.32, 8.23]] }],
+  'zip-push': [{ at: 0, points: [[2.5, 7], [2.5, 9]] }],
+  'zip-slack': [{ at: 0, points: [[2.02, 8.13], [6.36, 7.6]] }],
+  'zip-egg': [{ at: 0, points: [[2.6, 12], [2.87, 10.99], [3.14, 10.12], [3.43, 9.38], [3.74, 8.76], [4.08, 8.24], [4.48, 7.81], [4.94, 7.45], [5.46, 7.16], [6.08, 6.91], [6.78, 6.7], [7.6, 6.5]] }],
+  'zip-change': [{ at: 0, points: [[4.75, 8.13], [8.68, 8.84]] }],
+  'zip-boss': [
+    { at: 0, points: [[3.1, 4.77], [6.7, 4.22]] },
+    { at: 0.5, points: [[4.75, 10.83], [8.68, 11.54]] },
+  ],
+  // ---- whirlwind
+  'whirl-ride': [{ at: 0, points: loop(2.8, 6.9, 0.45) }],
+  'whirl-turn': [{ at: 0, points: zigzag(7.2, 8.6, 0.2, 1.2, 4) }],
+  'whirl-reach': [{ at: 0, points: [[0.2, 3], [2.9, 3]] }],
+  'whirl-stay': [4.8, 5.2].map((x) => ({ at: 0, ink: 'honey', points: [[x, 1.02]] })),
+  'whirl-egg': [3.6, 3.3, 3, 2.7, 2.4, 2.1, 1.8, 1.5].map((y) => ({ at: 0, points: [[1.3, y]] })),
+  'whirl-boss': [
+    { at: 0, points: loop(8.9, 4.7, 0.88) },
+    { at: 0, points: loop(1.1, 8.1, 0.88) },
+  ],
+  // ---- grain
+  'grain-chute': [{ at: 0, points: [[0.9, 8.6], [5.2, 6.1], [5.1, 0.15]] }],
+  'grain-roof': [{ at: 0, points: [[3.45, 0.9], [5, 3.3], [6.55, 0.9]] }],
+  'grain-press': [{ at: 0, points: [[1.5, 4.7], [3.3, 4.7]] }],
+  'grain-turns': [
+    { at: 0, points: [[9.5, 0.2], [9.7, 0.2]] },
+    { at: 2.8, points: [[1.1, 8.4], [6.55, 5.4]] },
+  ],
+  'grain-weigh': [{ at: 0, points: [[2.05, 5.6], [2.5, 4.85], [3.6, 4.85], [3.8, 5.3]] }],
+  'grain-harvest': [
+    { at: 0, points: [[0.9, 8.1], [1.1, 7.4], [2.1, 7.4], [2.3, 8.1]] },
+    { at: 1, points: [[3.6, 6.5], [7.4, 4.1]] },
+  ],
+  // ---- day and night
+  // It stands on the floor.
+  'dusk-nodding-off': [{ at: 0, points: [[3.45, 0.3], [3.45, 3.3], [7.35, 1.95]] }],
+  'dusk-early-bird': [{ at: 0, points: [[4, 0.3]] }, { at: 4.3, points: [[2.05, 8], [1.55, 9]] }],
+  'dusk-sleeping-fox': [{ at: 0, points: [[3.3, 3.4], [3.8, 3.35], [4.9, 2.5]] }],
+  'dusk-make-hay': [{ at: 0, points: [[1.4, 7.85], [3.6, 7.85]], rub: 9.6 }],
+  'dusk-slow-fuse': [{ at: 0, points: [[3.5, 0.25], [5.4, 3.75], [7.55, 0.12]] }],
+  // The steeper her way down, the sooner she is there.
+  'dusk-night-shift': [{ at: 0, points: [[3.7, 6.9], [4.75, 10.4]] }, { at: 0.2, points: [[7.6, 0.2], [7.6, 5.6], [6.1, 3.8]] }],
+  // ---- jelly
+  'jelly-landing': [
+    { at: 0, points: [[1.25, 13.5]] },
+    { at: 0.7, points: [[1.3, 13.5]] },
+  ],
+  'jelly-breathe-in': [{ at: 0, points: loop(5, 11, 0.95) }],
+  'jelly-fill-the-gap': [
+    { at: 0, points: [...loop(9.3, 8, 0.5), ...loop(9.3, 8, 0.3)] },
+    { at: 1.3, points: [...loop(0.6, 7, 0.4), ...loop(0.6, 7, 0.2)] },
+  ],
+  'jelly-hop-over': [{ at: 0, points: loop(0.5, 13.3, 0.38) }],
+  'jelly-melting-moment': [
+    { at: 0, points: [[5, 13], [8, 13]] },
+    { at: 3.5, points: loop(0.6, 12.6, 0.5) },
+  ],
+  'jelly-proof-of-the-pudding': [
+    { at: 0, points: [[6.6, 8.4], [9.6, 8.4], [9.6, 8.1], [6.6, 8.1], [6.6, 7.8], [9.6, 7.8]] },
+    { at: 0.6, points: loop(8.9, 12.9, 0.85) },
+  ],
+  // ---- glider ink
+  'glide-paper-round': [{ at: 0, points: [[2.2, 7], [2.9, 7]] }],
+  'glide-air-mail': [{ at: 0, points: [[2, 9.4], [4, 9.4]] }],
+  'glide-carry-on': [{ at: 0, points: [[0.5, 10.9], [4.3, 10.9]] }],
+  'glide-about-turn': [{ at: 0, points: [[3.6, 8.7], [5.4, 8.7]] }],
+  'glide-in-tow': [{ at: 0, ink: 'glider', points: [[1, 9], [4, 9]] }, { at: 0, ink: 'rope', points: [[2.1, 7.45], [2.3, 8.75]] }],
+  'glide-wright-bird': [
+    { at: 0, points: [[0.3, 9.1], [1.3, 8.4], [3.6, 8.4], [4.7, 9.1]] },
+    { at: 0.5, points: [[3.3, 11.5], [4.9, 11.5]] },
+    { at: 3, points: [[3.3, 12.5], [4.9, 12.5]] },
   ],
 };

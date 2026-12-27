@@ -43,7 +43,7 @@ export function ButtonFields({ level, p, onChange }: Props) {
   return (
     <>
       {gates.length === 0 ? (
-        <p className="field-note">It needs a gate to open or a belt to turn round. Add one, and they are joined up at once.</p>
+        <p className="field-note">It needs a gate to open, a belt to turn round or a silo to let run. Add one, and they are joined up at once.</p>
       ) : (
         <Choice
           label={gates.every((g) => g.gate) ? 'Opens' : 'Works'}

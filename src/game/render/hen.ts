@@ -206,6 +206,19 @@ export function paintPlumage(ctx: Ctx, r: number, { breed, hat }: Outfit): strin
   return c.edge;
 }
 
+/** A shut eye, over the open one. In units of her radius, too. `face` is a breed, or for others the colour round the eye. */
+export function paintLid(ctx: Ctx, face: BreedId | string): void {
+  const dark = face === 'silkie' || face === 'rhode' || face === 'marans';
+  const lids: Record<string, string> = { silkie: '#4c4a6e', marans: '#cf7230' };
+  disc(ctx, 0.22, 0.3, 0.2, lids[face] ?? PLUMAGE[face as BreedId]?.body ?? face);
+  ctx.beginPath();
+  ctx.arc(0.22, 0.36, 0.16, Math.PI * 1.1, Math.PI * 1.9);
+  ctx.strokeStyle = dark ? '#fff6e3' : P.eye;
+  ctx.lineWidth = 0.075;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+}
+
 /** Outline weight on hats, in radii. It holds each one together against sky, grass and feathers. */
 const LINE = 0.075;
 

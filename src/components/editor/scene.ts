@@ -83,6 +83,14 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   wand: { wand: { every: 3, size: 0.45 } },
   dog: { faces: 'right' },
   sheep: { faces: 'right' },
+  cable: { shape: { kind: 'box', w: 0.3, h: 1.8 }, cable: { to: [0, 0] } },
+  gondola: { shape: { kind: 'cup', w: 1.6, h: 0.9, t: 0.14 }, hangs: 0.6 },
+  airship: { shape: { kind: 'cup', w: 0.74, h: 0.42, t: 0.08 } },
+  whirl: { shape: { kind: 'box', w: 1.1, h: 1.9 } },
+  silo: { shape: { kind: 'box', w: 1.2, h: 1.7 } },
+  door: { shape: { kind: 'box', w: 0.6, h: 1.8 } },
+  cage: { shape: { kind: 'box', w: 1.6, h: 1.8 } },
+  bloom: { shape: { kind: 'box', w: 1.7, h: 0.5 } },
   // Smaller than any that can be built, so that all of it fits: post, beam, pans and dial.
   scale: { shape: { kind: 'box', w: 0.3, h: 1.1 }, scale: { arm: 0.78, drop: 0.5 } },
   spotlight: { shape: { kind: 'box', w: 0.9, h: 0.9 }, angle: -40 },
@@ -121,6 +129,11 @@ function pictures(): Sheet {
     if (p.pivot) p.pivot = [x, y];
     // Without the way it slides.
     if (p.gate) p.gate = { to: [x, y] };
+    // With a bit of its wire.
+    if (p.cable) p.cable = { to: [x + 1, y + 0.3] };
+    if (p.whirl) p.whirl = { ...p.whirl, to: x };
+    if (p.hangs) p.y = y - 0.35;
+    if (p.soars) p.y = y - 0.85;
     if (p.geyser) p.y = y - 0.6;
     if (p.wand) p.y = y - 0.45;
     if (p.dye) p.y = y + 0.6;
@@ -154,6 +167,7 @@ function pictures(): Sheet {
   if (game?.popcorn) game.popcorn.ring = false;
   if (game?.vines) game.vines.pictured = true;
   if (game?.beams) game.beams.pictured = true;
+  if (game?.daynight) game.daynight.pictured = true;
   for (const pot of game?.paint?.pots ?? []) pot.far.fill(1.1);
   if (game) new LivePainter(canvas, view).paint(game, { clock: 0 });
   return (sheet = { canvas, at, scale: view.scale, outfit: currentOutfit() });

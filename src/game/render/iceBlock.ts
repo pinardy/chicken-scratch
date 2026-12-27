@@ -1,6 +1,7 @@
 import type { Game, Pose } from '../engine';
 import { PUDDLE_TIME } from '../melt';
 import type { PieceDef } from '../types';
+import { JELLY_DROP } from './jelly';
 import { TAU } from './theme';
 
 /**
@@ -76,12 +77,12 @@ export function paintBlock(ctx: Ctx, def: PieceDef): void {
   ctx.strokeRect(-w / 2 + 0.015, -h / 2 + 0.015, w - 0.03, h - 0.03);
 }
 
-function drop(ctx: Ctx, x: number, y: number, r: number): void {
+function drop(ctx: Ctx, x: number, y: number, r: number, def: PieceDef): void {
   ctx.beginPath();
   ctx.arc(x, y, r, Math.PI * 0.85, Math.PI * 0.15);
   ctx.lineTo(x, y + r * 2.3);
   ctx.closePath();
-  ctx.fillStyle = B.drop;
+  ctx.fillStyle = def.jelly ? JELLY_DROP : B.drop;
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 0.018;
@@ -103,7 +104,7 @@ export function paintDrips(ctx: Ctx, game: Game, still: boolean, pose: Pose): vo
       for (let i = 0; i < 9; i++) {
         const a = ((i + 0.5) / 9) * Math.PI;
         const v = 1.3 + 0.9 * ((i * 0.61) % 1);
-        drop(ctx, x + Math.cos(a) * v * t, y + Math.sin(a) * v * 1.5 * t - 5 * t * t, 0.055);
+        drop(ctx, x + Math.cos(a) * v * t, y + Math.sin(a) * v * 1.5 * t - 5 * t * t, 0.055, b.def);
       }
       ctx.restore();
       continue;
@@ -116,7 +117,7 @@ export function paintDrips(ctx: Ctx, game: Game, still: boolean, pose: Pose): vo
     for (let i = 0; i < 4; i++) {
       // They run down it: in at the top, out at the bottom.
       const t = still ? 0.2 + 0.2 * i : (b.thawed * 1.1 + i * 0.27) % 1;
-      drop(ctx, p.x + wide * [-0.96, 0.55, -0.35, 0.96][i], p.y + deep * (0.9 - 1.8 * t), 0.05);
+      drop(ctx, p.x + wide * [-0.96, 0.55, -0.35, 0.96][i], p.y + deep * (0.9 - 1.8 * t), 0.05, b.def);
     }
   }
 }

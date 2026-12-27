@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/game/engine';
 import type { LevelDef, PieceDef } from '../src/game/types';
+import { CATALOG, type Kind } from '../src/editor/catalog';
 import { board } from './board';
 
 /** Where parts that were made apart from each other meet on one board. */
@@ -574,5 +575,89 @@ describe('a cannon', () => {
     const game = play([cannon(3, 1, 90), load, pot], {}, 1.2);
     expect(game.cannons!.count.booms).toBe(1);
     expect(game.paint!.colourOf(game.body('hen')!)).toBe(2);
+  });
+});
+
+describe('whirlwind, zip line, balloon, grain and keys', () => {
+  const make = (kind: Kind, id: string, x: number, y: number, more: Partial<PieceDef> = {}): PieceDef => ({ ...CATALOG[kind].make(), id, x, y, ...more });
+  const tall = (to: number, speed: number): PieceDef => make('whirl', 'whirl', to === 5 ? 5 : 1.5, 2.5, { shape: { kind: 'box', w: 1.6, h: 5 }, whirl: { to, speed, lifts: 15 } });
+  const wire = make('cable', 'wire', 0.5, 5, { shape: { kind: 'box', w: 0.3, h: 10 }, cable: { to: [9, 7] } });
+  const token = (x: number, y: number) => make('key', 'key', x, y, { shape: { kind: 'ball', r: 0.3 } });
+  const heightOf = (game: Game, id: string) => game.body(id)!.getPosition().y;
+
+  it('has the whirlwind bring a key to a cage, and the hen is out', () => {
+    const game = play([tall(8, 1.5), token(3, 0.4), make('cage', 'cage', 8, 3.5), hen(8, 3.2)], {}, 7);
+    expect(game.keys!.isOpen(game.body('cage')!)).toBe(true);
+    expect(heightOf(game, 'hen')).toBeLessThan(1);
+  });
+
+  it('has the gondola take a key to a door, and go on once that is open', () => {
+    const door = make('door', 'door', 6, 6.8, { shape: { kind: 'box', w: 0.4, h: 1.4 } });
+    const far = (pieces: PieceDef[]) => play([wire, make('gondola', 'cart', 2, 8.2), door, ...pieces], {}, 7).body('cart')!.getPosition().x;
+    expect(far([])).toBeLessThan(6);
+    expect(far([token(5.52, 6.4)])).toBeGreaterThan(7);
+  });
+
+  it('comes to rest in the end with grain up in the air', () => {
+    const game = play([tall(5, 0), make('silo', 'silo', 5, 10)], {}, 4);
+    expect(game.silos!.grains.some((g) => g.body.getPosition().y > 2)).toBe(true);
+    for (let i = 0; i < 40 * 60 && game.isMoving(); i++) game.step();
+    expect(game.isMoving()).toBe(false);
+  });
+
+  it('has the whirlwind lift a balloon that is cold, with the hen in it', () => {
+    const game = play([tall(8, 1.5), make('airship', 'ship', 4, 0.5), hen(4, 0.8)], {}, 9);
+    expect(game.body('ship')!.getPosition().x).toBeGreaterThan(7);
+    expect(game.body('hen')!.getPosition().x).toBeGreaterThan(7);
+  });
+
+  it('has the whirlwind set a hen down on a sleeping fox, and nobody minds', () => {
+    const fox: PieceDef = { id: 'fox', shape: { kind: 'fox', w: 1.2 }, x: 8, y: 0.4 };
+    const drop = (level: Partial<LevelDef>) => play([fox, hen(3), make('whirl', 'whirl', 1.5, 2, { whirl: { to: 8, speed: 1.5, lifts: 15 } })], level, 8).status;
+    expect(drop({ daynight: { day: 9, night: 3 } })).toBe('running');
+    expect(drop({})).toBe('lost');
+  });
+
+  it('has a firefly light the balloon, as soon as it is night', () => {
+    const game = board([make('firefly', 'spark', 5, 2.75), make('airship', 'ship', 5, 0.5), hen(8)], { daynight: { day: 3, night: 9 } });
+    game.drawShape([[4.4, 2.8], [5.6, 2.8]]);
+    for (let i = 0; i < 2.9 * 60; i++) game.step();
+    expect(heightOf(game, 'ship')).toBeLessThan(0.6);
+    for (let i = 0; i < 5 * 60; i++) game.step();
+    expect(heightOf(game, 'ship')).toBeGreaterThan(4);
+  });
+
+  it('drops the grain on a flower when that shuts', () => {
+    const above = (seconds: number) => {
+      const game = play([make('bloom', 'flower', 5, 3), make('silo', 'silo', 5, 8), hen(8)], { daynight: { day: 5, night: 5 } }, seconds);
+      return game.silos!.grains.filter((g) => g.body.getPosition().y > 3).length;
+    };
+    expect(above(4.9)).toBeGreaterThan(15);
+    expect(above(7)).toBe(0);
+  });
+
+  it('has a gondola wait at a flower until it shuts', () => {
+    const x = (seconds: number) => play([wire, make('gondola', 'cart', 2, 8.2), make('bloom', 'flower', 6, 6.3), hen(2, 8.3)], { daynight: { day: 4, night: 9 } }, seconds).body('cart')!.getPosition().x;
+    expect(x(3.9)).toBeLessThan(5.5);
+    expect(x(7)).toBeGreaterThan(8);
+  });
+
+  it('lets jelly out of its cage in one piece, and squeezes it through a gap under a heap of grain', () => {
+    const caged = play([make('cage', 'cage', 5, 4, { shape: { kind: 'box', w: 2.2, h: 2 } }), make('jelly', 'jelly', 5, 3.6), token(5, 6)], {}, 4);
+    expect(heightOf(caged, 'jelly')).toBeLessThan(0.6);
+    const shelves = [2.6, 7.4].map((at): PieceDef => ({ id: `shelf${at}`, shape: { kind: 'box', w: 3.6, h: 0.2 }, x: at, y: 2.8, fixed: true }));
+    const game = play([...shelves, make('jelly', 'jelly', 5, 3.4, { jelly: 10 }), make('silo', 'silo', 5, 10, { silo: { grains: 60, every: 0.05 } })], {}, 6);
+    expect(heightOf(game, 'jelly')).toBeLessThan(0.6);
+  });
+
+  it('sails with grain on board, and comes down sooner for it', () => {
+    const far = (pieces: PieceDef[]) => {
+      const game = board([hen(9.4), ...pieces], { inks: ['glider'] });
+      game.drawShape([[0.5, 8], [3, 8]]);
+      let y = 8;
+      for (let i = 0; i < 3 * 60; i++) { game.step(); y = game.drawn[0].body.getPosition().y; }
+      return y;
+    };
+    expect(far([make('silo', 'silo', 2, 11, { silo: { grains: 30, every: 0.05 } })])).toBeLessThan(far([]) - 0.2);
   });
 });

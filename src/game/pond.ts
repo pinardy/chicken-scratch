@@ -3,6 +3,7 @@ import type { Body, World } from 'planck';
 import { facing, sheepParts } from './animals';
 import { cartPlan } from './carts';
 import { isRope } from './inks';
+import { KEY_LIFT } from './keys';
 import { paceIn, weightIn } from './moon';
 import { turnOf } from './turns';
 import type { InkChoice, PieceDef, Rect, Vec } from './types';
@@ -108,7 +109,7 @@ export class Pond {
       // Mills are nailed down, and turn in water as they do in air.
       if (!body.isDynamic() || def.shape.kind === 'mill') continue;
       const round = def.shape.kind === 'ball';
-      this.add(body, pieceOutline(def), round ? BALL_LIFT : 1, round);
+      this.add(body, pieceOutline(def), round ? BALL_LIFT : def.key ? KEY_LIFT : 1, round, !round && !def.key);
     }
   }
 

@@ -3,6 +3,7 @@ import type { Body, Fixture, Shape } from 'planck';
 import { cartPlan } from './carts';
 import type { DrawnShape, Game, PieceInstance } from './engine';
 import { isMudGrip } from './mud';
+import { giveAt } from './softContact';
 import { DOT_R, HALF, bodiesOf } from './stroke';
 import type { PieceDef, Vec, ZoneDef } from './types';
 
@@ -176,7 +177,7 @@ export class Mushrooms {
   /** What the body is, if mushrooms do anything to that. */
   private thing(body: Body): Thing | null {
     const piece = this.game.pieces.find((p) => p.body === body);
-    if (piece) return !piece.def.lift && ['ball', 'box', 'poly', 'cup', 'plank', 'cart'].includes(piece.def.shape.kind) ? { piece } : null;
+    if (piece) return !piece.def.lift && !piece.def.soars && ['ball', 'box', 'poly', 'cup', 'plank', 'cart'].includes(piece.def.shape.kind) ? { piece } : null;
     const shape = this.game.drawn.find((d) => bodiesOf(d).includes(body));
     return shape && !shape.gone && !shape.rope ? { shape } : null;
   }
@@ -245,6 +246,8 @@ export class Mushrooms {
     at.setNum(new Vec2(c.x - middle.x, c.y - middle.y), body.getAngle());
     // What has no hollows only gets away from everything as it shrinks.
     if (k < 1 && parts.length === 1) return { parts, at };
+    // And what is soft is in whatever it touches already. It is pushed out by that, until it can give no more.
+    if (this.game.jellies?.of(body)) return { parts, at };
 
     const near: Array<{ is: Shape; other: Fixture; gap: number }> = [];
     /** Which way it has to give, and by how much. */
@@ -314,6 +317,7 @@ export class Mushrooms {
     game.carts?.resized(body, def);
     game.snow?.scaled(body, def);
     game.ice?.scaled(body, k);
+    game.jellies?.resized(body, [k, k]);
     const crate = game.crates?.crates.find((x) => x.body === body);
     if (crate) Object.assign(crate, { def, scar: [crate.scar[0] * k, crate.scar[1] * k] });
   }
@@ -399,7 +403,7 @@ function* touches(body: Body): Generator<{ other: Body; deep: number; out: Vec }
     const m = contact.getWorldManifold(null);
     if (!m || !other) continue;
     const way = contact.getFixtureA().getBody() === body ? -1 : 1;
-    yield { other, deep: -Math.min(...m.separations.slice(0, contact.getManifold().pointCount)), out: [m.normal.x * way, m.normal.y * way] };
+    yield { other, deep: -Math.min(...m.separations.slice(0, contact.getManifold().pointCount)) - giveAt(contact), out: [m.normal.x * way, m.normal.y * way] };
   }
 }
 

@@ -1,5 +1,6 @@
 import { AABB, Rot, Transform, Vec2, testOverlap } from 'planck';
 import type { Body, CircleShape, Fixture, PolygonShape, World } from 'planck';
+import { isGrain } from './grain';
 import { paceIn } from './moon';
 import { isMudGrip } from './mud';
 import { pullAt } from './planets';
@@ -312,14 +313,19 @@ export class Burrows {
     const enough = Math.sqrt(2 * Math.max(0, against) * Math.max(0, CLEAR - exit.low));
     const out = Math.max(LEAST, enough, Math.sqrt(1 - share * share) * speed);
 
-    this.puff(a, spot.s, speed);
-    this.puff(b, b.body.getLocalPoint(exit.at).x, Math.max(speed, out));
+    // Grain comes in dozens, so it goes without a puff and a sound.
+    const grain = isGrain(body);
+    if (!grain) {
+      this.puff(a, spot.s, speed);
+      this.puff(b, b.body.getLocalPoint(exit.at).x, Math.max(speed, out));
+    }
     body.setTransform(place.p, exit.angle);
     body.setLinearVelocity(b.body.getWorldVector(new Vec2(along, out)));
     this.cameOut.set(body, b);
     a.passes.set(body, (a.passes.get(body) ?? 0) + 1);
     a.visits.delete(body);
     b.visits.set(body, { state: 'out' });
+    if (grain) return;
     this.count++;
     this.size = this.puffs.at(-1)!.size;
   }

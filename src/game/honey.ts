@@ -1,6 +1,7 @@
 import { AABB, Distance, Vec2, WeldJoint } from 'planck';
 import type { Body, Contact, Joint, World } from 'planck';
 import { dist, lerp } from './geometry';
+import { isGrain } from './grain';
 import { isRope } from './inks';
 import { paceIn } from './moon';
 import { HALF } from './stroke';
@@ -192,7 +193,7 @@ export class Honey {
   }
 
   private holds(body: Body): boolean {
-    return body.isActive() && !this.foxes.has(body) && !this.ice.has(body);
+    return body.isActive() && !this.foxes.has(body) && !this.ice.has(body) && !isGrain(body);
   }
 
   // ----------------------------------------------------------- simulation

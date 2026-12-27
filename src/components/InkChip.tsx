@@ -23,6 +23,7 @@ export function InkSwatch({ ink }: { ink: InkChoice }) {
           strokeDasharray={shine.dash.map((n) => n * SCALE).join(' ')}
         />
       )}
+      {ink === 'glider' && <path d="M31.5 1.5L22 5.5L26.5 7.5L29.5 12Z" fill="#fff" stroke={edge} strokeWidth="1.5" strokeLinejoin="round" />}
     </svg>
   );
 }

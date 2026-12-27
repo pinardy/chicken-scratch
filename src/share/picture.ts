@@ -180,11 +180,11 @@ function paintBoard(ctx: CanvasRenderingContext2D, game: Attempt): number {
   const whole = makeView(BOARD.w, 1, game.height);
   const mat = document.createElement('canvas');
   const live = document.createElement('canvas');
-  paintStatic(mat, game, whole);
+  paintStatic(mat, game, whole, game.daynight?.turns && game.daynight.now === 'night');
   const under = mat.getContext('2d')!;
   toWorldSpace(under, whole);
   paintTraces(under, game);
-  new LivePainter(live, view).paint(game, { clock: 0, low });
+  new LivePainter(live, view).paint(game, { clock: 0, low, bare: true });
 
   ctx.save();
   const r = 88;

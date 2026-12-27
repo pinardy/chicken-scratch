@@ -5,6 +5,7 @@ import { spanOf } from './elastic';
 import type { DrawnShape, Pin } from './engine';
 import type { Fires } from './fire';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
+import type { Gliders } from './glider';
 import type { Honey } from './honey';
 import { heldTo, moveJoint, undoJoint } from './joints';
 import type { Lifts } from './lifts';
@@ -86,6 +87,7 @@ interface Board {
   readonly fires: Fires | null;
   readonly lifts: Lifts | null;
   readonly mushrooms: Mushrooms | null;
+  readonly gliders: Gliders | null;
   readonly paint: Paint | null;
   readonly vines: Vines | null;
 }
@@ -292,6 +294,7 @@ export class Snips {
       if (x !== body) board.honey?.know(x, ink);
       if (x !== body) board.mushrooms?.parted(body, x);
       if (x !== body) board.paint?.parted(body, x);
+      if (x !== body) board.gliders?.parted(body, x);
       board.pond?.reshape(x, bits[i], HALF, ink);
       board.belts?.addDrawn(x, bits[i]);
     });

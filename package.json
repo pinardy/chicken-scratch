@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",
-    "planck": "^1.4.2",
+    "planck": "1.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -4,6 +4,7 @@ import { isAnimal } from './animals';
 import type { Crows } from './crow';
 import type { DrawnShape } from './engine';
 import type { Fires } from './fire';
+import { isGrain } from './grain';
 import { isMudGrip } from './mud';
 import { fallAt } from './planets';
 import { isSlight } from './sling';
@@ -293,6 +294,7 @@ export class Cannons {
 
   /** All that would go in with this, and where it would sit. Null if it can't. */
   private loadOf(body: Body, c: Cannon): Load | null {
+    if (isGrain(body)) return null;
     const { pieces, drawn, honey } = this.board;
     const all = honey ? honey.clump(body) : [body];
     if (!all) return null;

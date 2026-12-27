@@ -1,6 +1,7 @@
 import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Contact, World } from 'planck';
 import type { DrawnShape } from './engine';
+import { isGrain } from './grain';
 import { closingSpeed } from './knocks';
 import { paceIn } from './moon';
 import { bodiesOf } from './stroke';
@@ -121,7 +122,7 @@ export class Bells {
 
   private feel(contact: Contact): void {
     const hit = this.bellIn(contact);
-    if (!hit || !hit.other.isDynamic()) return;
+    if (!hit || !hit.other.isDynamic() || isGrain(hit.other)) return;
     const { bell, other, by } = hit;
     const last = this.touched.get(bell)?.get(by) ?? -Infinity;
     this.touch(bell, by);

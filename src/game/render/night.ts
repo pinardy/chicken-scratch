@@ -10,15 +10,19 @@ import { cannonOutline } from '../cannon';
 import { moundParts } from '../mole';
 import { handleOutline } from '../snips';
 import { foxParts, type Fox } from '../yard';
+import { airshipOutline } from './airship';
 import { outlineOf, paintDrops } from './animals';
 import { sunOf } from './backdrop';
 import { paintNightSign } from './bell';
 import { MOON_R, disc } from './dusk';
 import { paintFloodMark } from './flood';
 import { paintBubbleWays } from './bubbles';
+import { paintWhirlWays } from './whirl';
 import { paintNightJets, paintPlumes } from './geyser';
+import { outlineGrain } from './grain';
 import { paintNightMirror } from './mirror';
 import { hubPath } from './gears';
+import { jellyPath } from './jelly';
 import { onewayMarks } from './oneway';
 import { paintNightMarks } from './paint';
 import { piecePath } from './pieces';
@@ -27,6 +31,7 @@ import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
 import { paintRings } from './planets';
 import { paintUpside } from './upside';
 import { outlineVines } from './vine';
+import { outlineBow } from './zip';
 
 /**
  * Night. The backdrop is a moonlit one (see dusk.ts), on which lit things look as they do by day. Over the board lies
@@ -83,6 +88,7 @@ export class NightPainter {
       paintNightJets(n, game);
       outlineVines(n, game, N.rim);
       outlineScales(n, game, N.rim);
+      outlineGrain(n, game, N.rim);
       paintNightMarks(n, game, pose);
       corn(n);
       n.globalAlpha = 0.7;
@@ -145,9 +151,11 @@ export class NightPainter {
     const goals = goalPieces(level);
     for (const p of game.pieces) if (isStill(p.def)) this.outline(c, game, p, goals.has(p.def.id));
     this.paintGoals(c, game);
+    for (const { ends } of game.zip?.wires ?? []) line(c, ...ends, N.rim, 0.06);
     if (game.crows) paintDrops(c, game.crows);
     if (game.geysers) paintPlumes(c, game, true);
     if (game.bubbles) paintBubbleWays(c, game.bubbles, game.height, true);
+    if (game.whirls) paintWhirlWays(c, game, true);
   }
 
   /** Zones and height lines, brighter than they would be under the dark. */
@@ -183,7 +191,8 @@ export class NightPainter {
     else if (def.cannon) polygons(c, [cannonOutline(def)]);
     else if (def.geyser) polygons(c, coneParts(def));
     else if (def.snips) polygons(c, [handleOutline(def)]);
-    else piecePath(c, def);
+    else if (def.jelly) jellyPath(c, game.jellies?.of(body)?.def ?? def, game.jellies?.of(body));
+    else if (!airshipOutline(c, def)) piecePath(c, def);
     if (isOneway(def)) onewayMarks(c, def);
     c.strokeStyle = goal ? N.rimGoal : N.rim;
     c.lineWidth = goal ? 0.075 : 0.055;
@@ -197,6 +206,7 @@ export class NightPainter {
       c.fillStyle = N.dark;
       c.fill();
     }
+    if (def.hangs) outlineBow(c, def);
     if (def.bell) paintNightSign(c, def, p.a);
     c.restore();
   }
@@ -212,7 +222,7 @@ export class NightPainter {
     };
     for (const piece of game.pieces) {
       if (!piece.body.isActive()) continue;
-      const { shape, skin, metal, fire, planet } = piece.def;
+      const { shape, skin, metal, fire, planet, key, firefly } = piece.def;
       const p = game.pose(piece, this.pose);
       const fox = game.yard?.foxes.find((f) => f.body === piece.body);
       if (fox && shape.kind === 'fox') {
@@ -220,7 +230,7 @@ export class NightPainter {
         const [far, up, c1, s1] = [0.3 * shape.w * fox.dir, 0.1 * shape.w, Math.cos(p.a), Math.sin(p.a)];
         eye([p.x + far * c1 - up * s1, p.y + far * s1 + up * c1], 0.05 * shape.w, '255, 196, 60');
       }
-      if (shape.kind !== 'ball' || metal || fire || planet || (skin && skin !== 'hen' && skin !== 'chick')) continue;
+      if (shape.kind !== 'ball' || metal || fire || planet || key || firefly || (skin && skin !== 'hen' && skin !== 'chick')) continue;
       const [c1, s1] = [Math.cos(p.a) * shape.r, Math.sin(p.a) * shape.r];
       eye([p.x + 0.22 * c1 - 0.3 * s1, p.y + 0.22 * s1 + 0.3 * c1], 0.17 * shape.r, '255, 252, 235');
     }
@@ -238,7 +248,7 @@ function polygons(c: CanvasRenderingContext2D, all: Vec[][]): void {
 const posed = ({ x, y }: Pose): Vec => [x, y];
 const isFuse = (l: Light) => l.item === null && !l.pool;
 /** Whether it stays as it is for the whole attempt. */
-const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && def.shape.kind !== 'mill' && def.shape.kind !== 'fox' && !isAnimal(def.shape);
+const isStill = (def: PieceDef) => Boolean(def.fixed) && !def.breaks && !def.snaps && !def.melts && !def.burns && !def.gate && !def.locked && !def.cage && !def.whirl && def.shape.kind !== 'mill' && def.shape.kind !== 'fox' && !isAnimal(def.shape);
 
 function goalPieces({ win, lose = [], pieces }: LevelDef): Set<string> {
   const up = new Set(lose.map((c) => (c.type === 'toppled' ? c.a : '')));

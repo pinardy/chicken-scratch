@@ -57,6 +57,14 @@ import { PAINT_SOLUTIONS } from './paint';
 import { TILE_SOLUTIONS } from './tiles';
 import { CANNON_SOLUTIONS } from './cannon';
 import { PLANET_SOLUTIONS } from './planets';
+import { ZIP_SOLUTIONS } from './zip';
+import { HOTAIR_SOLUTIONS } from './hotair';
+import { WHIRL_SOLUTIONS } from './whirl';
+import { GRAIN_SOLUTIONS } from './grain';
+import { GLIDE_SOLUTIONS } from './glide';
+import { KEYS_SOLUTIONS } from './keys';
+import { DUSK_SOLUTIONS } from './dusk';
+import { JELLY_SOLUTIONS } from './jelly';
 import { NIGHT_SOLUTIONS } from './night';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
@@ -161,6 +169,14 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...TILE_SOLUTIONS,
   ...CANNON_SOLUTIONS,
   ...PLANET_SOLUTIONS,
+  ...ZIP_SOLUTIONS,
+  ...HOTAIR_SOLUTIONS,
+  ...WHIRL_SOLUTIONS,
+  ...GRAIN_SOLUTIONS,
+  ...GLIDE_SOLUTIONS,
+  ...KEYS_SOLUTIONS,
+  ...DUSK_SOLUTIONS,
+  ...JELLY_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
   ...NIGHT_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,

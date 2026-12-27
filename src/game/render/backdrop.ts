@@ -1,6 +1,7 @@
 import type { Game, Pose } from '../engine';
 import { BOARD_H, BOARD_W, type LevelDef, type Season, type Vec } from '../types';
 import { paintDrops } from './animals';
+import { clearSky } from './daynight';
 import { paintBurrows } from './burrow';
 import { paintMushrooms } from './mushrooms';
 import { paintDusk } from './dusk';
@@ -23,6 +24,7 @@ import { paintHeights, paintPoles } from './tall';
 import { paintTurnstileWalls } from './turnstile';
 import { FLOOR_BAND, TAU, strokeMark, toWorldSpace, type View } from './theme';
 import { paintUpside } from './upside';
+import { paintWhirlWays } from './whirl';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
 const FARM = {
@@ -46,19 +48,21 @@ const FARM = {
   wireTint: 'rgba(58, 70, 84, 0.1)',
 };
 
-/** Paint everything that never moves during an attempt. Call on level change and on resize. */
-export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): void {
+/** Paint everything that never moves during an attempt. Call on level change and on resize. `night` is for levels where that comes and goes. */
+export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View, night = false): void {
   canvas.width = view.width;
   canvas.height = view.height;
   const ctx = canvas.getContext('2d', { alpha: false })!;
   toWorldSpace(ctx, view);
   const level = game.level;
+  // On a board that scrolls, a sun that is a clock stays in sight (daynight.ts), and there is only one.
+  const sun: Vec = level.daynight && level.tall ? [-9, 9] : sunOf(level);
   if (level.moon) paintMoonFarm(ctx, seeded(hash(level.id) + 1), game.height, sunOf(level));
   else if (game.planets && !level.season) paintEvening(ctx, seeded(hash(level.id) + 1), game.height, sunOf(level));
-  else paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season);
+  else paintFarm(ctx, hash(level.id), game.height, farmOf(FARM, level.season), level.season, sun);
   if (level.storm) paintStormSky(ctx, game.height);
-  if (level.dark) paintDusk(ctx, game.height, sunOf(level));
-  if (level.dark && level.moon) paintEarth(ctx, sunOf(level));
+  if (level.dark || night) paintDusk(ctx, game.height, sun);
+  if ((level.dark || night) && level.moon) paintEarth(ctx, sunOf(level));
   if (level.water) paintPondBack(ctx, level.water);
   if (level.mud) paintMudBack(ctx, level.mud);
   if (level.upside) paintUpside(ctx, level.upside);
@@ -71,6 +75,7 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View): 
   if (game.snips) paintCutLines(ctx, game.snips);
   if (game.geysers) paintPlumes(ctx, game);
   if (game.bubbles) paintBubbleWays(ctx, game.bubbles, game.height);
+  if (game.whirls) paintWhirlWays(ctx, game);
 
   // No-draw areas are fenced off with chicken wire.
   for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h, level.moon || (game.planets && !level.season) ? MOON_WIRE : undefined);
@@ -143,10 +148,10 @@ function seeded(seed: number): () => number {
 const sunSpot = (rnd: () => number): Vec => [1.4 + rnd() * 7.2, 11.3 + rnd() * 1.5];
 
 /** Where the sun is, and at night the moon. */
-export const sunOf = (level: LevelDef): Vec => sunSpot(seeded(hash(level.id)));
+export const sunOf = (level: LevelDef): Vec => clearSky(level, sunSpot(seeded(hash(level.id))));
 
 /** The farmyard, in the colours of `season`: sky, sun, clouds, two ranges of hills with a barn and a fence, and a grass floor. */
-function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number, FARM: Farm, season?: Season): void {
+function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number, FARM: Farm, season: Season | undefined, sun: Vec): void {
   const rnd = seeded(seed);
 
   const sky = ctx.createLinearGradient(0, height, 0, 0);
@@ -157,7 +162,8 @@ function paintFarm(ctx: CanvasRenderingContext2D, seed: number, height: number, 
   ctx.fillRect(0, -FLOOR_BAND, BOARD_W, height + FLOOR_BAND);
 
   // Sun with a soft halo.
-  const [sx, sy] = sunSpot(rnd);
+  sunSpot(rnd);
+  const [sx, sy] = sun;
   const halo = ctx.createRadialGradient(sx, sy, 0.3, sx, sy, 2.4);
   halo.addColorStop(0, 'rgba(255, 246, 205, 0.7)');
   halo.addColorStop(1, 'rgba(255, 246, 205, 0)');

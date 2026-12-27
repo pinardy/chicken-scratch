@@ -30,11 +30,12 @@ const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
 
 const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11, dog: 12, sheep: 13, tractor: 14 });
 const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8, kernel: 9, domino: 10 });
-const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8, glider: 9 });
 /** "Not" has no number: it is a flag on the others. */
-const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18, balanced: 19, bloomed: 20, woken: 21, dyed: 22, toppled: 23 });
+const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18, balanced: 19, bloomed: 20, woken: 21, dyed: 22, toppled: 23, filled: 24, unlocked: 25 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
 const MUSHROOMS = numbered<NonNullable<PieceDef['mushroom']>>({ shrink: 0, grow: 1 });
+const BLOOMS = numbered<NonNullable<PieceDef['blooms']>>({ day: 0, night: 1 });
 const RATCHETS = numbered<NonNullable<PieceDef['ratchet']>>({ left: 0, right: 1 });
 const SEASONS = numbered<Season>({ spring: 0, summer: 1, autumn: 2, winter: 3 });
 const STAMPS = numbered<StampId>({ dot: 0, stick: 1, pole: 2, vee: 3, hook: 4, bowl: 5, ring: 6, zigzag: 7 });
@@ -293,7 +294,10 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
   ]);
 }
 
-/** The second set of flags of a piece. New fields go at the end of this one. */
+/**
+ * The second set of flags of a piece. New fields go at the end of this one. The reader takes numbers of up to 49 bits, so there is room
+ * for 49 of them. Keep the last place for a third set, to be begun the way this one is.
+ */
 const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown, write: () => void]> => [
   [p.battery, () => {}],
   [p.bulb, () => w.num(p.bulb!, NUM.bulb)],
@@ -371,6 +375,37 @@ const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown,
       w.num(p.planet!.pull, NUM.planetPull);
     },
   ],
+  [p.cable, () => writeVec(w, p.cable!.to)],
+  [p.hangs, () => w.num(p.hangs!, NUM.hangs)],
+  [
+    p.soars,
+    () => {
+      w.num(p.soars!.lift, NUM.lift);
+      w.num(p.soars!.cools, NUM.cools);
+    },
+  ],
+  [
+    p.whirl,
+    () => {
+      w.num(p.whirl!.to, NUM.x);
+      w.num(p.whirl!.speed, NUM.whirlSpeed);
+      w.num(p.whirl!.lifts, NUM.whirlLifts);
+    },
+  ],
+  [
+    p.silo,
+    () => {
+      w.num(p.silo!.grains, NUM.grains);
+      w.num(p.silo!.every, NUM.grainEvery);
+      w.num(p.silo!.first ?? 0, NUM.grainFirst);
+    },
+  ],
+  [p.key, () => w.num(p.key!, NUM.sign)],
+  [p.locked, () => w.num(p.locked!, NUM.sign)],
+  [p.cage, () => w.num(p.cage!, NUM.sign)],
+  [p.firefly, () => {}],
+  [p.blooms, () => w.uint(BLOOMS.indexOf(p.blooms!))],
+  [p.jelly, () => w.num(p.jelly!, NUM.jelly)],
 ];
 
 function writeVec(w: Writer, [x, y]: Vec): void {
@@ -392,6 +427,12 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     const i = level.pieces.findIndex((p) => p.id === id);
     w.uint(i >= 0 ? NAMED.length + i : NAMED.indexOf(id));
   };
+  // A cup or a zone, told apart as in `inZone`.
+  if (inner.type === 'filled') {
+    const z = (level.zones ?? []).findIndex((x) => x.id === inner.a);
+    w.uint(z >= 0 ? z * 2 : level.pieces.findIndex((p) => p.id === inner.a) * 2 + 1);
+    return w.num(inner.grains, NUM.grains);
+  }
   // Nothing that is drawn is a domino, so there its number stands for all of them.
   ref(inner.type === 'toppled' && inner.a === ROW ? DRAWN : inner.a);
   switch (inner.type) {
@@ -424,6 +465,7 @@ function writeCond(w: Writer, c: Cond, level: LevelDef): void {
     case 'balanced':
     case 'bloomed':
     case 'woken':
+    case 'unlocked':
       return;
     case 'dyed':
       return w.num(inner.colour, NUM.colour);
@@ -484,6 +526,14 @@ export function encodeLevel(level: LevelDef): string {
     [level.upside?.length, () => each(level.upside!, (r) => writeArea(w, r))],
     [level.tilt, () => w.num(level.tilt!, NUM.tip)],
     [level.tune?.length, () => each(level.tune!, (id) => w.uint(level.pieces.findIndex((p) => p.id === id)))],
+    [
+      level.daynight,
+      () => {
+        w.num(level.daynight!.day, NUM.dayLasts);
+        w.num(level.daynight!.night, NUM.dayLasts);
+        w.uint(BLOOMS.indexOf(level.daynight!.from ?? 'day'));
+      },
+    ],
   ]);
   return seal(w.bytes);
 }
@@ -621,6 +671,17 @@ function readPiece(r: Reader, i: number): PieceDef {
         () => (p.takes = r.num(NUM.colour)),
         () => (p.cannon = { power: r.num(NUM.cannonPower), fuse: r.num(NUM.cannonFuse) }),
         () => (p.planet = { reach: r.num(NUM.planetReach), pull: r.num(NUM.planetPull) }),
+        () => (p.cable = { to: readVec(r) }),
+        () => (p.hangs = r.num(NUM.hangs)),
+        () => (p.soars = { lift: r.num(NUM.lift), cools: r.num(NUM.cools) }),
+        () => (p.whirl = { to: r.num(NUM.x), speed: r.num(NUM.whirlSpeed), lifts: r.num(NUM.whirlLifts) }),
+        () => (p.silo = { grains: r.num(NUM.grains), every: r.num(NUM.grainEvery), first: r.num(NUM.grainFirst) }),
+        () => (p.key = r.num(NUM.sign)),
+        () => (p.locked = r.num(NUM.sign)),
+        () => (p.cage = r.num(NUM.sign)),
+        () => (p.firefly = true),
+        () => (p.blooms = r.pick(BLOOMS)),
+        () => (p.jelly = r.num(NUM.jelly)),
       ]),
   ]);
   return p;
@@ -640,6 +701,11 @@ function readCond(r: Reader): Cond {
     const i = r.uint();
     return NAMED[i] ?? pieceId(i - NAMED.length);
   };
+  if (type === 'filled') {
+    const n = r.uint();
+    const c: Cond = { type, a: n % 2 ? pieceId((n - 1) / 2) : zoneId(n / 2), grains: r.num(NUM.grains) };
+    return tag % 2 ? { type: 'not', cond: c } : c;
+  }
   const a = ref();
   let c: Cond;
   switch (type) {
@@ -672,6 +738,7 @@ function readCond(r: Reader): Cond {
     case 'balanced':
     case 'bloomed':
     case 'woken':
+    case 'unlocked':
       c = { type, a };
       break;
     case 'toppled':
@@ -732,6 +799,7 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
     () => (level.upside = r.many(() => readArea(r))),
     () => (level.tilt = r.num(NUM.tip)),
     () => (level.tune = r.many(() => pieceId(r.uint()))),
+    () => (level.daynight = { day: r.num(NUM.dayLasts), night: r.num(NUM.dayLasts), from: r.pick(BLOOMS) }),
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };

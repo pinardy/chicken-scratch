@@ -6,6 +6,7 @@ import { dotSize } from '../mushrooms';
 import { DOT_R, STROKE_W } from '../stroke';
 import { paintKept } from './domino';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { paintAirships } from './airship';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintBeams, paintBuds } from './beam';
 import { paintHives, paintSwarmPlans, paintSwarms } from './bees';
@@ -16,12 +17,14 @@ import { paintCannonBacks, paintCannonFronts, paintCannonSigns } from './cannon'
 import { paintCartBacks, paintCarts } from './cart';
 import { paintCircuits, paintLiveFields } from './circuits';
 import { paintBursts, paintCrates } from './crate';
+import { SkyPainter, paintAsleep, paintBlooms, paintFireflies } from './daynight';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
 import { paintRubMark, paintRubbing } from './eraser';
 import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
+import { paintFills, paintGrain, paintSilos } from './grain';
 import { paintGates } from './gates';
 import { paintBubbles, paintFirstBubbles, paintWands } from './bubbles';
 import { paintGeysers, paintJetTimes, paintSpray } from './geyser';
@@ -31,7 +34,9 @@ import { paintGlow, paintHatching, paintShells } from './hatching';
 import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
 import { paintDrips } from './iceBlock';
+import { paintCageBars, paintLocks } from './keys';
 import { paintLifts } from './lift';
+import { paintCourses, paintDarts } from './glider';
 import { paintGears, paintNuts, paintPlan } from './gears';
 import { GhostPainter, paintHint } from './marks';
 import { paintMills } from './mill';
@@ -45,6 +50,7 @@ import { drawPiece, layerOf } from './pieces';
 import { BLOB_ROOM, paintCoats, paintLids, paintNestBacks, paintShowers, paintStained, stainOf } from './paint';
 import { paintPigPlans, paintPigs } from './pig';
 import { paintPondAir, paintPondFront } from './pond';
+import { paintJelly } from './jelly';
 import { paintPopcorn, paintPops } from './popcorn';
 import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
@@ -63,7 +69,9 @@ import { paintBell } from './tilt';
 import { paintTractorFronts, paintTractorWheels, paintTractors } from './tractor';
 import { paintTurnstiles } from './turnstile';
 import { paintFading, paintPoofs, stageOf } from './vanish';
+import { paintWhirlBacks, paintWhirlFronts, paintWhirlSigns } from './whirl';
 import { paintFox, paintYard } from './yard';
+import { paintBows, paintHooks, paintWheels, paintWires } from './zip';
 
 /**
  * Rendering is split into two stacked canvases so that a frame only pays for what moved:
@@ -108,6 +116,8 @@ export class LivePainter {
   private still = false;
   /** On dark levels only. */
   private night?: NightPainter;
+  /** Only where day and night take turns. */
+  private sky?: SkyPainter;
   /**
    * The line being drawn accumulates on its own canvas: each pointer move adds one
    * segment instead of re-stroking the whole line, so a long scribble stays as cheap
@@ -137,6 +147,7 @@ export class LivePainter {
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
 
+    if (game.daynight?.turns && !overlay.bare) (this.sky ??= new SkyPainter(view)).paint(ctx, game, overlay);
     paintLiveFields(ctx, game, this.pose);
     this.weather.paint(ctx, game, overlay.clock === 0, view.top);
     paintFloodBack(ctx, game, Boolean(overlay.dim));
@@ -146,12 +157,15 @@ export class LivePainter {
     paintBell(ctx, game, view);
     paintBelts(ctx, game, overlay.clock);
     paintGates(ctx, game, this.pose);
+    paintBlooms(ctx, game, overlay.clock === 0, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
     paintCrates(ctx, game, this.pose);
     paintFires(ctx, game, overlay.clock, this.pose);
     paintMills(ctx, game, this.pose);
     paintTurnstiles(ctx, game, this.pose);
     paintGears(ctx, game, this.pose);
+    paintWires(ctx, game);
+    paintBows(ctx, game, this.pose);
     paintLifts(ctx, game, overlay.clock, this.pose);
     paintScales(ctx, game);
     paintCartBacks(ctx, game, this.pose);
@@ -168,6 +182,10 @@ export class LivePainter {
     paintNestBacks(ctx, game, this.pose);
     paintShowers(ctx, game, overlay.clock === 0);
     paintBuds(ctx, game, overlay.clock, this.pose);
+    paintSilos(ctx, game);
+    paintAirships(ctx, game, overlay.clock, this.pose);
+    paintWhirlBacks(ctx, game, overlay.clock, this.pose);
+    paintLocks(ctx, game);
     this.paintPieces(game);
     paintKept(ctx, game, this.pose);
     paintWater(ctx, game, this.pose);
@@ -182,12 +200,15 @@ export class LivePainter {
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
+    paintGrain(ctx, game);
     paintHatching(ctx, game, overlay.clock, this.pose);
     paintPopcorn(ctx, game, overlay.clock === 0, this.pose);
+    paintAsleep(ctx, game, overlay.clock, this.pose);
     this.paintEggs(game, overlay);
     paintShells(ctx, game, overlay.clock === 0);
     paintCoats(ctx, game, overlay.clock === 0, this.pose);
     paintLids(ctx, game, overlay.clock === 0, this.pose);
+    paintCageBars(ctx, game, overlay.clock === 0);
     this.paintPivots(game);
     this.paintStars(game);
     // One thing to go by at a time: what the player asked for, then the first level's guide, then the last try.
@@ -201,6 +222,9 @@ export class LivePainter {
     if (!game.level.dark) paintBeams(ctx, game);
     paintTractorWheels(ctx, game, this.pose);
     this.paintShapes(game);
+    paintFireflies(ctx, game, overlay.clock, this.pose);
+    paintHooks(ctx, game);
+    paintWheels(ctx, game, this.pose);
     paintSpray(ctx, game, overlay.clock === 0);
     paintNuts(ctx, game);
     paintTractorFronts(ctx, game, this.pose, this.still);
@@ -209,6 +233,7 @@ export class LivePainter {
     paintSpots(ctx, game, this.pose);
     if (game.burrows) paintBurrowFronts(ctx, game.burrows, overlay.clock === 0);
     if (game.mushrooms) paintSpores(ctx, game.mushrooms, overlay.clock === 0);
+    paintWhirlFronts(ctx, game, overlay.clock, this.pose);
     paintFlames(ctx, game, overlay.clock, this.pose);
     paintSinged(ctx, game, overlay.clock, this.pose);
     paintScraps(ctx, game, overlay.clock === 0);
@@ -244,6 +269,7 @@ export class LivePainter {
     paintNoise(ctx, game, overlay.clock, this.pose);
     paintVineWays(ctx, game);
     paintCannonSigns(ctx, game);
+    paintWhirlSigns(ctx, game, this.pose);
     if (game.status === 'ready') {
       paintMoleDots(ctx, game);
       paintJetTimes(ctx, game);
@@ -257,7 +283,9 @@ export class LivePainter {
     else this.paintPinGuide(game, overlay);
     paintAim(ctx, game);
     paintWeights(ctx, game);
+    paintFills(ctx, game);
     this.paintStroke(game);
+    paintCourses(ctx, game);
     paintPlan(ctx, game);
     if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);
     this.paintDeny(overlay);
@@ -272,7 +300,9 @@ export class LivePainter {
     for (const pass of ['shadow', 'body'] as const) {
       for (const piece of game.pieces) {
         if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body) || game.snow?.isMelted(piece.body) || game.ice?.isMelted(piece.body) || game.crates?.isBroken(piece.body)) continue;
-        drawPiece(ctx, game.snow?.asItIs(piece.body) ?? game.ice?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
+        const jelly = game.jellies?.of(piece.body);
+        if (jelly) paintJelly(ctx, jelly.def, game.pose(piece, this.pose), pass, jelly);
+        else drawPiece(ctx, game.snow?.asItIs(piece.body) ?? game.ice?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
       }
     }
   }
@@ -393,6 +423,7 @@ export class LivePainter {
         ctx.restore();
       }
     }
+    paintDarts(ctx, game, this.pose);
   }
 
   /** The player's pins: round barn-red heads, unlike the small steel bolts on built-in pivots. */

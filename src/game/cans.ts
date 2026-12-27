@@ -1,6 +1,7 @@
 import { PolygonShape, Vec2 } from 'planck';
 import type { Body, Fixture, World } from 'planck';
 import type { Fires } from './fire';
+import type { Airships } from './hotair';
 import type { Paint } from './paint';
 import { DEG } from './geometry';
 import { fallAt, pullAt } from './planets';
@@ -60,6 +61,7 @@ interface Board {
   readonly fires: Fires | null;
   readonly paint: Paint | null;
   readonly vines: Vines | null;
+  readonly airships: Airships | null;
 }
 
 const inside = ([x, y]: Vec, r: Rect) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
@@ -190,6 +192,7 @@ export class Cans {
     this.board.vines?.wet(hit);
     this.board.fires?.sprinkle(hit);
     this.board.paint?.wash((hit as Fixture).getBody());
+    this.board.airships?.sprinkle((hit as Fixture).getBody());
   }
 
   /** Free play goes on with another board, where `heir` stands in for a body of this one. */

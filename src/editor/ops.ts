@@ -85,7 +85,7 @@ export function patch(p: PieceDef, change: Partial<PieceDef>): PieceDef {
   return out;
 }
 
-/** Move a piece and whatever is tied to its place: its pivot, the far end of a fox's walk or a gate's track, and where a crow drops things. */
+/** Move a piece and whatever is tied to its place: its pivot, the far end of a fox's walk, a gate's track, a zip line or a whirlwind's round, and where a crow drops things. */
 export function shift(p: PieceDef, x: number, y: number): PieceDef {
   const out = { ...p, x, y };
   if (p.pivot) out.pivot = [p.pivot[0] + x - p.x, p.pivot[1] + y - p.y];
@@ -93,12 +93,14 @@ export function shift(p: PieceDef, x: number, y: number): PieceDef {
   // The wheel stays where it is, unless the platform is pushed up against it.
   if (p.lift) out.lift = { ...p.lift, top: Math.max(p.lift.top, lowestTop(out)) };
   if (p.gate) out.gate = { to: [clamp(p.gate.to[0] + x - p.x, 0, BOARD_W), clamp(p.gate.to[1] + y - p.y, 0, BOARD_H)] };
+  if (p.cable) out.cable = { to: [clamp(p.cable.to[0] + x - p.x, RIM, BOARD_W - RIM), clamp(p.cable.to[1] + y - p.y, RIM, BOARD_H - RIM)] };
+  if (p.whirl) out.whirl = { ...p.whirl, to: clamp(p.whirl.to + x - p.x, 0, BOARD_W) };
   // Some way in from the edge, where it can be seen and there is room for what falls from it.
   if (p.drops) out.drops = [clamp(p.drops[0] + x - p.x, RIM, BOARD_W - RIM), clamp(p.drops[1] + y - p.y, RIM, BOARD_H - RIM)];
   return out;
 }
 
-/** How close to the edge of the board a crow can be told to drop things. */
+/** How close to the edge of the board a crow can be told to drop things, and a zip line can end. */
 export const RIM = 0.3;
 
 /**
@@ -108,9 +110,9 @@ export const RIM = 0.3;
 export function keepOnBoard(p: PieceDef, x: number, y: number): Vec {
   const b = boundsOf({ ...p, x: 0, y: 0 });
   if (p.fixed && ['shelf', 'slope', 'plank'].includes(kindOf(p))) return [clamp(x, 0, BOARD_W), clamp(y, 0, BOARD_H)];
-  // Its wheel has to be on the board as well.
+  // Its wheel has to be on the board as well, and so has that of a gondola.
   // And so does the dial of a pair of scales.
-  const over = p.lift ? HANGER + 2 * WHEEL_R : p.scale ? DIAL_R : 0;
+  const over = p.lift ? HANGER + 2 * WHEEL_R : p.scale ? DIAL_R : (p.hangs ?? 0);
   return [clamp(x, -b.x0, BOARD_W - b.x1), clamp(y, -b.y0, BOARD_H - b.y1 - over)];
 }
 
@@ -158,7 +160,7 @@ function freshId(level: LevelDef, prefix: string, broken: PieceDef[] = []): stri
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon']);
+const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon', 'cable', 'airship', 'whirl', 'key', 'door', 'cage', 'bloom', 'jelly']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -184,10 +186,18 @@ export function addPiece(level: LevelDef, kind: Kind, broken?: PieceDef[]): { le
 }
 
 /**
- * A new button works a gate or belt that has none, if there is one, or else the first. A new gate or belt is worked by the
- * buttons that did nothing. A hub winds up a gate that nothing else works, and the other way round.
+ * A new button works a gate, belt or silo that has none, if there is one, or else the first. A new gate, belt or silo is worked by the
+ * buttons that did nothing. A hub winds up a gate that nothing else works, and the other way round. A new key fits a lock without one,
+ * and a new lock takes a key that opens nothing.
  */
-function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub, silo, key, locked, cage }: PieceDef): LevelDef {
+  if (key || locked || cage) {
+    const others = level.pieces.filter((q) => q.id !== id);
+    const keys = others.flatMap((q) => q.key ?? []);
+    const locks = others.flatMap((q) => q.locked ?? q.cage ?? []);
+    const sign = key ? locks.find((n) => !keys.includes(n)) : keys.find((n) => !locks.includes(n));
+    return sign ? setPiece(level, id, (p) => (key ? { ...p, key: sign } : locked ? { ...p, locked: sign } : { ...p, cage: sign })) : level;
+  }
   if (bell) return setPiece(level, id, (p) => ({ ...p, bell: freeNote(level.pieces.filter((q) => q.id !== id)) }));
   if (lift) return findPartner(level, id);
   if (burrow) return pairUp(level, id);
@@ -200,7 +210,7 @@ function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, h
     const idle = level.pieces.find((g) => g.gate && !g.wired && !isWorked(level, g.id));
     return idle ? setPiece(level, id, (p) => windUp(p, idle.id)) : level;
   }
-  if (!gate && !belt) return level;
+  if (!gate && !belt && !silo) return level;
   const next = { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
   const winder = gate && !isWorked(next, id) && next.pieces.find((p) => p.hub && !p.hub.opens);
   return winder ? setPiece(next, winder.id, (p) => windUp(p, id)) : next;
@@ -210,9 +220,9 @@ function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, h
 const isWorked = (level: LevelDef, id: string): boolean => level.pieces.some((p) => p.button?.opens === id || p.hub?.opens === id);
 
 /** What a button can work, in the order of the signs they carry on the board (see belts.ts). */
-export const worked = (level: LevelDef): PieceDef[] => [...level.pieces.filter((p) => p.gate), ...level.pieces.filter((p) => p.belt)];
+export const worked = (level: LevelDef): PieceDef[] => [...level.pieces.filter((p) => p.gate), ...level.pieces.filter((p) => p.belt), ...level.pieces.filter((p) => p.silo)];
 
-/** Have a button open this gate or turn this belt round, or none. */
+/** Have a button open this gate, turn this belt round or let this silo pour, or none. */
 export function wire(p: PieceDef, gate?: string): PieceDef {
   const { opens: _, ...button } = p.button ?? {};
   return { ...p, button: gate ? { opens: gate, ...button } : button };
@@ -268,6 +278,17 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   domino: MOST.dominoes,
   cannon: MOST.cannons,
   planet: MOST.planets,
+  cable: MOST.cables,
+  gondola: MOST.gondolas,
+  airship: MOST.airships,
+  whirl: MOST.whirls,
+  silo: MOST.silos,
+  key: MOST.keys,
+  door: MOST.doors,
+  cage: MOST.cages,
+  firefly: MOST.fireflies,
+  bloom: MOST.blooms,
+  jelly: MOST.jellies,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -312,7 +333,8 @@ function pruneGoals(level: LevelDef): LevelDef {
   const dead = new Set(level.pieces.filter((p) => !p.battery && !p.bulb && !p.wired).map((p) => p.id));
   const runs = (c: Cond): boolean => (c.type === 'not' ? runs(c.cond) : c.type === 'powered');
   const fed = level.pieces.some((p) => p.shape.kind === 'pig');
-  const alive = (c: Cond) => (fed || kindOfGoal(c, level) !== 'eat') && known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c))) && !(routs(c) && bold.has(subjectOf(c))) && !(runs(c) && dead.has(subjectOf(c)));
+  const poured = level.pieces.some((p) => p.silo);
+  const alive = (c: Cond) => (fed || kindOfGoal(c, level) !== 'eat') && (poured || kindOfGoal(c, level) !== 'fill') && known.has(subjectOf(c)) && known.has(objectOf(c) ?? 'drawn') && !(burns(c) && cold.has(subjectOf(c))) && !(routs(c) && bold.has(subjectOf(c))) && !(runs(c) && dead.has(subjectOf(c)));
   const out = { ...level, win: level.win.filter(alive) };
   const lose = level.lose?.filter(alive);
   if (lose?.length) out.lose = lose;
@@ -327,7 +349,7 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
   if (item.type === 'line') return { level: removeGoal(level, item.list, item.i), goals: 1 };
   let next: LevelDef;
   if (item.type === 'piece') {
-    // The buttons that worked a gate or belt stay behind, and wait for another. So do the burrows that led to this one.
+    // The buttons that worked a gate, belt or silo stay behind, and wait for another. So do the burrows that led to this one.
     next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : p.hub?.opens === sel ? { ...p, hub: { turn: p.hub.turn } } : letDown(letGo(p, sel), sel))) };
     // The rest of the tune can still be played.
     const tune = level.tune?.filter((id) => id !== sel);
@@ -379,8 +401,10 @@ export function removeGoal(level: LevelDef, list: 'win' | 'lose', i: number): Le
   if (!gone) return level;
   let next: LevelDef = { ...level, [list]: level[list]!.filter((_, k) => k !== i) };
   if (list === 'win') next = withoutTwin(next, gone);
-  const zone = objectOf(gone);
-  const used = [...next.win, ...(next.lose ?? [])].some((c) => objectOf(c) === zone);
+  // A zone to fill with grain is what its goal is about.
+  const zoneOf = (c: Cond) => objectOf(c) ?? subjectOf(c);
+  const zone = zoneOf(gone);
+  const used = [...next.win, ...(next.lose ?? [])].some((c) => zoneOf(c) === zone);
   return zone && !used && next.zones ? { ...next, zones: next.zones.filter((z) => z.id !== zone) } : next;
 }
 
@@ -498,8 +522,8 @@ export function resize(p: PieceDef, size: { w?: number; h?: number }, from: { x:
     case 'ball':
     case 'star': {
       const r = lim((size.w ?? size.h ?? 0) / 2, p.planet ? NUM.planetR : NUM.radius);
-      // A bird on a shelf should still be standing on it when she has grown. A planet stands on nothing.
-      return { ...p, shape: { ...s, r }, y: s.kind === 'ball' && !p.planet ? p.y + r - s.r : p.y };
+      // A bird on a shelf should still be standing on it when she has grown. A planet stands on nothing, and neither does a firefly.
+      return { ...p, shape: { ...s, r }, y: s.kind === 'ball' && !p.planet && !p.firefly ? p.y + r - s.r : p.y };
     }
     case 'mill':
       return { ...p, shape: { ...s, r: lim((size.w ?? size.h ?? 0) / 2, NUM.millR) } };

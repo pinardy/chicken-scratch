@@ -9,6 +9,7 @@ import { isFollower } from '../followers';
 import { isGatePiece } from '../gates';
 import { isHub } from '../gears';
 import { hatches } from '../hatching';
+import { isLock } from '../keys';
 import { isMill } from '../mills';
 import { isOneway } from '../oneway';
 import { isCorn } from '../popcorn';
@@ -28,6 +29,8 @@ import { paintHat, paintPlumage } from './hen';
 import { paintPane } from './glass';
 import { paintIce } from './ice';
 import { paintBlock } from './iceBlock';
+import { jellyPath, paintJelly } from './jelly';
+import { keyPath, paintKey } from './keys';
 import { paintLantern } from './lantern';
 import { paintIron, paintPail } from './magnet';
 import { paintSnowball, paintSnowCap } from './snow';
@@ -38,6 +41,7 @@ import { cornPath } from './popcorn';
 import { COLORS, P, SH, TAU } from './theme';
 import { halfPath, paintHalfNail, paintThin } from './thin';
 import { tractorPath } from './tractor';
+import { paintTub } from './zip';
 
 function skinOf(def: PieceDef): Skin {
   if (def.skin) return def.skin;
@@ -57,12 +61,13 @@ function skinOf(def: PieceDef): Skin {
 
 /**
  * Which layer paints a piece with `drawPiece`: the static one what is nailed down, the live one what can move or
- * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, belts.ts, burrow.ts, mushrooms.ts, crate.ts, glass.ts, fire.ts,
- * mill.ts, turnstile.ts, gears.ts, cart.ts, sling.ts, snips.ts, mole.ts, geyser.ts, bubbles.ts, rocket.ts, lift.ts, scales.ts, animals.ts, hush.ts, follower.ts, bees.ts, bell.ts, beam.ts, hatching.ts, vine.ts, paint.ts and popcorn.ts, and live.ts for stars).
+ * go to pieces. Null for the kinds that have a painter of their own (yard.ts, gates.ts, daynight.ts, belts.ts, burrow.ts, mushrooms.ts, crate.ts, glass.ts, fire.ts,
+ * airship.ts, mill.ts, turnstile.ts, gears.ts, cart.ts, sling.ts, snips.ts, mole.ts, geyser.ts, bubbles.ts, whirl.ts, rocket.ts, lift.ts, scales.ts, animals.ts, hush.ts, follower.ts, bees.ts, bell.ts, beam.ts, hatching.ts, vine.ts, grain.ts, paint.ts, keys.ts, zip.ts and popcorn.ts, and live.ts for stars).
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
+  if (def.silo) return null;
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.mushroom || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
-  if (def.dye || def.vine || def.bees || def.bell || def.bud || isBeltPiece(def) || isFollower(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.cannon || def.geyser || def.wand || def.rocket || def.lift || def.scale || isHub(def) || isAnimal(def.shape)) return null;
+  if (def.firefly || def.blooms || def.soars || isLock(def) || def.cable || def.dye || def.vine || def.bees || def.bell || def.bud || isBeltPiece(def) || isFollower(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.cannon || def.geyser || def.wand || def.whirl || def.rocket || def.lift || def.scale || isHub(def) || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';
 }
 
@@ -72,6 +77,7 @@ export function layerOf(def: PieceDef): 'static' | 'live' | null {
  * is a hen's hat, which may stick out a little (see hen.ts).
  */
 export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Pose, pass: 'shadow' | 'body'): void {
+  if (def.jelly) return paintJelly(ctx, def, pose, pass);
   ctx.save();
   if (pass === 'shadow') ctx.translate(SH[0], SH[1]);
   ctx.translate(pose.x, pose.y);
@@ -92,6 +98,11 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
     ctx.strokeStyle = edge;
     ctx.lineWidth = 0.05;
     ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (def.key) {
+    paintKey(ctx, def, pose);
     ctx.restore();
     return;
   }
@@ -123,6 +134,7 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   else if (def.rod) edge = paintRod(ctx, def);
   else if (def.battery) edge = paintBattery(ctx, def);
   else if (def.bulb) edge = paintBulb(ctx, def);
+  else if (def.hangs) edge = paintTub(ctx, def);
   else if (def.pours) edge = paintCan(ctx, def);
   else if (def.snaps || def.half) edge = paintThin(ctx, def);
   else switch (skin) {
@@ -333,7 +345,9 @@ export function piecePath(ctx: CanvasRenderingContext2D, def: PieceDef): void {
   const s = def.shape;
   if (def.skin === 'egg' && !def.metal) return eggPath(ctx, eggRadius(def));
   if (isCorn(def)) return cornPath(ctx, def);
+  if (def.key && def.shape.kind === 'box') return keyPath(ctx, def);
   if (def.half) return halfPath(ctx, def);
+  if (def.jelly) return void jellyPath(ctx, def);
   if (def.bees) return hivePath(ctx, def);
   if (def.bell) return bellPath(ctx, def);
   ctx.beginPath();

@@ -92,7 +92,7 @@ function paintLive(ctx: Ctx, game: Game, circuits: Circuits, clock: number, pose
     ctx.rotate(p.a);
   };
   for (const { def, body, prev } of game.pieces) {
-    if (!def.metal || !circuits.isLive(body)) continue;
+    if (!(def.metal || def.key) || !circuits.isLive(body)) continue;
     place(game.pose({ body, prev }, pose));
     piecePath(ctx, def);
     ctx.strokeStyle = C.glow;

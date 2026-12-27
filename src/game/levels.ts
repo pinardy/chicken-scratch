@@ -57,6 +57,14 @@ import { PAINT_LEVELS } from './chapters/paint';
 import { TILE_LEVELS } from './chapters/tiles';
 import { CANNON_LEVELS } from './chapters/cannon';
 import { PLANET_LEVELS } from './chapters/planets';
+import { ZIP_LEVELS } from './chapters/zip';
+import { HOTAIR_LEVELS } from './chapters/hotair';
+import { WHIRL_LEVELS } from './chapters/whirl';
+import { GRAIN_LEVELS } from './chapters/grain';
+import { GLIDE_LEVELS } from './chapters/glide';
+import { KEYS_LEVELS } from './chapters/keys';
+import { DUSK_LEVELS } from './chapters/dusk';
+import { JELLY_LEVELS } from './chapters/jelly';
 import { NIGHT_LEVELS } from './chapters/night';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
@@ -684,6 +692,14 @@ export const LEVELS: LevelDef[] = [
   TILE_LEVELS,
   CANNON_LEVELS,
   PLANET_LEVELS,
+  ZIP_LEVELS,
+  HOTAIR_LEVELS,
+  WHIRL_LEVELS,
+  GRAIN_LEVELS,
+  GLIDE_LEVELS,
+  KEYS_LEVELS,
+  DUSK_LEVELS,
+  JELLY_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -757,6 +773,14 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'tiles', label: 'Dominoes', blurb: 'Tip the first one, and the rest sort themselves out.' },
   { id: 'cannon', label: 'Cannon', blurb: 'In at the mouth, and out again with a bang.' },
   { id: 'planets', label: 'Little planets', blurb: 'Every one of them has a pull of its own, and down is wherever it is.' },
+  { id: 'zip', label: 'Zip line', blurb: 'Hang the gondola on the wire, and away it goes. Or draw a wire of your own.' },
+  { id: 'hotair', label: 'Hot air', blurb: 'Light a fire under it, and up it goes. Let it cool, and down it comes.' },
+  { id: 'whirl', label: 'Whirlwind', blurb: 'It picks up whatever is light enough, and puts it down where it likes.' },
+  { id: 'grain', label: 'Grain', blurb: 'It pours like water and piles up like sand. Show it the way.' },
+  { id: 'glide', label: 'Glider ink', blurb: 'It does not just fall. It sails.' },
+  { id: 'keys', label: 'Keys and cages', blurb: 'Bring the key to the lock with the same sign.' },
+  { id: 'dusk', label: 'Day and night', blurb: 'Fireflies come out at night, and flowers go by the sun. Wait for the right moment.' },
+  { id: 'jelly', label: 'Jelly', blurb: 'It wobbles, it gives, and it does not break.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

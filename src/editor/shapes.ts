@@ -1,6 +1,7 @@
 import { animalHeight, animalParts } from '../game/animals';
 import { cartPlan } from '../game/carts';
 import { DEG } from '../game/geometry';
+import { airshipParts } from '../game/hotair';
 import { scaleParts } from '../game/scales';
 import { tractorHeight } from '../game/tractor';
 import type { PieceDef, ShapeDef, Vec } from '../game/types';
@@ -65,6 +66,7 @@ function localParts(def: PieceDef): Array<Vec[]> {
         rect(b.x0, b.y0, b.x1, b.y0 + s.t),
         rect(b.x0, b.y0, b.x0 + s.t, b.y1),
         rect(b.x1 - s.t, b.y0, b.x1, b.y1),
+        ...(def.soars ? airshipParts(def) : []),
       ];
     case 'plank': {
       const top = s.h / 2;
@@ -139,6 +141,7 @@ export function distanceTo(def: PieceDef, p: Vec): number {
   const b = localBox(def.shape);
   const [x, y] = toLocal(def, p);
   if (def.scale) return Math.min(...localParts(def).map((pts) => distanceToPoly(pts, [x, y])));
+  if (def.soars) return Math.min(...[rect(b.x0, b.y0, b.x1, b.y1), ...airshipParts(def)].map((pts) => distanceToPoly(pts, [x, y])));
   if (def.shape.kind === 'poly') return distanceToPoly(def.shape.points, [x, y]);
   return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
 }

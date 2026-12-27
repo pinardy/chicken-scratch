@@ -92,6 +92,7 @@ const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef
   ...(level.upside?.length ? { upside: level.upside } : {}),
   ...(level.moon ? { moon: true } : {}),
   ...(level.storm ? { storm: level.storm } : {}),
+  ...(level.daynight ? { daynight: level.daynight } : {}),
   // Rope and elastic are hard work: a board that has them takes three times as long to work out.
   inks: roped ? INK_IDS : INK_IDS.filter((i) => !isRope(i)),
   win: [],
@@ -327,7 +328,7 @@ export class FreeGame extends Attempt {
     // Half a plank is no such thing: "Again" brings back the whole of it.
     pieces.push(...next.pieces.filter((p) => !p.half && !level.pieces.some((q) => q.id === p.id)));
     const left = without.map((d) => this.lineOf.get(d));
-    return { level: { ...level, water: next.water, mud: next.mud, upside: next.upside, moon: next.moon, storm: next.storm, pieces }, lines: lines.filter((l) => !left.includes(l)) };
+    return { level: { ...level, water: next.water, mud: next.mud, upside: next.upside, moon: next.moon, storm: next.storm, daynight: next.daynight, pieces }, lines: lines.filter((l) => !left.includes(l)) };
   }
 
   private addCopy(d: DrawnShape, twin: (body: Body, at: Vec) => Body | undefined, copied = true, whole = true): DrawnShape {
