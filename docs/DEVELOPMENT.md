@@ -23,8 +23,8 @@ precaches the lot on first load. Installing as an app needs HTTPS (or `localhost
 ### GitHub Pages
 
 `.github/workflows/deploy.yml` tests and builds every pull request, and publishes `main` to GitHub
-Pages on each push. One-time setup: in the repository's **Settings > Pages**, set **Source** to
-**GitHub Actions**.
+Pages on each push. The tests are dealt out to four machines (`npm test -- --shard=1/4` and so on).
+One-time setup: in the repository's **Settings > Pages**, set **Source** to **GitHub Actions**.
 
 ## Game rules
 
@@ -1047,7 +1047,9 @@ tests/
   board.ts       a board that nothing can win, and letting it run
   replay.ts      plays a solution; shared by the tests and scripts
   stopwatch.ts   how long something takes, allowing for how busy the machine is. For every test that something is cheap
+  stateOf.ts     everything there is to know about a game as text, to compare two of them
   levels.test.ts every level is solvable for 3 stars, none solves itself, drawing rules hold
+  undoLevels.ts, duoFair.ts  the two that take longest, each dealt out to three test files (A, B and C) to run side by side
   mixed.test.ts  mechanics that meet on one board
   together.test.ts, jumble.ts  the newer ones, and boards with everything on them at random
   meetings.test.ts  where the newest ones meet

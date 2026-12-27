@@ -80,6 +80,7 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, level) =>
     expect(drawable, 'every stroke of the solution can be drawn').toBe(true);
     expect(game.status).toBe('won');
     expect(game.result().stars).toBe(3);
+    if (level.bonus) expect(game.bonusMet, 'the usual solution meets the challenge too').toBe(false);
   });
 
   it('does not solve itself', () => {

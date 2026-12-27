@@ -7,7 +7,7 @@ import { canLetGo, canPass, canUndo, letGo, over, pass, ready, sitDown } from '.
 import { VERSUS, flipped, flippedBoard } from '../src/fair/duo/versusBoards';
 import { LEVELS } from '../src/game/levels';
 import type { Vec } from '../src/game/types';
-import { anyPlay, answer, dice, draw, duel } from './duoBot';
+import { anyPlay, dice, draw } from './duoBot';
 import { DUO_SOLUTIONS } from './duoSolutions';
 
 const board = (id: string): DuoBoard => [...TOGETHER, ...VERSUS].find((b) => b.level.id === id)!;
@@ -281,17 +281,4 @@ describe('hen against fox', () => {
       expect(kits[1].wire).toBeUndefined();
     }
   });
-
-  it.each(VERSUS.map((b, i) => [b.level.id, i]))('%s is a fair one', (_id, i) => {
-    // A sample of random plays, so the bounds are wide. With fewer foxes there may be no good one among them. Neither side has it in the bag, though.
-    const { share } = duel(VERSUS[i as number], 24, 48, 11);
-    expect(share(12)).toBeGreaterThan(0.2);
-    expect(share(12)).toBeLessThan(0.8);
-  }, 120_000);
-
-  it.each(VERSUS.map((b, i) => [b.level.id, i]))('%s always leaves the hen a way', (_id, i) => {
-    const b = VERSUS[i as number];
-    const rnd = dice(21);
-    for (let n = 0; n < 3; n++) expect(answer(b, anyPlay(b, 0, rnd), rnd, 600).answers).toHaveLength(1);
-  }, 120_000);
 });
