@@ -149,6 +149,17 @@ export const sfx = {
     [1500, 2100, 1600, 2300].forEach((f, i) => hush(i * 0.065, 0.085, f, 0.3, 1.4, 0.034));
     buzz([6, 40, 6]);
   },
+  /** Two fingers in the mouth: a short whistle that swoops up, and everything stops. */
+  toot(): void {
+    note(1500, 0, 0.09, 'sine', 0.07, 2500);
+    note(2500, 0.075, 0.2, 'sine', 0.11, 2250);
+    hush(0, 0.24, 2600, 0.05, 2);
+    buzz(14);
+  },
+  /** And it goes on: the same, down again and much softer. */
+  tootOff(): void {
+    note(2100, 0, 0.13, 'sine', 0.05, 1050);
+  },
   /** A rope is tied on: two tugs, the second tighter. */
   tie(): void {
     note(300, 0, 0.09, 'triangle', 0.13, 420);
@@ -179,6 +190,11 @@ export const sfx = {
   deny(): void {
     note(150, 0, 0.12, 'square', 0.05);
     buzz(12);
+  },
+  /** Fog comes in over the board: a long soft breath, and a horn far off. */
+  fogIn(): void {
+    hush(0, 1.1, 420, 0.05, 0.7, 0.45);
+    note(98, 0.15, 0.7, 'sine', 0.06, 92);
   },
   /** A pin goes in: a tap of the hammer. */
   pin(): void {
@@ -235,6 +251,12 @@ export const sfx = {
     note(620, 0, 0.18, 'sine', 0.07, 1500);
     note(1560, 0.13, 0.12, 'sine', 0.025, 2300);
   },
+  /** What was drawn in echo ink comes a second time: the sound of drawing, then fainter, and fainter still. */
+  echo(): void {
+    note(520, 0, 0.1, 'triangle', 0.1, 340);
+    note(780, 0.13, 0.12, 'sine', 0.045, 520);
+    note(780, 0.27, 0.14, 'sine', 0.018, 520);
+  },
   /** Metal reaches a magnet: a soft clank, two notes that don't quite agree. `size` is 0..1. */
   clank(size: number): void {
     note(980, 0, 0.09, 'triangle', 0.03 + 0.05 * size, 900);
@@ -266,6 +288,12 @@ export const sfx = {
   /** One drop off a block of ice. */
   drip(): void {
     note(1050, 0, 0.07, 'sine', 0.07, 1700);
+  },
+  /** A drop of ink goes in the pot: a round plop, and the pot filling up after it. */
+  topUp(): void {
+    note(420, 0, 0.08, 'sine', 0.2, 900);
+    [523, 659, 880].forEach((f, i) => note(f, 0.08 + i * 0.06, 0.12, 'sine', 0.1, f * 1.25));
+    buzz([8, 24, 12]);
   },
   /** The last of it goes: a few drops at once. */
   meltedAway(): void {
@@ -347,6 +375,11 @@ export const sfx = {
   peepHome(): void {
     note(2500, 0, 0.06, 'sine', 0.045, 3000);
     note(2700, 0.1, 0.11, 'sine', 0.045, 2200);
+  },
+  /** She bumps into something, turns round and doesn't wake up: a drowsy cluck, through the nose. */
+  mumble(): void {
+    note(330, 0, 0.13, 'triangle', 0.05, 280);
+    note(300, 0.16, 0.26, 'triangle', 0.045, 205);
   },
   /** A sail comes round: a breath of wind and a creak of the axle, barely there. */
   sweep(): void {
@@ -486,6 +519,13 @@ export const sfx = {
   feather(): void {
     const drift = [2093, 1760, 1975.53, 1567.98, 2637.02];
     drift.forEach((f, i) => note(f, 0.55 + i * 0.09, 0.22, 'sine', 0.06));
+  },
+  /** A golden egg is found: a tap on something hollow, and then it rings. */
+  goldenEgg(): void {
+    note(880, 0, 0.05, 'triangle', 0.1, 1174.66);
+    [1174.66, 1480, 1760, 2349.32].forEach((f, i) => note(f, 0.06 + i * 0.07, 0.3 + i * 0.08, 'sine', 0.07));
+    note(1174.66, 0.32, 0.6, 'triangle', 0.045);
+    buzz([12, 40, 12]);
   },
   /** A sticker for the book, `at` seconds from now: peeled off its sheet, pressed down, and a glint to go with it. */
   sticker(at = 0): void {
@@ -791,6 +831,23 @@ export const sfx = {
     hush(0, 0.2, 420, 0.1, 0.9, 0.02);
     note(170, 0, 0.12, 'triangle', 0.09, 105);
   },
+  /** Something heavy comes down on the bellows: a creak of the board, and all the air at once. */
+  gust(): void {
+    note(130, 0, 0.12, 'triangle', 0.1, 78);
+    hush(0, 1, 950, 0.2, 0.7, 0.08);
+    hush(0.05, 0.75, 2600, 0.07, 0.9, 0.12);
+    buzz(14);
+  },
+  /** They are only leant on: a sigh. */
+  sigh(): void {
+    hush(0, 0.6, 620, 0.1, 0.8, 0.16);
+    note(300, 0.05, 0.4, 'sine', 0.03, 190);
+  },
+  /** They are full again: a last little breath in, and the leather is taut. */
+  breatheIn(): void {
+    hush(0, 0.22, 1500, 0.035, 1.2, 0.16);
+    note(190, 0.18, 0.07, 'triangle', 0.045, 230);
+  },
   /** The pig has smelled corn: two grunts through the nose. */
   oink(): void {
     [0, 0.17].forEach((at, i) => {
@@ -939,6 +996,17 @@ export const sfx = {
   shimmer(): void {
     [1568, 2093, 1760, 2637].forEach((f, i) => note(f, i * 0.055, 0.2, 'sine', 0.026));
     hush(0, 0.3, 6200, 0.012, 1.6, 0.12);
+  },
+  /** The hen brushes past the star that hangs in her way. */
+  starOnTheWay(): void {
+    [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => note(f, i * 0.07, 0.24, 'triangle', 0.07));
+    note(3136, 0.3, 0.3, 'sine', 0.03);
+  },
+  /** And before that she is put down where she is to start: a soft pat on the straw. */
+  setDown(): void {
+    note(260, 0, 0.08, 'triangle', 0.14, 150);
+    hush(0, 0.09, 2400, 0.035, 0.8);
+    buzz(6);
   },
   /** The bud has had its light: the sunflower opens, wide and warm. */
   sunflower(): void {

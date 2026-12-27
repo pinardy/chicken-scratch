@@ -1,0 +1,38 @@
+/* ------------------------------------------------------------- whistle */
+
+/* The readout is that of the eraser: a button all over. Whistles still to be blown are solid, used ones are outlines. */
+.tooter {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.tooter-left {
+  fill: var(--signal);
+  stroke: var(--ink);
+}
+
+.tooter-left .tooter-pea {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.stat-eraser-on .tooter {
+  stroke: rgba(43, 26, 18, 0.45);
+}
+
+.stat-eraser-on .tooter-left {
+  stroke: var(--dark);
+}
+
+.play-whistling .board-live {
+  cursor: pointer;
+}
+
+/* A phone on its side has no room for four readouts beside the board. */
+@media (min-aspect-ratio: 3/2) and (max-width: 60rem) {
+  .stats:has(.stat-whistle) .stat-best {
+    display: none;
+  }
+}

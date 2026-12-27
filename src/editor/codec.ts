@@ -30,15 +30,18 @@ const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
 
 const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11, dog: 12, sheep: 13, tractor: 14 });
 const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8, kernel: 9, domino: 10 });
-const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8, glider: 9 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8, glider: 9, echo: 10 });
 /** "Not" has no number: it is a flag on the others. */
 const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18, balanced: 19, bloomed: 20, woken: 21, dyed: 22, toppled: 23, filled: 24, unlocked: 25 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
 const MUSHROOMS = numbered<NonNullable<PieceDef['mushroom']>>({ shrink: 0, grow: 1 });
 const BLOOMS = numbered<NonNullable<PieceDef['blooms']>>({ day: 0, night: 1 });
 const RATCHETS = numbered<NonNullable<PieceDef['ratchet']>>({ left: 0, right: 1 });
+const SIDES = numbered<'left' | 'right'>({ right: 0, left: 1 });
 const SEASONS = numbered<Season>({ spring: 0, summer: 1, autumn: 2, winter: 3 });
 const STAMPS = numbered<StampId>({ dot: 0, stick: 1, pole: 2, vee: 3, hook: 4, bowl: 5, ring: 6, zigzag: 7 });
+/** How a line of the sketch is nailed up, if it is. */
+const HELD: Array<undefined | 'middle' | 'ends'> = [undefined, 'middle', 'ends'];
 /** Things a condition can mention besides pieces. Pieces are numbered after these. */
 const NAMED = ['drawn', 'floor', 'leftWall', 'rightWall'];
 
@@ -296,7 +299,7 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
 
 /**
  * The second set of flags of a piece. New fields go at the end of this one. The reader takes numbers of up to 49 bits, so there is room
- * for 49 of them. Keep the last place for a third set, to be begun the way this one is.
+ * for 49 of them, and 43 are taken. Keep the last place for a third set, to be begun the way this one is.
  */
 const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown, write: () => void]> => [
   [p.battery, () => {}],
@@ -406,6 +409,16 @@ const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown,
   [p.firefly, () => {}],
   [p.blooms, () => w.uint(BLOOMS.indexOf(p.blooms!))],
   [p.jelly, () => w.num(p.jelly!, NUM.jelly)],
+  [p.walks, () => w.num(p.walks!, NUM.walks)],
+  [
+    p.bellows,
+    () => {
+      w.num(p.bellows!.reach, NUM.bellowsReach);
+      w.num(p.bellows!.force, NUM.bellowsForce);
+      w.uint(SIDES.indexOf(p.bellows!.left ? 'left' : 'right'));
+    },
+  ],
+  [p.inkDrop, () => w.num(p.inkDrop!, NUM.inkDrop)],
 ];
 
 function writeVec(w: Writer, [x, y]: Vec): void {
@@ -532,6 +545,26 @@ export function encodeLevel(level: LevelDef): string {
         w.num(level.daynight!.day, NUM.dayLasts);
         w.num(level.daynight!.night, NUM.dayLasts);
         w.uint(BLOOMS.indexOf(level.daynight!.from ?? 'day'));
+      },
+    ],
+    [level.knives, () => w.num(level.knives!, NUM.knives)],
+    [level.whistles, () => w.num(level.whistles!, NUM.whistles)],
+    [level.fog, () => w.num(level.fog!, NUM.fog)],
+    [
+      level.sketch?.length,
+      () =>
+        each(level.sketch!, ({ points, ink = 'normal', held }) => {
+          w.uint(INK_LIST.indexOf(ink));
+          w.uint(HELD.indexOf(held));
+          each(points, (p) => writeVec(w, p));
+        }),
+    ],
+    [
+      level.placing,
+      () => {
+        w.uint(level.pieces.findIndex((p) => p.id === level.placing!.piece));
+        writeArea(w, level.placing!);
+        each(level.placing!.star ? [level.placing!.star] : [], (p) => writeVec(w, p));
       },
     ],
   ]);
@@ -682,6 +715,9 @@ function readPiece(r: Reader, i: number): PieceDef {
         () => (p.firefly = true),
         () => (p.blooms = r.pick(BLOOMS)),
         () => (p.jelly = r.num(NUM.jelly)),
+        () => (p.walks = r.num(NUM.walks)),
+        () => (p.bellows = { reach: r.num(NUM.bellowsReach), force: r.num(NUM.bellowsForce), left: r.pick(SIDES) === 'left' }),
+        () => (p.inkDrop = r.num(NUM.inkDrop)),
       ]),
   ]);
   return p;
@@ -800,6 +836,11 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
     () => (level.tilt = r.num(NUM.tip)),
     () => (level.tune = r.many(() => pieceId(r.uint()))),
     () => (level.daynight = { day: r.num(NUM.dayLasts), night: r.num(NUM.dayLasts), from: r.pick(BLOOMS) }),
+    () => (level.knives = r.num(NUM.knives)),
+    () => (level.whistles = r.num(NUM.whistles)),
+    () => (level.fog = r.num(NUM.fog)),
+    () => (level.sketch = r.many(() => ({ ink: r.pick(INK_LIST), held: r.pick(HELD), points: r.many(() => readVec(r)) }))),
+    () => (level.placing = { piece: pieceId(r.uint()), ...readArea(r), star: r.many(() => readVec(r))[0] }),
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };

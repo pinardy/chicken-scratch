@@ -57,6 +57,8 @@ const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
   elastic: { label: 'Elastic ink', blurb: 'its ends hold on, and it pulls', friction: 0.5, restitution: 0, gravityScale: 1, damping: 0 },
   // How it flies is in glider.ts.
   glider: { label: 'Glider ink', blurb: 'sails the way you draw it', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
+  // When it comes, and when it has to wait, is in echo.ts.
+  echo: { label: 'Echo ink', blurb: 'comes again 3 seconds later', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
 };
 
 /** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */

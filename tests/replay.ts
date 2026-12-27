@@ -16,7 +16,8 @@ export function isDue(game: Game, { at, flag }: ScriptedShape): boolean {
 
 /** Rub out whatever the script says is due, the way a player does: by tapping it where it is by now. False if that didn't work. */
 export function rubDue(game: Game, script: ScriptedShape[]): boolean {
-  return script.every(({ rub }, i) => {
+  // Only what is drawn is among the shapes, in the order it was drawn in.
+  return script.filter((s) => s.points.length).every(({ rub }, i) => {
     const shape = game.shapes[i];
     if (rub === undefined || game.time < rub || !shape || shape.rubbed) return true;
     const spots = bodiesOf(shape).flatMap((body) =>
@@ -29,8 +30,11 @@ export function rubDue(game: Game, script: ScriptedShape[]): boolean {
   });
 }
 
-/** Do what one line of a script says, as far as shapes, slingshots and tipping go. 'wait' if the pouch has yet to fill, false if it can't be done. */
-export function act(game: Game, { points, ink = game.inkPick, pull, tip }: ScriptedShape): boolean | 'wait' {
+/** Do what one line of a script says, as far as shapes, slingshots, tipping, cuts, whistles and placing go. 'wait' if the pouch has yet to fill, false if it can't be done. */
+export function act(game: Game, { points, ink = game.inkPick, pull, tip, cut, whistle, place }: ScriptedShape): boolean | 'wait' {
+  if (place) return game.place(place);
+  if (cut) return game.cut(cut.from, cut.to);
+  if (whistle) return game.whistle(whistle);
   if (tip !== undefined) return game.tip(tip);
   if (pull) {
     const { sling = 0, to } = pull;

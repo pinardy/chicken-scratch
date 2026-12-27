@@ -1,4 +1,5 @@
 import type { DrawnShape } from '../engine';
+import type { FogLook } from '../fog';
 import type { Mark } from '../marks';
 import type { HeldStamp } from './stamp';
 import { BOARD_H, BOARD_W, type InkChoice, type InkId, type Vec } from '../types';
@@ -48,6 +49,8 @@ export const INK_LOOKS: Record<InkId, InkLook> = {
   copper: { edge: '#7a3d1c', fill: '#d88a4e', shine: { color: '#ffd9b0', width: 0.04, dash: [0.5, 0.12] } },
   elastic: { edge: '#5c6b12', fill: '#c9dc4a', shine: { color: '#f6ffc2', width: 0.045, dash: [0.08, 0.08] } },
   glider: { edge: '#33415c', fill: '#dfe6f2', shine: { color: '#7d93bf', width: 0.03, dash: [0.6, 0.06] } },
+  // Split down the middle, so that every line looks like two.
+  echo: { edge: '#4a2545', fill: '#eba9dc', shine: { color: '#4a2545', width: 0.035, dash: [1, 0] } },
 };
 
 export function inkLook(ink: InkChoice = 'normal'): InkLook {
@@ -119,8 +122,14 @@ export interface Overlay {
    * becomes another shape.
    */
   rub?: { at: Vec; reach: number; shape?: DrawnShape };
+  /** With the knife in hand: the swipe so far. Replaced, never changed. */
+  slice?: { from: Vec; to: Vec };
+  /** The whistle is in hand: show what it would work on. */
+  whistling?: boolean;
   /** The ready-made shape in hand, held over the board. Replaced, never changed. */
   stamp?: HeldStamp;
+  /** The fog over the board, if there is any about (see fog.ts). Pictures of the board and the editor do without. */
+  fog?: FogLook;
 }
 
 /** A canvas as wide as the board that shows `tall` metres of it. */

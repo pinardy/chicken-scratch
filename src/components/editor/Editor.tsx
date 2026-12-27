@@ -44,6 +44,9 @@ export function Editor({ id, firstTab, testing, onTest, onBack, onList }: Props)
   const [note, setNote] = useState<{ text: string; undo?: boolean; n: number } | null>(null);
   /** For screen readers: what a key press just did. */
   const [spoken, setSpoken] = useState('');
+  /** The next drag on the board draws the selected line anew. */
+  const [byHand, setByHand] = useState(false);
+  useEffect(() => setByHand(false), [sel]);
   const [unsaved, setUnsaved] = useState(false);
   const level = history.now;
   const item = itemAt(level, sel);
@@ -235,6 +238,11 @@ export function Editor({ id, firstTab, testing, onTest, onBack, onList }: Props)
           sel={sel}
           names={tab === 'goal' && !sel}
           label="The board. Tab goes through the pieces, arrow keys move one, square brackets turn it, Delete removes it."
+          pen={byHand}
+          onDrawn={(next) => {
+            setByHand(false);
+            change(next);
+          }}
           onSelect={setSel}
           onChange={change}
           onKeyDown={onBoardKey}
@@ -242,7 +250,7 @@ export function Editor({ id, firstTab, testing, onTest, onBack, onList }: Props)
 
         <section className={`tray tray-${tab}${item ? ' tray-item' : ''}`}>
           {item && sel ? (
-            <Inspector level={level} sel={sel} onChange={change} onDuplicate={() => copy(sel)} onDelete={() => drop(sel)} onDone={() => setSel(null)} />
+            <Inspector level={level} sel={sel} onChange={change} drawing={byHand} onDraw={() => setByHand((was) => !was)} onDuplicate={() => copy(sel)} onDelete={() => drop(sel)} onDone={() => setSel(null)} />
           ) : (
             <nav className="tray-tabs" aria-label="Editor">
               {TABS.map((t) => (

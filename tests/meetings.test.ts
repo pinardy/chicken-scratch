@@ -661,3 +661,138 @@ describe('whirlwind, zip line, balloon, grain and keys', () => {
     expect(far([make('silo', 'silo', 2, 11, { silo: { grains: 30, every: 0.05 } })])).toBeLessThan(far([]) - 0.2);
   });
 });
+
+describe('sleepwalkers, echoes, knives, bellows, drops and lines that are there already', () => {
+  const walker = (x: number, y = 0.45, walks = 1): PieceDef => ({ ...hen(x, y), walks });
+  const bellows = (x: number, y: number, more: Partial<PieceDef> = {}): PieceDef => ({ ...CATALOG.bellows.make(), id: 'bellows', x, y, ...more });
+  const heavy = (x: number, y: number): PieceDef => ({ id: 'heavy', shape: { kind: 'ball', r: 0.4 }, x, y, metal: true });
+  const drop = (x: number, y: number): PieceDef => ({ ...CATALOG.inkdrop.make(), id: 'drop', x, y, inkDrop: 2 });
+  const xOf = (g: Game, id = 'hen') => g.body(id)!.getPosition().x;
+  const go = (g: Game, seconds: number) => { for (let i = 0; i < seconds * 60; i++) g.step(); return g; };
+
+  it('drops a sleepwalker when the bridge under her is cut', () => {
+    const banks = [1.5, 8.5].map((x): PieceDef => ({ id: `bank${x}`, shape: { kind: 'box', w: 3, h: 3 }, x, y: 1.5, fixed: true }));
+    const cross = (cut: boolean) => {
+      const g = board([...banks, walker(1, 3.45)], { knives: 1 });
+      expect(g.drawShape([[2.2, 3.1], [7.8, 3.1]])).toBe(true);
+      go(g, 3.5);
+      if (cut) expect(g.cut([5, 2.5], [5, 3.6]) || g.cut([5.6, 2.5], [5.6, 4.2])).toBe(true);
+      return go(g, 5).body('hen')!.getPosition().y;
+    };
+    expect(cross(false)).toBeGreaterThan(3);
+    expect(cross(true)).toBeLessThan(1);
+  });
+
+  it('has an echo wait for a sleepwalker to get out of its place', () => {
+    const g = board([walker(1, 0.45, 0.5)], { inks: ['echo'] });
+    // It falls down to the floor, and she is under way to where it was by the time it is due.
+    expect(g.drawShape([[2.6, 0.5], [3, 0.5]])).toBe(true);
+    let came = Infinity;
+    for (let i = 0; i < 12 * 60; i++) {
+      g.step();
+      if (came === Infinity && g.echoes!.count) came = g.time;
+    }
+    expect(came).toBeGreaterThan(3.2);
+    expect(came).toBeLessThan(12);
+  });
+
+  it('has the echo of a line that was cut come whole', () => {
+    const g = board([hen(9)], { inks: ['echo'], knives: 1 });
+    g.drawShape([[2, 6], [5, 6]]);
+    go(g, 1);
+    const y = g.drawn[0].body.getPosition().y;
+    expect(g.cut([3.5, y - 1], [3.5, y + 1])).toBe(true);
+    go(g, 3);
+    expect(g.echoes!.count).toBe(1);
+    const lengths = g.drawn.map((d) => Math.abs(d.points.at(-1)![0] - d.points[0][0])).sort((a, b) => a - b);
+    expect(lengths[0]).toBeLessThan(1.6);
+    expect(lengths.at(-1)).toBeCloseTo(3, 1);
+    expect(g.shapes).toHaveLength(1);
+  });
+
+  it('blows a sleepwalker back for as long as the gust lasts, and she goes on', () => {
+    const pushed = (weight: boolean) => {
+      const g = board([bellows(2, 0.5, { bellows: { reach: 6, force: 30 } }), walker(6, 0.45, -1), ...(weight ? [heavy(2, 6)] : [])]);
+      g.drawShape([[9.5, 0.1], [9.7, 0.1]]);
+      return xOf(go(g, 2.2));
+    };
+    expect(pushed(true)).toBeGreaterThan(pushed(false) + 0.5);
+  });
+
+  it('gets a second gust out of bellows with the echo of a line, once they are full again', () => {
+    const g = board([bellows(3, 0.5), hen(9)], { inks: ['echo'], erasers: 1 });
+    // Heavy enough to press them, rubbed out in time for them to fill up.
+    expect(g.drawShape([[2.6, 7], [3.4, 7], [2.6, 7.3], [3.4, 7.3]])).toBe(true);
+    go(g, 1.6);
+    expect(g.bellows!.count.gusts + g.bellows!.count.sighs).toBe(1);
+    expect(g.rubOut(g.drawn[0])).toBe(true);
+    go(g, 3.5);
+    expect(g.bellows!.count.gusts + g.bellows!.count.sighs).toBe(2);
+  });
+
+  it('pours ink for a sleepwalker and for an echo that get to a drop', () => {
+    const walked = board([walker(1), drop(4, 0.5)], { inkLimit: 1 });
+    walked.drawShape([[9.5, 0.1], [9.7, 0.1]]);
+    expect(go(walked, 5).drops!.count.dropsTaken).toBe(1);
+    // The first one is caught by a shelf that is rubbed out of the way, so only the echo gets there.
+    const heard = board([hen(9), drop(3, 2)], { inks: ['echo'], inkLimit: 5, erasers: 1 });
+    heard.drawShape([[2.7, 5], [3.3, 5]]);
+    expect(heard.rubOut(heard.drawn[0])).toBe(true);
+    go(heard, 2);
+    expect(heard.drops!.count.dropsTaken).toBe(0);
+    expect(go(heard, 3).drops!.count.dropsTaken).toBe(1);
+  });
+
+  it('cuts through a line that was there from the start, and lets a sleepwalker start on one', () => {
+    const line = { points: [[1, 5], [9, 5]] as [number, number][], held: 'ends' as const };
+    const g = board([walker(2, 7)], { knives: 1, sketch: [line], placing: { piece: 'hen', x: 1, y: 6, w: 8, h: 3 } });
+    expect(g.place([4, 7])).toBe(true);
+    g.start();
+    go(g, 2);
+    expect(xOf(g)).toBeGreaterThan(4.5);
+    expect(g.body('hen')!.getPosition().y).toBeGreaterThan(5);
+    expect(g.cut([xOf(g) + 1, 4], [xOf(g) + 1, 6])).toBe(true);
+    go(g, 4);
+    expect(g.body('hen')!.getPosition().y).toBeLessThan(5);
+  });
+
+  it('holds an echo that is on its way down, and leaves drops of ink alone', () => {
+    const g = board([hen(9), drop(8, 6)], { inks: ['echo'], inkLimit: 9, whistles: 2 });
+    g.drawShape([[2, 9], [4, 9]]);
+    go(g, 3.4);
+    expect(g.echoes!.count).toBe(1);
+    const echo = g.drawn[1].body;
+    expect(echo.getPosition().y).toBeLessThan(9);
+    expect(g.whistle([8, 6])).toBe(false);
+    expect(g.whistle([echo.getPosition().x, echo.getPosition().y])).toBe(true);
+    const y = echo.getPosition().y;
+    go(g, 2);
+    expect(echo.getPosition().y).toBeCloseTo(y, 3);
+    expect(go(g, 3).drawn[1].body.getPosition().y).toBeLessThan(1);
+  });
+
+  it('can cut what stands still, and nothing hangs in the air for good', () => {
+    const g = board([hen(9)], { knives: 1, whistles: 2 });
+    g.drawShape([[2, 8], [6, 8]]);
+    go(g, 0.3);
+    const { x, y } = g.drawn[0].body.getPosition();
+    expect(g.whistle([x, y])).toBe(true);
+    go(g, 0.5);
+    expect(g.cut([4, y - 1], [4, y + 1])).toBe(true);
+    go(g, 6);
+    const left = g.drawn.filter((d) => !d.gone);
+    expect(left).toHaveLength(2);
+    for (const d of left) expect(d.body.getPosition().y).toBeLessThan(0.6);
+    expect(g.whistles!.holds).toHaveLength(0);
+  });
+
+  it('lets no gust move what stands still', () => {
+    const g = board([bellows(2, 0.5, { bellows: { reach: 7, force: 40 } }), hen(5), heavy(2, 6)], { whistles: 1 });
+    g.drawShape([[9.5, 0.1], [9.7, 0.1]]);
+    go(g, 0.3);
+    expect(g.whistle([5, 0.45])).toBe(true);
+    go(g, 2.5);
+    expect(g.bellows!.count.gusts).toBe(1);
+    expect(xOf(g)).toBeCloseTo(5, 2);
+  });
+});

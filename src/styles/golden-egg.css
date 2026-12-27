@@ -1,0 +1,48 @@
+/* Golden eggs: the win card, the stalls and the chapters in the barn. */
+
+.golden-egg {
+  flex: none;
+}
+
+.golden-card {
+  border: 2px solid #c98a12;
+  background: #fdeebb;
+}
+
+.egg-note {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #5c463a;
+}
+
+/* It is only a rumour yet. */
+.egg-note-hidden .golden-egg {
+  filter: grayscale(1) opacity(0.6);
+}
+
+.stall-egg {
+  position: absolute;
+  top: 2.2rem;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px rgba(43, 26, 18, 0.35);
+}
+
+.chapter-card-foot .golden-egg {
+  margin-left: 0.25rem;
+}
+
+.coop-next .golden-egg {
+  margin-right: 0.35rem;
+  vertical-align: -0.2rem;
+}

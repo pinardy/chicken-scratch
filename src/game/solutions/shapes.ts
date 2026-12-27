@@ -20,6 +20,12 @@ export interface ScriptedShape {
   pull?: { to: Vec; sling?: number };
   /** On levels where the board can be tipped: no shape either, but how far it is tipped from then on (see tilt.ts). 0 is level. */
   tip?: number;
+  /** On levels with a knife: no shape either (leave `points` empty), but a cut from here to there. */
+  cut?: { from: Vec; to: Vec };
+  /** On levels with a whistle: no shape either, but a whistle at whatever is there by then. */
+  whistle?: Vec;
+  /** On levels where the player says where a piece starts: no shape either, but where it goes. Before everything else. */
+  place?: Vec;
 }
 
 /** Pull the slingshot back to here and let go. */
@@ -27,6 +33,15 @@ export const pull = (x: number, y: number, sling = 0): ScriptedShape => ({ at: 0
 
 /** Tip the board this many degrees, right side down, or left if below 0. It stays like that until the next one. */
 export const tip = (at: number, to: number): ScriptedShape => ({ at, points: [], tip: to });
+
+/** Cut through what has been drawn, from here to there. */
+export const cut = (at: number, from: Vec, to: Vec): ScriptedShape => ({ at, points: [], cut: { from, to } });
+
+/** Whistle at what is there by then. */
+export const whistle = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], whistle: [x, y] });
+
+/** Put the piece that can be put somewhere there. */
+export const place = (x: number, y: number): ScriptedShape => ({ at: 0, points: [], place: [x, y] });
 
 /** Put a ready-made shape there, turned so many degrees counter-clockwise. */
 export const stamp = (id: StampId, x: number, y: number, turn = 0, more: Partial<ScriptedShape> = {}): ScriptedShape => ({ at: 0, points: stampLine({ id, at: [x, y], turn }), ...more });

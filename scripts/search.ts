@@ -1,12 +1,13 @@
 /**
  * Solution search: throw random straight lines at a level and report which ones win.
  * The win rate is a rough difficulty gauge; the winners seed tests/solutions.ts.
- *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig|any|rock|ring|hood] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--norub] [--pulls=1] [--tips=2] [--bonus]
+ *   npx tsx scripts/search.ts <levelId> [tries] [line|vee|ell|zig|any|rock|ring|hood] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--norub] [--cuts=1] [--pulls=1] [--tips=2] [--bonus]
  * On pin levels every pin goes to a random spot on the shape; `nopins` leaves them out, which
  * shows whether the level really needs them.
  * On levels with a choice of inks every shape gets a random one; `--ink` sticks to one, which shows
  * whether the choice matters. With `--shapes=2` a second shape follows, half the time straight away.
  * On levels with an eraser, shapes chosen at random are rubbed out at random moments; `--norub` leaves that out.
+ * On levels with a knife, all its cuts are made through random spots of what is drawn at random moments; `--cuts=0` leaves them out.
  * On levels with a slingshot one is pulled some random way at a random moment, once something lies in it: `--pulls=2` for more,
  * `--pulls=0` to leave it out. The family `rock` draws something small just above a pouch. With `--shapes=0` nothing is drawn.
  * The families `ring` and `hood` draw something round, and an arch with straight feet, anywhere on the board.
@@ -14,8 +15,10 @@
  * random while each; `--tips=0` leaves that out, which shows whether it matters.
  * On levels with ready-made shapes those are put in random places, turned in steps of 15 degrees, each at most once. `--free` takes
  * them away and draws instead, which shows whether it matters that nothing can be drawn there.
+ * On levels where a piece is put somewhere first, that is all that is random: `--home` leaves it where the level has it.
  * `--bonus` counts only the wins that meet the level's extra challenge.
  */
+import { Vec2 } from 'planck';
 import { Game, PIN_REACH } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import { dist, lerp, pathLength } from '../src/game/geometry';
@@ -35,8 +38,9 @@ const pinCount = args[4] === 'nopins' ? 0 : (level.pins ?? 0);
 const onlyInk = flag('ink') as InkChoice | undefined;
 const inks = new Game(level).inks;
 if (onlyInk && !inks.includes(onlyInk)) throw new Error(`this level only has ${inks.join(', ')}`);
-const shapeCount = Number(flag('shapes') ?? 1);
+const shapeCount = level.placing ? 0 : Number(flag('shapes') ?? 1);
 const rubCount = process.argv.includes('--norub') ? 0 : Math.min(level.erasers ?? 0, shapeCount);
+const cutCount = Math.min(level.knives ?? 0, Number(flag('cuts') ?? level.knives ?? 0));
 const slingCount = level.pieces.filter((p) => p.sling).length;
 const pullCount = slingCount ? Number(flag('pulls') ?? 1) : 0;
 const tipCount = level.tilt ? Number(flag('tips') ?? 2) : 0;
@@ -125,6 +129,18 @@ function randomTips(): Array<{ at: number; to: number }> {
   return tips;
 }
 
+/** Straight through some spot of something drawn, wherever that is by now. */
+function randomCut(g: Game): string {
+  const bodies = g.drawn.filter((d) => !d.gone);
+  if (!bodies.length) return '';
+  const d = bodies[Math.floor(rnd() * bodies.length)];
+  const link = d.rope && d.rope.links[Math.floor(rnd() * d.rope.links.length)];
+  const { x, y } = (link?.body ?? d.body).getWorldPoint(new Vec2(...(link ? lerp(link.a, link.b, 0.5) : spotOn(d.points))));
+  const a = rnd() * Math.PI;
+  const [dx, dy] = [0.5 * Math.cos(a), 0.5 * Math.sin(a)];
+  return g.cut([x - dx, y - dy], [x + dx, y + dy]) ? `cut at ${g.time.toFixed(2)} [${x.toFixed(2)}, ${y.toFixed(2)}] turned ${Math.round((a * 180) / Math.PI)}` : '';
+}
+
 interface Tug {
   at: number;
   sling: number;
@@ -136,11 +152,13 @@ interface Later {
   ink: InkChoice;
   pts: Vec[];
 }
-const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; tugs: string[]; tips: string[]; t: number }> = [];
+const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; tugs: string[]; tips: string[]; cuts: string[]; t: number }> = [];
 let drawable = 0;
 for (let n = 0; n < tries; n++) {
   const g = new Game(level);
-  const pts = g.stamps ? randomStamp(g) : randomShape();
+  const spot: Vec | null = level.placing && !process.argv.includes('--home') ? [level.placing.x + rnd() * level.placing.w, level.placing.y + rnd() * level.placing.h] : null;
+  if (spot && !g.place(spot)) continue;
+  const pts = g.placing ? [g.placing.at] : g.stamps ? randomStamp(g) : randomShape();
   const ink = (g.inkPick = randomInk());
   if (shapeCount && !g.drawShape(pts)) continue;
   drawable++;
@@ -166,6 +184,8 @@ for (let n = 0; n < tries; n++) {
   const pulls = Array.from({ length: pullCount }, randomPull).sort((a, b) => a.at - b.at);
   const tugs: string[] = [];
   const tipping = randomTips();
+  const cutting = Array.from({ length: cutCount }, () => rnd() * 8).sort((a, b) => a - b);
+  const cuts: string[] = [];
   const tips = tipping.map(({ at, to }) => `${at.toFixed(1)}: ${to}`);
   for (let i = 0; i < SECONDS * 60 && (g.status === 'running' || (pulls.length && g.status === 'ready')); i++) {
     // Nothing moves before something is let go, so there is nothing to wait for either.
@@ -180,14 +200,18 @@ for (let n = 0; n < tries; n++) {
       if (g.stamps) next.pts = randomStamp(g);
       g.drawShape(next.pts);
     }
+    while (cutting.length && g.time >= cutting[0]) {
+      cutting.shift();
+      cuts.push(randomCut(g));
+    }
     while (tipping.length && g.time >= tipping[0].at) g.tip(tipping.shift()!.to);
     rubs.forEach((at, i) => g.time >= at && g.shapes[i] && !g.shapes[i].gone && g.rubOut(g.shapes[i]));
     g.step();
   }
-  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, tugs, tips, t: g.time });
+  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, tugs, tips, cuts, t: g.time });
 }
 wins.sort((a, b) => a.t - b.t);
-console.log(`${level.id}: ${wins.length}/${drawable} random ${shapeCount > 1 ? 'attempts' : 'lines'} win`);
+console.log(`${level.id}: ${wins.length}/${drawable} random ${shapeCount > 1 ? 'attempts' : level.placing ? 'places' : 'lines'} win`);
 for (const w of wins.slice(0, 8)) {
   const show = (l: Vec[]) => {
     const stamp = level.stamps && readStamp(l, STAMP_IDS);
@@ -197,5 +221,5 @@ for (const w of wins.slice(0, 8)) {
   const more = w.later.map((s) => `  then at ${s.at.toFixed(1)} ${name(s.ink)}${show(s.pts)}`).join('');
   const gone = w.rubs.map((at, i) => `  rub ${i} at ${at.toFixed(2)}`).join('');
   const flown = w.tugs.map((s) => `  pull ${s}`).join('');
-  console.log(`  t=${w.t.toFixed(2)}  ${shapeCount ? name(w.ink) + show(w.pts) : ''}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}${flown}${w.tips.length ? `  tips ${w.tips.join(', ')}` : ''}`);
+  console.log(`  t=${w.t.toFixed(2)}  ${shapeCount ? name(w.ink) + show(w.pts) : level.placing ? `from ${show(w.pts)}` : ''}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}${flown}${w.cuts.filter(Boolean).map((s) => `  ${s}`).join('')}${w.tips.length ? `  tips ${w.tips.join(', ')}` : ''}`);
 }

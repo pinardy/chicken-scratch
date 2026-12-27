@@ -43,8 +43,13 @@ import { WandFields } from './WandFields';
 import { AirshipFields } from './AirshipFields';
 import { BloomFields, FireflyFields } from './DuskFields';
 import { JellyFields } from './JellyFields';
+import { BellowsFields } from './BellowsFields';
+import { InkDropFields } from './InkDropFields';
 import { KeyFields } from './KeyFields';
+import { PlacingFields } from './PlacingFields';
 import { SiloFields } from './SiloFields';
+import { SketchFields } from './SketchFields';
+import { WalkFields } from './WalkFields';
 import { WhirlFields } from './WhirlFields';
 import { CableFields, GondolaFields } from './ZiplineFields';
 
@@ -53,6 +58,9 @@ interface Props {
   sel: Sel;
   /** `tag` names the control, so that one drag of a slider is one step to undo. */
   onChange: (level: LevelDef, tag: string) => void;
+  /** For a line that is drawn by hand: whether the next drag on the board is that. */
+  drawing: boolean;
+  onDraw: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
   onDone: () => void;
@@ -81,7 +89,7 @@ const nearest = (d: number, among = WEIGHTS) => among.reduce((a, b) => (Math.abs
 const SLIPPERY = 0.05;
 
 /** What can be changed about the selected thing. Only what matters for that kind. */
-export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone }: Props) {
+export function Inspector({ level, sel, onChange, drawing, onDraw, onDuplicate, onDelete, onDone }: Props) {
   const item = itemAt(level, sel);
   if (!item) return null;
   const title = titleOf(level, item);
@@ -121,11 +129,14 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
           <DominoFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' ? (
           <PieceFields p={item.def} gravity={gravityOf(level)} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
+        ) : item.type === 'sketch' ? (
+          <SketchFields level={level} i={item.i} drawing={drawing} onDraw={onDraw} onChange={onChange} />
         ) : item.type === 'line' ? (
           <Slider label="Height" value={item.y} min={0.5} max={13.5} step={0.1} show={m} onChange={(y) => onChange(setLine(level, item.list, item.i, y), `${sel} y`)} />
         ) : (
           <>
             <p className="field-note">{ABOUT[item.type]}</p>
+            {item.type === 'place' && <PlacingFields level={level} onChange={onChange} />}
             <Slider label="Width" value={item.rect.w} min={0.5} max={10} step={0.1} show={m} onChange={(w) => onChange(setRect(level, item, { ...item.rect, w }), `${sel} w`)} />
             <Slider label="Height" value={item.rect.h} min={0.5} max={14} step={0.1} show={m} onChange={(h) => onChange(setRect(level, item, { ...item.rect, h }), `${sel} h`)} />
           </>
@@ -141,6 +152,7 @@ const ABOUT = {
   pond: 'Water, up to the top edge.',
   mud: 'Slows down whatever goes in. What is heavy sinks slowly, and long, light lines lie on top.',
   flip: 'Whatever is in here falls upwards. At the top edge things come to float, half in and half out.',
+  place: 'Before it all starts, the player puts one piece anywhere in here, and nothing is drawn.',
 };
 
 export function titleOf(level: LevelDef, item: Item): string {
@@ -394,7 +406,7 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return (
         <>
           <Slider label="Lights up" value={p.lamp!} min={NUM.lamp.min} max={NUM.lamp.max} step={0.1} show={(v) => `${v.toFixed(1)} m around`} onChange={(lamp) => set({ lamp }, 'lamp')} />
-          <p className="field-note">For levels at night. A fox who paces won’t walk into the light.</p>
+          <p className="field-note">For levels at night or with fog, which it keeps away. At night a fox who paces won’t walk into the light.</p>
           {loose}
           {size('Width', 'w', 0.3, 2)}
           {size('Height', 'h', 0.3, 2)}
@@ -594,6 +606,18 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
           {weight}
         </>
       );
+    case 'walker':
+      return (
+        <>
+          <WalkFields p={p} onChange={onChange} />
+          {round}
+          {weight}
+        </>
+      );
+    case 'bellows':
+      return <BellowsFields p={p} gravity={gravity} onChange={onChange} />;
+    case 'inkdrop':
+      return <InkDropFields p={p} onChange={onChange} />;
     case 'planet': {
       const { pull, reach } = p.planet!;
       const word = (v: number) => (v < 8 ? 'gentle' : v < 13 ? 'as on the farm' : v < 24 ? 'strong' : 'very strong');

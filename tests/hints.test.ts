@@ -12,7 +12,9 @@ const mark = (points: Vec[], ink: Mark['ink'] = 'normal'): Mark => ({ points, in
 const run = (attempt: Attempt, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) attempt.step();
 };
-function draw(attempt: Attempt, { points, ink, pull }: Mark, by: Vec = [0, 0]): void {
+function draw(attempt: Attempt, { points, ink, pull, place, cut }: Mark, by: Vec = [0, 0]): void {
+  if (place) return void expect(attempt.place(place)).toBe(true);
+  if (cut) return void expect(attempt.cut(cut.from, cut.to)).toBe(true);
   if (pull) {
     const { slings } = attempt;
     const sling = slings!.slings.findIndex((s) => s.at[0] === pull.from[0] && s.at[1] === pull.from[1]);
@@ -110,7 +112,7 @@ describe('hints in steps', () => {
     const plan = planFor(id);
     const attempt = new Attempt(level);
     plan.forEach((shape, i) => {
-      const type = shape.pull ? 'pull' : 'draw';
+      const type = shape.pull ? 'pull' : shape.place ? 'place' : 'draw';
       if (shape.flag > (attempt.flags?.reached ?? 0)) expect(todo(plan, attempt)).toEqual({ type: 'watch' });
       untilFlag(attempt, shape);
       expect(todo(plan, attempt)).toEqual({ type, at: i });
@@ -120,7 +122,7 @@ describe('hints in steps', () => {
       expect(todo(plan, attempt)).toEqual({ type: 'pin', pins: shape.pins });
       for (const p of shape.pins) expect(attempt.tapPin(p)).toBe('pinned');
     });
-    expect(todo(plan, attempt).type).toBe(level.pins && !plan.some((s) => s.pull) ? 'letGo' : 'restart');
+    expect(todo(plan, attempt).type).toBe((level.pins || level.placing) && !plan.some((s) => s.pull) ? 'letGo' : 'restart');
   });
 
   // The board is held while the player looks for where the next shape goes, so how long that takes doesn't matter.
@@ -150,17 +152,18 @@ describe('hints in steps', () => {
     draw(attempt, plan[0]);
     for (let i = 1; i < plan.length; i++) {
       const next = todo(plan, attempt);
-      const { wait } = plan[i];
-      expect(next).toMatchObject({ type: 'draw', at: i, ...(wait !== undefined && { due: attempt.steps + Math.round(wait * 60) }) });
+      const { wait, cut, whistle } = plan[i];
+      expect(next).toMatchObject({ type: cut ? 'cut' : whistle ? 'whistle' : 'draw', at: i, ...(wait !== undefined && { due: attempt.steps + Math.round(wait * 60) }) });
       expect(afterInput(next)).toBe(wait === undefined ? 'more' : 'where');
       // One that goes in along with the last holds the board at once.
-      if (next.type === 'draw' && next.due !== undefined) attempt.holdAt = next.due;
+      if ('due' in next && next.due !== undefined) attempt.holdAt = next.due;
       else attempt.waiting = true;
       // However long it takes to find the place.
       run(attempt, 20);
       expect(attempt.waiting).toBe(true);
       expect(todo(plan, attempt)).toEqual(next);
-      draw(attempt, plan[i]);
+      if (plan[i].whistle) expect(attempt.whistle(plan[i].whistle!)).toBe(true);
+      else draw(attempt, plan[i]);
     }
     run(attempt, 20);
     expect(attempt.status).toBe('won');

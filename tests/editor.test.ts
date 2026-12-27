@@ -54,6 +54,7 @@ function canonical(l: LevelDef): LevelDef {
     ...rest,
     id: 'my:0',
     difficulty: 'easy',
+    ...(l.placing && { placing: { ...l.placing, piece: name(l.placing.piece) } }),
     pieces: l.pieces.map((p) => ({
       ...p,
       id: name(p.id),
@@ -188,7 +189,7 @@ describe('link format', () => {
     }
     expect(decodeLevel(seal([1, 2, 3], 2))).toEqual({ ok: false, why: 'newer' });
     // No title, no hold..., no pieces, no goals, and then a flag from the future.
-    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x10]))).toEqual({ ok: false, why: 'newer' });
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x80, 0x04]))).toEqual({ ok: false, why: 'newer' });
     // The same without it is readable, but there is no way to win.
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]))).toEqual({ ok: false, why: 'damaged' });
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]), { draft: true }).ok).toBe(true);
@@ -436,6 +437,78 @@ describe('link format', () => {
     for (const [i, n] of most) expect([many(i, n) !== null, many(i, n + 1)], `p${i}`).toEqual([true, null]);
   });
 
+  it('carries sleepwalkers, bellows, ink drops, echo ink, the knife, the whistle, fog, and where to start', () => {
+    const box = (w: number, h: number) => ({ kind: 'box' as const, w, h });
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      inks: ['normal', 'echo'],
+      inkLimit: 4.5,
+      knives: 9,
+      whistles: 1,
+      sketch: [{ points: [[1, 2], [3.125, 2], [4, 13.5]], ink: 'echo' }, { points: [[5, 5]] }],
+      placing: { piece: 'p1', x: 0.5, y: 6, w: 3.25, h: 0.3 },
+      pieces: [
+        { id: 'p0', shape: { kind: 'ball', r: 0.45 }, x: 1, y: 1, walks: -2 },
+        { id: 'p1', shape: { kind: 'ball', r: 0.45 }, x: 3, y: 6, skin: 'hen', density: 0.4, walks: 0.7 },
+        { id: 'p2', shape: box(1.6, 0.7), x: 5, y: 2, fixed: true, bellows: { reach: 7.5, force: 39.9 } },
+        { id: 'p3', shape: box(1.6, 0.7), x: 8, y: 2, angle: -30, fixed: true, bellows: { reach: 1, force: 1, left: true } },
+        { id: 'p4', shape: { kind: 'ball', r: 0.25 }, x: 5, y: 8, fixed: true, inkDrop: 0.5 },
+        { id: 'p5', shape: { kind: 'ball', r: 0.3 }, x: 7, y: 8, fixed: true, inkDrop: 10 },
+      ],
+      win: [{ type: 'above', a: 'p0', y: 1 }],
+    };
+    expect(opened(encodeLevel(level))).toEqual(level);
+    survive(level, 4);
+    const { inks: _, ...plain } = level;
+    expect(opened(encodeLevel({ ...plain, ink: 'echo' }))).toEqual({ ...plain, ink: 'echo' });
+    // Each by itself, so that none leans on another.
+    const { knives, whistles, sketch, placing, ...bare } = level;
+    for (const one of [{ knives }, { whistles }, { fog: 12.5 }, { sketch }, { placing }]) expect(opened(encodeLevel({ ...bare, ...one }))).toEqual({ ...bare, ...one });
+    // Whoever is to be put somewhere has to be seen.
+    expect(cleanLevel({ ...level, fog: 12.5 })).toEqual(level);
+
+    const one = (i: number, more: object) => cleanLevel({ ...bare, pieces: [{ ...level.pieces[i], ...more, id: 'p0' }] })!.pieces[0];
+    const own = (i: number) => ({ ...level.pieces[i], id: 'p0' });
+    // Only a hen who is free to go walks in her sleep, and never on the spot.
+    for (const no of [{ walks: 0 }, { walks: 0.04 }, { fixed: true }, { skin: 'chick' }, { skin: 'egg' }, { skin: 'kernel' }, { fragile: 5 }, { metal: true }, { fire: true }, { key: 1 }, { pivot: [1, 1] }]) expect(one(0, no), JSON.stringify(no)).not.toHaveProperty('walks');
+    expect(one(0, { walks: 9 })).toMatchObject({ walks: 2 });
+    // The others are one thing only, and nailed down.
+    expect(one(2, { fixed: false, burns: 3, coat: 'ice', metal: true })).toEqual(own(2));
+    expect(one(2, { cage: 1 })).not.toHaveProperty('bellows');
+    expect(one(3, { bellows: { reach: 99, force: 99, left: 'yes' } }).bellows).toEqual({ reach: 8, force: 40 });
+    expect(one(4, { fixed: false, skin: 'hen', metal: true, fire: true, key: 1, walks: 1, pivot: [1, 1] })).toEqual(own(4));
+    expect(one(4, { firefly: true })).not.toHaveProperty('inkDrop');
+    // Drops of ink are for where it can run out.
+    const { inkLimit: __, ...endless } = level;
+    expect(cleanLevel(endless)).toBeNull();
+    expect(cleanLevel({ ...level, stamps: ['dot'] })).toBeNull();
+    // Only what can move can be put somewhere, and a line has points.
+    for (const piece of ['p2', 'p4', 'p9']) expect(cleanLevel({ ...level, placing: { ...placing, piece } }), piece).toBeNull();
+    expect(cleanLevel({ ...level, sketch: [{ points: [] }] })).toBeNull();
+    expect(cleanLevel({ ...level, sketch: [{ points: [[1, 1]], ink: 'soot' }] })).toBeNull();
+    expect(cleanLevel({ ...level, sketch: Array(MOST.sketch + 1).fill({ points: [[1, 1]] }) })).toBeNull();
+    expect(cleanLevel({ ...level, sketch: [{ points: Array(MOST.sketchPoints + 1).fill([1, 1]) }] })).toBeNull();
+    expect(cleanLevel({ ...bare, knives: 99, whistles: 0, fog: 99 })).toMatchObject({ knives: 9, whistles: 1, fog: 20 });
+    const many = (i: number, n: number) => cleanLevel({ ...bare, pieces: Array.from({ length: n }, (_, k) => ({ ...level.pieces[i], id: `p${k}` })) });
+    for (const [i, n] of [[0, MOST.walkers], [2, MOST.bellows], [4, MOST.inkDrops]]) expect([many(i, n) !== null, many(i, n + 1)], `p${i}`).toEqual([true, null]);
+  });
+
+  it('keeps ink drops and the place to start from only for as long as they make sense', () => {
+    let l = finish(starter(4), addPiece(starter(4), 'inkdrop')!.level);
+    expect(l.inkLimit).toBe(10);
+    const { inkLimit: _, ...endless } = l;
+    expect(finish(l, endless).pieces.some((p) => p.inkDrop)).toBe(false);
+    const made = addRegion(l, 'place')!;
+    l = finish(l, made.level);
+    expect(itemAt(l, made.sel)).toMatchObject({ type: 'place' });
+    expect(l.placing).toMatchObject({ piece: 'p1' });
+    expect(addRegion(l, 'place')).toBeNull();
+    expect(moveTo(l, made.sel, 4, 5).placing).toMatchObject({ piece: 'p1', x: 4, y: 5, w: l.placing!.w });
+    expect(remove(l, 'p1').level.placing).toBeUndefined();
+    expect(remove(l, made.sel).level.placing).toBeUndefined();
+    expect(finish(l, { ...l, pieces: l.pieces.map((p) => (p.id === 'p1' ? { ...p, fixed: true } : p)) }).placing).toBeUndefined();
+  });
+
   it('puts goals about grain and locks into words', () => {
     let l: LevelDef = { ...starter(4), win: [], goal: '' };
     for (const k of ['key', 'door', 'cage', 'button', 'silo'] as const) l = finish(l, addPiece(l, k)!.level);
@@ -565,7 +638,7 @@ describe('goals', () => {
   const board = () => {
     let level: LevelDef = { ...starter(3), win: [], storm: { every: 5 } };
     // All but some that no goal is ever about: there are more kinds than fit on one board.
-    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom', 'wand', 'gate', 'cannon', 'planet', 'bucket', 'weight', 'rod', 'cable', 'gondola', 'airship', 'whirl', 'key', 'firefly', 'bloom', 'jelly'];
+    const dull = ['shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom', 'wand', 'gate', 'cannon', 'planet', 'bucket', 'weight', 'rod', 'cable', 'gondola', 'airship', 'whirl', 'key', 'firefly', 'bloom', 'jelly', 'walker', 'bellows', 'inkdrop'];
     for (const k of KINDS.filter((x) => !dull.includes(x))) level = addPiece(level, k)!.level;
     return addRegion(level, 'zone')!.level;
   };

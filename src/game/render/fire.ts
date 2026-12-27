@@ -15,6 +15,7 @@ import { COLORS, INK_INSET, P, SH, TAU, inkLook } from './theme';
 function windAt({ yard }: Game, [x, y]: Vec): Vec {
   let blown: Vec = [0, 0];
   for (const w of yard?.winds ?? []) {
+    if (w.gust === 0) continue;
     const mid = w.from[w.from.length >> 1];
     const along = (x - mid[0]) * w.dir[0] + (y - mid[1]) * w.dir[1];
     const across = (y - mid[1]) * w.dir[0] - (x - mid[0]) * w.dir[1];

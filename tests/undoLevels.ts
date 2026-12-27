@@ -81,7 +81,7 @@ function undoOn(id: string, level: LevelDef): void {
       return back;
     });
     if (level.stamps) expect(undone).toBeGreaterThan(0);
-    else if (level.inkLimit === undefined) expect(undone).toBe(moments.length);
+    else if (level.inkLimit === undefined && !level.placing) expect(undone).toBe(moments.length);
     expectSame(stateOf(game), stateOf(reference), 'the end');
     expect(game.status).toBe('won');
     expect(game.result().stars).toBe(3);

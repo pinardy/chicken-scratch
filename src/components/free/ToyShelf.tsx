@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type PointerEvent } from 'react';
-import { CATALOG, KINDS, type Kind } from '../../editor/catalog';
+import { TOYS } from '../../free/toys';
+import { CATALOG, type Kind } from '../../editor/catalog';
 import { FlipIcon, MudIcon, PondIcon } from '../editor/icons';
 import { paintPiece } from '../editor/scene';
 
@@ -43,7 +44,7 @@ export function ToyShelf({ isOut, water, mud, upside, onTap, onWater, onMud, onU
 
   return (
     <ul className="palette toy-shelf" aria-label="Toys">
-      {KINDS.map((kind) => (
+      {TOYS.map((kind) => (
         <li key={kind}>
           <button
             type="button"

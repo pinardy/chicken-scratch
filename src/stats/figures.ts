@@ -1,4 +1,5 @@
 import { loadLog, type DailyLog } from '../game/daily/calendar';
+import { countEggs, eggLevels, loadBasket, type Basket } from '../game/eggBasket';
 import { countFeathers, loadFeathers, type Feathers } from '../game/feathers';
 import { INK_CHOICES } from '../game/inks';
 import { LEVELS, SECTIONS, sectionOf, type SectionId } from '../game/levels';
@@ -17,12 +18,13 @@ import { CAUSES, loadStats, type Cause, type Stats } from './store';
 export interface Sources {
   progress: Progress;
   feathers: Feathers;
+  eggs?: Basket;
   daily: DailyLog;
   stickers: StickerLog;
   stats: Stats;
 }
 
-export const loadSources = (): Sources => ({ progress: loadProgress(), feathers: loadFeathers(), daily: loadLog(), stickers: stickerLog(), stats: loadStats() });
+export const loadSources = (): Sources => ({ progress: loadProgress(), feathers: loadFeathers(), eggs: loadBasket(), daily: loadLog(), stickers: stickerLog(), stats: loadStats() });
 
 /** So many of so many. */
 export interface Share {
@@ -50,6 +52,8 @@ export interface Figures {
   stars: Share;
   solved: Share;
   feathers: Share;
+  /** Golden ones. */
+  eggs: Share;
   stickers: Share;
   bosses: Share;
   /** The floors of the barn from top to bottom, by their stars. */
@@ -86,7 +90,7 @@ export const DAYS = 14;
 const starsOf = (p: Progress, id: string): number => (Object.hasOwn(p, id) ? Math.max(0, Math.min(3, Math.floor(Number(p[id]?.stars) || 0))) : 0);
 const most = <T>(list: readonly T[], of: (x: T) => number): T | null => list.reduce<T | null>((top, x) => (of(x) > (top ? of(top) : 0) ? x : top), null);
 
-export function figuresOf({ progress, feathers, daily, stickers, stats }: Sources, today: number, levels: LevelDef[] = LEVELS): Figures {
+export function figuresOf({ progress, feathers, eggs = new Set(), daily, stickers, stats }: Sources, today: number, levels: LevelDef[] = LEVELS): Figures {
   const { counts, since } = stats;
   const count = (name: string) => counts[name] ?? 0;
   // Anything saved for a level means that it was solved, as it does in the barn.
@@ -114,6 +118,7 @@ export function figuresOf({ progress, feathers, daily, stickers, stats }: Source
     stars: { now: chapters.reduce((n, c) => n + c.now, 0), of: levels.length * 3 },
     solved: { now: done.length, of: levels.length },
     feathers: { now: countFeathers(feathers, levels), of: levels.filter((l) => l.bonus).length },
+    eggs: { now: countEggs(eggs, levels), of: eggLevels(levels).length },
     stickers: { now: Math.min(stickers.earned.length, STICKERS_IN_ALL), of: STICKERS_IN_ALL },
     bosses: { now: bosses.filter((l) => done.includes(l)).length, of: bosses.length },
     chapters,

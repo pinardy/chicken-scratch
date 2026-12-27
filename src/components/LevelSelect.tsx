@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadLog } from '../game/daily/calendar';
+import type { Basket } from '../game/eggBasket';
 import { countFeathers, type Feathers } from '../game/feathers';
 import { ITEMS, isEarned, nameInText, nextPrize, totalStars, unseenItems } from '../game/flock';
+import { GOLDEN_EGGS } from '../game/goldenEggs';
 import { STOPS, loadWhereabouts, nextStop } from '../game/journey';
 import { DIFFICULTIES, SECTIONS, sectionOf, type SectionId } from '../game/levels';
 import { isUnlocked, type Progress } from '../game/storage';
@@ -13,7 +15,8 @@ import { ContinueSign } from './ContinueSign';
 import { DailySign, type DailyPick } from './Daily';
 import { HeartIcon, useFavourites } from './Heart';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
-import { FairIcon, FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
+import { EggNote } from './GoldenEgg';
+import { FairIcon, FeatherIcon, GoldenEggIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
 import { TallySign } from './stats/TallySign';
 import { StickerSign } from './stickers/StickerSign';
 import { JourneySign } from './Journey';
@@ -27,6 +30,8 @@ interface Props {
   progress: Progress;
   /** The levels whose extra challenge has been met. */
   feathers: Feathers;
+  /** The levels whose golden egg has been found. */
+  basket: Basket;
   onPlay: (index: number) => void;
   onDaily: (pick: DailyPick) => void;
   onHenhouse: () => void;
@@ -44,6 +49,12 @@ interface Props {
 /** Up to this many favourites hang together on one shelf. More than that go by chapter, like everything else. */
 const SHELF = 36;
 
+/** What there is to say about a chapter's golden egg. Until the level it is in has been solved, nothing: it isn't there to be seen before. */
+function eggState(levels: LevelDef[], progress: Progress, basket: Basket): 'found' | 'hidden' | null {
+  const nest = levels.find((l) => GOLDEN_EGGS[l.id]);
+  return !nest ? null : basket.has(nest.id) ? 'found' : progress[nest.id] ? 'hidden' : null;
+}
+
 /** The floor looked at last. Outlives the barn, which goes away while a level is played, but not the page. */
 let lastFloor: SectionId | null = null;
 
@@ -55,7 +66,7 @@ let lastFloor: SectionId | null = null;
  *  - open:   a closed, cross-braced door waiting to be tried (the next one to play is outlined);
  *  - locked: a dark door with a padlock.
  */
-export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, onStickers, onTally, onJourney, returnTo }: Props) {
+export function LevelSelect({ levels, progress, feathers, basket, onPlay, onDaily, onHenhouse, onWorkshop, onFree, onFair, onStickers, onTally, onJourney, returnTo }: Props) {
   const earned = totalStars(progress, levels);
   const owned = ITEMS.filter((i) => isEarned(i, earned, levels)).length;
   const fresh = unseenItems(earned, levels);
@@ -84,6 +95,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
       of: all.length * 3,
       from: (all[0]?.i ?? 0) + 1,
       to: (all.at(-1)?.i ?? 0) + 1,
+      egg: eggState(all.map((e) => e.level), progress, basket),
       entries: all.filter((e) => matches(filter, e.level, progress, feathers, favourites)),
     };
   }).filter((s) => s.of > 0);
@@ -311,6 +323,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                   {tier.label}
                 </h2>
                 <p className="tier-blurb">{tier.blurb}</p>
+                {'egg' in tier && <EggNote egg={tier.egg} />}
                 {started && (
                   <p className="tier-tally">
                     <Star on size={14} />
@@ -340,7 +353,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                         onClick={() => onPlay(i)}
                         aria-label={
                           open
-                            ? `Level ${i + 1}, ${level.title}, ${level.boss ? 'boss of ' : ''}${place}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}${loved ? ', favourite' : ''}`
+                            ? `Level ${i + 1}, ${level.title}, ${level.boss ? 'boss of ' : ''}${place}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}${basket.has(level.id) ? ', golden egg found' : ''}${loved ? ', favourite' : ''}`
                             : `Level ${i + 1}, ${level.boss ? 'boss of ' : ''}${place}, locked${loved ? ', favourite' : ''}. Solve an earlier ${place} level to open it.`
                         }
                       >
@@ -351,6 +364,11 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                           {level.boss && <BossTag size={15} />}
                         </span>
                         <span className="stall-num">{i + 1}</span>
+                        {basket.has(level.id) && (
+                          <span className="stall-egg">
+                            <GoldenEggIcon size={20} />
+                          </span>
+                        )}
                         {feather !== null && (
                           <span className="stall-feather">
                             <FeatherIcon on={feather} size={20} />

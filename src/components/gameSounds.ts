@@ -1,5 +1,6 @@
 import { CRACK_AT } from '../game/eggs';
 import type { Game } from '../game/engine';
+import { fogOf } from '../game/fog';
 import { sfx } from '../game/sound';
 
 /** A sail is heard at most this often (s of the game's own time), however fast the mills turn. */
@@ -31,6 +32,7 @@ const tally = (game: Game) => ({
   splashes: game.pond?.splashCount,
   ...game.flood?.count,
   vanished: game.vanish?.count,
+  echoed: game.echoes?.count,
   ...game.gliders?.count,
   splats: game.mud?.splatCount,
   plops: game.jellies?.plops,
@@ -51,8 +53,11 @@ const tally = (game: Game) => ({
   ...game.oneways?.count,
   ...game.paint?.count,
   ...game.keys?.count,
+  ...game.drops?.count,
   squeaks: game.carts?.squeaks,
   ...game.snips?.count,
+  ...game.placing?.count,
+  ...game.whistles?.count,
   ...game.storm?.count,
   ...game.daynight?.count,
   splits: game.crates?.splits,
@@ -64,6 +69,7 @@ const tally = (game: Game) => ({
   melted: game.ice?.melted,
   setOffs: game.followers?.setOffs,
   arrivals: game.followers?.arrivals,
+  turnsRound: game.walkers?.turns,
   burrowed: game.burrows?.count,
   ...game.mushrooms?.count,
   ...game.fires?.count,
@@ -81,6 +87,7 @@ const tally = (game: Game) => ({
   ...game.geysers?.count,
   ...game.bubbles?.count,
   ...game.whirls?.count,
+  ...game.bellows?.count,
   ...game.herd?.count,
   ...game.hush?.count,
   ...game.vines?.count,
@@ -97,6 +104,8 @@ const tally = (game: Game) => ({
   chipped: game.eggs?.eggs.some((e) => e.worst >= CRACK_AT),
   flags: game.flags?.reached,
   tipped: game.tilt?.count,
+  fogged: fogOf(game)?.isIn,
+  goldenEgg: game.golden?.foundAt != null,
   lost: game.status === 'lost',
 });
 
@@ -125,6 +134,7 @@ export function gameSounds(game: Game): () => void {
     if (isNew('gulps')) sfx.gulp();
     if (isNew('snuffed')) sfx.hiss();
     if (isNew('splats')) sfx.splat(game.mud!.splats.at(-1)!.size);
+    if (isNew('dropsTaken')) sfx.topUp();
     if (isNew('plops')) sfx.plop(game.jellies!.plop);
     if (isNew('crunches')) sfx.crunch();
     if (isNew('pulledIn')) sfx.pullIn(game.planets!.entrySize);
@@ -136,10 +146,13 @@ export function gameSounds(game: Game): () => void {
       twanged = game.time;
     }
     if (isNew('vanished')) sfx.vanish();
+    if (isNew('echoed')) sfx.echo();
     if (isNew('takeOffs')) sfx.glide();
     if (isNew('abouts')) sfx.about();
+    if (isNew('goldenEgg')) sfx.goldenEgg();
     if (isNew('flags')) sfx.flag();
     if (isNew('tipped')) sfx.tipBoard();
+    if (isNew('fogged') && fogOf(game)!.isIn) sfx.fogIn();
 
     if (isNew('press')) sfx.press();
     else if (isNew('release')) sfx.release();
@@ -209,6 +222,7 @@ export function gameSounds(game: Game): () => void {
     else if (isNew('sizzles')) sfx.sizzle();
     if (isNew('arrivals')) sfx.peepHome();
     else if (isNew('setOffs')) sfx.peep();
+    if (isNew('turnsRound') && game.status === 'running' && !game.walkers!.idle) sfx.mumble();
     if (isNew('popped')) sfx.pop();
     if (isNew('quenched')) sfx.hiss();
     if (isNew('lit')) sfx.ignite();
@@ -261,6 +275,9 @@ export function gameSounds(game: Game): () => void {
     if (isNew('whirlUps')) sfx.whirlUp();
     if (isNew('whirlDowns')) sfx.whirlDown();
     if (isNew('whirlBumps')) sfx.whirlBump();
+    if (isNew('gusts')) sfx.gust();
+    if (isNew('sighs')) sfx.sigh();
+    if (isNew('refills')) sfx.breatheIn();
     if (isNew('bubblesBurst')) sfx.burstBubble();
     if (isNew('bubblesFilled')) sfx.fillBubble();
     else if (isNew('bubblesBlown')) sfx.blowBubble();
@@ -281,6 +298,8 @@ export function gameSounds(game: Game): () => void {
     if (isNew('washed')) sfx.rinse();
     if (isNew('refused') && game.status === 'running') sfx.lidShut();
     if (isNew('doorsOpened')) sfx.unlock();
+    if (isNew('halts')) sfx.toot();
+    else if (isNew('setsFree')) sfx.tootOff();
     if (isNew('cagesOpened')) sfx.springCage();
     if (isNew('rattled') && game.status === 'running') sfx.rattle();
     if (isNew('knocks') && game.time - knocked >= KNOCK_GAP) {
@@ -298,6 +317,7 @@ export function gameSounds(game: Game): () => void {
     else if (isNew('sprouts')) sfx.sprout();
     else if (isNew('rustles')) sfx.rustle();
     if (isNew('vineCuts')) sfx.snapStem();
+    if (isNew('starsCaught')) sfx.starOnTheWay();
     if (isNew('sunflowers')) sfx.sunflower();
     else if (isNew('shimmers')) sfx.shimmer();
 

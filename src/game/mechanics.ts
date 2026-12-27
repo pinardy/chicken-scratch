@@ -99,6 +99,14 @@ const MECHANICS: Mechanic[] = [
   { name: 'keys and cages', home: ['keys'], in: has('key', 'locked', 'cage') },
   { name: 'day and night', home: ['dusk'], in: any((l) => !!l.daynight, has('firefly', 'blooms')) },
   { name: 'jelly', home: ['jelly'], in: has('jelly') },
+  { name: 'sleepwalking hen', home: ['walk'], in: has('walks') },
+  { name: 'echo ink', home: ['echo'], in: ink('echo') },
+  { name: 'knife', home: ['knife'], in: (l) => l.knives !== undefined },
+  { name: 'whistle', home: ['whistle'], in: (l) => l.whistles !== undefined },
+  { name: 'bellows', home: ['bellows'], in: has('bellows') },
+  { name: 'fog', home: ['fog'], in: (l) => l.fog !== undefined },
+  { name: 'ink drops', home: ['drops'], in: has('inkDrop') },
+  { name: 'where to start', home: ['place'], in: any((l) => !!l.sketch, (l) => !!l.placing) },
 ];
 
 export const mechanicsOf = (level: LevelDef): Mechanic[] => MECHANICS.filter((m) => m.in(level));

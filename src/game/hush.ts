@@ -382,7 +382,7 @@ export function isSoftPiece({ shape, skin, coat, metal, fixed, breaks, snaps, me
   return shape.kind === 'box' && !fixed && !breaks && !snaps && !melts && !rocket && !lift && !pours && !bees && !lamp && !key;
 }
 
-const isHen = ({ shape, metal, fire, planet, key, firefly, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && (!skin || skin === 'hen' || skin === 'chick');
+const isHen = ({ shape, metal, fire, planet, key, firefly, inkDrop, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && !inkDrop && (!skin || skin === 'hen' || skin === 'chick');
 
 /** The fastest any part of it can be going: nothing on the board is longer than this from its middle. */
 const speedOf = (b: Body): number => (b.isStatic() ? 0 : b.getLinearVelocity().length() + 7 * Math.abs(b.getAngularVelocity()));

@@ -1,3 +1,4 @@
+import { countEggs, loadBasket } from './eggBasket';
 import { countFeathers, loadFeathers } from './feathers';
 import { LEVELS } from './levels';
 import { loadProgress, type Progress } from './storage';
@@ -10,8 +11,8 @@ import type { LevelDef } from './types';
  * render/hen.ts. Nothing here touches the physics: an outfit is only paint.
  */
 
-export type BreedId = 'leghorn' | 'rhode' | 'barred' | 'silkie' | 'marans' | 'golden';
-export type HatId = 'bare' | 'straw' | 'daisy' | 'bandana' | 'party' | 'chef' | 'wizard' | 'crown' | 'feathered';
+export type BreedId = 'leghorn' | 'rhode' | 'barred' | 'silkie' | 'marans' | 'easter' | 'golden';
+export type HatId = 'bare' | 'straw' | 'daisy' | 'bandana' | 'party' | 'chef' | 'wizard' | 'crown' | 'feathered' | 'nest';
 
 export interface Outfit {
   breed: BreedId;
@@ -24,6 +25,8 @@ interface Prize {
   stars: number | 'all';
   /** Some are earned with this many feathers instead; then `stars` is Infinity. */
   feathers?: number;
+  /** The same with golden eggs. */
+  eggs?: number;
 }
 export interface Breed extends Prize {
   kind: 'breed';
@@ -46,6 +49,7 @@ export const BREEDS: Breed[] = [
   { kind: 'breed', id: 'barred', name: 'Barred Rock', stars: 28 },
   { kind: 'breed', id: 'silkie', name: 'Silkie', stars: 64 },
   { kind: 'breed', id: 'marans', name: 'Black Copper Marans', stars: 92 },
+  { kind: 'breed', id: 'easter', name: 'Easter Egger', stars: Infinity, eggs: 30 },
   { kind: 'breed', id: 'golden', name: 'Golden Hen', stars: 'all' },
 ];
 
@@ -59,6 +63,7 @@ export const HATS: Hat[] = [
   { kind: 'hat', id: 'wizard', name: 'Wizard hat', stars: 108 },
   { kind: 'hat', id: 'crown', name: 'Crown', stars: 126 },
   { kind: 'hat', id: 'feathered', name: 'Feather cap', stars: Infinity, feathers: 12 },
+  { kind: 'hat', id: 'nest', name: 'Nest', stars: Infinity, eggs: 8 },
 ];
 
 export const ITEMS: Item[] = [...BREEDS, ...HATS];
@@ -84,7 +89,7 @@ export function isEarned(item: Item, stars: number, levels: Levels = LEVELS): bo
 export function nextPrize(stars: number, levels: Levels = LEVELS): { item: Item; toGo: number } | null {
   let next: Item | null = null;
   for (const item of ITEMS) {
-    if (item.feathers || isEarned(item, stars, levels)) continue;
+    if (item.stars === Infinity || isEarned(item, stars, levels)) continue;
     if (!next || starsNeeded(item, levels) < starsNeeded(next, levels)) next = item;
   }
   return next && { item: next, toGo: starsNeeded(next, levels) - stars };
@@ -180,8 +185,13 @@ export function keepEarned(stars: number, levels: Levels = LEVELS): void {
 }
 
 /** Unlock what this many feathers earn, for good. Returns whatever is new. */
-export function keepFeathered(feathers: number): Item[] {
-  const earned = ITEMS.filter((i) => i.feathers && feathers >= i.feathers && !kept.has(i.id));
+export const keepFeathered = (feathers: number): Item[] => keepBought((i) => i.feathers !== undefined && feathers >= i.feathers);
+
+/** The same for golden eggs. */
+export const keepEgged = (eggs: number): Item[] => keepBought((i) => i.eggs !== undefined && eggs >= i.eggs);
+
+function keepBought(pays: (item: Item) => boolean): Item[] {
+  const earned = ITEMS.filter((i) => pays(i) && !kept.has(i.id));
   if (earned.length) {
     kept = new Set([...kept, ...earned.map((i) => i.id)]);
     write(KEPT_KEY, [...kept]);
@@ -193,6 +203,7 @@ export function keepFeathered(feathers: number): Item[] {
 let kept = keptFrom(read(KEPT_KEY), loadProgress());
 keepEarned(totalStars(loadProgress()));
 keepFeathered(countFeathers(loadFeathers()));
+keepEgged(countEggs(loadBasket()));
 
 const listeners = new Set<() => void>();
 let outfit = validOutfit(read(OUTFIT_KEY), totalStars(loadProgress()));

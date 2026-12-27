@@ -60,10 +60,15 @@ export function mirrored(level: LevelDef): LevelDef {
     ...(level.water && { water: level.water.map(flipRect) }),
     ...(level.mud && { mud: level.mud.map(flipRect) }),
     ...(level.upside && { upside: level.upside.map(flipRect) }),
+    ...(level.sketch && { sketch: level.sketch.map((s) => ({ ...s, points: s.points.map(flip) })) }),
+    ...(level.placing && { placing: { ...level.placing, ...flipRect(level.placing), ...(level.placing.star && { star: flip(level.placing.star) }) } }),
     win: level.win.map(flipCond),
     ...(level.lose && { lose: level.lose.map(flipCond) }),
   };
 }
+
+/** The nozzle goes to the other end. */
+const flipBellows = ({ left, ...rest }: NonNullable<PieceDef['bellows']>): NonNullable<PieceDef['bellows']> => (left ? rest : { ...rest, left: true });
 
 function flipPiece(def: PieceDef): PieceDef {
   const { shape, angle = 0 } = def;
@@ -84,6 +89,8 @@ function flipPiece(def: PieceDef): PieceDef {
     ...(def.turn && { turn: -def.turn }),
     ...(def.hub && { hub: { ...def.hub, turn: -def.hub.turn } }),
     ...(def.drives && { drives: -def.drives }),
+    ...(def.walks && { walks: -def.walks }),
+    ...(def.bellows && { bellows: flipBellows(def.bellows) }),
     ...(def.ratchet && { ratchet: def.ratchet === 'left' ? 'right' : 'left' }),
   };
 }
@@ -99,7 +106,7 @@ export const flipShape = <T extends { points: Vec[]; pins?: Vec[] }>(s: T): T =>
 
 // --------------------------------------------------------------------- egg
 
-const isHen = (p: PieceDef) => p.shape.kind === 'ball' && !p.metal && !p.planet && !p.key && !p.firefly && p.fragile === undefined && (p.skin === undefined || p.skin === 'hen');
+const isHen = (p: PieceDef) => p.shape.kind === 'ball' && !p.metal && !p.planet && !p.key && !p.firefly && !p.inkDrop && p.fragile === undefined && (p.skin === undefined || p.skin === 'hen');
 const EGG_WORDS: Array<[RegExp, string]> = [
   [/\bhen\b/g, 'egg'],
   [/\bher(?= (own )?perch)/g, 'its'],
@@ -145,6 +152,7 @@ const INK_NOTES: Record<InkChoice, string> = {
   copper: 'Copper ink only: heavy as ever, and it carries electricity.',
   elastic: 'Elastic ink only: it stretches, and snaps back.',
   glider: 'Glider ink only: it sails sideways as it falls.',
+  echo: 'Echo ink only: whatever you draw comes a second time.',
 };
 
 /** What to look out for, on the board before the first shape. */

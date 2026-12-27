@@ -5,12 +5,14 @@ import { gravityOf } from '../moon';
 import { dotSize } from '../mushrooms';
 import { DOT_R, STROKE_W } from '../stroke';
 import { paintKept } from './domino';
+import { paintInkDrops } from './drops';
 import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
 import { paintAirships } from './airship';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintBeams, paintBuds } from './beam';
 import { paintHives, paintSwarmPlans, paintSwarms } from './bees';
 import { paintBells, paintRings } from './bell';
+import { paintBellows } from './bellows';
 import { paintBelts } from './belts';
 import { paintBurrowFronts } from './burrow';
 import { paintCannonBacks, paintCannonFronts, paintCannonSigns } from './cannon';
@@ -20,16 +22,19 @@ import { paintBursts, paintCrates } from './crate';
 import { SkyPainter, paintAsleep, paintBlooms, paintFireflies } from './daynight';
 import { paintCracks, paintSafeDrop, paintSpill } from './egg';
 import { paintFollowers } from './follower';
+import { paintEchoes } from './echo';
 import { paintRubMark, paintRubbing } from './eraser';
 import { paintFloodBack, paintFloodFront } from './flood';
 import { paintFires, paintFlames, paintFuse, paintSinged } from './fire';
 import { paintNerves } from './fox';
 import { paintFills, paintGrain, paintSilos } from './grain';
 import { paintGates } from './gates';
+import { paintGolden } from './golden';
 import { paintBubbles, paintFirstBubbles, paintWands } from './bubbles';
 import { paintGeysers, paintJetTimes, paintSpray } from './geyser';
 import { paintHerd, paintOrders } from './herd';
 import { paintNoise, paintSleepers } from './hush';
+import { FogPainter } from './fog';
 import { paintGlow, paintHatching, paintShells } from './hatching';
 import { paintSpots, paintWetSpots } from './honey';
 import { paintPanes, paintShards } from './glass';
@@ -49,6 +54,7 @@ import { paintSpores } from './mushrooms';
 import { drawPiece, layerOf } from './pieces';
 import { BLOB_ROOM, paintCoats, paintLids, paintNestBacks, paintShowers, paintStained, stainOf } from './paint';
 import { paintPigPlans, paintPigs } from './pig';
+import { paintPlacing } from './placing';
 import { paintPondAir, paintPondFront } from './pond';
 import { paintJelly } from './jelly';
 import { paintPopcorn, paintPops } from './popcorn';
@@ -60,7 +66,9 @@ import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, t
 import { paintSplinters, paintStrain } from './thin';
 import { paintVineWays, paintVines } from './vine';
 import { paintWater } from './can';
+import { paintWalkers } from './walker';
 import { WeatherPainter } from './weather';
+import { paintKnife } from './knife';
 import { paintScraps, paintSnips } from './snips';
 import { paintStorm } from './storm';
 import { paintHeldStamp } from './stamp';
@@ -70,6 +78,7 @@ import { paintTractorFronts, paintTractorWheels, paintTractors } from './tractor
 import { paintTurnstiles } from './turnstile';
 import { paintFading, paintPoofs, stageOf } from './vanish';
 import { paintWhirlBacks, paintWhirlFronts, paintWhirlSigns } from './whirl';
+import { paintClocks, paintRims } from './whistle';
 import { paintFox, paintYard } from './yard';
 import { paintBows, paintHooks, paintWheels, paintWires } from './zip';
 
@@ -115,6 +124,8 @@ export class LivePainter {
   private still = false;
   /** On dark levels only. */
   private night?: NightPainter;
+  /** Only on levels with fog. */
+  private fog?: FogPainter;
   /** Only where day and night take turns. */
   private sky?: SkyPainter;
   /**
@@ -144,6 +155,7 @@ export class LivePainter {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, view.width, view.height);
     toWorldSpace(ctx, view);
+    if (overlay.fog && (this.fog ??= new FogPainter(view)).hides(game, overlay.fog)) return this.paintFog(game, overlay);
 
     if (game.daynight?.turns && !overlay.bare) (this.sky ??= new SkyPainter(view)).paint(ctx, game, overlay);
     paintLiveFields(ctx, game, this.pose);
@@ -153,7 +165,9 @@ export class LivePainter {
     paintGlow(ctx, game, overlay.clock, this.pose);
     if (game.flags) paintFlags(ctx, game.flags, overlay.clock === 0);
     paintBell(ctx, game, view);
+    if (!overlay.bare) paintGolden(ctx, game);
     paintBelts(ctx, game, overlay.clock);
+    paintRims(ctx, game, overlay);
     paintGates(ctx, game, this.pose);
     paintBlooms(ctx, game, overlay.clock === 0, this.pose);
     paintYard(ctx, game, overlay.clock, this.pose);
@@ -172,6 +186,7 @@ export class LivePainter {
     paintSnips(ctx, game, overlay.clock === 0, this.pose);
     paintHives(ctx, game, overlay.clock === 0);
     paintBells(ctx, game, overlay.clock === 0);
+    paintBellows(ctx, game);
     paintMoles(ctx, game, overlay.clock === 0, this.pose);
     paintCannonBacks(ctx, game, overlay.clock === 0);
     paintGeysers(ctx, game, overlay.clock === 0, this.pose);
@@ -196,6 +211,7 @@ export class LivePainter {
     paintHerd(ctx, game, overlay.clock === 0, this.pose);
     paintSleepers(ctx, game, overlay.clock, this.pose);
     paintFollowers(ctx, game, overlay.clock === 0, this.pose);
+    paintWalkers(ctx, game, overlay.clock, this.pose);
     if (game.level.moon) paintHelmets(ctx, game, this.pose);
     paintCarts(ctx, game, this.pose);
     paintGrain(ctx, game);
@@ -209,6 +225,7 @@ export class LivePainter {
     paintCageBars(ctx, game, overlay.clock === 0);
     this.paintPivots(game);
     this.paintStars(game);
+    paintInkDrops(ctx, game, this.still);
     if (!game.level.dark) this.paintGuide(game, overlay);
     paintRubMark(ctx, game, overlay, this.pose);
     // Light turns in the middle of a line, so by day the ink goes over it. At night it shines on top of the dark.
@@ -229,7 +246,8 @@ export class LivePainter {
     paintWhirlFronts(ctx, game, overlay.clock, this.pose);
     paintFlames(ctx, game, overlay.clock, this.pose);
     paintSinged(ctx, game, overlay.clock, this.pose);
-    paintScraps(ctx, game, overlay.clock === 0);
+    paintScraps(ctx, game.snips, overlay.clock === 0);
+    if (game.knife) paintScraps(ctx, game.knife.blade, overlay.clock === 0);
     paintDrips(ctx, game, overlay.clock === 0, this.pose);
     paintPops(ctx, game, overlay.clock === 0);
     if (game.crates) {
@@ -243,8 +261,12 @@ export class LivePainter {
       (this.night ??= new NightPainter(view)).paint(ctx, game, overlay, (dark) => {
         paintRubMark(dark, game, overlay, this.pose);
         this.paintShapes(game, dark);
-      }, (dark) => this.paintStars(game, dark));
+      }, (dark) => {
+        this.paintStars(game, dark);
+        paintInkDrops(dark, game, this.still);
+      });
       paintBeams(ctx, game);
+      if (!overlay.bare) paintGolden(ctx, game, true);
       this.paintGuide(game, overlay);
     }
     paintBubbles(ctx, game, overlay.clock === 0);
@@ -268,8 +290,11 @@ export class LivePainter {
       paintFirstBubbles(ctx, game);
       paintPigPlans(ctx, game);
     }
+    paintPlacing(ctx, game, this.pose);
+    paintClocks(ctx, game, overlay.clock === 0);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
+    paintKnife(ctx, game, overlay);
     paintPoofs(ctx, game, this.pose, this.still);
     if (overlay.hint) paintHint(ctx, game, overlay.hint);
     else this.paintPinGuide(game, overlay);
@@ -283,6 +308,21 @@ export class LivePainter {
     this.paintDeny(overlay);
     this.paintHoldMeter(game);
     if (game.level.moon && !game.level.tall) paintAloft(ctx, game, this.pose);
+    if (overlay.low !== undefined && game.level.tall) paintMap(ctx, game, overlay.low);
+    if (overlay.fog) this.paintFog(game, overlay);
+  }
+
+  /** The fog, and on top of it all that is the player's own: ink, pins, the line in progress, and what a hint points out. */
+  private paintFog(game: Game, overlay: Overlay): void {
+    const { ctx } = this;
+    this.fog!.paint(ctx, game, overlay);
+    this.paintShapes(game);
+    this.paintPins(game);
+    if (overlay.hint) paintHint(ctx, game, overlay.hint);
+    paintAim(ctx, game);
+    this.paintStroke(game);
+    if (overlay.stamp) paintHeldStamp(ctx, game, overlay.stamp);
+    this.paintDeny(overlay);
     if (overlay.low !== undefined && game.level.tall) paintMap(ctx, game, overlay.low);
   }
 
@@ -393,6 +433,7 @@ export class LivePainter {
   /** Drawn shapes, from cached sprites. */
   private paintShapes(game: Game, ctx = this.ctx): void {
     const shadow = game.level.pins && game.status === 'ready' ? SH_HELD : SH;
+    paintEchoes(ctx, game, this.still);
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
         if (d.gone) continue;

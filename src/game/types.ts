@@ -143,7 +143,7 @@ export interface PieceDef {
   snips?: { every: number; first?: number };
   /** On a fixed box or poly: `ice` makes it slippery, `snow` lets snowballs grow on it. */
   coat?: 'ice' | 'snow';
-  /** Gives light this many metres around on `dark` levels. For a box: a lantern. */
+  /** Gives light this many metres around on `dark` levels, and keeps the fog as far away on those with `fog`. For a box: a lantern. */
   lamp?: number;
   /**
    * Makes a moving box a lift: a platform that hangs level under a wheel, straight above it at the height `top`, and only goes up and
@@ -283,6 +283,15 @@ export interface PieceDef {
   blooms?: 'day' | 'night';
   /** Makes a box that can move wobble like jelly: 1 is the firmest and 10 the softest. */
   jelly?: number;
+  /** Makes a hen that can move walk in her sleep: at this speed in m/s, to the right, or to the left if it is below 0. */
+  walks?: number;
+  /**
+   * Makes a fixed box a pair of bellows: whatever lands on them squeezes out one puff of air, that pushes what is up to `reach` metres in
+   * front of the nozzle with `force` (as a fan's `push`). The nozzle is at the right end, or at the left one with `left`, and turns with `angle`.
+   */
+  bellows?: { reach: number; force: number; left?: boolean };
+  /** Makes a fixed ball a drop of ink: so many metres of line for the player once something touches it. Only on levels with an `inkLimit`. */
+  inkDrop?: number;
   /**
    * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
@@ -368,7 +377,7 @@ export type Cond =
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'zip' | 'hotair' | 'whirl' | 'grain' | 'glide' | 'keys' | 'dusk' | 'jelly' | 'barnyard' | 'night';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'zip' | 'hotair' | 'whirl' | 'grain' | 'glide' | 'keys' | 'dusk' | 'jelly' | 'walk' | 'echo' | 'knife' | 'whistle' | 'bellows' | 'fog' | 'drops' | 'place' | 'harvest' | 'barnyard' | 'night';
 
 /** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
 export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';
@@ -376,7 +385,7 @@ export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic' | 'glider';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic' | 'glider' | 'echo';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
 
@@ -483,6 +492,19 @@ export interface LevelDef {
   pinGuide?: Vec;
   /** How many drawn shapes the player may rub out again during the attempt, by tapping them. Not together with `pins`. */
   erasers?: number;
+  /** How many times the player may cut through what they have drawn, with a swipe across it. */
+  knives?: number;
+  /** How many times the player may whistle: whatever they tap then holds still for three seconds. */
+  whistles?: number;
+  /** Fog comes in, this many seconds after the level is opened. Until then the player can look at what it is going to hide. */
+  fog?: number;
+  /** Lines that are on the board from the start, as if the player had drawn them. They cost no ink and count as no shapes. */
+  sketch?: Array<{ points: Vec[]; ink?: InkChoice; /** Nailed up: at its middle, round which it can turn, or at both ends, so that it stays put. */ held?: 'middle' | 'ends' }>;
+  /**
+   * Before anything starts, the player puts this piece (by its id, one that can move) anywhere in this area (corner-based: x, y = bottom-left).
+   * Nothing is drawn then. The third star is for touching the one that hangs at `star` on the way.
+   */
+  placing?: { piece: string; x: number; y: number; w: number; h: number; star?: Vec };
   /** Every shape is a dot, however far the pointer goes. For the daily puzzle only: never in a link. */
   dots?: boolean;
   /** Ink golf only: which hole of its course this is. It gives the ground a coat of turf and the nest a flag. Never in a link. */
@@ -491,6 +513,8 @@ export interface LevelDef {
   free?: boolean;
   /** An extra challenge. Built-in levels only: the editor doesn't offer it and links don't carry it. */
   bonus?: Bonus;
+  /** Where the golden egg is hidden (golden.ts), and whether it can't be seen yet. Never in a level itself: only the barn and the journey add it. */
+  golden?: { at: Vec; secret: boolean };
   /** Star thresholds: finish within `time` seconds, using at most `shapes` shapes. */
   par: { time: number; shapes: number };
 }
@@ -499,10 +523,15 @@ export type Status = 'ready' | 'running' | 'won' | 'lost';
 
 export interface Result {
   time: number;
+  /** On levels with `placing` nothing is drawn, and this is how many stars were missed on the way: 0 or 1. */
   shapes: number;
+  /** Whether the star that hangs on such a level was touched. Left out where there is none. */
+  star?: boolean;
   stars: 1 | 2 | 3;
   underTime: boolean;
   underShapes: boolean;
   /** The level's extra challenge was met. */
   bonus?: boolean;
+  /** The golden egg was found on the way. */
+  golden?: boolean;
 }

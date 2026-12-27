@@ -61,7 +61,7 @@ export const dyeId = (colour: number): string => `dye:${colour}`;
 const dyeOf = (id: string): number => Number(id.slice(4));
 
 const isStar = (p: PieceDef) => p.shape.kind === 'star';
-const isBird = (p: PieceDef) => ['hen', 'chick', 'egg', 'hatcher'].includes(kindOf(p));
+const isBird = (p: PieceDef) => ['hen', 'chick', 'egg', 'hatcher', 'walker'].includes(kindOf(p));
 /** Baskets, buckets and houses on wheels: what things can be put into. */
 const isRoom = (p: PieceDef) => p.shape.kind === 'cup' || p.shape.kind === 'cart';
 /** Pieces that can end up somewhere else. */

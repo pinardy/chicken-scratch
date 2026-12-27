@@ -38,10 +38,10 @@ One-time setup: in the repository's **Settings > Pages**, set **Source** to **Gi
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
   chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs, The pond, Rope, Magnets,
   Gates, Crates, Burrows, Honey ink, Conveyor belts, Windmills, Fire, Little followers, Eraser, Slingshot, Scissors, Mud and snow, House on wheels, Four seasons, Contraptions, Lifts, On the moon, Vanishing ink,
-  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells, Scales, Sunbeams, Tractor, Hush, Bubbles, Paint, Dominoes, Cannon, Little planets, Zip line, Hot air, Whirlwind, Grain, Glider ink, Keys and cages, Day and night, Jelly. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
+  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells, Scales, Sunbeams, Tractor, Hush, Bubbles, Paint, Dominoes, Cannon, Little planets, Zip line, Hot air, Whirlwind, Grain, Glider ink, Keys and cages, Day and night, Jelly, Sleepwalking, Echo ink, Knife, Whistle, Bellows, Fog, Ink drops, Where to start. Harvest festival, County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
-- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`9` and `0` pick an ink (where there is a choice), `←` and `→` tip the board (on tilt levels, for as long as they are held), `E` eraser (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
+- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`9`, `0` and `-` pick an ink (where there is a choice), `←` and `→` tip the board (on tilt levels, for as long as they are held), `E` eraser, `K` knife and `W` whistle (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
   `[` and `]` previous and next level, `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
 - Sound effects are synthesised (no audio files). Music, sound effects, vibration and less movement each have a switch
@@ -749,6 +749,78 @@ A loose piece with `jelly`, from 1 (firm) to 10 (soft), gives under a load (`src
 - It melts within 7 s of a fire, and lets light through.
 - **`softContact.ts` uses what planck keeps to itself**, so planck is pinned to one version. After an upgrade, `tests/jelly.test.ts` tells whether that still holds.
 
+### Sleepwalking
+
+A hen with `walks` (m/s, below 0 to the left) walks from the first shape on, and off every edge (`src/game/walkers.ts`).
+
+- She climbs slopes of up to 55° and steps of 0.2 m, and walks over lines that lie flat. Anything steeper turns her round at a touch, without a push, so a line only has to stand up by itself. A straight post more than about 1° off the vertical topples: give it a foot.
+- She pushes along what is lighter than 1 m of line, and turns round if she gets nowhere for 0.45 s. Where there is no room to walk she sleeps on her feet until something moves.
+- Once she only goes to and fro, the board counts as settled, though she keeps walking.
+
+### Echo ink
+
+The eleventh ink, on key `-` (`src/game/echo.ts`). What is drawn with it comes a second time, 3 s later in the same place, at rest.
+
+- An echo costs no ink, is no shape on the count and has no echo of its own. It is `drawn` in goals.
+- It never lands on top of anything. If something is in its place, it waits until all of it fits. Whatever happens to the first line, the echo comes, and it comes whole.
+- A pin, honey or a knot holds only the first one.
+
+### Knife
+
+With `knives`, a swipe cuts every drawn line, lift rope and vine it crosses (`src/game/knife.ts`), by the rules of the scissors: both use `Snips`.
+
+- One swipe costs one cut, however much it goes through. A swipe through nothing is free, and chicken wire keeps what is behind it safe.
+- Dots, and lines shorter than 0.6 m, can't be cut. The halves still count as one shape.
+- One tool is in hand at a time: knife, eraser and whistle put each other away.
+
+### Whistle
+
+With `whistles`, whatever the player taps stops dead for 3 s, also in mid-air, and then drops from rest (`src/game/whistle.ts`). A second tap lets it go early for free.
+
+- It works on every loose piece and on drawn shapes, but not on animals that go their own way, sleepwalkers among them.
+- While it stands it is as firm as a wall. Nothing is won until it moves again, though a level can still be lost.
+- A tap close to something fast counts as well. With the whistle in hand it reaches further, and nothing can be drawn by mistake (`src/components/Whistle.tsx`).
+
+### Bellows
+
+A fixed box with `bellows` blows one gust when something lands on it (`src/game/bellows.ts`): `reach` in metres, `force` like a fan's `push`, `left` for the nozzle at the other end. It can be turned to any `angle`.
+
+- The gust grows with the weight and the height of the fall. A hen that falls 1.75 m gets all of it, and what is only set down no more than 0.4. Anything lighter than 1 m of line does nothing.
+- They need 2.5 s to fill up again, once the weight is gone.
+- The gust pushes what a fan pushes, which doesn't include the sails of a windmill.
+
+### Fog
+
+With `fog`, the player has so many seconds to look before fog hides the board. It comes sooner if they begin a line, and lifts as soon as things move (`src/game/fog.ts`, `render/fog.ts`).
+
+- It is only about seeing. The simulation doesn't know about it, and the seconds are real ones.
+- What the player draws, pins and hints lie on top. Lights keep it away as far as they reach (`lamp`), and where a line bumps into something, the spot clears for a moment.
+- “Look again” is free and unlimited. There is no fog in replays, shared pictures and the editor.
+- A level can’t have both `fog` and `placing`.
+
+### Ink drops
+
+A fixed ball with `inkDrop` puts so many metres of ink in the pot when anything that moves touches it (`src/game/drops.ts`). Only on levels with an `inkLimit`.
+
+- The pot can go above where it began. The pen stops at a drop as at a wall, but a line can fall on one.
+- The `ink` challenges count what was really spent.
+
+### Where to start
+
+With `placing`, nothing is drawn. The player puts one piece anywhere in an area and lets go (`src/game/placing.ts`, `src/components/usePlacing.ts`).
+
+- `placing.star` is a star to touch on the way, for the third star of the level, as there are no shapes to count. `Result.shapes` is then 0 with it and 1 without (`thirdStar.ts`).
+- `sketch` has lines that are there from the start (`src/game/sketch.ts`), on any level. They cost nothing and are no shapes on the count. `held` nails them up, in the middle or at both ends; without it they fall when everything starts.
+- `game.place(at)` must depend on `at` alone, as only the last place before the start is kept.
+
+### Golden eggs
+
+One level in every section hides an egg (`src/game/goldenEggs.ts`). It has no body and changes nothing (`src/game/golden.ts`).
+
+- It is found when anything loose that belongs to the level touches it, but not by what the player draws, and it is kept if that attempt is won.
+- It can’t be seen until the level has been solved once. Only the barn and the journey have them.
+- To hide one, `npx tsx scripts/eggs.ts <chapter | levelId ...>` looks for places away from the usual ways. Then add a line to the list and the way there to `tests/goldenSolutions.ts`. `npm run robust -- --eggs <id>` shows whether a shaky hand can find it.
+
 ### At night
 
 On a level with `dark: true` only what is near a light can be seen well. A light is a box with `lamp`, how far it reaches in metres, or
@@ -904,7 +976,7 @@ fails until it has one.
 ### Hen collection
 
 `src/game/flock.ts` lists the breeds and hats and the total stars each one costs. The Golden Hen costs every
-star in the game, worked out from the number of levels. The Feather cap costs feathers instead. Whatever a player has earned is remembered, so adding
+star in the game, worked out from the number of levels. The Feather cap costs feathers instead, and the Nest and the Easter Egger golden eggs. Whatever a player has earned is remembered, so adding
 levels never takes a prize away. `src/game/render/hen.ts` is the only place a hen is
 drawn: the board, the barn, the henhouse and the result card all use it. Breeds stay inside the collision
 circle; hats may stick out slightly and are only paint.
@@ -924,7 +996,7 @@ fairground keep their records under `chicken-scratch.chain.v1`, `chicken-scratch
 `chicken-scratch.golf.v1`, `chicken-scratch.duo.v1`, `chicken-scratch.gauntlet.v1` and `chicken-scratch.rush.v1`. Whether tipping the phone tips the board is under
 `chicken-scratch.tilt-phone.v1`, and the place on the journey under `chicken-scratch.journey.v1`.
 Stickers and running totals are under `chicken-scratch.stickers.v1`, the best runs under `chicken-scratch.runs.v1`, and whether to race them under
-`chicken-scratch.race.v1`. What there was before a save code was loaded is under `chicken-scratch.before-load.v1`.
+`chicken-scratch.race.v1`. What there was before a save code was loaded is under `chicken-scratch.before-load.v1`. Golden eggs are under `chicken-scratch.eggs.v1`.
 
 ## Project layout
 
@@ -1057,7 +1129,8 @@ scripts/
   search.ts      throw random shapes at a level           npm run search -- <levelId> [tries] [line|vee|ell|zig|any] [seconds] [pins|nopins] [--ink=ice] [--shapes=2] [--bonus]
   stages.ts      the puzzles of a tall level one by one  npx tsx scripts/stages.ts <levelId> [tries] [stage]
   chain.ts       tune the chain reaction boards           npx tsx scripts/chain.ts [boardId|all] [tries]
-  robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...] [--bonus]
+  robust.ts      replay solutions with hand-like jitter   npm run robust -- [levelId ...] [--bonus | --eggs]
+  eggs.ts        look for places to hide a golden egg     npx tsx scripts/eggs.ts <chapter|levelId ...>
 ```
 
 The engine is a pure simulation with a fixed 1/60 s step. The UI feeds it pointer positions and frame
@@ -1123,7 +1196,7 @@ at `y = 0`.
   lose: [{ type: 'touch', a: 'ball', b: 'floor' }],           // optional: any ends the attempt
   lost: 'The ball hit the floor.',                            // optional: message for that case
   noDraw: [{ x: 3.4, y: 0, w: 6.6, h: 14 }],                  // optional: out-of-bounds rectangles
-  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope | honey | vanish | copper | elastic
+  ink: 'bouncy',                                              // optional: bouncy | ice | balloon | rope | honey | vanish | copper | elastic | glider | echo
   inks: ['normal', 'ice'],                                    // optional, instead of ink: the player picks
   inkLimit: 6,                                                // optional: metres of line for the attempt
   water: [{ x: 0, y: 0, w: 10, h: 5 }],                       // optional: ponds
@@ -1136,6 +1209,9 @@ at `y = 0`.
   tilt: 20,                                                   // optional: how far the board can be tipped
   pins: 1,                                                    // optional: how many pins the player has
   erasers: 1,                                                 // optional, not with pins: how many shapes may be rubbed out
+  knives: 1,                                                  // optional: how many cuts
+  whistles: 2,                                                // optional: how many times something can be held still
+  fog: 6,                                                     // optional: seconds to look before the fog comes
   par: { time: 8, shapes: 1 },
 }
 ```
@@ -1155,4 +1231,6 @@ Then add a solution to `src/game/solutions/` (`pins` lists where to tap), which 
 `npm run search -- my-level 500` tries random lines and prints the ones that win; the win rate is
 also a rough difficulty gauge.
 
-Last, give it a challenge in `src/game/bonuses.ts` and a solution for that in `tests/bonusSolutions.ts`.
+Last, give it a challenge in `src/game/bonuses.ts` and a solution for that in `tests/bonusSolutions.ts`. A new chapter hides a golden egg as well, and gets a stop on the journey.
+
+A fixed ball without a skin is painted as a hen, so give it one.

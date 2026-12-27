@@ -18,6 +18,7 @@ import { MOON_R, disc } from './dusk';
 import { paintFloodMark } from './flood';
 import { paintBubbleWays } from './bubbles';
 import { paintWhirlWays } from './whirl';
+import { paintBellowsWays } from './bellows';
 import { paintNightJets, paintPlumes } from './geyser';
 import { outlineGrain } from './grain';
 import { paintNightMirror } from './mirror';
@@ -156,6 +157,7 @@ export class NightPainter {
     if (game.geysers) paintPlumes(c, game, true);
     if (game.bubbles) paintBubbleWays(c, game.bubbles, game.height, true);
     if (game.whirls) paintWhirlWays(c, game, true);
+    if (game.bellows) paintBellowsWays(c, game, true);
   }
 
   /** Zones and height lines, brighter than they would be under the dark. */
@@ -176,7 +178,7 @@ export class NightPainter {
   private outline(c: CanvasRenderingContext2D, game: Game, piece: PieceInstance, goal: boolean): void {
     const { body } = piece;
     const def = game.snow?.asItIs(body) ?? game.ice?.asItIs(body) ?? piece.def;
-    if (def.shape.kind === 'star') return;
+    if (def.shape.kind === 'star' || def.inkDrop) return;
     const fox = game.yard?.foxes.find((f) => f.body === body);
     const p = game.pose(piece, this.pose);
     c.save();
@@ -222,7 +224,7 @@ export class NightPainter {
     };
     for (const piece of game.pieces) {
       if (!piece.body.isActive()) continue;
-      const { shape, skin, metal, fire, planet, key, firefly } = piece.def;
+      const { shape, skin, metal, fire, planet, key, firefly, inkDrop } = piece.def;
       const p = game.pose(piece, this.pose);
       const fox = game.yard?.foxes.find((f) => f.body === piece.body);
       if (fox && shape.kind === 'fox') {
@@ -230,7 +232,7 @@ export class NightPainter {
         const [far, up, c1, s1] = [0.3 * shape.w * fox.dir, 0.1 * shape.w, Math.cos(p.a), Math.sin(p.a)];
         eye([p.x + far * c1 - up * s1, p.y + far * s1 + up * c1], 0.05 * shape.w, '255, 196, 60');
       }
-      if (shape.kind !== 'ball' || metal || fire || planet || key || firefly || (skin && skin !== 'hen' && skin !== 'chick')) continue;
+      if (shape.kind !== 'ball' || metal || fire || planet || key || firefly || inkDrop || (skin && skin !== 'hen' && skin !== 'chick')) continue;
       const [c1, s1] = [Math.cos(p.a) * shape.r, Math.sin(p.a) * shape.r];
       eye([p.x + 0.22 * c1 - 0.3 * s1, p.y + 0.22 * s1 + 0.3 * c1], 0.17 * shape.r, '255, 252, 235');
     }

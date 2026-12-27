@@ -71,6 +71,11 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     const a = ((p.angle ?? 0) * Math.PI) / 180;
     return [0.5, 1.4].map((off, i) => ({ ...CATALOG[i ? 'cannonball' : 'hen'].make(), id: `${p.id}load${i}`, x: p.x + (0.9 + off) * Math.cos(a), y: p.y + (0.9 + off) * Math.sin(a) }));
   }));
+  // Something to come down on every pair of bellows, and somebody in front of them.
+  pieces.push(...pieces.filter((p) => p.bellows).flatMap((p): PieceDef[] => [
+    { ...CATALOG.cannonball.make(), id: `${p.id}knock`, x: p.x, y: p.y + 2 },
+    { ...CATALOG.hen.make(), id: `${p.id}blown`, x: Math.min(9.4, p.x + 1.6), y: p.y },
+  ]));
   // And a fire under every balloon.
   pieces.push(...pieces.filter((p) => p.soars).map((p): PieceDef => ({ ...CATALOG.fire.make(), id: `${p.id}fire`, x: p.x, y: Math.max(0.2, p.y - 0.9) })));
   // A gondola on every wire, with somebody in it, and something heavy that comes down on them.
@@ -120,11 +125,13 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
     pieces.push({ ...CATALOG.planet.make(), id: 'world', x: 3, y: 8, planet: { reach: 3.2, pull: 8 + (seed % 20) } });
     if (seed % 4 === 1) pieces.push({ ...CATALOG.planet.make(), id: 'other', shape: { kind: 'ball', r: 1.4 }, x: 7.2, y: 4, planet: { reach: 3, pull: 20 } });
   }
-  const level = { ...(stamps && { stamps }), ...(bells.length && { tune: bells.map((p) => p.id) }), inks: [...inks, 'copper' as const, 'elastic' as const, 'glider' as const], erasers: 4, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }), ...(dice() < 0.4 && { storm: { every: 2 + dice() * 2 } }), ...(seed % 4 === 1 && { upside: [{ x: 1 + dice() * 5, y: dice() * 5, w: 4, h: 3 + dice() * 5 }, { x: 0, y: 5, w: 4, h: 5 }] }) };
+  const level = { ...(stamps && { stamps }), ...(bells.length && { tune: bells.map((p) => p.id) }), inks: [...inks, 'copper' as const, 'elastic' as const, 'glider' as const, 'echo' as const], erasers: 4, knives: 5, dark: seed % 2 === 0, mirror: seed % 3 === 0, moon: seed % 5 === 0, free: dice() < 0.7, ...(dice() < 0.4 && { water: [{ x: 0, y: 0, w: 10, h: 2.5 }] }), ...(dice() < 0.4 && { mud: [{ x: 2, y: 0, w: 5, h: 1.8 }] }), ...(dice() < 0.3 && { flood: { to: 2 + dice() * 8, speed: 0.4 + dice(), after: 1 } }), ...(dice() < 0.4 && { storm: { every: 2 + dice() * 2 } }), ...(seed % 4 === 1 && { upside: [{ x: 1 + dice() * 5, y: dice() * 5, w: 4, h: 3 + dice() * 5 }, { x: 0, y: 5, w: 4, h: 5 }] }) };
   // Elastic in a few of them, thrown for after all the rest so that that stays as it was.
   if (seed % 5 === 2) for (const s of shapes) if (dice() < 0.6) s.ink = 'elastic';
   // Gliders in a few of them, likewise.
   if (seed % 7 === 4) for (const s of shapes) if (dice() < 0.6) s.ink = 'glider';
+  // And echoes.
+  if (seed % 7 === 1) for (const s of shapes) if (dice() < 0.7) s.ink = 'echo';
   // A key for every lock, right over it.
   const locks = pieces.filter((p) => p.locked || p.cage);
   locks.forEach((p, i) => (p[p.cage ? 'cage' : 'locked'] = 1 + ((seed + i) % 4)));
@@ -134,7 +141,12 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   // And some of them get tipped, to one side and the other (see tumble).
   // In a few of them somebody is asleep under all that.
   if (seed % 6 === 3) pieces.push({ ...CATALOG.sleeper.make(), id: 'light', x: 5, y: 0.46, naps: 1 });
-  return { level: { ...level, ...daynight, ...(seed % 4 === 1 && { tilt: 10 + (seed % 31) }) }, pieces, shapes };
+  // And in a few of them there is little ink, with drops of it here and there and right under what is drawn first.
+  const thirsty = seed % 5 === 1 && { inkLimit: 4 };
+  if (thirsty) for (let i = 0; i < 5; i++) pieces.push({ ...CATALOG.inkdrop.make(), id: `ink${i}`, x: i ? 0.8 + dice() * 8.4 : shapes[0].points[0][0], y: i ? 0.6 + dice() * 12 : Math.max(0.4, shapes[0].points[0][1] - 0.8) });
+  // Lines that are there from the start in a few of them: a loose one, one on a pin and one on two (see placing.test.ts for a hen to put somewhere).
+  const sketch = seed % 7 === 1 && [{ points: [[1, 11], [4, 11.5]] }, { points: [[4, 7], [8, 7.4]], held: 'middle', ink: 'bouncy' }, { points: [[0.5, 4], [3, 3.2]], held: 'ends' }] satisfies LevelDef['sketch'];
+  return { level: { ...level, ...thirsty, ...(sketch && { sketch }), ...daynight, ...(seed % 5 === 1 && { whistles: 9 }), ...(seed % 4 === 1 && { tilt: 10 + (seed % 31) }) }, pieces, shapes };
 }
 
 /** Play a jumble for this long, and say how it all ended up. */
@@ -152,8 +164,15 @@ export function tumble(seed: number, seconds: number): string {
     });
     // Now and then every slingshot goes off, whatever happens to lie in it.
     if (i % 90 === 45) g.slings?.slings.forEach(({ at: [x, y] }, sling) => g.shoot({ sling, to: [x + (i % 4) - 1.5, y - 1.5] }));
+    // The knife goes right across the board, up one way and down the other.
+    if (i % 110 === 70) g.cut([0, 2 + ((i + 3 * seed) % 9)], [10, 2 + ((5 * i + seed) % 9)]);
     // No two seeds at the same moments, and now and then not all the way.
     if (level.tilt && i % (50 + (seed % 23)) === 0) g.tip(((i % 3) - 1) * level.tilt * (i % 5 ? 1 : 0.4));
+    // In a few of them somebody whistles at one thing after another, and at some of them twice.
+    if (g.whistles && i % 37 === 20) {
+      const { x, y } = [...g.pieces, ...g.drawn][(i * 7) % (g.pieces.length + g.drawn.length)].body.getPosition();
+      g.whistle([x, y]);
+    }
     g.step();
     g.check({ type: 'touch', a: DRAWN, b: 'floor' });
     for (const { body } of [...g.pieces, ...g.drawn, ...beams(g), ...grains(g)]) {
@@ -164,7 +183,7 @@ export function tumble(seed: number, seconds: number): string {
   return [...g.pieces, ...g.drawn, ...beams(g), ...grains(g)].map(({ body }) => `${body.getPosition().x},${body.getPosition().y},${body.getAngle()}`).join(' ') + g.status + g.time;
 }
 
-/** The beams and pans of every pair of scales, which are no pieces. */
-const beams = (g: Game) => (g.scales?.scales ?? []).flatMap((s) => [s.beam, s.pans[0].body, s.pans[1].body].map((body) => ({ body })));
+/** The beams and pans of every pair of scales, and the boards of bellows, which are no pieces. */
+const beams = (g: Game) => [...(g.scales?.scales ?? []).flatMap((s) => [s.beam, s.pans[0].body, s.pans[1].body]), ...(g.bellows?.pairs ?? []).map((p) => p.top)].map((body) => ({ body }));
 
 const grains = (g: Game) => g.silos?.grains ?? [];

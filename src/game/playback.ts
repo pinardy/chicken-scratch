@@ -13,6 +13,8 @@ const PEN_MOST = 70;
 const PULL = 40;
 /** How long a shape is gone over with the eraser before it goes. */
 const RUB = 26;
+/** How long the knife takes to go from one end of a cut to the other. */
+const CUT = 20;
 /** From one thing the player did to the next, at the very least. In the attempt itself they may have come at once. */
 const BREATH = 18;
 /** A look at the untouched board before anything happens. */
@@ -35,7 +37,7 @@ export const penTime = (line: Vec[]) => Math.round(Math.min(PEN_LEAST + PEN_PER_
 export class Playback extends Attempt {
   /** Steps since the last thing that was done. */
   private beat = BREATH - LEAD_IN;
-  /** Steps spent on the line that is being drawn, the shape that is being rubbed out or the slingshot that is being pulled. */
+  /** Steps spent on the line that is being drawn, the shape that is being rubbed out, the cut that is being made or the slingshot that is being pulled. */
   private pen = 0;
   /** The point of that line which the pen has yet to reach. */
   private nib = 0;
@@ -96,6 +98,10 @@ export class Playback extends Attempt {
         if (this.beat >= BREATH && left <= RUB && this.pen < RUB) this.pen++;
         if (left > 0) return true;
         if (this.pen < RUB) return false;
+      } else if (next.type === 'cut') {
+        if (this.beat >= BREATH && left <= CUT && this.pen < CUT) this.pen++;
+        if (left > 0) return true;
+        if (this.pen < CUT) return false;
       } else if (next.type === 'shot') {
         if (this.beat >= BREATH && left <= PULL && this.pen < PULL) this.tug(next.pull);
         if (left > 0) return true;
@@ -120,6 +126,11 @@ export class Playback extends Attempt {
   override get rubbing(): { shape: DrawnShape; done: number } | null {
     const { next } = this;
     return next?.type === 'rub' && this.pen > 0 ? { shape: this.drawn[next.shape], done: this.pen / RUB } : null;
+  }
+
+  override get cutting(): { from: Vec; to: Vec; done: number } | null {
+    const { next } = this;
+    return next?.type === 'cut' && this.pen > 0 ? { from: next.from, to: next.to, done: this.calm ? 1 : this.pen / CUT } : null;
   }
 
   /** Move the pen on by a step's worth. */
@@ -206,6 +217,18 @@ export class Playback extends Attempt {
   }
 
   override rubOut(): boolean {
+    return false;
+  }
+
+  override cut(): boolean {
+    return false;
+  }
+
+  override whistle(): boolean {
+    return false;
+  }
+
+  override place(): boolean {
     return false;
   }
 

@@ -21,10 +21,11 @@ interface Props {
   onBack: () => void;
 }
 
-function settled({ inkOut, slings, eraser, drawn, flags }: Attempt): string {
+function settled({ inkOut, slings, eraser, knife, drawn, flags }: Attempt): string {
   const still = 'Everything has settled.';
   if (flags?.reached) return `${still} ${inkOut ? 'Restart' : 'Draw another shape, restart'} or go back to the flag. Going back costs ${COST}.`;
   if (slings?.loaded) return `${still} Pull the slingshot${inkOut ? '' : ', draw another shape'}, or restart for ${COST}.`;
+  if (knife?.left && drawn.some((d) => !d.gone)) return `${still} Cut through something${inkOut ? '' : ', draw another shape'}, or restart for ${COST}.`;
   if (eraser?.left && drawn.some((d) => !d.gone)) return `${still} Tap a shape to rub it out${inkOut ? '' : ', draw another'}, or restart for ${COST}.`;
   if (inkOut) return `${still} The ink is gone, so restart. That costs ${COST}.`;
   return `${still} Draw another shape, or restart for ${COST}.`;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { dragHandle, handlesFor, knobAt, pick, type Handle } from '../../editor/handles';
 import { finish, itemAt, moveTo, placeOf, snap, type Guides, type Sel } from '../../editor/ops';
+import { byHand, setSketch } from '../../editor/sketchLines';
 import { subscribeOutfit } from '../../game/flock';
 import { BOARD_ASPECT, FLOOR_BAND } from '../../game/render/theme';
 import { BOARD_H, BOARD_W, type LevelDef, type Vec } from '../../game/types';
@@ -17,6 +18,9 @@ interface Props {
   /** A finished drag. */
   onChange: (level: LevelDef) => void;
   onKeyDown: (e: KeyboardEvent) => void;
+  /** The next drag draws the selected line (see sketchLines.ts), and that is what `onDrawn` gets. */
+  pen: boolean;
+  onDrawn: (level: LevelDef) => void;
 }
 
 interface Drag {
@@ -39,7 +43,7 @@ const SLACK = { touch: 7, mouse: 3 };
  * The board being edited. A drag is painted straight onto the canvases and handed over when it ends, so
  * React has nothing to do while a finger is moving.
  */
-export function EditorBoard({ level, sel, names, label, onSelect, onChange, onKeyDown }: Props) {
+export function EditorBoard({ level, sel, names, label, onSelect, onChange, onKeyDown, pen, onDrawn }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const mat = useRef<HTMLCanvasElement>(null);
@@ -50,6 +54,8 @@ export function EditorBoard({ level, sel, names, label, onSelect, onChange, onKe
   /** The level as the drag has it so far. */
   const draft = useRef<LevelDef | null>(null);
   const guides = useRef<Guides>({});
+  /** The line being drawn by hand. */
+  const ink = useRef<Vec[] | null>(null);
   const props = useRef({ level, sel, names });
   props.current = { level, sel, names };
   const queued = useRef(0);
@@ -109,6 +115,11 @@ export function EditorBoard({ level, sel, names, label, onSelect, onChange, onKe
     const p = at(e);
     const base = { pointer: e.pointerId, from: p, moved: false, slack: metres(e.pointerType === 'mouse' ? SLACK.mouse : SLACK.touch) };
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (pen) {
+      ink.current = [p];
+      drag.current = { ...base, what: null, tap: sel };
+      return;
+    }
     const knob = knobAt(level, sel, handles(), p, reach(e));
     if (knob) {
       drag.current = { ...base, what: { knob }, tap: sel };
@@ -132,8 +143,15 @@ export function EditorBoard({ level, sel, names, label, onSelect, onChange, onKe
     if (!d) {
       if (e.pointerType !== 'mouse') return;
       const knob = knobAt(level, sel, handles(), p, reach(e));
-      const cursor = knob ? 'grab' : pick(level, p, reach(e) * 0.7).length ? 'move' : 'default';
+      const cursor = pen ? 'crosshair' : knob ? 'grab' : pick(level, p, reach(e) * 0.7).length ? 'move' : 'default';
       if (e.currentTarget.style.cursor !== cursor) e.currentTarget.style.cursor = cursor;
+      return;
+    }
+    const line = itemAt(level, sel);
+    if (e.pointerId === d.pointer && ink.current && line?.type === 'sketch') {
+      ink.current.push(p);
+      draft.current = finish(level, setSketch(level, line.i, { ...line.line, points: byHand(ink.current) }));
+      queued.current ||= requestAnimationFrame(paint);
       return;
     }
     if (e.pointerId !== d.pointer || !d.what) return;
@@ -158,12 +176,15 @@ export function EditorBoard({ level, sel, names, label, onSelect, onChange, onKe
     const d = drag.current;
     if (!d || e.pointerId !== d.pointer) return;
     const done = draft.current;
+    const drawn = ink.current;
+    ink.current = null;
     drag.current = null;
     draft.current = null;
     guides.current = {};
     // Clears the guide lines, whatever comes next.
     paint();
     if (!keep) return;
+    if (drawn) return void (done && onDrawn(done));
     if (d.moved && done) onChange(done);
     else if (!d.moved) onSelect(d.tap);
   };

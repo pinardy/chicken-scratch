@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KINDS } from '../src/editor/catalog';
 import { MOST } from '../src/editor/limits';
 import { decodeLevel, encodeLevel } from '../src/editor/codec';
 import { setPiece } from '../src/editor/ops';
@@ -7,7 +6,7 @@ import { cleanLevel } from '../src/editor/validate';
 import { FreeGame, type Line } from '../src/free/freeGame';
 import { SCENES } from '../src/free/scenes';
 import { loadBoard, saveBoard } from '../src/free/store';
-import { blank, dropIn, noRoomFor, putIn, surprise, turned } from '../src/free/toys';
+import { TOYS, blank, dropIn, noRoomFor, putIn, surprise, turned } from '../src/free/toys';
 import { bodiesOf } from '../src/game/stroke';
 import type { LevelDef, PieceDef } from '../src/game/types';
 
@@ -209,7 +208,7 @@ describe('free play', () => {
   });
 
   // More kinds than there is room for at once.
-  it.each([KINDS.slice(0, KINDS.length / 2), KINDS.slice(KINDS.length / 2)])('drops in every kind of piece while things move: %s and on', (...kinds) => {
+  it.each([TOYS.slice(0, TOYS.length / 2), TOYS.slice(TOYS.length / 2)])('drops in every kind of piece while things move: %s and on', (...kinds) => {
     const random = dice(5);
     let game = yard([hen('hen', 5, 6)]);
     for (const kind of kinds) {

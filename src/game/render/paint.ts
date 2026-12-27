@@ -345,7 +345,7 @@ export function paintCoats(ctx: Ctx, game: Game, still: boolean, pose: Pose): vo
     const p = game.pose(piece, pose);
     ctx.save();
     ctx.translate(p.x, p.y);
-    const walks = game.followers?.followers.find((f) => f.body === piece.body);
+    const walks = game.followers?.followers.find((f) => f.body === piece.body) ?? game.walkers?.of(piece.body);
     if (walks) ctx.scale(walks.dir, turnOf(piece.body) < 0 ? -1 : 1);
     else ctx.rotate(p.a);
     coat(ctx, game, piece, def, stain.colour, wetness(game, stain.at, still));

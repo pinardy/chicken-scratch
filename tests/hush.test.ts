@@ -80,7 +80,7 @@ describe('a knock', () => {
 });
 
 describe('soft things', () => {
-  const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey', 'vanish', 'copper', 'elastic', 'glider'];
+  const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey', 'vanish', 'copper', 'elastic', 'glider', 'echo'];
 
   it('make no noise', () => {
     expect(inks.filter(isSoftInk)).toEqual(['balloon', 'rope', 'honey', 'elastic']);

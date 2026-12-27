@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { CHAPTER_GROUPS } from '../game/chapterGroups';
 import type { SectionId } from '../game/levels';
 import { FindLevel, type Findable } from './FindLevel';
-import { LookIcon, Star } from './icons';
+import { GoldenEggIcon, LookIcon, Star } from './icons';
 import { PaperDialog } from './PaperDialog';
 
 export interface Chapter {
@@ -13,6 +13,8 @@ export interface Chapter {
   /** The numbers of its first and its last level. */
   from: number;
   to: number;
+  /** What has become of its golden egg. */
+  egg?: 'found' | 'hidden' | null;
 }
 
 interface Props extends Findable {
@@ -152,7 +154,7 @@ function Overview({ chapters, current, tallies, here, onPick }: OverviewProps) {
               ref={c.id === start ? here : undefined}
               className="chapter-card"
               aria-current={c.id === current || undefined}
-              aria-label={`${c.label}, levels ${c.from} to ${c.to}${tallies ? `, ${c.stars} of ${c.of} stars` : ''}`}
+              aria-label={`${c.label}, levels ${c.from} to ${c.to}${tallies ? `, ${c.stars} of ${c.of} stars` : ''}${c.egg === 'found' ? ', golden egg found' : ''}`}
               style={{ '--share': `${(100 * c.stars) / c.of}%` } as CSSProperties}
               onClick={(e) => onPick(c.id, e.currentTarget.closest('dialog')!)}
             >
@@ -162,6 +164,7 @@ function Overview({ chapters, current, tallies, here, onPick }: OverviewProps) {
                   <>
                     <Star on={c.stars === c.of} size={13} />
                     {c.stars}/{c.of}
+                    {c.egg === 'found' && <GoldenEggIcon size={14} />}
                   </>
                 ) : (
                   `${c.from}–${c.to}`

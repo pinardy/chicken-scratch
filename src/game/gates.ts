@@ -102,6 +102,8 @@ export class Gates {
   /** How often each of these has happened, for the sounds. */
   readonly count = { press: 0, release: 0, open: 0, close: 0, shut: 0 };
   private readonly foxes: Set<Body>;
+  /** What stands still for a while, as firm as a wall (whistle.ts). */
+  still: ReadonlySet<Body> | null = null;
 
   constructor(
     private readonly world: World,
@@ -258,13 +260,13 @@ export class Gates {
   }
 
   /** Whether a gate has to wait. It may lift things, but only if there is room for them above. Where things fall up, that is pushing them down. */
-  private blocked(body: Body, dir: Vec, room: number, tied: (b: Body) => boolean, clump: Clump, seen: Set<Body>): boolean {
+  blocked(body: Body, dir: Vec, room: number, tied: (b: Body) => boolean, clump: Clump, seen: Set<Body>): boolean {
     for (const other of this.inTheWay(body, dir, room)) {
       if (seen.has(other)) continue;
       seen.add(other);
       // The gate itself slides past everything that is nailed down, unless it's a fox. What it is carrying can't.
       if (!other.isDynamic()) {
-        if (body.isDynamic() || this.foxes.has(other)) return true;
+        if (body.isDynamic() || this.foxes.has(other) || this.still?.has(other)) return true;
         continue;
       }
       // What is tied to the gate goes along whichever way it goes, unless it would be squeezed against something.

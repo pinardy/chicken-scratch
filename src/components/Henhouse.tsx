@@ -15,13 +15,15 @@ import {
   type Item,
 } from '../game/flock';
 import { HenPicture, useOutfit, withItem } from './Hen';
-import { BackIcon, FeatherIcon, Star } from './icons';
+import { BackIcon, FeatherIcon, GoldenEggIcon, Star } from './icons';
 
 interface Props {
   /** Total stars earned. */
   stars: number;
   /** Feathers earned, one for each extra challenge met. */
   feathers: number;
+  /** Golden eggs found. */
+  eggs: number;
   onBack: () => void;
 }
 
@@ -29,7 +31,7 @@ interface Props {
  * The wardrobe: the hen in the henhouse window, and a wall of nest boxes to pick from. Breeds and
  * hats are two plain radio groups, so arrow keys, focus and screen readers work without extra code.
  */
-export function Henhouse({ stars, feathers, onBack }: Props) {
+export function Henhouse({ stars, feathers, eggs, onBack }: Props) {
   const outfit = useOutfit();
   const heading = useRef<HTMLHeadingElement>(null);
   // Remembered from before this visit marks them as seen, so the tags stay up while the player looks.
@@ -39,6 +41,7 @@ export function Henhouse({ stars, feathers, onBack }: Props) {
   const have = ITEMS.filter((i) => isEarned(i, stars)).length;
   const next = nextPrize(stars);
   const plume = ITEMS.find((i) => i.feathers && !isEarned(i, stars));
+  const laid = ITEMS.filter((i) => i.eggs && !isEarned(i, stars)).sort((a, b) => a.eggs! - b.eggs!)[0];
 
   useEffect(() => {
     markSeen(fresh);
@@ -85,9 +88,9 @@ export function Henhouse({ stars, feathers, onBack }: Props) {
                 {!open && (
                   <span className="nest-cost">
                     <span className="hidden-text">, locked, needs </span>
-                    {item.feathers ? <FeatherIcon on size={15} /> : <Star on size={13} />}
-                    {item.feathers ?? starsNeeded(item)}
-                    <span className="hidden-text"> {item.feathers ? 'feathers' : 'stars'}</span>
+                    {item.feathers ? <FeatherIcon on size={15} /> : item.eggs ? <GoldenEggIcon size={15} /> : <Star on size={13} />}
+                    {item.feathers ?? item.eggs ?? starsNeeded(item)}
+                    <span className="hidden-text"> {item.feathers ? 'feathers' : item.eggs ? 'golden eggs' : 'stars'}</span>
                   </span>
                 )}
               </span>
@@ -138,7 +141,7 @@ export function Henhouse({ stars, feathers, onBack }: Props) {
                   <p className="coop-tip">Go back to a solved level for the stars you missed.</p>
                 </>
               ) : (
-                !plume && <p className="coop-next">You have collected them all.</p>
+                !plume && !laid && <p className="coop-next">You have collected them all.</p>
               )}
               {plume && (
                 <>
@@ -148,6 +151,15 @@ export function Henhouse({ stars, feathers, onBack }: Props) {
                     {nameInText(plume)}
                   </p>
                   <p className="coop-tip">A solved level has a challenge in store that earns one.</p>
+                </>
+              )}
+              {laid && (
+                <>
+                  <p className="coop-next">
+                    <GoldenEggIcon size={18} />
+                    {laid.eggs! - eggs} more golden {laid.eggs! - eggs === 1 ? 'egg' : 'eggs'} to the {nameInText(laid)}
+                  </p>
+                  <p className="coop-tip">Every chapter hides one, in one of its levels.</p>
                 </>
               )}
             </div>

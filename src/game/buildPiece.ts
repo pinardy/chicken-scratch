@@ -2,13 +2,13 @@ import { BoxShape, CircleShape, PolygonShape, RevoluteJoint, Vec2 } from 'planck
 import type { Body, World } from 'planck';
 import { isAsleep, shapeAnimal } from './animals';
 import { shapeHive } from './bees';
+import { shapeBellows } from './bellows';
 import { shapeBell } from './bells';
 import { BELT_GRIP } from './belts';
 import { shapeCannon } from './cannon';
 import { shapeCan } from './cans';
 import { coatGrip } from './coat';
 import { shapeCart } from './carts';
-import { isFollower } from './followers';
 import { DEG } from './geometry';
 import { shapeCone } from './geyser';
 import { isHub } from './gears';
@@ -29,6 +29,7 @@ import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
 import { shapeTractor } from './tractor';
 import type { PieceDef, ZoneDef } from './types';
+import { isOnFeet } from './walkers';
 import { foxFacing, shapeFox } from './yard';
 import { shapePost } from './zip';
 
@@ -45,7 +46,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
     bullet: s.kind === 'ball' && !isCorn(def),
-    fixedRotation: isFollower(def),
+    fixedRotation: isOnFeet(def),
     // Iron rolls to a stop sooner than a hen does, as it may well have been flung there by a magnet.
     angularDamping: (s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : isCorn(def) ? rollOf(def) : 0.25) * paceIn(world),
   });
@@ -56,8 +57,8 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
   };
   switch (s.kind) {
     case 'ball':
-      // Nothing can bump into a firefly.
-      body.createFixture({ shape: new CircleShape(s.r), ...mat, isSensor: Boolean(def.firefly) });
+      // Nothing can bump into a firefly, or into a drop of ink (see drops.ts).
+      body.createFixture({ shape: new CircleShape(s.r), ...mat, isSensor: Boolean(def.firefly || def.inkDrop) });
       break;
     case 'goat':
     case 'crow':
@@ -79,6 +80,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       break;
     case 'box':
       if (def.bees) shapeHive(body, def, mat);
+      else if (def.bellows) shapeBellows(body, def, mat);
       else if (def.bell) shapeBell(body, def, mat);
       else if (def.sling) shapeSling(body, def, mat);
       else if (def.snips) shapeSnips(body, def, mat);

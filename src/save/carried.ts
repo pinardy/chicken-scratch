@@ -10,6 +10,7 @@ import { cleanBook as cleanRush, type RushBook } from '../fair/rush/store';
 import { sum, type CourseId } from '../fair/golf/score';
 import { cleanBoard } from '../free/store';
 import { cleanLog, withWin, type DailyLog } from '../game/daily/calendar';
+import { cleanBasket } from '../game/eggBasket';
 import { cleanFavourites } from '../game/favourites';
 import { cleanFeathers } from '../game/feathers';
 import { cleanOutfit, cleanPrizes } from '../game/flock';
@@ -244,6 +245,8 @@ export const CARRIED: readonly Carried[] = [
   { key: 'chicken-scratch.progress.v1', legacy: 'sketchfall.progress.v1', clean: cleanProgress, mine: (d) => (isRecord(d) ? (d as Progress) : null), merge: mergeProgress, most: 400_000 },
   // Feathers, prizes kept and prizes looked at are lists of names. Merged: whatever is in either.
   { key: 'chicken-scratch.feathers.v1', clean: cleanFeathers, merge: union, most: 200_000 },
+  // Golden eggs found. Merged: those of both.
+  { key: 'chicken-scratch.eggs.v1', clean: cleanBasket, merge: union, most: 20_000 },
   // Levels with a heart. Merged: the hearts of both.
   { key: 'chicken-scratch.favourites.v1', clean: cleanFavourites, merge: union, most: 200_000 },
   { key: 'chicken-scratch.flock-kept.v1', clean: cleanPrizes, merge: union },

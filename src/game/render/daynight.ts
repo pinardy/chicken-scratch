@@ -409,7 +409,7 @@ export function paintAsleep(ctx: Ctx, game: Game, clock: number, pose: Pose): vo
   if (sun.now === 'night') {
     for (const piece of game.pieces) {
       const { shape, skin = 'hen', metal, fire, planet, key, firefly } = piece.def;
-      if (shape.kind !== 'ball' || metal || fire || planet || key || firefly || (skin !== 'hen' && skin !== 'chick') || !piece.body.isActive()) continue;
+      if (shape.kind !== 'ball' || metal || fire || planet || key || firefly || (skin !== 'hen' && skin !== 'chick') || piece.def.walks || !piece.body.isActive()) continue;
       const p = game.pose(piece, pose);
       ctx.save();
       ctx.translate(p.x, p.y);

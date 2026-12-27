@@ -122,6 +122,36 @@ const PLUMAGE: Record<BreedId, Plumage> = {
       ctx.fill();
     },
   },
+  easter: {
+    body: '#e2c08c',
+    belly: '#f6e6c4',
+    wing: '#8a6a4a',
+    edge: '#6b4c30',
+    comb: '#c8402f',
+    beak: '#8a9a9c',
+    pattern: (ctx) => {
+      // The bearded one that lays blue eggs: a slate saddle, laced with buff, and tufts at the cheeks.
+      ctx.beginPath();
+      ctx.ellipse(-0.52, 0.12, 0.42, 0.78, 0.35, 0, TAU);
+      ctx.fillStyle = '#5f8f94';
+      ctx.fill();
+      ctx.strokeStyle = '#d9efe6';
+      ctx.lineWidth = 0.08;
+      for (const [x, y] of [
+        [-0.62, 0.56],
+        [-0.34, 0.3],
+        [-0.74, 0.14],
+        [-0.42, -0.14],
+        [-0.76, -0.32],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(x, y, 0.16, Math.PI, TAU);
+        ctx.stroke();
+      }
+      disc(ctx, 0.28, -0.06, 0.2, '#6b4c30');
+      disc(ctx, 0.52, -0.12, 0.16, '#6b4c30');
+    },
+  },
   golden: {
     body: '#eda91c',
     belly: '#ffd34d',
@@ -402,6 +432,36 @@ const HAT_PAINTERS: Record<HatId, ((ctx: Ctx) => void) | null> = {
     ctx.quadraticCurveTo(-0.62, 0.76, 0.08, 0.68);
     ctx.closePath();
     solid(ctx, '#4fa9cf', '#17445c');
+  },
+
+  // Straw, and what she found in it.
+  nest: (ctx) => {
+    ctx.beginPath();
+    ctx.ellipse(0.05, 0.98, 0.26, 0.31, 0, 0, TAU);
+    solid(ctx, '#ffd23f', '#7a4a00');
+    ctx.beginPath();
+    ctx.ellipse(-0.04, 1.08, 0.06, 0.1, -0.4, 0, TAU);
+    ctx.fillStyle = '#fff3bd';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-0.62, 0.92);
+    ctx.quadraticCurveTo(0.05, 0.7, 0.72, 0.92);
+    ctx.quadraticCurveTo(0.66, 0.42, 0.05, 0.42);
+    ctx.quadraticCurveTo(-0.56, 0.42, -0.62, 0.92);
+    ctx.closePath();
+    solid(ctx, '#c8923f', '#5f3d14');
+    ctx.beginPath();
+    for (const [x, y, u, v] of [
+      [-0.44, 0.76, 0.02, 0.56],
+      [-0.1, 0.72, 0.42, 0.6],
+      [0.16, 0.7, 0.54, 0.78],
+    ]) {
+      ctx.moveTo(x, y);
+      ctx.lineTo(u, v);
+    }
+    ctx.lineWidth = 0.07;
+    ctx.strokeStyle = '#f0c46c';
+    ctx.stroke();
   },
 };
 

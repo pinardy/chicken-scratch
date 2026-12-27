@@ -57,7 +57,12 @@ export function moreAt(view: StripView): { start: boolean; end: boolean } {
   return { start: view.left > 1, end: view.left + view.width < view.total - 1 };
 }
 
-/** The ink that a number key picks, if it picks one: `1` is the first pot, and `0` the tenth. */
+/** The keys for the pots, in their order. On most keyboards they are next to each other. */
+const KEYS = '1234567890-';
+/** What is written on that pot. */
+export const potKey = (i: number): string => KEYS[i] ?? '';
+
+/** The ink that a key picks, if it picks one: `1` is the first pot, `0` the tenth and `-` the eleventh. */
 export function inkForKey(key: string, inks: readonly InkChoice[]): InkChoice | undefined {
-  return /^\d$/.test(key) ? inks[(Number(key) + 9) % 10] : undefined;
+  return key.length === 1 ? inks[KEYS.indexOf(key)] : undefined;
 }

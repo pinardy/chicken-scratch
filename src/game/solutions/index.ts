@@ -65,6 +65,15 @@ import { GLIDE_SOLUTIONS } from './glide';
 import { KEYS_SOLUTIONS } from './keys';
 import { DUSK_SOLUTIONS } from './dusk';
 import { JELLY_SOLUTIONS } from './jelly';
+import { WALK_SOLUTIONS } from './walk';
+import { ECHO_SOLUTIONS } from './echo';
+import { KNIFE_SOLUTIONS } from './knife';
+import { WHISTLE_SOLUTIONS } from './whistle';
+import { BELLOWS_SOLUTIONS } from './bellows';
+import { FOG_SOLUTIONS } from './fog';
+import { DROPS_SOLUTIONS } from './drops';
+import { PLACE_SOLUTIONS } from './place';
+import { HARVEST_SOLUTIONS } from './harvest';
 import { NIGHT_SOLUTIONS } from './night';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
@@ -177,6 +186,15 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...KEYS_SOLUTIONS,
   ...DUSK_SOLUTIONS,
   ...JELLY_SOLUTIONS,
+  ...WALK_SOLUTIONS,
+  ...ECHO_SOLUTIONS,
+  ...KNIFE_SOLUTIONS,
+  ...WHISTLE_SOLUTIONS,
+  ...BELLOWS_SOLUTIONS,
+  ...FOG_SOLUTIONS,
+  ...DROPS_SOLUTIONS,
+  ...PLACE_SOLUTIONS,
+  ...HARVEST_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
   ...NIGHT_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,

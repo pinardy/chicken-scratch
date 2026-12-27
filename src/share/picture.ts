@@ -7,7 +7,9 @@ import { LivePainter } from '../game/render/live';
 import { COLORS, P, TAU, makeView, toWorldSpace } from '../game/render/theme';
 import { pullMark } from '../game/marks';
 import { reflect } from '../game/mirror';
+import { paintCutTrace } from '../game/render/knife';
 import { paintPullTrace } from '../game/render/sling';
+import { whistleTrace } from '../game/render/whistle';
 import { DOT_R } from '../game/stroke';
 import { BOARD_H } from '../game/types';
 import { Attempt } from '../game/undo';
@@ -202,11 +204,19 @@ function paintBoard(ctx: CanvasRenderingContext2D, game: Attempt): number {
   return y + h + 10;
 }
 
-/** Where each shape was drawn and how far a slingshot was pulled, as a faint dashed line: by the time the level is won it may have ended up anywhere. */
+/** Where each shape was drawn, how far a slingshot was pulled and where the player cut, whistled or put something, as a faint dashed line: by the time the level is won it may have ended up anywhere. */
 function paintTraces(ctx: CanvasRenderingContext2D, { level, inputs }: Attempt): void {
   ctx.setLineDash([0.18, 0.2]);
   for (const input of inputs) {
     if (input.type === 'shot') paintPullTrace(ctx, pullMark(level, input.pull.sling, input.pull.to));
+    if (input.type === 'cut') paintCutTrace(ctx, input);
+    if (input.type === 'whistle' || input.type === 'place') {
+      ctx.beginPath();
+      if (input.type === 'whistle') whistleTrace(ctx, input.at);
+      else ctx.arc(...input.at, 0.4, 0, TAU);
+      chalk(ctx);
+      continue;
+    }
     if (input.type !== 'shape') continue;
     ctx.beginPath();
     for (const line of level.mirror ? [input.points, reflect(input.points)] : [input.points]) {
@@ -216,14 +226,19 @@ function paintTraces(ctx: CanvasRenderingContext2D, { level, inputs }: Attempt):
         ctx.arc(first[0], first[1], DOT_R, 0, TAU);
       } else line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     }
-    ctx.strokeStyle = 'rgba(58, 36, 24, 0.55)';
-    ctx.lineWidth = 0.13;
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 250, 240, 0.95)';
-    ctx.lineWidth = 0.07;
-    ctx.stroke();
+    chalk(ctx);
   }
   ctx.setLineDash([]);
+}
+
+/** Go along the path in white, with a dark edge. */
+function chalk(ctx: CanvasRenderingContext2D): void {
+  ctx.strokeStyle = 'rgba(58, 36, 24, 0.55)';
+  ctx.lineWidth = 0.13;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 250, 240, 0.95)';
+  ctx.lineWidth = 0.07;
+  ctx.stroke();
 }
 
 /** An icon of 20 by 20 around a point. */
@@ -265,7 +280,7 @@ function paintScore(ctx: CanvasRenderingContext2D, { result }: Win, y: number): 
   ctx.textAlign = 'right';
   ctx.fillStyle = P.eye;
   ctx.font = font(700, 60);
-  ctx.fillText(shapesText(result.shapes), edge, y - 2);
+  ctx.fillText(result.star === undefined ? shapesText(result.shapes) : `star ${result.star ? 'touched' : 'missed'}`, edge, y - 2);
   ctx.fillStyle = SOFT;
   ctx.font = font(600, 46);
   ctx.fillText(timeText(result.time), edge, y + 52);

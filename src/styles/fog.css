@@ -1,0 +1,23 @@
+/* Levels with fog: beside the note on the board, how long there is left to look, and the way to another look (Fog.tsx). */
+.fog-count {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  background: var(--mark);
+  color: var(--dark);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* It stands on the board by itself, where a finger has to find it. */
+.fog-again {
+  min-height: 2.75rem;
+}
+
+.board-note:has(.fog-again) {
+  display: flex;
+  align-items: center;
+  padding-block: 0.25rem;
+}

@@ -1,7 +1,6 @@
 import { AABB, CircleShape, GearJoint, PolygonShape, RevoluteJoint, Transform, Vec2, testOverlap } from 'planck';
 import type { Body, Fixture, Joint, World } from 'planck';
 import type { DrawnShape } from './engine';
-import { isFollower } from './followers';
 import type { Gate, Gates } from './gates';
 import { DEG, dist, lerp, nearestOnPath, pathLength, segmentHitsRect } from './geometry';
 import { weightIn } from './moon';
@@ -9,6 +8,7 @@ import type { Pond } from './pond';
 import { HALF } from './stroke';
 import { GROWS, PUSH, SPROUT, TORQUE, tractorPlan } from './tractor';
 import type { LevelDef, PieceDef, Vec } from './types';
+import { isOnFeet } from './walkers';
 
 /**
  * Hubs, and the wheels that are drawn on them. The engine calls `before` and `after` around every physics step; levels
@@ -188,7 +188,7 @@ export class Gears {
       if ((this.round.has(a) && this.mountedOn(b)?.wheel) || (this.round.has(b) && this.mountedOn(a)?.wheel)) contact.setFriction(0);
     });
     for (const { def, body } of pieces) {
-      if (def.shape.kind === 'ball' && !isFollower(def)) this.round.add(body);
+      if (def.shape.kind === 'ball' && !isOnFeet(def)) this.round.add(body);
       if (def.shape.kind === 'tractor') this.hubs.push(...axlesOf(def, body));
       if (!isHub(def) || def.shape.kind !== 'box') continue;
       const gate = board.gates?.gates.find((g) => g.def.id === def.hub!.opens) ?? null;

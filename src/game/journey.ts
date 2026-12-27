@@ -23,13 +23,13 @@ export const LEGS: Leg[] = [
     id: 'yard',
     name: 'Round the yard',
     blurb: 'A pencil, a hen and a fox. Everything starts here.',
-    stops: ['first-drop', 'nudge', 'catch', 'tip-in', 'yard-good-fences', 'yard-spring-corn', 'yard-windbreak', 'yard-updraft', 'yard-foxtrot'],
+    stops: ['first-drop', 'nudge', 'catch', 'tip-in', 'yard-good-fences', 'yard-spring-corn', 'yard-windbreak', 'place-over-the-hill', 'yard-updraft', 'yard-foxtrot'],
   },
   {
     id: 'ink',
     name: 'Pots of ink',
     blurb: 'Not every line is as stiff as the next.',
-    stops: ['ink-spring-chicken', 'ink-up-and-in', 'ink-slippery-slope', 'elastic-pick-up', 'mix-up-and-down', 'mix-hop-and-stop', 'thrift-chicken-feed', 'glide-paper-round', 'mix-obstacle-course'],
+    stops: ['ink-spring-chicken', 'ink-up-and-in', 'ink-slippery-slope', 'elastic-pick-up', 'mix-up-and-down', 'mix-hop-and-stop', 'thrift-chicken-feed', 'echo-one-each', 'glide-paper-round', 'drops-rounds', 'mix-obstacle-course'],
   },
   {
     id: 'pond',
@@ -41,31 +41,31 @@ export const LEGS: Leg[] = [
     id: 'machines',
     name: 'In the machine shed',
     blurb: 'Ropes, buttons and belts. Mind your tail feathers.',
-    stops: ['pin-hang', 'gates-open-sesame', 'scales-fair', 'grain-chute', 'tiles-pushover', 'rope-tether', 'zip-gap', 'belt-gap', 'mill-run', 'mill-winch', 'gear-ride', 'tractor-first', 'snips-above', 'snips-madness'],
+    stops: ['pin-hang', 'gates-open-sesame', 'scales-fair', 'grain-chute', 'bellows-first', 'tiles-pushover', 'rope-tether', 'knife-bridge', 'zip-gap', 'belt-gap', 'mill-run', 'mill-winch', 'gear-ride', 'tractor-first', 'snips-above', 'snips-madness'],
   },
   {
     id: 'sparks',
     name: 'Sparks and bangs',
     blurb: 'Things to smash, to shoot and to set alight.',
-    stops: ['crate-expectations', 'sling-take-flight', 'bells-door', 'cannon-light-lunch', 'fire-beacon', 'fire-crossing', 'hotair-off', 'popcorn-quiz', 'rocket-fuse', 'rocket-cannon', 'rocket-finale'],
+    stops: ['crate-expectations', 'whistle-overshoot', 'sling-take-flight', 'bells-door', 'cannon-light-lunch', 'fire-beacon', 'fire-crossing', 'hotair-off', 'popcorn-quiz', 'rocket-fuse', 'rocket-cannon', 'rocket-finale'],
   },
   {
     id: 'weather',
     name: 'Wild weather',
     blurb: 'Dress for thunder, high water, mud and snow.',
-    stops: ['storm-heads-down', 'flood-rising-damp', 'geyser-liftoff', 'whirl-ride', 'snow-mudlark', 'snow-effect', 'snow-thaw', 'snow-avalanche'],
+    stops: ['storm-heads-down', 'flood-rising-damp', 'fog-gone-gap', 'geyser-liftoff', 'whirl-ride', 'snow-mudlark', 'snow-effect', 'snow-thaw', 'snow-avalanche'],
   },
   {
     id: 'neighbours',
     name: 'Meet the neighbours',
     blurb: 'They all want something. Mostly, it is in your way.',
-    stops: ['chick-mind-the-gap', 'goat-butt', 'sheep-pen', 'hush-lie', 'honey-stay', 'bees-line', 'bees-trap', 'mole-hill', 'pig-fence', 'pig-back', 'pig-fly'],
+    stops: ['chick-mind-the-gap', 'walk-to-bed', 'goat-butt', 'sheep-pen', 'hush-lie', 'honey-stay', 'bees-line', 'bees-trap', 'mole-hill', 'pig-fence', 'pig-back', 'pig-fly'],
   },
   {
     id: 'beyond',
     name: 'Past the last fence',
     blurb: 'Out here even up and down can\u2019t be trusted.',
-    stops: ['burrow-hatch', 'paint-coat', 'keys-first', 'night-light', 'dusk-nodding-off', 'beam-first', 'mirror-double', 'moon-featherlight', 'planets-fall', 'flip-upstairs', 'flip-ceiling', 'tall-way-down', 'tall-clucktower'],
+    stops: ['burrow-hatch', 'paint-coat', 'keys-first', 'night-light', 'dusk-nodding-off', 'harvest-night-flight', 'beam-first', 'mirror-double', 'moon-featherlight', 'planets-fall', 'flip-upstairs', 'flip-ceiling', 'tall-way-down', 'tall-clucktower'],
   },
 ];
 

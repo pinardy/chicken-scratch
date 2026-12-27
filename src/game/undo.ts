@@ -38,6 +38,12 @@ export type Input = Moment &
     | { type: 'rub'; shape: number }
     /** A slingshot let go. */
     | { type: 'shot'; pull: Pull }
+    /** What has been drawn cut through, from here to there. */
+    | { type: 'cut'; from: Vec; to: Vec }
+    /** Whatever was there told to hold still for a while. */
+    | { type: 'whistle'; at: Vec }
+    /** The piece that the player may put somewhere (see `placing`) put there. */
+    | { type: 'place'; at: Vec }
     /** From here on the player has the board tipped this far. Undo takes no notice of these: they go along with the shape before them. */
     | { type: 'tip'; to: number }
   );
@@ -173,6 +179,31 @@ export class Attempt extends Game {
     return true;
   }
 
+  override cut(from: Vec, to: Vec): boolean {
+    if (!super.cut(from, to)) return false;
+    this.inputs.push({ type: 'cut', ...this.now(), from, to });
+    this.waiting = false;
+    return true;
+  }
+
+  override whistle(at: Vec): boolean {
+    if (!super.whistle(at)) return false;
+    this.inputs.push({ type: 'whistle', ...this.now(), at });
+    this.waiting = false;
+    return true;
+  }
+
+  override place(at: Vec): boolean {
+    if (!super.place(at)) return false;
+    // Where it ended up is as good as where it was wanted, and says more to a hint.
+    at = this.placing?.at ?? at;
+    // They can move it about for as long as they like before it all starts, and only the last place counts.
+    const last = this.inputs.findLastIndex((input) => input.type !== 'tip');
+    if (this.status === 'ready' && this.inputs[last]?.type === 'place') this.inputs.splice(last, 1);
+    this.inputs.push({ type: 'place', ...this.now(), at });
+    return true;
+  }
+
   override tip(angle: number): boolean {
     if (!this.tilt || this.playback || this.status === 'won' || this.status === 'lost') return false;
     this.askedTip = this.tilt.within(angle);
@@ -223,6 +254,15 @@ export class Attempt extends Game {
         break;
       case 'shot':
         super.shoot(input.pull);
+        break;
+      case 'cut':
+        super.cut(input.from, input.to);
+        break;
+      case 'whistle':
+        super.whistle(input.at);
+        break;
+      case 'place':
+        super.place(input.at);
         break;
       case 'tip':
         this.askedTip = input.to;

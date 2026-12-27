@@ -61,7 +61,7 @@ export class Shadow extends Attempt {
 
   /** Whether the run came out as it says: won at that very step, with that many shapes. Ask once `chase(run.steps)` is through. */
   get faithful(): boolean {
-    return this.status === 'won' && this.steps === this.run.steps && this.shapes.length === this.run.shapes;
+    return this.status === 'won' && this.steps === this.run.steps && this.result().shapes === this.run.shapes;
   }
 }
 

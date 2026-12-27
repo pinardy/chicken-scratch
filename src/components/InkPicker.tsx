@@ -3,7 +3,7 @@ import { INK_CHOICES } from '../game/inks';
 import { lessMotion } from '../game/motion';
 import type { InkChoice } from '../game/types';
 import { InkChip, InkSwatch } from './InkChip';
-import { moreAt, potLayout, scrollToPot, type PotLayout, type StripView } from './inkPots';
+import { moreAt, potKey, potLayout, scrollToPot, type PotLayout, type StripView } from './inkPots';
 
 interface Props {
   inks: readonly InkChoice[];
@@ -103,7 +103,7 @@ export function InkPicker({ inks, picked, onPick, disabled }: Props) {
           {inks.map((ink, i) => {
             const { label, blurb } = INK_CHOICES[ink];
             return (
-              <label key={ink} className="ink-pot" title={`${label} (${(i + 1) % 10})`}>
+              <label key={ink} className="ink-pot" title={`${label} (${potKey(i)})`}>
                 <input
                   type="radio"
                   name="ink"
@@ -116,7 +116,7 @@ export function InkPicker({ inks, picked, onPick, disabled }: Props) {
                 <span className="ink-pot-name" aria-hidden>
                   {label.replace(/(ing)? ink$/, '')}
                 </span>
-                <kbd aria-hidden>{(i + 1) % 10}</kbd>
+                <kbd aria-hidden>{potKey(i)}</kbd>
               </label>
             );
           })}

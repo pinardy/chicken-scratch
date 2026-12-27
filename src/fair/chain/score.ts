@@ -100,7 +100,7 @@ export const canScore = (p: PieceDef, all: readonly PieceDef[]): boolean => {
   return !p.fixed || Boolean(p.spring || p.cannon || p.button || p.gate || p.breaks || p.burns);
 };
 
-export const isBird = (p: PieceDef): boolean => p.shape.kind === 'ball' && !p.metal && !p.fire && !p.planet && !p.key && !p.firefly && (p.skin ?? 'hen') !== 'egg' && p.skin !== 'snow' && p.skin !== 'kernel';
+export const isBird = (p: PieceDef): boolean => p.shape.kind === 'ball' && !p.metal && !p.fire && !p.planet && !p.key && !p.firefly && !p.inkDrop && (p.skin ?? 'hen') !== 'egg' && p.skin !== 'snow' && p.skin !== 'kernel';
 
 interface Watched {
   piece: PieceInstance;

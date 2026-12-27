@@ -16,6 +16,9 @@ export const UNDO_LABEL: Record<Undoable, string> = {
   start: 'Undo letting go',
   rub: 'Undo rubbing out',
   shot: 'Undo the slingshot',
+  cut: 'Undo the cut',
+  whistle: 'Undo the whistle',
+  place: 'Undo putting it there',
 };
 /** Everything there is to go back to: just before the last thing they did, or the last flag. */
 type Way = Undoable | 'flag';
@@ -26,10 +29,13 @@ const TOLD: Record<Way, string> = {
   start: 'Everything is held again.',
   rub: 'Brought back what was rubbed out.',
   shot: 'Back before the slingshot was let go.',
+  cut: 'Back before the cut.',
+  whistle: 'Back before the whistle.',
+  place: 'Back to where it was to begin with.',
 };
 
 /**
- * Taking back the last shape, pin, rubbing out or "Let go". `inputs` is anything that changes when the player does one of
+ * Taking back the last shape, pin, rubbing out, cut, whistle, placing or "Let go". `inputs` is anything that changes when the player does one of
  * those, or gets to a flag. `onUndone` gets the attempt to carry on with in place of this one. With `off` only a line in progress can be given up,
  * and with 'undo' for it there is still the way back to a flag.
  */
@@ -46,7 +52,7 @@ export function useUndo(attempt: Attempt, inputs: string, onUndone: (next: Attem
       sfx.undo();
       setRewinding(null);
       const { length } = next.shapes.filter((d) => !d.gone);
-      const news = `${TOLD[what]} ${length} ${length === 1 ? 'shape' : 'shapes'} on the board.${next.waiting ? ' It is held still.' : ''}`;
+      const news = `${TOLD[what]}${next.placing ? '' : ` ${length} ${length === 1 ? 'shape' : 'shapes'} on the board.`}${next.waiting ? ' It is held still.' : ''}`;
       // The same words twice over are only read out once, unless something about them is different.
       setTold((before) => (before === news ? `${news}\u00a0` : news));
       onUndone(next, what === 'flag');

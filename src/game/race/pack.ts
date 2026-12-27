@@ -32,6 +32,10 @@ const STAMPS: readonly StampId[] = ['dot', 'stick', 'pole', 'vee', 'hook', 'bowl
  *   r  a shape rubbed out: which
  *   x  a slingshot let go: which, and where it was pulled to
  *   t  the board tipped: how far
+ *   c  a cut: from where, and to where
+ *   w  a whistle: where
+ *   l  the piece that can be put somewhere: where it went
+ * A new kind takes a new letter, and none of these ever changes, so that the runs people have saved can still be read.
  */
 export type Packed = [kind: string, step: number, pick: number, ...rest: Array<number | string>];
 
@@ -105,6 +109,12 @@ export function pack(inputs: readonly Input[], inks: readonly InkChoice[], way: 
         return ['x', ...head, input.pull.sling, ...input.pull.to];
       case 'tip':
         return ['t', ...head, input.to];
+      case 'cut':
+        return ['c', ...head, ...input.from, ...input.to];
+      case 'whistle':
+        return ['w', ...head, ...input.at];
+      case 'place':
+        return ['l', ...head, ...input.at];
     }
   });
 }
@@ -143,6 +153,12 @@ export function unpack(packed: readonly unknown[], inks: readonly InkChoice[]): 
     } else if (kind === 't') {
       if (!real(a)) return null;
       inputs.push({ type: 'tip', ...moment, to: a });
+    } else if (kind === 'c') {
+      if (!real(a) || !real(b) || !real(c) || !real(d)) return null;
+      inputs.push({ type: 'cut', ...moment, from: [a, b], to: [c, d] });
+    } else if (kind === 'w' || kind === 'l') {
+      if (!real(a) || !real(b)) return null;
+      inputs.push({ type: kind === 'w' ? 'whistle' : 'place', ...moment, at: [a, b] });
     } else return null;
   }
   return inputs;

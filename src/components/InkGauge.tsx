@@ -1,15 +1,19 @@
 import type { CSSProperties, RefObject } from 'react';
+import { metresOf } from '../game/drops';
 import type { Game } from '../game/engine';
 import type { InkLook } from '../game/render/theme';
 
 /** From this share of the pot down, the gauge warns that it is running low. */
 const LOW = 0.3;
+/** How long the gauge says what a drop of ink has added (s). */
+const GAIN = 1.4;
 
 const metres = (n: number) => `${n.toFixed(1)} m`;
 
 /**
  * How much ink is left on a level with an `inkLimit`. Filled in by `gaugeWriter`, never by React. A `shared` pot was filled for
- * more than this attempt, with `limit` metres, and says what a line costs while it is being drawn.
+ * more than this attempt, with `limit` metres, and says what a line costs while it is being drawn. Where there are drops of ink on the
+ * board, the tube has room for them all from the start.
  */
 export function InkGauge({ ref, limit, look, shared }: { ref: RefObject<HTMLDivElement | null>; limit: number; look: InkLook; shared?: boolean }) {
   const colours = { '--ink-fill': look.fill, '--ink-edge': look.edge, '--ink-shine': look.shine?.color ?? 'transparent' };
@@ -50,6 +54,9 @@ export function gaugeWriter(el: HTMLElement | null, game: Game): (refused: boole
   let shapes = 0;
   /** What was left before the line in progress. */
   let before = game.inkLeft;
+  const full = limit + (game.drops?.all ?? 0);
+  if (full > limit) meter.setAttribute('aria-valuemax', `${full}`);
+  let taken = game.drops?.taken ?? 0;
   return (refused) => {
     const left = game.inkLeft;
     if (!game.stroke) before = left;
@@ -57,24 +64,37 @@ export function gaugeWriter(el: HTMLElement | null, game: Game): (refused: boole
     const empty = game.stroke ? left === 0 : game.inkOut;
     if (left !== shown) {
       shown = left;
-      fill.style.setProperty('--left', `${left / limit}`);
+      fill.style.setProperty('--left', `${left / full}`);
     }
     const level = empty ? 'empty' : left <= limit * LOW ? 'low' : 'ok';
     const cost = shared && game.stroke ? `\u2212${(before - left).toFixed(1)}` : '';
-    const next = `${level}|${cost}|${metres(left)}`;
+    const gain = gained(game);
+    const next = `${level}|${cost}${gain}|${metres(left)}`;
     if (next !== label) {
       label = next;
       el.dataset.level = level;
-      state.textContent = cost || (level === 'empty' ? 'Empty' : level === 'low' ? 'Low' : '');
+      state.textContent = cost || gain || (level === 'empty' ? 'Empty' : level === 'low' ? 'Low' : '');
       el.classList.toggle('ink-gauge-paying', cost !== '');
+      el.classList.toggle('ink-gauge-gaining', gain !== '');
       amount.textContent = metres(left);
       meter.setAttribute('aria-valuenow', left.toFixed(1));
-      meter.setAttribute('aria-valuetext', empty ? 'Empty' : `${left.toFixed(1)} of ${limit} metres${level === 'low' ? ', running low' : ''}`);
+      meter.setAttribute('aria-valuetext', empty ? 'Empty' : `${left.toFixed(1)} ${full > limit ? '' : `of ${limit} `}metres${level === 'low' ? ', running low' : ''}`);
     }
     if (game.shapes.length !== shapes) {
       shapes = game.shapes.length;
-      news.textContent = empty ? 'Out of ink.' : `${left.toFixed(1)} metres of ink left.`;
+      news.textContent = empty ? (game.drops?.left ? 'Out of ink, but there is more on the board.' : 'Out of ink.') : `${left.toFixed(1)} metres of ink left.`;
+    }
+    if (game.drops && game.drops.taken !== taken) {
+      news.textContent = `${metresOf(game.drops.taken - taken)} metres of ink more. ${left.toFixed(1)} metres left.`;
+      taken = game.drops.taken;
     }
     el.classList.toggle('ink-gauge-refused', refused && game.inkOut);
   };
+}
+
+/** What the drops of the last moment have added, as in "+1.5", or nothing. */
+function gained({ drops }: Game): string {
+  if (!drops || drops.taken === 0) return '';
+  const sum = drops.drops.reduce((n, d) => n + (d.takenAt !== null && drops.time - d.takenAt < GAIN ? d.ink : 0), 0);
+  return sum ? `+${metresOf(sum)}` : '';
 }

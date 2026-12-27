@@ -29,7 +29,7 @@ function winOf(game: Attempt): Win {
   let win = wins.get(game);
   if (!win) {
     const { level } = game;
-    const run: Run = { steps: Math.round(game.time * 60), shapes: game.shapes.length, inputs: [...game.inputs] };
+    const run: Run = { steps: Math.round(game.time * 60), shapes: game.result().shapes, inputs: [...game.inputs] };
     const before = bestRun(level);
     win = { run, text: before && racing() ? raceLine(run, before, level) : null, better: !before || beats(run, before, level), kept: false };
     wins.set(game, win);
