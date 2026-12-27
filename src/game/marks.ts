@@ -6,7 +6,7 @@ import { inkCost } from './stroke';
 import type { InkChoice, LevelDef, StampId, Vec } from './types';
 import type { Attempt } from './undo';
 
-/** A shape that is only shown on the board, not in it: what was drawn last time, or what a hint suggests. */
+/** A shape that is only shown on the board, not in it: what a hint suggests, or what was drawn, to compare it with that. */
 export interface Mark {
   /** Where it goes, in board coordinates. A single point means a dot. */
   points: Vec[];
@@ -60,23 +60,6 @@ export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[]
 /** On levels where it matters which way round a line is drawn. */
 export const endsOf = (level: LevelDef, points: Vec[], ink?: InkChoice): Pick<Mark, 'ends'> =>
   (ink === 'glider' && points.length > 1) || (points.length && level.pieces.some((p) => p.shape.kind === 'dog' && !isAsleep(p))) ? { ends: points[points.length - 1] } : {};
-
-/*
-  The ghost is the last try, shape by shape. A new attempt goes along with it: once its first shape has landed the
-  ghost of the first goes, and so on, so the rest of a plan can be followed one by one.
-*/
-
-/** The ghost for a fresh start. A try with nothing in it isn't one, so then the earlier ghost stays. */
-export function ghostAfterRestart(ghost: readonly Mark[], given: Attempt): readonly Mark[] {
-  const marks = marksOf(given);
-  return marks.length ? marks : ghost;
-}
-
-/** The ghost once the last thing in `given` has been undone: what was just taken back, and then what was still to follow. */
-export function ghostAfterUndo(ghost: readonly Mark[], given: Attempt): readonly Mark[] {
-  const marks = marksOf(given);
-  return [...marks, ...ghost.slice(marks.length)];
-}
 
 /** How far apart two pulls on a slingshot can end and still send things much the same way (metres). */
 const SAME_PULL = 0.4;

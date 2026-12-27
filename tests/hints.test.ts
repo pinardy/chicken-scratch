@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { afterInput, askAgain, describe as inWords, noteBelow, planOf, sayMore, sayWhere, todo, type Planned } from '../src/game/hints';
 import { LEVELS } from '../src/game/levels';
-import { alike, ghostAfterRestart, ghostAfterUndo, marksOf, scribbled, type Mark } from '../src/game/marks';
+import { alike, marksOf, scribbled, type Mark } from '../src/game/marks';
 import { SOLUTIONS } from '../src/game/solutions';
 import type { LevelDef, Vec } from '../src/game/types';
-import { Attempt, Rewinder } from '../src/game/undo';
+import { Attempt } from '../src/game/undo';
 
 const levelOf = (id: string): LevelDef => LEVELS.find((l) => l.id === id)!;
 const planFor = (id: string) => planOf(levelOf(id), SOLUTIONS[id]);
@@ -33,9 +33,8 @@ const untilFlag = (attempt: Attempt, { flag, at }: Planned) => {
 };
 /** Whether some shape of the solution has to wait for its moment. */
 const timed = (l: LevelDef) => planFor(l.id).some((p) => p.wait !== undefined);
-const undo = (attempt: Attempt) => new Rewinder().undo(attempt)!;
 
-describe('the ghost of the last try', () => {
+describe('the marks of an attempt', () => {
   it('is where shapes were drawn, not where they ended up', () => {
     const attempt = new Attempt(levelOf('timber'));
     attempt.drawShape([[1, 8], [3, 8]]);
@@ -67,28 +66,6 @@ describe('the ghost of the last try', () => {
     const { x, y } = late.drawn[0].body.getPosition();
     expect(late.tapPin([x, y])).toBe('pinned');
     expect(marksOf(late)[0].pins).toEqual([]);
-  });
-
-  it('is replaced by a restart, unless nothing had been drawn', () => {
-    const attempt = new Attempt(levelOf('timber'));
-    const before = [mark([[1, 1], [2, 1]])];
-    expect(ghostAfterRestart(before, attempt)).toBe(before);
-    attempt.drawShape([[1, 8], [3, 8]]);
-    expect(ghostAfterRestart(before, attempt)).toEqual([mark([[1, 8], [3, 8]])]);
-  });
-
-  it('shows what an undo took back, and still what was to come after it', () => {
-    const a = mark([[1, 8], [3, 8]]);
-    const b = mark([[7, 5], [9, 5]]);
-    const c = mark([[1, 10], [3, 10]]);
-    const attempt = new Attempt(levelOf('timber'));
-    for (const m of [a, b, c]) draw(attempt, m);
-    const once = undo(attempt);
-    let ghost = ghostAfterUndo([], attempt);
-    expect(ghost.slice(once.drawn.length)).toEqual([c]);
-    const twice = undo(once);
-    ghost = ghostAfterUndo(ghost, once);
-    expect(ghost.slice(twice.drawn.length)).toEqual([b, c]);
   });
 
   it('leaves the attempt alone', () => {

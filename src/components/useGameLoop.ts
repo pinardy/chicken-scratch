@@ -182,8 +182,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let reduceMotion = lessMotion();
     if (camera) camera.calm = reduceMotion;
     // What is there to help with drawing outlives the attempt, but a replay has no use for it.
-    const { ghost, hint, lean } = overlayRef.current;
-    overlayRef.current = game.playback ? { clock: 0, lean } : { clock: 0, lean, ghost, hint };
+    const { hint, lean } = overlayRef.current;
+    overlayRef.current = game.playback ? { clock: 0, lean } : { clock: 0, lean, hint };
     look();
     const unsubscribeMotion = subscribeMotion(() => {
       reduceMotion = lessMotion();

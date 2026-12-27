@@ -83,12 +83,6 @@ export default function ChainBooth({ onBack }: BoothProps) {
   const again = useCallback(() => start(level), [start, level]);
   const onward = useCallback(() => start(at >= 0 && at < CHAIN_BOARDS.length - 1 ? CHAIN_BOARDS[at + 1] : surpriseBoard(anySeed())), [start, at]);
 
-  // The best line so far is there to be drawn after, until another one lands.
-  useEffect(() => {
-    const line = latest.current.best[level.id]?.line;
-    overlayRef.current.ghost = line && [{ points: line, ink, pins: [] }];
-  }, [game, level, ink, overlayRef]);
-
   // The board stands still by itself only once it is over.
   const told = useRef<ChainGame | null>(null);
   useEffect(() => {
@@ -123,8 +117,8 @@ export default function ChainBooth({ onBack }: BoothProps) {
 
   const drawing = useDrawingInput(game, { overlayRef, boardRect, onStart: nothing });
 
-  // Whoever has another go knows what to do, and wants to see the line that lies under the note.
-  const note = landed || (best && retry) ? null : best ? `The faint line got you your best, ${points(best.score)}.` : (level.intro ?? 'Nothing moves until your line lands.');
+  // Whoever has another go knows what to do.
+  const note = landed || (best && retry) ? null : best ? `Your best so far is ${points(best.score)}.` : (level.intro ?? 'Nothing moves until your line lands.');
   const noteRef = useRef<HTMLParagraphElement>(null);
   useNoteSpot(noteRef, game, note);
 

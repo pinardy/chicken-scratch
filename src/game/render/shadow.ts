@@ -10,8 +10,8 @@ import { INK_INSET, TAU, inkLook, toWorldSpace, type View } from './theme';
  * The best run as it plays alongside (race/shadow.ts): its hens and its shapes, and nothing else of its board.
  *
  * It must never be taken for the real thing, by anybody: everything is see-through, lines have lost their solid
- * middle to a row of dots, and each bird has a ring of dots around it. The ghost of the last try (marks.ts) is a
- * hollow outline that stays put, and a hint is dashed: this is neither.
+ * middle to a row of dots, and each bird has a ring of dots around it. A hint is
+ * dashed, and stays put.
  */
 
 /** How much of a bird shows, and of a line. */

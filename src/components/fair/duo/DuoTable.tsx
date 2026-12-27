@@ -3,7 +3,6 @@ import { DuoGame, other, type DuoBoard, type Hand } from '../../../fair/duo/duoG
 import { PENS, type Pen } from '../../../fair/duo/pens';
 import { canLetGo, canPass, canUndo, letGo, over, pass, ready, sitDown, type Rules, type Table } from '../../../fair/duo/turns';
 import type { Cheer } from '../../../game/cheer';
-import { ghostAfterRestart, type Mark } from '../../../game/marks';
 import { inkLook } from '../../../game/render/theme';
 import { sfx } from '../../../game/sound';
 import { Confetti, useCheering } from '../../Confetti';
@@ -52,8 +51,6 @@ export function DuoTable({ board, rules, pens, title, back, onBack, goal, brief,
   const { stageRef, boardRef, matRef, liveRef, timeRef, holdRef, gaugeRef, overlayRef, boardRect, hud, reset } = useGameLoop(game, nothing);
   const marksRef = useMarks(game, pens, liveRef);
   const sign = useRef<HTMLHeadingElement>(null);
-  /** The last try, faintly, for the next one. */
-  const ghost = useRef<readonly Mark[]>([]);
   const { phase, hand } = table;
   const drawing = phase === 'draw';
   const running = phase === 'run';
@@ -94,11 +91,7 @@ export function DuoTable({ board, rules, pens, title, back, onBack, goal, brief,
     move(letGo(table, rules, game.strokes));
     sign.current?.focus({ preventScroll: true });
   };
-  const again = () => {
-    ghost.current = ghostAfterRestart(ghost.current, game);
-    overlayRef.current.ghost = ghost.current;
-    move(sitDown());
-  };
+  const again = () => move(sitDown());
   const started = table.turns > 1 || game.strokes.length > 0;
   const letsGo = canLetGo(table, rules, game.strokes);
   /** What this turn ends with, also while the card is still up. */
