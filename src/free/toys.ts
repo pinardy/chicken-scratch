@@ -28,8 +28,13 @@ export function noRoomFor(level: LevelDef, kind: Kind): string | null {
   return null;
 }
 
-/** A crow takes things towards the middle, where there is room for them. */
-export const inwards = (p: PieceDef): PieceDef => (p.drops ? patch(p, { drops: [p.x < BOARD_W / 2 ? p.x + 2.5 : p.x - 2.5, Math.max(1, p.y - 2)] }) : p);
+/** A crow takes things towards the middle, where there is room for them. Zip lines and whirlwinds go there, too. */
+export const inwards = (p: PieceDef): PieceDef => {
+  const on = (by: number) => (p.x < BOARD_W / 2 ? p.x + by : p.x - by);
+  if (p.drops) return patch(p, { drops: [on(2.5), Math.max(1, p.y - 2)] });
+  if (p.cable) return patch(p, { cable: { to: [on(4.5), Math.max(1, p.y + 0.5)] } });
+  return p.whirl ? patch(p, { whirl: { ...p.whirl, to: on(3) } }) : p;
+};
 
 /** A new piece as it comes out of the box. */
 function unpack(level: LevelDef, kind: Kind, setup?: LevelDef): { level: LevelDef; id: string } | null {
@@ -79,6 +84,9 @@ export function turned(p: PieceDef, way: 1 | -1): PieceDef {
   // Most animals turn round, and a crow takes things the other way.
   if (['goat', 'pig', 'dog', 'sheep'].includes(p.shape.kind)) return patch(p, { faces: p.faces === 'left' ? undefined : 'left' });
   if (p.drops) return shift({ ...p, drops: [2 * p.x - p.drops[0], p.drops[1]] }, p.x, p.y);
+  // So does a zip line, and a whirlwind.
+  if (p.cable) return shift({ ...p, cable: { to: [2 * p.x - p.cable.to[0], p.cable.to[1]] } }, p.x, p.y);
+  if (p.whirl) return shift({ ...p, whirl: { ...p.whirl, to: 2 * p.x - p.whirl.to } }, p.x, p.y);
   // To the right is up, as on a piano.
   if (p.bell) return patch(p, { bell: Math.min(8, Math.max(1, p.bell - way)) });
   const next = Math.round((p.angle ?? 0) / TURN + way) * TURN;
@@ -96,7 +104,7 @@ export function resized(p: PieceDef, way: 1 | -1): PieceDef {
   if (p.scale) return fitScale({ ...p, scale: { ...p.scale, arm: Math.round(p.scale.arm * k * 10) / 10 } });
   const w = (b.x1 - b.x0) * k;
   // Flat things get longer, not thicker.
-  const h = ['cup', 'cart', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet || p.sling || p.cannon ? (b.y1 - b.y0) * k : undefined;
+  const h = ['cup', 'cart', 'poly'].includes(p.shape.kind) || (p.shape.kind === 'box' && !p.fixed) || p.wind || p.magnet || p.sling || p.cannon || p.cage || p.whirl || p.silo ? (b.y1 - b.y0) * k : undefined;
   const n = resize(p, { w, h });
   // From the middle, but standing where it stood.
   return onBoard(p.pivot ? n : shift(n, p.x, n.shape.kind === 'ball' || n.shape.kind === 'fox' || ['goat', 'pig', 'dog', 'sheep', 'tractor'].includes(n.shape.kind) || n.bees || n.hub || n.bell || n.pours ? n.y : p.y + (h ? (localBox(n.shape).y1 - b.y1) : 0)));
@@ -105,7 +113,7 @@ export function resized(p: PieceDef, way: 1 | -1): PieceDef {
 // ------------------------------------------------------------------ surprise
 
 /** How often each kind comes up. Anything that isn't here is as likely as a shelf. */
-const LIKELY: Partial<Record<Kind, number>> = { hen: 4, chick: 3, trampoline: 3, shelf: 2, slope: 2, fox: 1, button: 0.5, gate: 0, corn: 1, basket: 1, planet: 0.4 };
+const LIKELY: Partial<Record<Kind, number>> = { hen: 4, chick: 3, trampoline: 3, shelf: 2, slope: 2, fox: 1, button: 0.5, gate: 0, corn: 1, basket: 1, planet: 0.4, cable: 0.5, gondola: 0.5, airship: 0.4, whirl: 0.4, silo: 0.5, key: 0.5, door: 0, cage: 0, firefly: 0, bloom: 0 };
 const TILTS = [0, 0, 0, -15, 15];
 const overlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
@@ -130,7 +138,7 @@ export function surprise(random: () => number = Math.random): LevelDef {
     return false;
   };
   const dressUp = (p: PieceDef): PieceDef => {
-    if (p.drops) return inwards(p);
+    if (p.drops || p.cable || p.whirl) return inwards(p);
     if (['goat', 'pig', 'dog', 'sheep'].includes(p.shape.kind)) return patch(p, { faces: pick(['left', undefined]) });
     if (p.wind) return onBoard(patch(p, { angle: pick([90, 90, p.x < BOARD_W / 2 ? undefined : 180]) }));
     if (p.fixed && ['shelf', 'slope', 'trampoline', 'belt'].includes(kindOf(p))) return onBoard(patch(p, { angle: pick(TILTS) || undefined }));
@@ -150,6 +158,8 @@ export function surprise(random: () => number = Math.random): LevelDef {
     const kind = any();
     // Some things do nothing by themselves.
     if (add(kind) && kind === 'button') add('gate');
+    if (kind === 'key') add('door');
+    if (kind === 'cable') add('gondola');
     if (kind === 'burrow' || kind === 'lift') add(kind);
   }
   return level;

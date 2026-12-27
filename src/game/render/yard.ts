@@ -303,13 +303,20 @@ export function paintFox(ctx: CanvasRenderingContext2D, fox: Fox): void {
   ctx.stroke();
   // Narrowed eye under a slanting brow.
   ctx.beginPath();
-  ctx.ellipse(0.295, 0.095, 0.036, 0.03, 0, 0, Math.PI * 2);
-  ctx.fillStyle = P.eye;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0.307, 0.103, 0.01, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff';
-  ctx.fill();
+  if (fox.asleep) {
+    ctx.arc(0.295, 0.115, 0.04, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.strokeStyle = P.eye;
+    ctx.lineWidth = 0.02;
+    ctx.stroke();
+  } else {
+    ctx.ellipse(0.295, 0.095, 0.036, 0.03, 0, 0, Math.PI * 2);
+    ctx.fillStyle = P.eye;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0.307, 0.103, 0.01, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+  }
   ctx.beginPath();
   ctx.moveTo(0.235, 0.15);
   ctx.lineTo(0.345, 0.112);

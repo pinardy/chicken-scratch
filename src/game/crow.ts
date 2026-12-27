@@ -93,7 +93,8 @@ interface Board {
   readonly level: { free?: boolean; dark?: boolean };
 }
 
-const isHen = ({ shape, metal, fire, planet, skin }: PieceDef) => shape.kind === 'ball' && !metal && !fire && !planet && (skin ?? 'hen') === 'hen';
+const isShiny = (def?: PieceDef) => Boolean(def?.metal || def?.key);
+const isHen = ({ shape, metal, fire, planet, key, firefly, skin }: PieceDef) => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && (skin ?? 'hen') === 'hen';
 
 export class Crows {
   readonly crows: Crow[] = [];
@@ -206,7 +207,7 @@ export class Crows {
       if (!this.wants(crow, body) || this.crows.some((c) => c !== crow && c.prey === body) || ready?.includes(body)) continue;
       const { x, y } = body.getWorldCenter();
       if (lights && !isLit(lights, [x, y])) continue;
-      all.push({ body, shiny: Boolean(this.defOf(body)?.metal), far: Math.hypot(x - crow.seat[0], y - crow.seat[1]) });
+      all.push({ body, shiny: isShiny(this.defOf(body)), far: Math.hypot(x - crow.seat[0], y - crow.seat[1]) });
     }
     all.sort((a, b) => Number(b.shiny) - Number(a.shiny) || a.far - b.far);
     return all.find(({ body }) => this.sees(crow, body))?.body ?? null;

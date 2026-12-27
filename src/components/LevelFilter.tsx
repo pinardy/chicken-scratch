@@ -51,6 +51,7 @@ const NOTHING_LEFT: Record<Exclude<Filter, 'all'>, string> = {
   unsolved: 'You have solved every level in the barn.',
   stars: 'Every level you have solved has all its stars.',
   feathers: 'You have the feather of every level you have solved.',
+  favourites: 'Tap the heart on the sign of a level you like, and you will find it here.',
 };
 
 /** In place of the stalls when the filter leaves none. */
@@ -59,7 +60,7 @@ export function NothingLeft({ filter, onShowAll, ref }: { filter: Filter; onShow
     <div className="nothing-left">
       <Mascot />
       <p>
-        <strong>Nothing left here!</strong>
+        <strong>{filter === 'favourites' ? 'No favourites yet' : 'Nothing left here!'}</strong>
         {filter !== 'all' && NOTHING_LEFT[filter]}
       </p>
       <button className="btn btn-primary" ref={ref} onClick={onShowAll}>

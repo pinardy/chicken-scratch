@@ -21,7 +21,7 @@ export interface Mark {
   pull?: { from: Vec; to: Vec };
   /** Which ready-made shape it is, on levels with those. */
   stamp?: StampId;
-  /** On levels with a sheepdog: where the pen came up, as that is where he goes. */
+  /** With glider ink, and on levels with a sheepdog: where the pen came up, as that is where it goes. */
   ends?: Vec;
 }
 
@@ -53,13 +53,13 @@ export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[]
       const both = shapes[i] ? pairOf(shapes[i], drawn) : [];
       const at = pins.filter((pin) => both.includes(pin.shape)).map((pin) => pin.at);
       const near = (p: Vec) => [points, ...(twin ? [twin] : [])].some((line) => dist(p, nearestOnPath(p, line)) < PINNED);
-      return { points, ink, pins: at.filter(near), ...(stamp && { stamp }), ...(twin && { twin }), ...endsOf(level, points) };
+      return { points, ink, pins: at.filter(near), ...(stamp && { stamp }), ...(twin && { twin }), ...endsOf(level, points, ink) };
     });
 }
 
 /** On levels where it matters which way round a line is drawn. */
-export const endsOf = (level: LevelDef, points: Vec[]): Pick<Mark, 'ends'> =>
-  points.length && level.pieces.some((p) => p.shape.kind === 'dog' && !isAsleep(p)) ? { ends: points[points.length - 1] } : {};
+export const endsOf = (level: LevelDef, points: Vec[], ink?: InkChoice): Pick<Mark, 'ends'> =>
+  (ink === 'glider' && points.length > 1) || (points.length && level.pieces.some((p) => p.shape.kind === 'dog' && !isAsleep(p))) ? { ends: points[points.length - 1] } : {};
 
 /*
   The ghost is the last try, shape by shape. A new attempt goes along with it: once its first shape has landed the

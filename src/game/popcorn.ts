@@ -5,6 +5,7 @@ import { GLOW } from './hatching';
 import { paceIn } from './moon';
 import { isLoose } from './mushrooms';
 import { fallAt } from './planets';
+import { giveAt } from './softContact';
 import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
@@ -379,7 +380,7 @@ function* touches(body: Body): Generator<{ other: Body; deep: number; out: Vec }
     const m = other && isSolid(contact) && contact.getWorldManifold(null);
     if (!m) continue;
     const way = contact.getFixtureA().getBody() === body ? 1 : -1;
-    yield { other, deep: -Math.min(...m.separations.slice(0, contact.getManifold().pointCount)), out: [m.normal.x * way, m.normal.y * way] };
+    yield { other, deep: -Math.min(...m.separations.slice(0, contact.getManifold().pointCount)) - giveAt(contact), out: [m.normal.x * way, m.normal.y * way] };
   }
 }
 

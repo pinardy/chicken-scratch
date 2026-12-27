@@ -94,7 +94,7 @@ export function isFollower(def: PieceDef): boolean {
 }
 
 export function isHen(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && (def.skin ?? 'hen') === 'hen';
+  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && !def.key && !def.firefly && (def.skin ?? 'hen') === 'hen';
 }
 
 export class Followers {

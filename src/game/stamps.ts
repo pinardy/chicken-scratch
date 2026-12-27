@@ -95,6 +95,8 @@ export class Stamps {
     private readonly noDraw: readonly Rect[],
     private readonly blocks: (f: Fixture) => boolean,
     private readonly mirror: Mirror | null = null,
+    /** Whether a spot is in a cage, where nothing can be put either. */
+    private readonly caged: (p: Vec) => boolean = () => false,
   ) {}
 
   /** What is still in the tray. */
@@ -109,6 +111,7 @@ export class Stamps {
     const line = stampLine(pose);
     if (line.some((p) => dist(p, clampToBoard(p, HALF, this.height)) > 1e-6)) return false;
     if (this.noDraw.some((r) => line.some((p, i) => segmentHitsRect(line[Math.max(0, i - 1)], p, r)))) return false;
+    if (line.some(this.caged) || (this.mirror && reflect(line).some(this.caged))) return false;
     if (!this.mirror) return this.isClear(line);
     return dist(this.byMirror(pose).at, pose.at) < 1e-6 && this.isClear(line) && this.isClear(reflect(line));
   }

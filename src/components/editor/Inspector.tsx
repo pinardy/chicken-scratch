@@ -40,6 +40,13 @@ import { SlingFields } from './SlingFields';
 import { SnipsFields } from './SnipsFields';
 import { TractorFields } from './TractorFields';
 import { WandFields } from './WandFields';
+import { AirshipFields } from './AirshipFields';
+import { BloomFields, FireflyFields } from './DuskFields';
+import { JellyFields } from './JellyFields';
+import { KeyFields } from './KeyFields';
+import { SiloFields } from './SiloFields';
+import { WhirlFields } from './WhirlFields';
+import { CableFields, GondolaFields } from './ZiplineFields';
 
 interface Props {
   level: LevelDef;
@@ -104,6 +111,8 @@ export function Inspector({ level, sel, onChange, onDuplicate, onDelete, onDone 
           <HubFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.belt ? (
           <BeltFields level={level} p={item.def} onChange={onChange} />
+        ) : item.type === 'piece' && item.def.silo ? (
+          <SiloFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.burrow ? (
           <BurrowFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' && item.def.lift ? (
@@ -547,6 +556,44 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <SpotlightFields p={p} onChange={onChange} />;
     case 'bud':
       return <BudFields p={p} onChange={onChange} />;
+    case 'cable':
+      return <CableFields p={p} onChange={onChange} />;
+    case 'gondola':
+      return (
+        <>
+          <GondolaFields p={p} onChange={onChange} />
+          {weight}
+        </>
+      );
+    case 'airship':
+      return (
+        <>
+          <AirshipFields p={p} onChange={onChange} />
+          {weight}
+        </>
+      );
+    case 'whirl':
+      return <WhirlFields p={p} onChange={onChange} />;
+    case 'key':
+    case 'door':
+    case 'cage':
+      return (
+        <>
+          <KeyFields p={p} onChange={onChange} />
+          {weight}
+        </>
+      );
+    case 'firefly':
+      return <FireflyFields p={p} onChange={onChange} />;
+    case 'bloom':
+      return <BloomFields p={p} onChange={onChange} />;
+    case 'jelly':
+      return (
+        <>
+          <JellyFields p={p} onChange={onChange} />
+          {weight}
+        </>
+      );
     case 'planet': {
       const { pull, reach } = p.planet!;
       const word = (v: number) => (v < 8 ? 'gentle' : v < 13 ? 'as on the farm' : v < 24 ? 'strong' : 'very strong');

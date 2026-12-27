@@ -5,6 +5,7 @@ import { HEN } from './crates';
 import type { DrawnShape } from './engine';
 import { flameOf, type Fires } from './fire';
 import type { Geysers } from './geyser';
+import { isGrain } from './grain';
 import { isMudGrip } from './mud';
 import type { Oneways } from './oneway';
 import { fallAt } from './planets';
@@ -430,6 +431,7 @@ export class Bubbles {
     const ink = this.inks.get(body);
     if (this.bare && (ink !== undefined || (body.isDynamic() && this.defs.get(body)?.shape.kind !== 'mill'))) return 'pass';
     if (ink !== undefined) return ink === 'bouncy' ? 'glide' : 'burst';
+    if (isGrain(body)) return this.bare ? 'pass' : 'burst';
     const def = this.defs.get(body);
     // The floor and the walls.
     if (!def) return 'glide';

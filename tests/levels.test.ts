@@ -27,10 +27,15 @@ describe('difficulty tiers', () => {
     for (const { id } of SECTIONS) expect(LEVELS.some((l) => sectionOf(l) === id), id).toBe(true);
   });
 
+  it('has no title twice, or looking for one would find two', () => {
+    const titles = LEVELS.map((l) => l.title.toLowerCase());
+    expect(titles.filter((t, i) => titles.indexOf(t) !== i)).toEqual([]);
+  });
+
   it('ends every chapter with its boss', () => {
     // The classics have no chapter, and are sorted by difficulty.
     const chapters = SECTIONS.map(({ id }) => LEVELS.filter((l) => l.chapter === id)).filter((c) => c.length);
-    expect(chapters.length).toBe(61);
+    expect(chapters.length).toBe(69);
     for (const c of chapters) expect(c.map((l) => Boolean(l.boss)), c[0].chapter).toEqual(c.map((_, i) => i === c.length - 1));
   });
 

@@ -13,10 +13,13 @@ export function holds(c: Cond, game: Game): boolean {
     case 'touch': {
       const { ropes, honey } = game;
       const others = new Set(targets(c.b, game));
+      // A flower that is shut touches nothing (daynight.ts).
+      for (const o of others) if (game.daynight?.isShut(o)) others.delete(o);
       return targets(c.a, game).some((body) => {
+        if (game.daynight?.isShut(body)) return false;
         for (let e = body.getContactList(); e; e = e.next ?? null) {
           // What is on its way through a one-way platform doesn't touch it, nor a bird the wheel of a tractor that turns in front of it.
-          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other) && !game.tractors?.passes(body, e.other) && !game.paint?.refuses(body, e.other)) return true;
+          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other) && !game.tractors?.passes(body, e.other) && !game.paint?.refuses(body, e.other) && !game.zip?.isPassing(body, e.other)) return true;
         }
         // Neither corn nor a vine can move, and the physics engine keeps no account of those.
         if (game.vines && [...others].some((o) => game.vines!.touches(body, o))) return true;
@@ -112,6 +115,12 @@ export function holds(c: Cond, game: Game): boolean {
       const body = game.body(c.a);
       return Boolean(body && game.vines?.isGrown(body));
     }
+    case 'filled':
+      return Boolean(game.silos?.isFilled(c.a, c.grains));
+    case 'unlocked': {
+      const body = game.body(c.a);
+      return Boolean(body && game.keys?.isOpen(body));
+    }
     case 'melted': {
       const body = game.body(c.a);
       return Boolean(body && game.ice?.isMelted(body));
@@ -129,6 +138,6 @@ function targets(name: string, game: Game): Body[] {
   const body = game.body(name);
   if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
   // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes, for melted snow and ice, for a plank that has snapped, and for a fox who has run off.
-  const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body) || game.pigs?.isEaten(body);
+  const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body) || game.pigs?.isEaten(body) || game.keys?.isOpen(body);
   return gone ? [] : [body];
 }

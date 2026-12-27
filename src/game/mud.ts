@@ -1,5 +1,6 @@
 import { FrictionJoint, Vec2 } from 'planck';
 import type { Body, CircleShape, Joint, PolygonShape, World } from 'planck';
+import { isGrain } from './grain';
 import { paceIn, weightIn } from './moon';
 import { areaOf, circle, clipToRect, convexHull } from './pond';
 import type { Rect, Vec } from './types';
@@ -185,7 +186,7 @@ export class Mud {
 
   private splat(body: Body, v: Vec2, [x0, y0, x1, y1]: number[]): void {
     const speed = v.length();
-    if (speed < SPLAT_MIN || this.time - (this.splatted.get(body) ?? -Infinity) < SPLAT_GAP) return;
+    if (speed < SPLAT_MIN || isGrain(body) || this.time - (this.splatted.get(body) ?? -Infinity) < SPLAT_GAP) return;
     this.splatted.set(body, this.time);
     this.splatCount++;
     const { reach } = this.outlineOf(body);

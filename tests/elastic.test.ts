@@ -300,7 +300,7 @@ describe('elastic together with other things', () => {
   });
 
   it('is told apart by name', () => {
-    expect(INK_IDS).toHaveLength(9);
+    expect(INK_IDS).toHaveLength(10);
     expect(INK_CHOICES.elastic.label).toBe('Elastic ink');
   });
 

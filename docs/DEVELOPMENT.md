@@ -38,10 +38,10 @@ Pages on each push. One-time setup: in the repository's **Settings > Pages**, se
 - **Sections:** the classic levels are grouped into Easy, Medium, Hard and Expert tiers, followed by one
   chapter per mechanic: Special inks, Farm hazards, Pins, Ink limit, Ink choice, Eggs, The pond, Rope, Magnets,
   Gates, Crates, Burrows, Honey ink, Conveyor belts, Windmills, Fire, Little followers, Eraser, Slingshot, Scissors, Mud and snow, House on wheels, Four seasons, Contraptions, Lifts, On the moon, Vanishing ink,
-  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells, Scales, Sunbeams, Tractor, Hush, Bubbles, Paint, Dominoes, Cannon, Little planets. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
+  Mirror, Fireworks, Breakables, Goat and crow, High water, Stamps, Circuits, Thunderstorm, Upside down, Mushrooms, One way only, Hatching, Bees, Mole and pig, Tilt, Vines, Gears, Elastic ink, Geysers, Popcorn, Sheepdog, Bells, Scales, Sunbeams, Tractor, Hush, Bubbles, Paint, Dominoes, Cannon, Little planets, Zip line, Hot air, Whirlwind, Grain, Glider ink, Keys and cages, Day and night, Jelly. County fair and Barnyard mix them, and At night puts out the lights. The last level of a chapter is a boss. Every section is open from the start; inside one, solving a level opens the next two, so one unsolved level can always be skipped.
 - **Undo** takes back the last shape, pin or Let go, as often as wanted, also after a loss but not after a win.
 - **Stars unlock the hen collection.** Breeds and hats open at set star totals and are worn everywhere.
-- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`9` pick an ink (where there is a choice), `←` and `→` tip the board (on tilt levels, for as long as they are held), `E` eraser (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
+- Keyboard: `Space` let go (pin levels), `U` or `Ctrl`/`Cmd`+`Z` undo, `R` restart, `H` hint, `1`-`9` and `0` pick an ink (where there is a choice), `←` and `→` tip the board (on tilt levels, for as long as they are held), `E` eraser (where there is one), `G` back to the last flag (on tall boards), `F` fast-forward (hold or tap),
   `[` and `]` previous and next level, `Esc` back to levels, `Enter` next level after a win.
 - The browser or Android back button returns from a level to the level list.
 - Sound effects are synthesised (no audio files). Music, sound effects, vibration and less movement each have a switch
@@ -522,6 +522,16 @@ The ninth ink, and a kind of rope (`src/game/elastic.ts`, on top of `rope.ts`). 
 - Cut, burnt or rubbed out it lets go and snaps back. It weighs half of what other ink does.
 - Tied to it, nothing fits down a burrow.
 
+### Glider ink
+
+The tenth ink, on key `0` (`src/game/glider.ts`). A line sails the way it was drawn, 2 m across for every 1 m down, sinking at 1.25 m/s whatever its length.
+
+- A load shares in that: the way across is 2 / (1 + load / own weight), and with more than twice its own weight on board it drops. Hens and balls sit still on it.
+- Bumping its nose into something fixed turns it round. Loose things it pushes.
+- Lying on something it is plain ink. It flies again when that is gone.
+- Dots, lines steeper than 60 degrees, lines whose ends are close together and whatever is wet, burnt or pinned don't fly. Wind lifts it for 8 s at most, so every flight ends.
+- The dots show the way of the empty line, as far as that can be known.
+
 ### Gears
 
 A box with `hub: { turn, opens }` is a hub (`src/game/gears.ts`). `turn` is how fast a motor turns it, in degrees a second, and 0 is a hub that turns freely.
@@ -670,6 +680,77 @@ A fixed ball with `planet` pulls whatever is loose towards its middle, inside a 
   and lifts take no notice of planets.
 - Arrows show the pull: one barb is less than 13, two less than 24, three more than that.
 
+### Zip line
+
+A post with `cable` holds a wire that ends at `to`, and a cup with `hangs` is a gondola that runs on it (`src/game/zip.ts`).
+
+- A joint holds the wheel on its line, so the gondola can be pushed along but not lifted off. It runs on wires and on anything drawn, rope included, and downhill from a degree or
+  two on. Drag grows with the square of its speed. Ice has a third of the drag, and honey holds the wheel fast.
+- Off a line, it takes hold of any within 0.35 m. At the end of one it goes on to the next within 0.35 m, or falls.
+- The gondola and all that is in it pass by the line it is on, the lines that meet that, and all posts and wires. Everything else stops it, even gates.
+- Each end of a wire is a hook. A drawn line that passes within 0.25 m stays on it and turns round it, and on two hooks it is as firm as the wire.
+
+### Hot-air balloon
+
+A cup with `soars` hangs under a balloon that rises while it is hot (`src/game/hotair.ts`).
+
+- `lift` is what it carries besides itself, in metres of plain line, with a hen as 4. Hot, it rises at 1 to 2 m/s. With too much on board it stays where it is.
+- Any flame under the cloth, from the iron tray above the basket down to 0.8 m below it, heats it, and a second of that is enough. Something solid in between keeps the heat away: ice
+  does, a plain line burns.
+- It stays hot for `cools` seconds, loses its lift over the last quarter of that, and sinks at less than 2 m/s. Water at the mouth of the cloth cools it at once.
+- A fire that has sent it up only holds it in the air afterwards, or it would bob up and down for ever.
+- Basket and cloth don't burn, and it always rights itself. Mushrooms, crows and bubble wands leave it alone.
+
+### Whirlwind
+
+A fixed box with `whirl` is a column of wind that goes to and fro between where it starts and `to`, at `speed` (`src/game/whirl.ts`).
+
+- It takes along whatever has its middle in the column and weighs no more than `lifts` metres of plain line. A hen is 4, an egg 2.4, a chick 1.8. What is tied, stuck or hinged
+  together weighs in as one, and there is no limit to the whole load.
+- It lets go only where it turns, and doesn't take a thing again before that has been out of the column.
+- Something loose and too heavy, or anything pinned or tied to something fixed, turns it round at once. Fixed things, gates, foxes and animals it blows past.
+- At speed 0 it never lets go.
+- After eight loaded trips without a new shape, or three empty ones, it no longer keeps the board from settling.
+
+### Grain
+
+A fixed box with `silo` pours `grains` grains from its lower end, one every `every` seconds (`src/game/grain.ts`). If a button has its name, it pours only while that is down.
+
+- Grains are bodies, but not pieces: they are in `game.silos.grains`, and **whatever goes by contacts** asks `isGrain(body)`. Four weigh as much as a metre of plain line, 16 as much as a hen.
+- They run off anything steeper than about 20 degrees and heap up on what is flatter. A gap of 0.4 m jams.
+- Grain is soft: it breaks nothing, and the pen, rope and honey take no notice of it.
+- The condition `filled` counts the grains that lie in a basket, a cart or a zone.
+- There are 120 on a board at most, which keeps a step under 1 ms, or 2 with rope. In free play the oldest go first.
+
+### Keys and cages
+
+A `key` opens every door (`locked`) and cage (`cage`) with its own sign at the first touch, from any side, and isn't used up (`src/game/keys.ts`). An open lock is gone, floor and
+all, and ropes tied to it come loose.
+
+- The four signs differ in shape and in colour. Gates have others.
+- Nothing can be drawn, tied or stamped inside a cage that is shut. Wind stays out, but a magnet pulls through the bars.
+- A long key has a ring with a real hole and a gap, to tie a rope to or to hook. A key is metal: magnets and crows like it, and power goes through it.
+- In a bubble or in a crow's claws a key opens nothing.
+
+### Day and night
+
+With `daynight`, day and night take turns from the first shape on (`src/game/daynight.ts`). It takes the place of `dark`.
+
+- A flower (`blooms`) is a shelf while it is open, by day or by night, and air while it is shut. It never pushes: if something is in the way, it waits.
+- A `firefly` lights whatever can burn, by night only. Water puts it out for good.
+- A fox sleeps by day, and is in the way like a stone. Whoever touches him at nightfall is caught.
+- Nothing else goes by the time of day. The sky turns a little before and after, but the change is at one moment, when the dial in the sun or moon has run out.
+- On a level without a clock it is always day, or with `dark` always night.
+
+### Jelly
+
+A loose piece with `jelly`, from 1 (firm) to 10 (soft), gives under a load (`src/game/jelly.ts`).
+
+- It is one stiff body whose contacts are springs, and gives by 30% of its shorter side at most. So it squeezes through a gap of 0.6 to 0.8 of its width, and further with a load on top.
+- It takes every knock: eggs land on it unharmed, and it breaks nothing. The firmest throws things back.
+- It melts within 7 s of a fire, and lets light through.
+- **`softContact.ts` uses what planck keeps to itself**, so planck is pinned to one version. After an upgrade, `tests/jelly.test.ts` tells whether that still holds.
+
 ### At night
 
 On a level with `dark: true` only what is near a light can be seen well. A light is a box with `lamp`, how far it reaches in metres, or
@@ -793,6 +874,14 @@ A page of figures, behind the sign in the top left corner of the barn (`src/stat
 - A try begins when things start to move. Undo goes on with the same try, and replays count for nothing.
 - **A new way to lose needs a line** in `CAUSES` (`store.ts`), `causeOf` (`visit.ts`), `CAUSE_TEXT` (`words.ts`) and `CAUSE_ART` (`pictures.tsx`), or it is "something else".
 
+### Search and favourites
+
+- The barn's sheet of all chapters has a field on top (`FindLevel.tsx`). What counts as a match, and what comes first, is in `src/game/findLevel.ts`. `/` opens the sheet with the field
+  focused. Choosing a level shows its stall and doesn't start it, and a filter that hides it gives way.
+- Hearts are kept as a list of level ids under `chicken-scratch.favourites.v1` (`src/game/favourites.ts`), and the save code carries them. Up to 36 of them hang on one shelf instead of
+  going chapter by chapter.
+- The heart sits in the goal's sign in place of a peg, so that nothing else moves. What isn't a level of the barn has none.
+
 ### Remix
 
 `src/editor/remix.ts` makes a copy of a solved level in My levels. It goes through the editor's checks and the link format, and only a copy that
@@ -883,6 +972,7 @@ src/
     daily/       the daily puzzle: its table, the twists, and which day it is
     solutions/   one known solution per level, for the hints and the tests
     whatsLeft.ts the level to continue with, and the barn's filters
+    findLevel.ts, favourites.ts  looking a level up by name or number, and the hearts
     chapterGroups.ts  the chapters sorted by subject, for the overview in the barn. A new chapter needs a place in it
     journey.ts, mechanics.ts  the road through some of the levels, and what is in a level
     neighbours.ts  the previous and next level, and whether they are open
@@ -921,7 +1011,7 @@ src/
     LevelSelect.tsx      the barn
     Daily.tsx, DailyScreen.tsx, useToday.ts  the daily puzzle's sign, its game screen, and the date
     Journey.tsx, JourneyScreen.tsx, JourneyScenery.tsx, journeyPath.ts  the journey: its sign, its road and where the stops are
-    ContinueSign.tsx, ChapterBar.tsx, LevelFilter.tsx  finding a level in the barn
+    ContinueSign.tsx, ChapterBar.tsx, FindLevel.tsx, LevelFilter.tsx  finding a level in the barn
     Henhouse.tsx         the hen collection
     Hen.tsx              pictures of hens outside the board
     Bonus.tsx            the extra challenge under the goal and on the win card

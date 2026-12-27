@@ -566,6 +566,12 @@ export const BONUSES: Record<string, Bonus> = {
   'hush-call': time(1.2),
   'hush-cart': ink(3),
   'hush-house': avoid('Don\u2019t let the hen touch the top right shelf.', touch('hen', 'landing')),
+  'keys-first': ink(3),
+  'keys-jail': circles,
+  'keys-well': ink(10),
+  'keys-nest': ink(8.6),
+  'keys-order': time(7.6),
+  'keys-keep': ink(11.6),
   // ---- little planets
   'planets-fall': avoid('Keep all your lines off the further peg.', touch(DRAWN, 'off')),
   'planets-stile': ink(0.7),
@@ -580,6 +586,62 @@ export const BONUSES: Record<string, Bonus> = {
   'cannon-baggage': ink(1.2),
   'cannon-relay': circles,
   'cannon-salute': time(14.8),
+
+  // ---- hot air
+  'hotair-off': straight,
+  'hotair-fuel': ink(6),
+  'hotair-wind': area('Draw only to the left of the hen.', 0, 0, 2.9, 14),
+  'hotair-lid': avoid('Keep all your lines off both stones on the right.', [touch(DRAWN, 'stone1'), touch(DRAWN, 'stone2')]),
+  'hotair-twins': ink(5.4),
+  'hotair-boss': ink(5.9),
+
+  // ---- zip line
+  'zip-gap': ink(2.9),
+  'zip-push': straight,
+  'zip-slack': straight,
+  'zip-egg': time(3.45),
+  'zip-change': ink(4.3),
+  'zip-boss': ink(7.8),
+
+  // ---- whirlwind
+  'whirl-ride': circles,
+  'whirl-turn': ink(6),
+  'whirl-reach': offTheFloor,
+  'whirl-stay': dots,
+  'whirl-egg': dots,
+  'whirl-boss': circles,
+
+  // ---- grain
+  'grain-chute': avoid('Don\u2019t touch the basket with anything you draw.', touch(DRAWN, 'cup')),
+  'grain-roof': offTheFloor,
+  'grain-press': straight,
+  'grain-turns': avoid('Fewer than 15 grains in the basket under the silo.', { type: 'filled', a: 'near', grains: 15 }),
+  'grain-weigh': ink(2.6),
+  'grain-harvest': ink(7.5),
+
+  // ---- day and night
+  'dusk-nodding-off': avoid('Don\u2019t let anything you draw touch the ledge.', touch(DRAWN, 'ledge')),
+  'dusk-early-bird': ink(1.6),
+  'dusk-sleeping-fox': avoid('Don\u2019t let anything you draw touch the fox.', touch(DRAWN, 'fox')),
+  'dusk-make-hay': ink(2.3),
+  'dusk-slow-fuse': ink(8.3),
+  'dusk-night-shift': time(17),
+
+  // ---- jelly
+  'jelly-landing': dots,
+  'jelly-breathe-in': circles,
+  'jelly-fill-the-gap': time(8.5),
+  'jelly-hop-over': ink(2.5),
+  'jelly-melting-moment': ink(7),
+  'jelly-proof-of-the-pudding': time(10),
+
+  // ---- glider ink
+  'glide-paper-round': ink(0.8),
+  'glide-air-mail': also('Bump into the right wall first.', touch(DRAWN, 'rightWall')),
+  'glide-carry-on': ink(4),
+  'glide-about-turn': also('Brush the roof on the way.', touch(DRAWN, 'roof')),
+  'glide-in-tow': ink(4.6),
+  'glide-wright-bird': time(13),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

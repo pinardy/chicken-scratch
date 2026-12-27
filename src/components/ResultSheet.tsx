@@ -48,6 +48,8 @@ interface ResultProps {
   level: LevelDef;
   result: Result;
   newBest: boolean;
+  /** To make the level a favourite, beside the heading. */
+  heart?: ReactNode;
   reward: Reward | null;
   bonus?: Bonus;
   /** Whether the player had the feather for it before this attempt. */
@@ -95,7 +97,7 @@ function Prize({ item }: { item: Item }) {
 }
 
 /** Shown over the board when the level is solved. */
-export function ResultSheet({ level, result, newBest, reward, bonus, hadFeather, note, extras, cheering, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
+export function ResultSheet({ level, result, newBest, heart, reward, bonus, hadFeather, note, extras, cheering, onRestart, onBack, backLabel = 'All levels', onNext }: ResultProps) {
   const prizeId = useId();
   const bonusId = useId();
   const outfit = useOutfit();
@@ -109,7 +111,10 @@ export function ResultSheet({ level, result, newBest, reward, bonus, hadFeather,
         ))}
         {result.stars === 3 && <HenPicture className="sheet-hen" outfit={outfit} size={50} />}
       </div>
-      <h2>{newBest ? 'New best' : 'Solved'}</h2>
+      <div className="sheet-heading">
+        <h2>{newBest ? 'New best' : 'Solved'}</h2>
+        {heart}
+      </div>
       <ul className="checks">
         <li className="ok">Goal reached</li>
         <li className={result.underShapes ? 'ok' : 'miss'}>

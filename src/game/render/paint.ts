@@ -8,6 +8,7 @@ import { STROKE_W } from '../stroke';
 import { turnOf } from '../turns';
 import type { PieceDef, Vec } from '../types';
 import { outlineOf } from './animals';
+import { jellyPath } from './jelly';
 import { piecePath } from './pieces';
 import { COLORS, INK_INSET, SH, TAU, trace } from './theme';
 
@@ -405,7 +406,8 @@ function coat(ctx: Ctx, game: Game, piece: PieceInstance, def: PieceDef, colour:
   if (isAnimal(s)) {
     ctx.beginPath();
     for (const part of outlineOf(game, piece)) trace(ctx, part);
-  } else piecePath(ctx, def);
+  } else if (def.jelly) jellyPath(ctx, def, game.jellies?.of(piece.body));
+  else piecePath(ctx, def);
   ctx.save();
   ctx.clip();
   ctx.globalAlpha = 0.62 * done;

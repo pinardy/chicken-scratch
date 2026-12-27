@@ -56,9 +56,9 @@ export function fieldAt(d: number, reach: number): number {
   return (1 - u * u * (3 - 2 * u)) * t * (2 - t);
 }
 
-/** Buckets, weights and cannonballs. They ignore `skin`. */
+/** Buckets, weights and cannonballs, which ignore `skin`, and keys. */
 function isMetal(def: PieceDef): boolean {
-  return Boolean(def.metal);
+  return Boolean(def.metal || def.key);
 }
 
 export class Magnets {

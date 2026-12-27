@@ -3,6 +3,7 @@ import type { Body, Contact, ContactImpulse, World } from 'planck';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
 import { EARTH } from './moon';
 import { planetAt, pullOn } from './planets';
+import { isSoft } from './softContact';
 import { turnOf } from './turns';
 import type { PieceDef, Vec } from './types';
 
@@ -19,6 +20,7 @@ import type { PieceDef, Vec } from './types';
  *  - Springy things (bouncy ink, a trampoline) halve it, which is worth four times the height.
  *  - Being jolted by what it lies on counts as well: a kick from a seesaw, or a crash landing in a cradle.
  *  - Honey takes all of it, also from what the egg is stuck to with it.
+ *  - So does jelly, whether the egg falls on it or it on the egg.
  *  - Weight does not. An egg can carry, or be squeezed by, as much as you like.
  * Knocks don't add up: an egg that has taken a hundred small ones is as good as new.
  */
@@ -88,6 +90,8 @@ export class Eggs {
   private readonly blows = new Map<Egg, Map<Body, Blow>>();
   /** What everything together did to each egg over the last few steps. See Blow. */
   private readonly recent = new Map<Egg, Array<{ push: Vec; net: Vec }>>();
+  /** What jelly did to each egg over as many steps, latest last: that doesn't hurt, but it is what something hard on the far side pushes back at. */
+  private readonly given = new Map<Egg, Vec[]>();
 
   constructor(
     private readonly world: World,
@@ -190,7 +194,10 @@ export class Eggs {
         const moved = sum(recent.map((r) => r.net));
         // `net` can only show that there was less of a jolt than it seems: an egg that is squeezed between
         // two things, or wedged at an angle and held by its grip, is pushed about without going anywhere.
-        feel(Math.min(Math.hypot(...pushed), Math.hypot(...moved)), pushed);
+        const given = this.given.get(egg);
+        if (given && given.push([0, 0]) > BLOW_STEPS + 1) given.shift();
+        const eased = given && sum(given);
+        feel(Math.min(Math.hypot(...less(pushed, eased)), Math.hypot(...less(moved, eased))), pushed);
       }
       if (!running || this.spill || knock <= egg.worst * egg.limit) continue;
       egg.worst = knock / egg.limit;
@@ -216,6 +223,13 @@ export class Eggs {
       if (!egg || this.soft?.(other)) continue;
       const k = readKnock(contact, impulse, this.closing.get(contact) ?? 0, isSpringy(contact, other, this.springs));
       if (!k) continue;
+      if (isSoft(contact)) {
+        if (!this.given.has(egg)) this.given.set(egg, [[0, 0]]);
+        const now = this.given.get(egg)!.at(-1)!;
+        now[0] += ((k.normal.x * k.push + k.normal.y * k.grip) * side) / egg.mass;
+        now[1] += ((k.normal.y * k.push - k.normal.x * k.grip) * side) / egg.mass;
+        continue;
+      }
       const { push, grip } = k;
       const share = 1 / egg.mass / k.bounce;
       let blows = this.blows.get(egg);
@@ -264,6 +278,14 @@ function massOf(body: Body): number {
     mass += data.mass;
   }
   return mass || 1;
+}
+
+/** What is left of one push where another works against it. That can take it away, but not add to it. */
+function less(push: Vec, other?: Vec): Vec {
+  const size = other ? other[0] ** 2 + other[1] ** 2 : 0;
+  if (!other || !size) return push;
+  const share = Math.min(1, Math.max(0, -(push[0] * other[0] + push[1] * other[1]) / size));
+  return [push[0] + share * other[0], push[1] + share * other[1]];
 }
 
 function sum(vs: Vec[]): Vec {

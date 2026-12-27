@@ -3,6 +3,7 @@ import type { Body, PolygonShape, RevoluteJoint } from 'planck';
 import { Stretch } from './elastic';
 import { DEG } from './geometry';
 import { takeAway } from './fire';
+import { MELTS, isJelly } from './jelly';
 import { isMudGrip } from './mud';
 import type { PieceDef, Vec } from './types';
 
@@ -18,6 +19,7 @@ import type { PieceDef, Vec } from './types';
  *    goes by where its sides were at first.
  *  - It shrinks towards the side it stands on. So what lies on top comes down with it, gently, until there is nothing left to hold it.
  *  - It floats, and water does it no harm.
+ *  - Jelly (jelly.ts) melts in the same way.
  */
 
 export const WARM = 0.5;
@@ -30,12 +32,17 @@ const DRIP = 0.55;
 /** How long the splash of the last of it can be seen (s). */
 export const PUDDLE_TIME = 0.7;
 
+/** Blocks of ice, and jelly. */
+export const meltsAway = (def?: PieceDef): boolean => Boolean(def && (def.melts || isJelly(def)));
+
 export interface Block {
   /** At its full size. */
   def: PieceDef;
   body: Body;
   /** `def` at the size it is now. A new object whenever that changes. */
   now: PieceDef;
+  /** How long it lasts there (s). */
+  lasts: number;
   /** How long it has been in the warmth (s). */
   thawed: number;
   /** It is melting right now. */
@@ -60,8 +67,9 @@ export class Ice {
     private readonly resized: (body: Body, outline: Vec[], share: Vec) => void,
   ) {
     for (const { def, body } of pieces) {
-      if (!def.melts || def.shape.kind !== 'box') continue;
-      const block: Block = { def, body, now: def, thawed: 0, melting: false, goneAt: null };
+      const lasts = def.melts ?? (isJelly(def) ? MELTS : 0);
+      if (!lasts || def.shape.kind !== 'box') continue;
+      const block: Block = { def, body, now: def, lasts, thawed: 0, melting: false, goneAt: null };
       this.blocks.push(block);
       this.byBody.set(body, block);
     }
@@ -97,10 +105,10 @@ export class Ice {
       const body = heir(was.body);
       const b = body && this.byBody.get(body);
       if (!b || b.def.shape.kind !== 'box' || was.thawed === 0) continue;
-      const share = was.thawed / was.def.melts!;
+      const share = was.thawed / was.lasts;
       const { w, h } = b.def.shape;
       const less = lossAfter(share, { w, h }) / (1 - lossAfter(share, { w: 1, h: 1 }));
-      b.thawed = share * b.def.melts!;
+      b.thawed = share * b.lasts;
       b.def = { ...b.def, shape: { kind: 'box', w: w + less, h: h + less } };
     }
   }
@@ -115,12 +123,12 @@ export class Ice {
   after(dt: number, isWarm: (body: Body, far: number) => boolean): void {
     this.time += dt;
     for (const b of this.blocks) {
-      b.melting = b.body.isActive() && isWarm(b.body, WARM + (b.def.shape.kind === 'box' ? lossAfter(b.thawed / b.def.melts!, b.def.shape) / 2 : 0));
+      b.melting = b.body.isActive() && isWarm(b.body, WARM + (b.def.shape.kind === 'box' ? lossAfter(b.thawed / b.lasts, b.def.shape) / 2 : 0));
       if (!b.melting) continue;
       const before = b.thawed;
       b.thawed += dt;
       if (Math.floor(b.thawed / DRIP) > Math.floor(before / DRIP)) this.drips++;
-      if (b.thawed < b.def.melts! - 1e-9) this.shrink(b);
+      if (b.thawed < b.lasts - 1e-9) this.shrink(b);
       else {
         b.melting = false;
         b.goneAt = this.time;
@@ -143,7 +151,7 @@ export class Ice {
   private shrink(b: Block): void {
     const { body, def } = b;
     if (def.shape.kind !== 'box' || b.now.shape.kind !== 'box') return;
-    const less = lossAfter(b.thawed / def.melts!, def.shape);
+    const less = lossAfter(b.thawed / b.lasts, def.shape);
     const [w, h] = [def.shape.w - less, def.shape.h - less];
     const share: Vec = [w / b.now.shape.w, h / b.now.shape.h];
     const angle = body.getAngle();
@@ -153,7 +161,9 @@ export class Ice {
     const place = new Vec2(x, y - deep(b.now.shape) + deep({ w, h }));
     b.now = { ...def, shape: { kind: 'box', w, h }, x: place.x, y: place.y, angle: angle / DEG };
     // The one shape it is made of. The engine reads its corners afresh every time, and only has to be told about the weight.
-    for (const v of (body.getFixtureList()!.getShape() as PolygonShape).m_vertices) v.set((Math.sign(v.x) * w) / 2, (Math.sign(v.y) * h) / 2);
+    const corners = (body.getFixtureList()!.getShape() as PolygonShape).m_vertices;
+    if (def.jelly) for (const v of corners) v.set(v.x * share[0], v.y * share[1]);
+    else for (const v of corners) v.set((Math.sign(v.x) * w) / 2, (Math.sign(v.y) * h) / 2);
     for (let j = body.getJointList(); j; j = j.next ?? null) {
       const joint = j.joint as RevoluteJoint;
       if (isMudGrip(joint) || (joint.getType() !== ('revolute-joint' as string) && joint.getType() !== Stretch.TYPE)) continue;
@@ -169,6 +179,8 @@ export class Ice {
 }
 
 /** What a screen reader is told about them. */
-export function describeIce({ blocks }: Ice): string {
+export function describeIce(ice: Ice): string {
+  const blocks = ice.blocks.filter((b) => b.def.melts);
+  if (!blocks.length) return '';
   return `${blocks.length === 1 ? 'There is a block of ice on the board. It is slippery, and melts' : `There are ${blocks.length} blocks of ice on the board. They are slippery, and melt`} close to a fire.`;
 }

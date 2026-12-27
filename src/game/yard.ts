@@ -73,6 +73,8 @@ export interface Fox {
   round?: Round | null;
   /** `nerve` only. */
   scare: Scare | null;
+  /** By day, on levels where day and night take turns (daynight.ts). */
+  asleep?: boolean;
 }
 
 interface Landing {
@@ -84,7 +86,7 @@ interface Landing {
 
 /** Hens and chicks are what the fox is after. A ball with no skin is a hen, unless it is made of iron or fire. */
 function isBird(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && ['hen', 'chick'].includes(def.skin ?? 'hen');
+  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && !def.key && !def.firefly && ['hen', 'chick'].includes(def.skin ?? 'hen');
 }
 
 /** Fan, trampoline or fox. They are painted by render/yard.ts instead of the usual piece painters. */
@@ -157,7 +159,16 @@ export class Yard {
 
   /** True if anything here keeps moving by itself while an attempt runs. */
   get patrolled(): boolean {
-    return this.foxes.some((f) => f.def.patrol && !f.scare?.fled);
+    return this.foxes.some((f) => f.def.patrol && !f.scare?.fled && !f.asleep);
+  }
+
+  /** The foxes go to sleep where they are, or wake up and get whoever leans on them (daynight.ts). */
+  sleep(asleep: boolean): void {
+    for (const f of this.foxes) {
+      f.asleep = asleep;
+      if (asleep || f.scare?.fled) continue;
+      for (let e = f.body.getContactList(); e; e = e.next ?? null) if (e.other && e.contact.isTouching()) this.caught ??= this.birds.get(e.other) ?? null;
+    }
   }
 
   /** Was this a fox, who has run off for good? Nothing is true of him then. */
@@ -180,7 +191,8 @@ export class Yard {
     this.nerves?.before(dt);
     for (const f of this.foxes) {
       if (!f.def.patrol || f.scare?.fled) continue;
-      if (running && f.round) this.circle(f, f.round, dt);
+      if (f.asleep && !f.hop) lieStill(f.body);
+      else if (running && f.round) this.circle(f, f.round, dt);
       else if (running || f.hop) this.walk(f, dt);
       else {
         f.body.setLinearVelocity(new Vec2(0, 0));
@@ -285,7 +297,7 @@ export class Yard {
     const a = fa.getBody();
     const b = fb.getBody();
     for (const [me, other] of [[a, b], [b, a]]) {
-      if (this.foxes.some((f) => f.body === me)) this.caught ??= this.birds.get(other) ?? null;
+      if (this.foxes.some((f) => f.body === me && !f.asleep)) this.caught ??= this.birds.get(other) ?? null;
       const tramp = this.trampolines.find((t) => t.body === me);
       if (!tramp || !other.isDynamic()) continue;
       const m = contact.getWorldManifold(null);
@@ -414,6 +426,11 @@ export class Yard {
     }
     return this.gates.some((g) => meets(f, g.body));
   }
+}
+
+function lieStill(body: Body): void {
+  body.setLinearVelocity(new Vec2(0, 0));
+  body.setAngularVelocity(0);
 }
 
 function noseOf({ def: { shape }, body, dir }: Fox): Vec {

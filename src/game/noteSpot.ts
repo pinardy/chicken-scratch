@@ -1,5 +1,7 @@
 import { AABB, Vec2 } from 'planck';
 import type { Game } from './engine';
+import { sunOf } from './render/backdrop';
+import { DIAL } from './render/daynight';
 import { BADGE, badgeAt } from './storm';
 import { BOARD_H } from './types';
 
@@ -30,6 +32,10 @@ export function clearTop(game: Game, centre: number, { top, w, h }: Note, low = 
   if (game.storm?.peak) {
     const [x, y] = badgeAt(game.storm.peak.at, low);
     boxes.push(new AABB(new Vec2(x - BADGE, y - BADGE), new Vec2(x + BADGE, y + BADGE)));
+  }
+  if (game.daynight?.turns) {
+    const [x, y] = sunOf(game.level);
+    boxes.push(new AABB(new Vec2(x - DIAL, y + low - DIAL), new Vec2(x + DIAL, y + low + DIAL)));
   }
   const covers = (y: number) =>
     boxes.reduce((sum, { lowerBound: a, upperBound: b }) => {

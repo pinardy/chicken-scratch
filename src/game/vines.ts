@@ -6,6 +6,7 @@ import type { DrawnShape, Pin } from './engine';
 import { FUSE_SPEED, SPOT_BURN } from './fire';
 import { dist, lerp, pathLength, turnAngle } from './geometry';
 import type { Geysers } from './geyser';
+import { isGrain } from './grain';
 import type { Honey } from './honey';
 import { heldTo, undoJoint } from './joints';
 import type { Ropes } from './rope';
@@ -109,7 +110,7 @@ interface Board {
 }
 
 /** What a vine can't hold on to, apart from what is slippery or on the move. */
-const isNoHold = (def: PieceDef): boolean => !['box', 'poly', 'cup', 'plank'].includes(def.shape.kind) || isSlick(def) || Boolean(def.fire);
+const isNoHold = (def: PieceDef): boolean => !['box', 'poly', 'cup', 'plank'].includes(def.shape.kind) || isSlick(def) || Boolean(def.fire || def.blooms);
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 0.9, h: 0.7 });
 const inside = ([x, y]: Vec, r: Rect) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
@@ -412,7 +413,7 @@ export class Vines {
     const out: Solid[] = [];
     this.board.world.queryAABB(new AABB(new Vec2(x - reach, y - reach), new Vec2(x + reach, y + reach)), (f) => {
       const body = f.getBody();
-      if (f.isSensor() || !body.isActive()) return true;
+      if (f.isSensor() || !body.isActive() || isGrain(body)) return true;
       const pot = body === v.body;
       // Its own stem is seen to by itself (see `stem` in climb.ts).
       if (pot && f.getNext()) return true;

@@ -17,6 +17,7 @@ import { Circuits, isElectric } from './circuits';
 import { holds } from './conditions';
 import { Crates } from './crates';
 import { Crows } from './crow';
+import { DayNight, goesByTheSun } from './daynight';
 import { Dominoes, isDomino } from './dominoes';
 import { Eggs } from './eggs';
 import { DRAWN as FRESH } from './elastic';
@@ -29,17 +30,22 @@ import { Gates, cutAtGates, isGatePiece } from './gates';
 import { Gears, isHub } from './gears';
 import { clampToBoard, dist, lerp, nearestOnPath, pathLength, segmentHitsRect, simplify } from './geometry';
 import { Geysers } from './geyser';
+import { Gliders } from './glider';
 import { Goats } from './goat';
 import { Hatching, hatches } from './hatching';
+import { Silos, isGrain } from './grain';
 import { Herd, isHerder } from './herd';
 import { Hush } from './hush';
 import { HONEY_ROUNDS, Honey, type Spot } from './honey';
+import { Airships, isAirship } from './hotair';
 import { InkPot } from './inkPot';
+import { Jellies, isJelly } from './jelly';
 import { INK_CHOICES, isRope, springOf } from './inks';
+import { Keys, isKeyPiece } from './keys';
 import { LIFT_ROUNDS, Lifts } from './lifts';
 import { shuns } from './lights';
 import { Magnets } from './magnets';
-import { Ice } from './melt';
+import { Ice, meltsAway } from './melt';
 import { Mills, cutAtMills, isMill } from './mills';
 import { Mirror, across, reflect } from './mirror';
 import { Moles } from './mole';
@@ -80,7 +86,9 @@ import { Upside } from './upside';
 import { Turnstiles, isTurnstile } from './turnstile';
 import { Vanish } from './vanish';
 import { Vines } from './vines';
+import { Whirls } from './whirl';
 import { Yard, isYardPiece } from './yard';
+import { Zip, isHook, isZip } from './zip';
 
 /** Pointer samples closer than this to the previous one are ignored. */
 const MIN_STEP = 0.1;
@@ -280,6 +288,8 @@ export class Game {
   readonly eraser: Eraser | null;
   /** Vanishing ink, on levels that offer it. */
   readonly vanish: Vanish | null;
+  /** Glider ink, on levels that offer it. */
+  readonly gliders: Gliders | null;
   /** Ready-made shapes, on levels where those take the place of drawing. */
   readonly stamps: Stamps | null;
   /** The mirror down the middle, on levels that have one. */
@@ -304,6 +314,8 @@ export class Game {
   readonly geysers: Geysers | null;
   /** Bubble wands and what they have blown, on levels that have them. */
   readonly bubbles: Bubbles | null;
+  /** Whirlwinds, on levels that have them. */
+  readonly whirls: Whirls | null;
   /** Pigs, on levels that have them. */
   readonly pigs: Pigs | null;
   /** Sheepdogs and sheep, on levels that have them. */
@@ -314,14 +326,26 @@ export class Game {
   readonly vines: Vines | null;
   /** Watering cans, on levels that have them. */
   readonly cans: Cans | null;
+  /** Silos and their grain, on levels that have them. */
+  readonly silos: Silos | null;
   /** Which way is down, on levels where the board can be tipped. */
   readonly tilt: Tilt | null;
+  /** Blocks of jelly, on levels that have them. */
+  readonly jellies: Jellies | null;
   /** Mushrooms that shrink and grow things, on levels that have them. */
   readonly mushrooms: Mushrooms | null;
   /** Kernels of popcorn, on levels that have them. */
   readonly popcorn: Popcorn | null;
   /** Spotlights and sunflower buds, on levels that have them. */
   readonly beams: Beams | null;
+  /** Hot-air balloons, on levels that have them. */
+  readonly airships: Airships | null;
+  /** Zip lines and gondolas, on levels that have them. */
+  readonly zip: Zip | null;
+  /** Keys, and the doors and cages they open, on levels that have them. */
+  readonly keys: Keys | null;
+  /** The time of day, on levels where anything goes by it. */
+  readonly daynight: DayNight | null;
   /** Checkpoints, on levels that have them. */
   readonly flags: Flags | null;
   /** Watches the extra challenge, on levels that have one. */
@@ -348,6 +372,7 @@ export class Game {
     this.picked = this.strokeInk = this.inks[0];
     this.softenLandings();
     // Before anybody makes a list of what there is on the board: their beams and pans are bodies that are no pieces.
+    this.jellies = level.pieces.some(isJelly) ? new Jellies(this.world, this.pieces) : null;
     this.scales = level.pieces.some((p) => p.scale) ? new Scales(this) : null;
     // Ahead of whatever else listens to contacts, so that they can tell which ones count for nothing.
     this.oneways = level.pieces.some(isOneway) ? new Oneways(this.world, this.pieces) : null;
@@ -388,15 +413,16 @@ export class Game {
     this.turnstiles = level.pieces.some(isTurnstile) ? new Turnstiles(this.world, this.byId.get('floor')!, this.pieces) : null;
     const foxes = new Set(this.pieces.filter((p) => p.def.shape.kind === 'fox' || p.def.shape.kind === 'crow').map((p) => p.body));
     this.ropes = this.inks.includes('rope') || this.inks.includes('elastic')
-      ? new Ropes(this.world, (body, at) => !foxes.has(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
+      ? new Ropes(this.world, (body, at) => !foxes.has(body) && !isGrain(body) && !this.inNoDraw(at), (at) => this.pointClear(at))
       : null;
     this.honey = this.inks.includes('honey') ? new Honey(this.world, foxes, (at) => this.inNoDraw(at), (at) => this.pointClear(at)) : null;
     for (const p of this.pieces) if (isSlick(p.def)) this.honey?.know(p.body, 'ice');
-    if (this.eggs && (this.honey || level.pieces.some(isCorn))) this.eggs.soft = (body) => Boolean(this.honey?.has(body) || this.popcorn?.isPopped(body));
+    if (this.eggs && (this.honey || level.pieces.some(isCorn) || level.pieces.some((p) => p.silo))) this.eggs.soft = (body) => Boolean(this.honey?.has(body) || this.popcorn?.isPopped(body) || isGrain(body));
     this.slings = level.pieces.some((p) => p.sling) ? new Slings(this.world, this.pieces, (body) => (this.honey ? this.honey.clump(body) : [body])) : null;
-    this.stamps = level.stamps?.length ? new Stamps(level.stamps, this.world, this.height, level.noDraw ?? [], (f) => this.blocksInk(f), this.mirror) : null;
+    this.stamps = level.stamps?.length ? new Stamps(level.stamps, this.world, this.height, level.noDraw ?? [], (f) => this.blocksInk(f), this.mirror, (p) => Boolean(this.keys?.shuts(p))) : null;
     this.eraser = level.erasers ? new Eraser(level.erasers) : null;
     this.vanish = this.inks.includes('vanish') ? new Vanish(this) : null;
+    this.gliders = this.inks.includes('glider') ? new Gliders(this) : null;
     this.snow = level.pieces.some(isSnowball)
       ? new Snow(this.pieces, (body, r) => {
           this.pond?.resize(body, r);
@@ -405,12 +431,13 @@ export class Game {
       : null;
     this.rockets = level.pieces.some((p) => p.rocket) ? new Rockets(this.world, this.pieces, this.pond, this.height) : null;
     // In free play a fire can be gone, and what it lit still be burning.
-    this.fires = level.free || level.storm || level.pieces.some((p) => p.fire) ? new Fires(this) : null;
-    this.ice = level.pieces.some((p) => p.melts)
+    this.fires = level.free || level.storm || level.pieces.some((p) => p.fire || p.firefly) ? new Fires(this) : null;
+    this.ice = level.pieces.some(meltsAway)
       ? new Ice(this.pieces, (body, outline, share) => {
           this.pond?.resize(body, outline);
           this.burrows?.resized(body);
           this.mud?.resized(body);
+          this.jellies?.resized(body, share);
           this.ropes?.shrink(body, share);
         })
       : null;
@@ -434,12 +461,18 @@ export class Game {
     this.hush = level.pieces.some(isAsleep) ? new Hush(this) : null;
     this.vines = level.pieces.some((p) => p.vine) ? new Vines(this) : null;
     this.cans = level.pieces.some((p) => p.pours) ? new Cans(this) : null;
+    this.silos = level.pieces.some((p) => p.silo) ? new Silos(this) : null;
     this.tilt = level.tilt ? new Tilt(this.world, level.tilt) : null;
     this.mushrooms = level.pieces.some(isPatch) ? new Mushrooms(this) : null;
     this.popcorn = level.pieces.some(isCorn) ? new Popcorn(this) : null;
     this.beams = level.pieces.some((p) => p.beam || p.bud) ? new Beams(this) : null;
     this.bubbles = level.pieces.some((p) => p.wand) ? new Bubbles(this) : null;
+    this.whirls = level.pieces.some((p) => p.whirl) ? new Whirls(this) : null;
     if (this.bubbles && this.pond) this.pond.dry = (body) => this.bubbles!.holds(body);
+    this.airships = level.pieces.some(isAirship) ? new Airships(this) : null;
+    this.zip = level.pieces.some(isZip) ? new Zip(this) : null;
+    this.keys = level.pieces.some(isKeyPiece) ? new Keys(this) : null;
+    this.daynight = goesByTheSun(level) ? new DayNight(this) : null;
     this.flags = level.checkpoints?.length ? new Flags(level, this.pieces) : null;
     this.bonus = level.bonus ? new BonusTracker(level.bonus) : null;
     this.paint?.look();
@@ -655,7 +688,9 @@ export class Game {
     if (this.stamps) return off === line ? line : null;
     if (!off) return null;
     // A gate may have slid across it. A rope may touch one: it can be tied to it.
-    const past = this.gates ? cutAtGates(off, this.gates.gates, half) : off;
+    // So may a flower have opened there.
+    const barred = [...(this.gates?.gates ?? []), ...(this.daynight?.blooms.filter((b) => b.open) ?? [])];
+    const past = barred.length ? cutAtGates(off, barred, half) : off;
     // And so may the sail of a mill, or the arm of a turnstile.
     const turning = [...(this.mills?.mills ?? []), ...(this.turnstiles?.turnstiles ?? [])];
     return past && turning.length ? cutAtMills(past, turning, half) : past;
@@ -670,6 +705,7 @@ export class Game {
     if (copied) this.honey?.know(body, ink);
     else this.honey?.add(body, points, half, ink);
     if (this.status === 'ready') this.circuits?.look();
+    if (!copied) this.zip?.addDrawn(this.drawn[this.drawn.length - 1]);
   }
 
   private addRope(ropes: Ropes, line: Vec[], ink: InkChoice): void {
@@ -680,6 +716,7 @@ export class Game {
     for (const { body: link, a, b } of rope.links) this.pond?.addDrawn(link, [lerp(a, b, 0.3), lerp(a, b, 0.7)], HALF, ink);
     const points = line.map(([x, y]): Vec => [x - at[0], y - at[1]]);
     this.drawn.push({ body, points, ink, prev: poseOf(body), links: rope.links.map((l) => l.body), rope });
+    this.zip?.addDrawn(this.drawn[this.drawn.length - 1]);
   }
 
   /** Rope, if that is what the line in progress is, or elastic. */
@@ -754,7 +791,7 @@ export class Game {
 
   /** Whether a line has to stop at this. */
   protected blocksInk(f: Fixture): boolean {
-    return !f.isSensor() && !this.tractors?.letsPen(f.getBody());
+    return !f.isSensor() && !isHook(f) && !isGrain(f.getBody()) && !this.tractors?.letsPen(f.getBody());
   }
 
   private pointClear(p: Vec): boolean {
@@ -812,9 +849,10 @@ export class Game {
   }
 
   private inNoDraw(p: Vec): boolean {
-    return !this.mirror?.beyond && (this.level.noDraw ?? []).some(
+    // A cage keeps the pen out as well, and the reflection with it.
+    return this.keys?.shuts(p) || (!this.mirror?.beyond && (this.level.noDraw ?? []).some(
       (r) => p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.h,
-    );
+    ));
   }
 
   // ----------------------------------------------------------------- pins
@@ -988,10 +1026,12 @@ export class Game {
     if (this.status === 'ready') return this.tilt?.idle();
     this.tilt?.before();
     this.vanish?.before(STEP, this.status === 'running');
+    this.daynight?.before(this.status === 'running');
     // First of all, so that nothing is seen to fly across the board from one end to the other.
-    this.burrows?.before(STEP, this.pieces, this.drawn);
+    this.burrows?.before(STEP, this.pieces, this.drawn, this.silos?.grains ?? []);
     for (const p of this.pieces) if (!p.body.isStatic()) copyPose(p.body, p.prev);
     for (const d of this.drawn) copyPose(d.body, d.prev);
+    this.silos?.before(this.status === 'running');
     const clump = this.honey ? (body: Body) => this.honey!.clump(body) : undefined;
     const round = this.ropes ? STEP / SUBSTEPS : STEP;
     this.upside?.before();
@@ -999,9 +1039,9 @@ export class Game {
     this.gates?.before(STEP, (gate, body) => Boolean(this.ropes?.hangsFrom(body, gate)), clump);
     this.belts?.before(STEP, round);
     // Sails change what the wind gets to, and keep things that touch them awake.
-    this.yard?.before(STEP, this.status === 'running', !this.mills && !this.geysers && !this.bubbles && !this.isMoving());
+    this.yard?.before(STEP, this.status === 'running', !this.mills && !this.geysers && !this.bubbles && !this.whirls && !this.isMoving());
     this.flood?.before(STEP, this.status === 'running');
-    this.pond?.before(STEP, !this.mills && !this.geysers && !this.bubbles && !this.isMoving());
+    this.pond?.before(STEP, !this.mills && !this.geysers && !this.bubbles && !this.whirls && !this.isMoving());
     this.mud?.before(STEP);
     this.magnets?.before(STEP);
     this.rockets?.before(STEP, (body) => this.fires?.melt(body));
@@ -1023,7 +1063,11 @@ export class Game {
     this.crows?.before(STEP, this.status === 'running');
     this.bees?.before(STEP, this.status === 'running');
     this.bubbles?.before(STEP, this.status === 'running');
+    this.airships?.before(STEP);
+    this.gliders?.before(STEP);
+    this.whirls?.before(STEP, this.status === 'running');
     this.cannons?.before(STEP);
+    this.zip?.before(STEP);
     if (this.ropes) this.ropes.step(STEP);
     else if (this.honey?.welds.length) this.world.step(STEP, ...HONEY_ROUNDS);
     else if (this.lifts) this.world.step(STEP, ...LIFT_ROUNDS);
@@ -1031,7 +1075,7 @@ export class Game {
     if (this.stroke && this.stroke.length > 1) this.roping?.follow(this.stroke);
     this.honey?.after();
     this.yard?.after(clump);
-    this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf).filter((b) => !this.gears?.isKeptGoing(b))]);
+    this.mills?.after(STEP, this.status === 'running', [...this.pieces.map((p) => p.body), ...this.drawn.flatMap(bodiesOf).filter((b) => !this.gears?.isKeptGoing(b)), ...(this.silos?.grains ?? []).map((g) => g.body)]);
     this.gears?.after(STEP);
     this.tractors?.after(STEP, this.status === 'running');
     this.turnstiles?.after();
@@ -1052,12 +1096,14 @@ export class Game {
     // Crates break before eggs, so that a spill never lands on one that has gone, and not after: it may lie on one.
     if (!this.eggs?.spill) this.crates?.after();
     if (!this.eggs?.spill) this.fires?.after(STEP, this.status === 'running');
+    this.silos?.after();
     this.cans?.after(STEP, this.status === 'running');
     this.vines?.after(STEP, this.status === 'running');
     this.eggs?.after(STEP, this.status === 'running');
     this.hatching?.after(STEP, this.status === 'running' && !this.fires?.scorched);
     this.lifts?.after(STEP);
     this.scales?.after(STEP, round);
+    this.zip?.after(STEP);
     this.snips?.after(this.status === 'running');
     this.storm?.after(STEP, this.status === 'running');
     this.bells?.after(STEP, this.status === 'running');
@@ -1066,15 +1112,18 @@ export class Game {
     this.snow?.after(STEP, (body) => this.fires?.melt(body));
     this.ice?.after(STEP, (body, far) => Boolean(this.fires?.warms(body, far) || this.rockets?.warms(body, far) || this.geysers?.wets(body) || this.beams?.warms(body)));
     this.mushrooms?.after(STEP);
+    this.jellies?.after(STEP);
     this.popcorn?.after(STEP, this.status === 'running');
     this.paint?.after(STEP);
+    this.keys?.after(STEP);
     // After whatever else can be loud.
     this.hush?.after(STEP, this.status === 'running');
+    this.daynight?.after(this.status === 'running');
     this.flags?.after(STEP, this.status === 'running');
     this.releaseDrifters();
     if (this.status !== 'running') return;
     this.time += STEP;
-    this.settledFor = (this.isMoving() && !this.belts?.idle) || this.vanish?.pending ? 0 : this.settledFor + STEP;
+    this.settledFor = (this.isMoving() && !this.belts?.idle) || this.vanish?.pending || this.daynight?.busy ? 0 : this.settledFor + STEP;
     this.bonus?.step(this);
     if (this.level.free) return;
 
@@ -1108,28 +1157,29 @@ export class Game {
 
   /** True if something here keeps moving by itself while an attempt runs, however still the rest of the board is. */
   get restless(): boolean {
-    return this.pacing || this.geysers !== null || this.bubbles !== null;
+    return this.pacing || this.geysers !== null || this.bubbles !== null || Boolean(this.daynight?.turns);
   }
 
   /** The same, but only while there is something to see of it. */
   get pacing(): boolean {
-    return Boolean(this.geysers?.showing || this.geysers?.stale || this.bubbles?.showing || this.bubbles?.stale || this.yard?.patrolled || this.mills?.mills.some((m) => !m.off) || this.gears?.driving || this.snips || this.storm || this.moles);
+    return Boolean(this.geysers?.showing || this.geysers?.stale || this.bubbles?.showing || this.bubbles?.stale || this.yard?.patrolled || this.whirls?.roving || this.mills?.mills.some((m) => !m.off) || this.gears?.driving || this.snips || this.storm || this.moles);
   }
 
   /** True while something is under way that is not a body on the move. */
   private get busy(): boolean {
-    return Boolean(this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.scales?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.beams?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.cannons?.busy || this.flood?.busy || this.storm?.busy)) || this.bubbles?.busy || this.hush?.busy);
+    return Boolean(this.jellies?.busy || this.silos?.busy || this.airships?.busy || this.tilt?.turning || this.gates?.busy || this.belts?.turning || this.fires?.busy || this.rockets?.busy || this.snow?.melting || this.ice?.melting || this.mushrooms?.busy || this.popcorn?.busy || this.mud?.splatting || this.yard?.busy || this.lifts?.busy || this.scales?.busy || this.goats?.busy || this.crows?.busy || this.hatching?.busy || this.bees?.busy || this.bells?.busy || this.geysers?.busy || this.pigs?.busy || this.herd?.busy || this.vines?.busy || this.cans?.busy || this.beams?.busy || this.flood?.fleeing || this.circuits?.busy || (this.status === 'running' && (this.snips?.busy || this.moles?.busy || this.cannons?.busy || this.flood?.busy || this.storm?.busy || this.daynight?.busy)) || this.bubbles?.busy || this.whirls?.busy || this.hush?.busy);
   }
 
   /** True while anything on the board is still in motion, other than what always is (see `restless`). */
   isMoving(): boolean {
     const running = this.status === 'running';
     if (running && this.tractors?.busy) return true;
-    if (running && (this.mills?.idle || this.geysers?.stale || this.bubbles?.stale)) return this.busy;
+    if (running && (this.mills?.idle || this.geysers?.stale || this.bubbles?.stale || this.whirls?.stale)) return this.busy;
     // Static bodies (fixed pieces, stars) always report awake, so only dynamic ones count.
     // Nor do smashed crates: wind letting go of one wakes it, and off the board nothing sends it back to sleep.
-    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive() && !(running && isMill(p.def))) return true;
-    for (const d of this.drawn) if (!d.gone && bodiesOf(d).some((b) => b.isAwake())) return true;
+    for (const p of this.pieces) if (p.body.isDynamic() && p.body.isAwake() && p.body.isActive() && !(running && isMill(p.def)) && !this.whirls?.hangs(p.body)) return true;
+    for (const d of this.drawn) if (!d.gone && bodiesOf(d).some((b) => b.isAwake() && !this.whirls?.hangs(b))) return true;
+    if (this.silos?.running) return true;
     return this.busy;
   }
 

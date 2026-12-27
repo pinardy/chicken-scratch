@@ -6,6 +6,7 @@ import type { Followers } from './followers';
 import type { Herd } from './herd';
 import { FLIGHT } from './foxes';
 import { dist, nearestOnPath } from './geometry';
+import { isGrain } from './grain';
 import { closingSpeed } from './knocks';
 import { paceIn } from './moon';
 import type { Pond } from './pond';
@@ -95,7 +96,7 @@ interface Board {
   readonly level: { free?: boolean };
 }
 
-const isBird = ({ shape, metal, fire, planet, skin = 'hen' }: PieceDef) => shape.kind === 'ball' && !metal && !fire && !planet && (skin === 'hen' || skin === 'chick');
+const isBird = ({ shape, metal, fire, planet, key, firefly, skin = 'hen' }: PieceDef) => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && (skin === 'hen' || skin === 'chick');
 
 export class Bees {
   readonly hives: Hive[] = [];
@@ -190,6 +191,7 @@ export class Bees {
     const [fa, fb] = [contact.getFixtureA(), contact.getFixtureB()];
     if (fa.isSensor() || fb.isSensor()) return;
     const [a, b] = [fa.getBody(), fb.getBody()];
+    if (isGrain(a) || isGrain(b)) return;
     // What already lies against the hive passes a knock on.
     const hive = this.hives.find((h) => h.mood === 'home' && [a, b].some((x) => x === h.body || (x.isDynamic() && touches(x, h.body))));
     if (!hive || ![a, b].some((x) => x !== hive.body && x.isDynamic())) return;

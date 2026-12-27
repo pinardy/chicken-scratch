@@ -4,8 +4,10 @@ import { facing } from './animals';
 import { HEN } from './crates';
 import type { Eggs } from './eggs';
 import type { Flood } from './flood';
+import { isGrain } from './grain';
 import { isMudGrip } from './mud';
 import type { PieceDef, Vec } from './types';
+import { isTrolley } from './zip';
 
 /**
  * The goat. The engine calls `after` once a physics step is done; levels without a goat never create a Goats at all.
@@ -193,6 +195,7 @@ export class Goats {
 
   /** What has to move for this to move. Null if he can't, or won't, shift it. */
   private loadOf(body: Body): Body[] | null {
+    if (isGrain(body)) return null;
     const { honey, drawn } = this.board;
     const all = honey ? honey.clump(body) : [body];
     if (!all) return null;
@@ -200,7 +203,7 @@ export class Goats {
     for (const b of all) {
       mass += b.getMass();
       if (drawn.some((d) => d.rope && d.links?.includes(b))) return null;
-      for (let j = b.getJointList(); j; j = j.next ?? null) if (j.other && !j.other.isDynamic() && !isMudGrip(j.joint!)) return null;
+      for (let j = b.getJointList(); j; j = j.next ?? null) if (j.other && !j.other.isDynamic() && !isMudGrip(j.joint!) && !isTrolley(j.joint!)) return null;
     }
     return mass <= MOST_HENS * HEN ? all : null;
   }

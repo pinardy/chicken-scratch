@@ -219,6 +219,11 @@ export const sfx = {
     hush(0, 0.12, 520, 0.12 + 0.16 * size, 0.7);
     note(170, 0.01, 0.16, 'sine', 0.06 + 0.08 * size, 60);
   },
+  /** Something lands on jelly: a round, soft blup that bends down and back up. `size` is 0..1. */
+  plop(size: number): void {
+    note(230 - 70 * size, 0, 0.11, 'sine', 0.06 + 0.09 * size, 95);
+    note(120, 0.07, 0.16, 'sine', 0.04 + 0.05 * size, 250 - 60 * size);
+  },
   /** A snowball rolls on and gets bigger: a short crunch underneath it. */
   crunch(): void {
     hush(0, 0.09, 2300, 0.05, 1.2);
@@ -438,6 +443,20 @@ export const sfx = {
     note(74, 0.02, 0.7, 'triangle', 0.18, 38);
     buzz([35, 40, 60]);
   },
+  /** Night falls: two crickets, one further away than the other. */
+  crickets(): void {
+    for (const [at, freq, peak] of [[0, 4300, 0.035], [0.34, 3900, 0.018], [0.68, 4300, 0.03]]) {
+      for (let i = 0; i < 4; i++) note(freq, at + i * 0.045, 0.034, 'triangle', peak);
+    }
+  },
+  /** The sun comes up, and somewhere behind the barn the cock knows it first. */
+  cockcrow(): void {
+    note(520, 0, 0.12, 'sawtooth', 0.028, 660);
+    note(700, 0.15, 0.11, 'sawtooth', 0.03, 780);
+    note(790, 0.29, 0.2, 'sawtooth', 0.034, 990);
+    note(990, 0.48, 0.42, 'sawtooth', 0.03, 610);
+    hush(0.29, 0.5, 1900, 0.012, 2);
+  },
   /** Scissors are about to snap: two tiny ticks, for those who listen for them. */
   tick(): void {
     note(1900, 0, 0.025, 'triangle', 0.02, 1500);
@@ -474,6 +493,11 @@ export const sfx = {
     note(240, at + 0.13, 0.09, 'sine', 0.1, 130);
     note(1318.51, at + 0.2, 0.12, 'triangle', 0.05);
     note(1760, at + 0.29, 0.2, 'sine', 0.045);
+  },
+  /** A level is made a favourite: two soft beats. */
+  heart(): void {
+    note(294, 0, 0.09, 'sine', 0.13, 262);
+    note(392, 0.13, 0.17, 'sine', 0.12, 349);
   },
   /** Something else has been set off in a chain reaction: higher the further down the chain it is, from 1 to 10. */
   link(n: number): void {
@@ -549,6 +573,18 @@ export const sfx = {
     hush(0, 0.07, 1100, 0.4, 0.5);
     note(620, 0, 0.09, 'triangle', 0.14, 140);
     buzz(14);
+  },
+  /** A hot-air balloon fills: a long breath of warm air, with the cloth pulling taut at the end of it. */
+  fillCloth(): void {
+    hush(0, 0.9, 360, 0.2, 0.6, 0.3);
+    hush(0.2, 0.7, 900, 0.08, 0.7, 0.3);
+    note(98, 0.05, 0.8, 'sine', 0.09, 165);
+    note(330, 0.75, 0.12, 'triangle', 0.04, 440);
+  },
+  /** It has gone cold, and sags with a sigh. */
+  airSigh(): void {
+    hush(0, 0.6, 700, 0.09, 0.7, 0.08);
+    note(262, 0, 0.5, 'sine', 0.045, 147);
   },
   /** The fuse of a rocket: a fizz that gets brighter. */
   fizz(): void {
@@ -739,6 +775,22 @@ export const sfx = {
     note(1250, 0, 0.05, 'sine', 0.1, 520);
     note(1580, 0.07, 0.05, 'sine', 0.04, 2100);
   },
+  /** A whirlwind picks something up: a breath that rises. Soft, as it does so again and again. */
+  whirlUp(): void {
+    hush(0, 0.4, 700, 0.07, 1.1, 0.16);
+    hush(0.12, 0.34, 1700, 0.045, 1.3, 0.14);
+    note(280, 0.04, 0.3, 'sine', 0.05, 560);
+  },
+  /** It lets go: the same the other way round. */
+  whirlDown(): void {
+    hush(0, 0.34, 1300, 0.055, 1.1, 0.04);
+    note(500, 0, 0.24, 'sine', 0.045, 250);
+  },
+  /** It comes up against something too heavy for it, and turns round. */
+  whirlBump(): void {
+    hush(0, 0.2, 420, 0.1, 0.9, 0.02);
+    note(170, 0, 0.12, 'triangle', 0.09, 105);
+  },
   /** The pig has smelled corn: two grunts through the nose. */
   oink(): void {
     [0, 0.17].forEach((at, i) => {
@@ -790,6 +842,27 @@ export const sfx = {
     hush(0, 0.3, 2300, 0.045, 0.7, 0.1);
     note(720 + 380 * Math.random(), 0.05, 0.06, 'sine', 0.03, 1300);
   },
+  /** A gondola on its wire. It comes again and again for as long as that rolls. */
+  whirr(): void {
+    hush(0, 0.34, 2900, 0.022, 3, 0.12);
+    note(196, 0, 0.32, 'sine', 0.03, 215);
+  },
+  /** Its wheel takes hold of a line. */
+  hookOn(): void {
+    note(1250, 0, 0.05, 'triangle', 0.08, 900);
+    note(840, 0.05, 0.09, 'triangle', 0.07, 760);
+  },
+  /** It runs into the stop at the post. */
+  buffer(): void {
+    note(150, 0, 0.16, 'triangle', 0.17, 70);
+    note(930, 0.01, 0.2, 'sine', 0.03, 910);
+    buzz(12);
+  },
+  /** Grain on the move: a dry hiss with a few ticks in it, louder the more there is. It comes again and again for as long as it runs. */
+  grainRun(size: number): void {
+    hush(0, 0.26, 4200, 0.02 + 0.04 * size, 0.5, 0.09);
+    for (let i = 0; i < 2 + 2 * size; i++) hush(0.24 * Math.random(), 0.018, 2600 + 2400 * Math.random(), 0.03 + 0.03 * size, 3, 0.002);
+  },
   /** Something gets a coat of paint: a soft, wet slap. */
   daub(): void {
     hush(0, 0.13, 1150, 0.12, 0.9, 0.01);
@@ -809,10 +882,44 @@ export const sfx = {
     });
     buzz([10, 30, 10]);
   },
+  /** The right key: it turns with a click, and the door swings off with a creak. */
+  unlock(): void {
+    note(1250, 0, 0.03, 'square', 0.05);
+    hush(0, 0.03, 3200, 0.12, 1.4, 0.003);
+    note(1700, 0.09, 0.05, 'triangle', 0.14);
+    hush(0.09, 0.04, 2400, 0.16, 1.2, 0.003);
+    note(230, 0.16, 0.26, 'sawtooth', 0.035, 330);
+    buzz([8, 60, 14]);
+  },
+  /** The same for a cage, whose bars spring up one after the other. */
+  springCage(): void {
+    note(1700, 0, 0.05, 'triangle', 0.14);
+    hush(0, 0.04, 2400, 0.16, 1.2, 0.003);
+    [0, 1, 2, 3].forEach((i) => note(620 + 130 * i, 0.07 + 0.045 * i, 0.16, 'triangle', 0.09, 700 + 150 * i));
+    buzz([10, 40, 18]);
+  },
+  /** The wrong one: the lock rattles, and stays as it is. */
+  rattle(): void {
+    [0, 0.07, 0.15].forEach((at, i) => {
+      note(900 - 130 * i, at, 0.035, 'square', 0.035);
+      hush(at, 0.035, 1900 - 200 * i, 0.12, 1.6, 0.003);
+    });
+    buzz([8, 30, 8]);
+  },
   /** A seed wakes up: something small pushes its way out. */
   sprout(): void {
     note(260, 0, 0.12, 'sine', 0.1, 520);
     note(520, 0.12, 0.14, 'triangle', 0.07, 780);
+  },
+  /** A paper glider takes to the air: a long soft breath. */
+  glide(): void {
+    hush(0, 0.55, 1500, 0.09, 0.7, 0.16);
+    hush(0.12, 0.5, 2700, 0.045, 0.9, 0.18);
+  },
+  /** Its nose hits something and it turns round: a flick of paper. */
+  about(): void {
+    hush(0, 0.05, 2600, 0.12, 0.9, 0.004);
+    hush(0.07, 0.24, 1900, 0.06, 0.8, 0.08);
   },
   /** A leaf unfolds. */
   rustle(): void {

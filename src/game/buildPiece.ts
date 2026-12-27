@@ -13,7 +13,10 @@ import { DEG } from './geometry';
 import { shapeCone } from './geyser';
 import { isHub } from './gears';
 import { shapeHerder } from './herd';
+import { isAirship, shapeAirship } from './hotair';
 import { shapeSleeper } from './hush';
+import { shapeJelly } from './jelly';
+import { shapeCage, shapeKey } from './keys';
 import { METAL_DENSITY } from './magnets';
 import { shapeMill } from './mills';
 import { shapeMound } from './mole';
@@ -27,6 +30,7 @@ import { shapeSnips } from './snips';
 import { shapeTractor } from './tractor';
 import type { PieceDef, ZoneDef } from './types';
 import { foxFacing, shapeFox } from './yard';
+import { shapePost } from './zip';
 
 /**
  * Turn a piece definition into a physics body. `ground` is what pivoted pieces are pinned to.
@@ -37,7 +41,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
   const s = def.shape;
   const isStar = s.kind === 'star';
   const body = world.createBody({
-    type: (s.kind === 'fox' && def.patrol) || def.gate ? 'kinematic' : def.fixed || isStar || def.mushroom || s.kind === 'fox' ? 'static' : 'dynamic',
+    type: (s.kind === 'fox' && def.patrol) || def.gate || def.whirl ? 'kinematic' : def.fixed || isStar || def.mushroom || s.kind === 'fox' ? 'static' : 'dynamic',
     position: new Vec2(def.x, def.y),
     angle: (def.angle ?? 0) * DEG,
     bullet: s.kind === 'ball' && !isCorn(def),
@@ -52,7 +56,8 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
   };
   switch (s.kind) {
     case 'ball':
-      body.createFixture({ shape: new CircleShape(s.r), ...mat });
+      // Nothing can bump into a firefly.
+      body.createFixture({ shape: new CircleShape(s.r), ...mat, isSensor: Boolean(def.firefly) });
       break;
     case 'goat':
     case 'crow':
@@ -80,9 +85,15 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       else if (def.mole) shapeMound(body, def, mat);
       else if (def.cannon) shapeCannon(body, def, mat);
       else if (def.geyser) shapeCone(body, def, mat);
+      else if (def.cable) shapePost(body, def);
       else if (def.pours) shapeCan(body, def, mat);
+      else if (def.jelly) shapeJelly(body, def, mat);
       else if (def.half) shapeHalf(body, def, mat);
       else if (isHub(def)) body.createFixture({ shape: new CircleShape(s.w / 2), isSensor: true });
+      else if (def.key) shapeKey(body, def, mat);
+      else if (def.cage) shapeCage(body, s, mat);
+      // Air, that nothing bumps into. What it does is in whirl.ts.
+      else if (def.whirl) body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), isSensor: true, filterMaskBits: 0 });
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat, isSensor: Boolean(def.mushroom) });
       break;
     case 'poly':
@@ -94,6 +105,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       body.createFixture({ shape: new BoxShape(t / 2, h / 2, new Vec2(-w / 2 + t / 2, 0)), ...mat });
       body.createFixture({ shape: new BoxShape(t / 2, h / 2, new Vec2(w / 2 - t / 2, 0)), ...mat });
       if (def.takes && !def.metal) shapeLid(body, s, mat);
+      if (isAirship(def)) shapeAirship(body, def);
       zone = {
         id: `${def.id}.inside`,
         on: def.id,

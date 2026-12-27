@@ -88,6 +88,17 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   domino: ['w', 'h', 'turn'],
   cannon: ['w', 'h', 'turn'],
   planet: ['size', 'reach'],
+  cable: ['to', 'h'],
+  gondola: ['w', 'h', 'turn'],
+  airship: ['w', 'h', 'turn'],
+  whirl: ['to', 'w', 'h'],
+  silo: ['w', 'h', 'turn'],
+  key: ['w', 'h', 'turn'],
+  door: ['w', 'h', 'turn'],
+  cage: ['w', 'h', 'turn'],
+  firefly: ['size'],
+  bloom: ['w', 'h', 'turn'],
+  jelly: ['w', 'h', 'turn'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */
@@ -126,8 +137,8 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
     out.push({ knob, at: pull(spot.at), side: spot.side });
   };
 
-  // A coal is round, and a campfire isn't.
-  for (const knob of def.fire && def.shape.kind === 'ball' ? (['size'] as const) : KNOBS[kindOf(def)]) {
+  // A coal is round, and a campfire isn't. Keys can be either.
+  for (const knob of (def.fire || def.key) && def.shape.kind === 'ball' ? (['size'] as const) : KNOBS[kindOf(def)]) {
     switch (knob) {
       case 'size':
       case 'w':
@@ -153,7 +164,7 @@ export function handlesFor(level: LevelDef, sel: Sel | null, scale: number): Han
         if (def.patrol) out.push({ knob, at: pull([def.patrol.to, def.y]), side: 1 });
         break;
       case 'to':
-        out.push({ knob, at: pull(def.drops ?? def.gate!.to), side: 1 });
+        out.push({ knob, at: pull(def.drops ?? def.cable?.to ?? (def.whirl && [def.whirl.to, def.y]) ?? def.gate!.to), side: 1 });
         break;
       case 'top':
         out.push({ knob, at: pull([def.x, topOf(def)]), side: 1 });
@@ -246,6 +257,11 @@ export function dragHandle(from: LevelDef, sel: Sel, { knob, at, side }: Handle,
       });
     case 'to':
       if (def.drops) return set((q) => ({ ...q, drops: [within(p[0], BOARD_W), within(p[1], BOARD_H)] }));
+      if (def.cable) return set((q) => ({ ...q, cable: { to: [within(p[0], BOARD_W), within(p[1], BOARD_H)] } }));
+      if (def.whirl) {
+        const half = (b.x1 - b.x0) / 2;
+        return set((q) => ({ ...q, whirl: { ...q.whirl!, to: Math.min(BOARD_W - half, Math.max(half, nearest(p[0], 0.05))) } }));
+      }
       return set((q) => ({ ...q, gate: { to: slideTo(q, p) } }));
     case 'top':
       return set((q) => setTop(q, nearest(topOf(def) + p[1] - at[1], 0.05)));

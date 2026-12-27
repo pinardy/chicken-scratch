@@ -55,6 +55,8 @@ const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
   copper: { label: 'Copper ink', blurb: 'carries electricity', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
   // How it stretches is in elastic.ts.
   elastic: { label: 'Elastic ink', blurb: 'its ends hold on, and it pulls', friction: 0.5, restitution: 0, gravityScale: 1, damping: 0 },
+  // How it flies is in glider.ts.
+  glider: { label: 'Glider ink', blurb: 'sails the way you draw it', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
 };
 
 /** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */

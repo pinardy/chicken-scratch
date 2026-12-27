@@ -93,7 +93,7 @@ export interface PieceDef {
   magnet?: { reach: number; pull: number };
   /**
    * Makes a fixed box a button, pressed by enough weight resting on its top face. While it is down, the gate
-   * with the id `opens` is open (or the belt with that id runs the other way); with `stays` it never comes up again. `load` is the weight it takes, in
+   * with the id `opens` is open (or the belt with that id runs the other way, or the silo with that id pours); with `stays` it never comes up again. `load` is the weight it takes, in
    * metres of drawn line (default 1).
    */
   button?: { opens?: string; load?: number; stays?: boolean };
@@ -248,11 +248,47 @@ export interface PieceDef {
    */
   planet?: { reach: number; pull: number };
   /**
+   * Makes a fixed box the post of a zip line: a wire runs from the middle of its top to the point `to`. What `hangs` can ride along it.
+   */
+  cable?: { to: Vec };
+  /**
+   * Makes a cup that can move a gondola: it hangs from a wheel, this many metres above its rim. The wheel runs along a `cable`, or along
+   * whatever the player draws.
+   */
+  hangs?: number;
+  /**
+   * Makes a cup that can move the basket of a hot-air balloon, with a fire tray and the cloth above it (hotair.ts). While it is hot, it carries
+   * itself and `lift` metres of plain line. A flame heats it, and once it has left that it stays hot for `cools` seconds.
+   */
+  soars?: { lift: number; cools: number };
+  /**
+   * Makes a fixed box a whirlwind, as wide and as high as the box. It goes to and fro between where it starts and x = `to`, at `speed` m/s
+   * (0 stays put), and picks up whatever weighs no more than `lifts` metres of plain line.
+   */
+  whirl?: { to: number; speed: number; lifts: number };
+  /**
+   * Makes a fixed box a silo: it lets go of so many `grains`, one by one, from its bottom face (which turns with `angle`). There is one
+   * every `every` seconds, the first after `first` (left out: at once). If a button names it in `opens`, it only pours while that is down.
+   */
+  silo?: { grains: number; every: number; first?: number };
+  /** Makes a box or ball that can move a key, with this sign on it (1 to 4, see keys.ts). It opens whatever is `locked` or a `cage` with the same sign. A box has a ring at its left end, or at its right one if it `faces` left. */
+  key?: number;
+  /** Makes a fixed box a door with a padlock on it, with this sign (1 to 4). It is gone once a `key` with the same sign touches it. */
+  locked?: number;
+  /** Makes a fixed box a cage of bars around what is inside it, hollow, with this sign (1 to 4). A `key` with the same sign springs it open. */
+  cage?: number;
+  /** Makes a fixed ball a firefly: by night (see `daynight`) it glows and sets things alight as a flame does, by day it is nothing. */
+  firefly?: boolean;
+  /** Makes a fixed box a flower that holds things up by day only, or by night only. At the other time it is closed and out of the way. */
+  blooms?: 'day' | 'night';
+  /** Makes a box that can move wobble like jelly: 1 is the firmest and 10 the softest. */
+  jelly?: number;
+  /**
    * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
    */
   half?: { broken: 1 | -1; along: boolean; hangs?: boolean };
-  /** Foxes, goats, pigs, dogs and sheep only: which way he faces when he stands still. And for a watering can, which side its spout is on. */
+  /** Foxes, goats, pigs, dogs and sheep only: which way he faces when he stands still. And for a watering can, which side its spout is on, and for a key, its plate. */
   faces?: 'left' | 'right';
 }
 
@@ -322,13 +358,17 @@ export type Cond =
   | { type: 'dyed'; a: string; colour: number }
   /** The domino `a` has fallen over, at some time. With ROW for `a`: every domino has that isn't meant to stay up (see dominoes.ts). */
   | { type: 'toppled'; a: string }
+  /** At least so many grains (see `silo`) lie in the cup, cart or zone `a`. */
+  | { type: 'filled'; a: string; grains: number }
+  /** The door or cage `a` has been opened with its key (see `locked` and `cage`). */
+  | { type: 'unlocked'; a: string }
   | { type: 'not'; cond: Cond };
 
 /** Difficulty tiers, easiest first. Levels are listed, numbered and unlocked by tier. */
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'barnyard' | 'night';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'zip' | 'hotair' | 'whirl' | 'grain' | 'glide' | 'keys' | 'dusk' | 'jelly' | 'barnyard' | 'night';
 
 /** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
 export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';
@@ -336,7 +376,7 @@ export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic' | 'glider';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
 
@@ -408,6 +448,8 @@ export interface LevelDef {
   stamps?: StampId[];
   /** A thunderstorm: lightning strikes the highest thing on the board every so many seconds, the first time after `first` (or `every`). */
   storm?: { every: number; first?: number };
+  /** Day and night take turns, and last so many seconds each. It begins with `from` (or by day). See `firefly` and `blooms`. */
+  daynight?: { day: number; night: number; from?: 'day' | 'night' };
   /** Parts of the board where everything falls upwards. */
   upside?: Rect[];
   /** The player can tip the board, by this many degrees at most to either side. */

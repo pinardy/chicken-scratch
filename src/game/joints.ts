@@ -6,6 +6,7 @@ import type { Honey } from './honey';
 import { isMudGrip } from './mud';
 import type { Ropes } from './rope';
 import type { Vec } from './types';
+import { isTrolley } from './zip';
 
 /** What is pinned or tied to a line, and what becomes of that when the line comes apart: burnt (fire.ts) or cut (snips.ts). */
 
@@ -26,7 +27,7 @@ export function jointsOn(body: Body): Joint[] {
 /** Everything that is pinned or tied to a body, and where on it, in its own frame. Honey sees to its own (see Honey.split). */
 export function heldTo({ honey, world }: Board, body: Body): Array<{ joint: Joint; at: Vec }> {
   return jointsOn(body).flatMap((joint) => {
-    if (honey?.owns(joint) || isMudGrip(joint)) return [];
+    if (honey?.owns(joint) || isMudGrip(joint) || isTrolley(joint)) return [];
     // A finger that is pulling at it (free play) loses its hold, and so do the teeth of a wheel.
     if (joint.getType() === 'mouse-joint' || joint.getType() === 'gear-joint') {
       world.destroyJoint(joint);

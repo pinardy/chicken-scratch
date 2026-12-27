@@ -2,12 +2,14 @@ import { cap } from '../../editor/goals';
 import { NUM, TEXT } from '../../editor/limits';
 import { suggestPar } from '../../editor/ops';
 import type { Solve } from '../../editor/store';
+import { GLIDE } from '../../game/glider';
 import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
 import { LASTS } from '../../game/vanish';
 import { TuneFields } from './BellFields';
 import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
+import { DayNightFields } from './DayNightFields';
 import { StampFields } from './StampFields';
 import { StormFields } from './StormFields';
 
@@ -90,6 +92,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       <p className="field-note">{inks.length > 1 ? 'The player picks one for each shape.' : 'Switch on more than one to let the player choose.'}</p>
       {inks.includes('vanish') && <p className="field-note">Vanishing ink is as solid as plain ink, and gone {LASTS} seconds after it was drawn{level.pins ? ' or let go' : ''}.</p>}
       {inks.includes('copper') && <p className="field-note">Copper ink carries power from a battery to light bulbs, and to anything set to need power. Metal does so too.</p>}
+      {inks.includes('glider') && <p className="field-note">A line in glider ink sails the way it is drawn: {GLIDE} metres across for every metre down, and less with something on it. Bumping into a wall turns it round. Dots, and what is curled up or steep, just drop.</p>}
       {inks.includes('elastic') && <p className="field-note">Elastic wants to be half as long as it is drawn, and stretches to twice that. Its ends hold on to what they touch, or else to each other.</p>}
       <StampFields level={level} ink={inks[0]} onChange={onChange} />
       {!level.stamps && (
@@ -146,7 +149,8 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         label="At night"
         on={Boolean(level.dark)}
         onChange={(on) => {
-          const { dark: _, ...rest } = level;
+          // It can't be night for good and take turns with the day.
+          const { dark: _, daynight: __, ...rest } = level;
           onChange(on ? { ...rest, dark: true } : rest);
         }}
       />
@@ -188,6 +192,20 @@ export function LevelPanel({ level, solved, onChange }: Props) {
         {level.storm
           ? 'The spark on the board shows what is highest. Hay, planks that can burn and drawn lines catch fire, rockets are lit, ice, snowballs, crates and glass are gone, and foxes and crows run off. A hen, a chick or an egg that is struck ends the attempt. Everything else shrugs it off.'
           : 'Every few seconds lightning strikes whatever is highest.'}
+      </p>
+      <Check
+        label="Day and night"
+        on={level.daynight !== undefined}
+        onChange={(on) => {
+          const { daynight: _, dark: __, ...rest } = level;
+          onChange(on ? { ...rest, daynight: { day: 6, night: 6 } } : rest);
+        }}
+      />
+      {level.daynight && <DayNightFields daynight={level.daynight} onChange={(daynight, tag) => onChange({ ...level, daynight }, tag)} />}
+      <p className="field-note">
+        {level.daynight
+          ? 'Fireflies glow by night and light whatever can burn. Flowers hold things up at the time of day they open for. Foxes sleep by day, and are only in the way then. The clock starts with the first shape.'
+          : 'The sun goes down and comes up again. Fireflies, flowers and foxes go by it.'}
       </p>
       <Check
         label="Tipping the board"

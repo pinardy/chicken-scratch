@@ -36,6 +36,7 @@ const SLACK = { touch: 8, mouse: 4 };
 /** Where the water comes to when it is let in. */
 const WATER = { x: 0, y: 0, w: BOARD_W, h: 3 };
 const STORM = { every: 6 };
+const DAY_NIGHT = { day: 8, night: 8 };
 /** And the mud, which lies underneath if there are both. */
 const MUD = { x: 0, y: 0, w: BOARD_W, h: 1.5 };
 /** Where things fall up: the right-hand side, so that they can be put in there and taken out again. */
@@ -242,6 +243,12 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     const now = live.current.board();
     act(live.current.changed({ now, next: { ...now, storm: now.storm ? undefined : STORM } }));
     say(now.storm ? 'The storm has blown over.' : 'Lightning strikes whatever is highest.');
+  };
+
+  const sunAndMoon = () => {
+    const now = live.current.board();
+    act(live.current.changed({ now, next: { ...now, daynight: now.daynight ? undefined : DAY_NIGHT } }));
+    say(now.daynight ? 'The sun stays up from now on.' : 'Fireflies glow by night, and flowers go by the sun.');
   };
 
   const water = () => {
@@ -698,11 +705,13 @@ export default function FreePlay({ onBack, onLevel }: Props) {
           pieces={now.pieces.length > 0}
           moon={Boolean(now.moon)}
           storm={Boolean(now.storm)}
+          daynight={Boolean(now.daynight)}
           onScene={open}
           onSurprise={() => open(surprise())}
           onWipe={wipe}
           onMoon={toTheMoon}
           onStorm={thunder}
+          onDayNight={sunAndMoon}
           onLevel={makeLevel}
           onClose={() => setBoards(false)}
         />

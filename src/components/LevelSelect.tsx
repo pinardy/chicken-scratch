@@ -11,6 +11,7 @@ import { BossTag } from './Boss';
 import { ChapterBar } from './ChapterBar';
 import { ContinueSign } from './ContinueSign';
 import { DailySign, type DailyPick } from './Daily';
+import { HeartIcon, useFavourites } from './Heart';
 import { HenPicture, Mascot, useOutfit, withItem } from './Hen';
 import { FairIcon, FeatherIcon, LockIcon, Star, Stars, ToysIcon, WorkshopIcon } from './icons';
 import { TallySign } from './stats/TallySign';
@@ -39,6 +40,9 @@ interface Props {
   /** Where the player just came back from (a level or one of the signs), or the floor they asked for; it is scrolled into view and focused. */
   returnTo: number | 'henhouse' | 'daily' | 'workshop' | 'free' | 'fair' | 'journey' | 'stickers' | 'tally' | { chapter: SectionId } | null;
 }
+
+/** Up to this many favourites hang together on one shelf. More than that go by chapter, like everything else. */
+const SHELF = 36;
 
 /** The floor looked at last. Outlives the barn, which goes away while a level is played, but not the page. */
 let lastFloor: SectionId | null = null;
@@ -69,19 +73,21 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   const [dailyLog] = useState(loadLog);
   const today = useToday();
   const [filter, setFilter] = useLevelFilter();
+  const favourites = useFavourites();
   // Levels keep their place in the full list: that index is their number and their key for play.
-  const sections = SECTIONS.map((tier, rank) => {
+  const floors = SECTIONS.map((tier, rank) => {
     const all = levels.map((level, i) => ({ level, i })).filter((e) => sectionOf(e.level) === tier.id);
     return {
       ...tier,
       rank,
       stars: all.reduce((n, e) => n + (progress[e.level.id]?.stars ?? 0), 0),
       of: all.length * 3,
-      from: all[0].i + 1,
-      to: all.at(-1)!.i + 1,
-      entries: all.filter((e) => matches(filter, e.level, progress, feathers)),
+      from: (all[0]?.i ?? 0) + 1,
+      to: (all.at(-1)?.i ?? 0) + 1,
+      entries: all.filter((e) => matches(filter, e.level, progress, feathers, favourites)),
     };
-  }).filter((s) => s.entries.length > 0);
+  }).filter((s) => s.of > 0);
+  const sections = floors.filter((s) => s.entries.length > 0);
   const shown = sections.flatMap((s) => s.entries.map((e) => e.i));
   const floorOf = (index: number | undefined): SectionId | null => (index === undefined ? null : sectionOf(levels[index]));
   const [floor, setFloor] = useState<SectionId>(() => {
@@ -94,7 +100,32 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
   }, [floor]);
   // The filter may leave nothing of that floor. Then it is the next one with something on it.
   const rankOf = (id: SectionId) => SECTIONS.findIndex((s) => s.id === id);
-  const tier = sections.find((s) => s.rank >= rankOf(floor)) ?? sections.at(-1);
+  const chapter = sections.find((s) => s.rank >= rankOf(floor)) ?? sections.at(-1);
+  // A few favourites from all over the barn would be a chapter each. They hang side by side instead.
+  const shelf = filter === 'favourites' && shown.length > 0 && shown.length <= SHELF;
+  const loved = shown.map((i) => ({ level: levels[i], i }));
+  const tier = shelf
+    ? {
+        id: 'favourites' as const,
+        label: 'Favourites',
+        blurb: 'Every level you gave a heart, from all over the barn.',
+        rank: Infinity,
+        stars: loved.reduce((n, e) => n + (progress[e.level.id]?.stars ?? 0), 0),
+        of: loved.length * 3,
+        entries: loved,
+      }
+    : chapter;
+  const labelOf = (level: LevelDef) => SECTIONS.find((s) => s.id === sectionOf(level))!.label;
+
+  /** The level somebody looked for, which is pointed out until they turn to something else. */
+  const [found, setFound] = useState<{ index: number } | null>(null);
+  /** To a floor, or to one level on it. If the filter hides that, or has put a shelf in the place of the floors, it goes. */
+  const goTo = (id: SectionId, index?: number) => {
+    const there = sections.find((s) => s.id === id)?.entries.some((e) => index === undefined || e.i === index);
+    if (shelf || !there) setFilter('all');
+    setFloor(id);
+    setFound(index === undefined ? null : { index });
+  };
   const stalls = useRef<Array<HTMLButtonElement | null>>([]);
   const henhouse = useRef<HTMLButtonElement>(null);
   const daily = useRef<HTMLButtonElement>(null);
@@ -132,6 +163,15 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
     el?.focus({ preventScroll: true });
     // Only on the way in: picking another filter must not move the page.
   }, [returnTo]);
+
+  useEffect(() => {
+    if (!found) return;
+    const stall = stalls.current[found.index];
+    // A locked one can't take the focus, but its place on the shelf can.
+    const el = stall?.disabled ? stall.closest('li') : stall;
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
+  }, [found]);
 
   return (
     <main className="select">
@@ -226,10 +266,27 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
             <StickerSign button={stickers} onOpen={onStickers} />
           </div>
 
-          {started && <LevelFilter ref={picker} filter={filter} onChange={setFilter} count={shown.length} />}
-          {tier ? (
-            <ChapterBar chapters={sections} current={tier.id} tallies={started} onPick={setFloor} />
-          ) : (
+          {started && (
+            <LevelFilter
+              ref={picker}
+              filter={filter}
+              onChange={(f) => {
+                setFilter(f);
+                setFound(null);
+              }}
+              count={shown.length}
+            />
+          )}
+          <ChapterBar
+            chapters={shelf || !chapter ? floors : sections}
+            current={shelf || !chapter ? null : chapter.id}
+            tallies={started}
+            onPick={goTo}
+            levels={levels}
+            progress={progress}
+            onFind={(index) => goTo(sectionOf(levels[index]), index)}
+          />
+          {!tier && (
             <NothingLeft
               ref={showAll}
               filter={filter}
@@ -241,7 +298,7 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
           )}
 
           {tier && (
-            <section className="tier" key={tier.id} aria-labelledby={`tier-${tier.id}`}>
+            <section className={shelf ? 'tier tier-loved' : 'tier'} key={tier.id} aria-labelledby={`tier-${tier.id}`}>
               <header className="tier-head">
                 <h2 id={`tier-${tier.id}`} tabIndex={-1}>
                   {tier.rank < DIFFICULTIES.length && (
@@ -269,8 +326,11 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                   // Like the challenge itself, its feather stays a secret until the level is solved.
                   const feather = best && level.bonus ? feathers.has(level.id) : null;
                   const state = best ? 'stall-done' : open ? 'stall-open' : 'stall-locked';
+                  const loved = favourites.has(level.id);
+                  const place = labelOf(level);
+                  const pointed = found?.index === i;
                   return (
-                    <li key={level.id}>
+                    <li key={level.id} className={pointed ? 'stall-found' : undefined} tabIndex={pointed && !open ? -1 : undefined}>
                       <button
                         ref={(el) => {
                           stalls.current[i] = el;
@@ -280,8 +340,8 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                         onClick={() => onPlay(i)}
                         aria-label={
                           open
-                            ? `Level ${i + 1}, ${level.title}, ${level.boss ? 'boss of ' : ''}${tier.label}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}`
-                            : `Level ${i + 1}, ${level.boss ? 'boss of ' : ''}${tier.label}, locked. Solve an earlier ${tier.label} level to open it.`
+                            ? `Level ${i + 1}, ${level.title}, ${level.boss ? 'boss of ' : ''}${place}${best ? `, ${best.stars} of 3 stars` : ''}${feather === null ? '' : feather ? ', feather earned' : ', feather still to earn'}${loved ? ', favourite' : ''}`
+                            : `Level ${i + 1}, ${level.boss ? 'boss of ' : ''}${place}, locked${loved ? ', favourite' : ''}. Solve an earlier ${place} level to open it.`
                         }
                       >
                         <span className="stall-door">
@@ -298,9 +358,19 @@ export function LevelSelect({ levels, progress, feathers, onPlay, onDaily, onHen
                         )}
                         <span className="stall-plate">
                           <span className="stall-title">{level.title}</span>
-                          {open && <Stars count={best?.stars ?? 0} size={14} />}
+                          {(open || loved) && (
+                            <span className="stall-marks">
+                              {open && <Stars count={best?.stars ?? 0} size={14} />}
+                              {loved && <HeartIcon on size={15} />}
+                            </span>
+                          )}
                         </span>
                       </button>
+                      {shelf && (
+                        <span className="stall-from" aria-hidden>
+                          {place}
+                        </span>
+                      )}
                     </li>
                   );
                 })}

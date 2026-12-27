@@ -75,8 +75,10 @@ function flipPiece(def: PieceDef): PieceDef {
     ...(shape.kind === 'poly' && { shape: { ...shape, points: shape.points.map(([x, y]): Vec => [-x, y]).reverse() } }),
     ...(def.pivot && { pivot: flip(def.pivot) }),
     ...(def.gate && { gate: { to: flip(def.gate.to) } }),
+    ...(def.cable && { cable: { to: flip(def.cable.to) } }),
+    ...(def.whirl && { whirl: { ...def.whirl, to: BOARD_W - def.whirl.to } }),
     ...(def.patrol && { patrol: { ...def.patrol, to: BOARD_W - def.patrol.to } }),
-    ...((shape.kind === 'fox' || shape.kind === 'goat' || shape.kind === 'pig' || shape.kind === 'dog' || shape.kind === 'sheep' || def.pours) && { faces: def.faces === 'left' ? 'right' : 'left' }),
+    ...((shape.kind === 'fox' || shape.kind === 'goat' || shape.kind === 'pig' || shape.kind === 'dog' || shape.kind === 'sheep' || def.pours || def.key) && { faces: def.faces === 'left' ? 'right' : 'left' }),
     ...(def.drops && { drops: flip(def.drops) }),
     ...(def.belt && { belt: -def.belt }),
     ...(def.turn && { turn: -def.turn }),
@@ -97,7 +99,7 @@ export const flipShape = <T extends { points: Vec[]; pins?: Vec[] }>(s: T): T =>
 
 // --------------------------------------------------------------------- egg
 
-const isHen = (p: PieceDef) => p.shape.kind === 'ball' && !p.metal && !p.planet && p.fragile === undefined && (p.skin === undefined || p.skin === 'hen');
+const isHen = (p: PieceDef) => p.shape.kind === 'ball' && !p.metal && !p.planet && !p.key && !p.firefly && p.fragile === undefined && (p.skin === undefined || p.skin === 'hen');
 const EGG_WORDS: Array<[RegExp, string]> = [
   [/\bhen\b/g, 'egg'],
   [/\bher(?= (own )?perch)/g, 'its'],
@@ -142,6 +144,7 @@ const INK_NOTES: Record<InkChoice, string> = {
   vanish: 'Vanishing ink only: what you draw is soon gone again.',
   copper: 'Copper ink only: heavy as ever, and it carries electricity.',
   elastic: 'Elastic ink only: it stretches, and snaps back.',
+  glider: 'Glider ink only: it sails sideways as it falls.',
 };
 
 /** What to look out for, on the board before the first shape. */

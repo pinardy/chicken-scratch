@@ -225,9 +225,9 @@ export class Circuits {
     const add = (body: Body, more: Partial<Node>) => all.push({ body, battery: false, carries: true, wet: null, joined: [], seen: false, ...more });
     for (const piece of this.board.pieces) {
       const { def, body } = piece;
-      if (!body.isActive() || !(isElectric(def) || def.metal)) continue;
+      if (!body.isActive() || !(isElectric(def) || def.metal || def.key)) continue;
       const battery = Boolean(def.battery);
-      add(body, { piece, battery, carries: battery || Boolean(def.metal) });
+      add(body, { piece, battery, carries: battery || Boolean(def.metal || def.key) });
     }
     all.sort((a, b) => Number(b.battery) - Number(a.battery));
     for (const d of this.board.drawn) if (d.ink === 'copper' && !d.gone) for (const body of bodiesOf(d)) if (body.isActive()) add(body, { line: d.points });
@@ -292,7 +292,7 @@ export class Circuits {
       if (live === this.on.has(body)) continue;
       live ? this.on.add(body) : this.on.delete(body);
       this.stirredAt = this.time;
-      if (piece && !piece.def.battery && !piece.def.metal) live ? ups++ : downs++;
+      if (piece && !piece.def.battery && !piece.def.metal && !piece.def.key) live ? ups++ : downs++;
     }
     if (ups) this.count.powerUps++;
     if (downs) this.count.powerDowns++;

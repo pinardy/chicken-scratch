@@ -3,6 +3,7 @@ import type { Body, Fixture, World } from 'planck';
 import type { DrawnShape, PieceInstance } from './engine';
 import type { Fires } from './fire';
 import { DEG, simplify } from './geometry';
+import { meltsAway } from './melt';
 import type { Snow } from './snow';
 import type { InkChoice, PieceDef, Vec } from './types';
 
@@ -38,7 +39,7 @@ export const UNFOLDS = 0.7;
 const STUB = 0.75;
 
 /** The inks that are mirrors. Ice is clear, and rope and elastic are too thin to send light anywhere. */
-const SHINY: Record<InkChoice, boolean> = { normal: true, bouncy: true, balloon: true, honey: true, vanish: true, copper: true, ice: false, rope: false, elastic: false };
+const SHINY: Record<InkChoice, boolean> = { normal: true, bouncy: true, balloon: true, honey: true, vanish: true, copper: true, ice: false, rope: false, elastic: false, glider: true };
 export const isShiny = (ink: InkChoice): boolean => SHINY[ink];
 
 // ------------------------------------------------------------- hand-drawn mirrors
@@ -376,7 +377,7 @@ export class Beams {
     const body = f.getBody();
     if (body === lamp.body) return PASS;
     const def = this.pieceOf.get(body);
-    if (def) return def.skin === 'glass' || def.melts ? PASS : def.metal ? SHINE : STOP;
+    if (def) return def.skin === 'glass' || def.melts || def.jelly ? PASS : def.metal || def.key ? SHINE : STOP;
     // Of the drawn shapes only those are in there that light goes through as far as this is concerned.
     return this.shapeOf.has(body) ? PASS : STOP;
   }
@@ -438,7 +439,7 @@ export class Beams {
       world.rayCast(new Vec2(ox, oy), new Vec2(ox + dx * reach, oy + dy * reach), (f, _point, normal, fraction) => {
         const what = this.meets(f, lamp);
         if (what === PASS) {
-          if (warm && this.pieceOf.get(f.getBody())?.melts) through.push({ body: f.getBody(), at: fraction * reach });
+          if (warm && meltsAway(this.pieceOf.get(f.getBody()))) through.push({ body: f.getBody(), at: fraction * reach });
           return -1;
         }
         [near, nx, ny, hit, shines] = [fraction * reach, normal.x, normal.y, f.getBody(), what === SHINE];

@@ -57,7 +57,7 @@ export function moreAt(view: StripView): { start: boolean; end: boolean } {
   return { start: view.left > 1, end: view.left + view.width < view.total - 1 };
 }
 
-/** The ink that a number key picks, if it picks one: `1` is the first pot. */
+/** The ink that a number key picks, if it picks one: `1` is the first pot, and `0` the tenth. */
 export function inkForKey(key: string, inks: readonly InkChoice[]): InkChoice | undefined {
-  return /^[1-9]$/.test(key) ? inks[Number(key) - 1] : undefined;
+  return /^\d$/.test(key) ? inks[(Number(key) + 9) % 10] : undefined;
 }

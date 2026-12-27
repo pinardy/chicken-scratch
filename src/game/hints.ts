@@ -48,8 +48,10 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
   // What goes into a cannon while the last thing is still in there makes that heavier.
   // And a tune has its notes in order, and a sheepdog who hears the next order drops what he was doing.
   // And a bud has to have had its light before the mirror moves on.
+  // And neither the sun nor the moon waits.
   // The pan of a pair of scales that a shape is drawn into is somewhere else a moment later.
-  const timed = level.tune !== undefined || level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom || p.cannon || p.shape.kind === 'dog' || p.pours || p.bud || p.scale);
+  // And jelly takes its time to get through a gap, and to where somebody can land on it.
+  const timed = level.tune !== undefined || level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.daynight !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom || p.cannon || p.shape.kind === 'dog' || p.pours || p.bud || p.scale || p.jelly);
   // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
   const brief = inks.includes('vanish');
@@ -57,7 +59,7 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
     ...(s.pull && pullMark(level, s.pull.sling ?? 0, s.pull.to)),
     points: s.points,
     ...(level.mirror && !s.pull && { twin: reflect(s.points) }),
-    ...endsOf(level, s.points),
+    ...endsOf(level, s.points, inks[i]),
     stamp: level.stamps && readStamp(s.points, level.stamps)?.id,
     ink: inks[i],
     pins: s.pins ?? [],

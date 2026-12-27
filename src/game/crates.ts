@@ -1,7 +1,9 @@
 import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse, World } from 'planck';
+import { isGrain } from './grain';
 import { closingSpeed, isSpringy, readKnock } from './knocks';
 import { EARTH } from './moon';
+import { isSoft } from './softContact';
 import type { PieceDef, Vec } from './types';
 
 /**
@@ -21,6 +23,8 @@ import type { PieceDef, Vec } from './types';
  *
  * Breaking one takes something out of whatever did it: half its speed if it only just managed, and less and
  * less the harder it hit. It goes on through with the rest, and can break the next crate with that.
+ *
+ * Jelly breaks nothing, and shields what is under it.
  *
  * Two more things break here:
  *  - A thin plank (`snaps`) by the very same rules. What becomes of it is in snaps.ts.
@@ -268,6 +272,7 @@ export class Crates {
   }
 
   private onTouch(contact: Contact): void {
+    if (isGrain(contact.getFixtureA().getBody()) || isGrain(contact.getFixtureB().getBody())) return;
     const speed = closingSpeed(contact);
     if (speed !== null) this.closing.set(contact, speed);
     const { was } = this.recent[0];
@@ -280,8 +285,11 @@ export class Crates {
   }
 
   private onSolved(contact: Contact, impulse: ContactImpulse): void {
+    // Jelly takes all of a knock, and passes none of it on.
+    if (isSoft(contact)) return;
     const a = contact.getFixtureA().getBody();
     const b = contact.getFixtureB().getBody();
+    if (isGrain(a) || isGrain(b)) return;
     const springy = isSpringy(contact, a, this.springs) || isSpringy(contact, b, this.springs);
     const k = readKnock(contact, impulse, this.closing.get(contact) ?? 0, springy);
     if (!k) return;

@@ -103,7 +103,7 @@ export function InkPicker({ inks, picked, onPick, disabled }: Props) {
           {inks.map((ink, i) => {
             const { label, blurb } = INK_CHOICES[ink];
             return (
-              <label key={ink} className="ink-pot" title={`${label} (${i + 1})`}>
+              <label key={ink} className="ink-pot" title={`${label} (${(i + 1) % 10})`}>
                 <input
                   type="radio"
                   name="ink"
@@ -116,7 +116,7 @@ export function InkPicker({ inks, picked, onPick, disabled }: Props) {
                 <span className="ink-pot-name" aria-hidden>
                   {label.replace(/(ing)? ink$/, '')}
                 </span>
-                <kbd aria-hidden>{i + 1}</kbd>
+                <kbd aria-hidden>{(i + 1) % 10}</kbd>
               </label>
             );
           })}

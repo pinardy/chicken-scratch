@@ -171,7 +171,7 @@ function letter(ctx: Ctx, wide: number, color: string): void {
   ctx.stroke();
 }
 
-function paintZs(ctx: Ctx, [x, y]: Vec, way: number, left: number, clock: number, big: number): void {
+export function paintZs(ctx: Ctx, [x, y]: Vec, way: number, left: number, clock: number, big: number): void {
   ctx.lineJoin = ctx.lineCap = 'round';
   ZS.forEach(([dx, dy, size], i) => {
     if (3 - i > left) return;

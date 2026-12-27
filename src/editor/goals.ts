@@ -42,6 +42,8 @@ export type GoalKind =
   | 'wake'
   | 'dye'
   | 'topple'
+  | 'fill'
+  | 'unlock'
   /** Anything else a level can contain. It can be read and deleted, but not picked. */
   | 'other';
 
@@ -117,6 +119,10 @@ export function kindOfGoal(c: Cond, level: LevelDef): GoalKind {
       return 'dye';
     case 'toppled':
       return 'topple';
+    case 'filled':
+      return 'fill';
+    case 'unlocked':
+      return 'unlock';
     case 'not':
       if (c.cond.type === 'burning') return 'quench';
       if (c.cond.type !== 'touch') return 'other';
@@ -158,6 +164,8 @@ export const GOALS: Array<{ kind: GoalKind; label: string; verb: string }> = [
   { kind: 'wake', label: 'Wake the dog', verb: 'wakes up' },
   { kind: 'dye', label: 'Paint something', verb: 'turns' },
   { kind: 'topple', label: 'Topple the dominoes', verb: 'falls over' },
+  { kind: 'fill', label: 'Fill it with grain', verb: 'fills up with grain' },
+  { kind: 'unlock', label: 'Open a lock', verb: 'gets unlocked' },
 ];
 
 /** What ends the attempt. The same conditions, asked the other way round. */
@@ -207,6 +215,8 @@ const A_SHAPE: Option = { id: DRAWN, label: 'a drawn shape' };
 const EVERY_TILE: Option = { id: ROW, label: 'every domino' };
 const isTile = (p: PieceDef | undefined) => p?.skin === 'domino';
 
+const zones = (level: LevelDef): Option[] => (level.zones ?? []).map((z, i, all) => ({ id: z.id, label: all.length > 1 ? `zone ${i + 1}` : 'the zone' }));
+
 /** Everything that could stand in the first place of a goal of this kind, likeliest first. */
 export function subjects(level: LevelDef, kind: GoalKind): Option[] {
   const birds = level.pieces.filter(isBird);
@@ -229,6 +239,8 @@ export function subjects(level: LevelDef, kind: GoalKind): Option[] {
     const tiles = level.pieces.filter(isTile).map(option(level));
     return tiles.length > 1 ? [EVERY_TILE, ...tiles] : tiles;
   }
+  if (kind === 'fill') return level.pieces.some((p) => p.silo) ? [...level.pieces.filter(isRoom).map(option(level)), ...zones(level)] : [];
+  if (kind === 'unlock') return level.pieces.filter((p) => p.locked || p.cage).map(option(level));
   if (kind === 'light' || kind === 'burn') return level.pieces.filter((p) => p.burns || (p.rocket && kind === 'light')).map(option(level));
   if (kind === 'rout') return level.pieces.filter((p) => p.nerve).map(option(level));
   if (kind === 'quench') return level.pieces.filter((p) => p.fire).map(option(level));
@@ -253,7 +265,7 @@ export function objects(level: LevelDef, kind: GoalKind, subject?: string): Opti
     case 'basket':
       return level.pieces.filter((p) => isRoom(p) && p.id !== subject).map((p) => ({ id: p.id + INSIDE, label: label(level, p) }));
     case 'zone':
-      return (level.zones ?? []).map((z, i, all) => ({ id: z.id, label: all.length > 1 ? `zone ${i + 1}` : 'the zone' }));
+      return zones(level);
     case 'corn':
       return level.pieces.filter(isStar).map(option(level));
     case 'dye':
@@ -277,8 +289,11 @@ export function objects(level: LevelDef, kind: GoalKind, subject?: string): Opti
 
 const TWO_SIDED = new Set<GoalKind>(['basket', 'zone', 'meet', 'corn', 'wall', 'apart', 'dye']);
 
-/** Put a goal together. Null if the pieces it needs aren't on the board. */
-export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string, y?: number): Cond | null {
+/** As many grains as a new goal asks for, if there are that many. */
+const GRAINS = 10;
+
+/** Put a goal together. Null if the pieces it needs aren't on the board. `n` is the height of the line, or how many grains. */
+export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string, n?: number): Cond | null {
   const as = subjects(level, kind);
   const first = as.find((o) => o.id === a) ?? as.find((o) => objects(level, kind, o.id).length > 0) ?? as[0];
   if (!first) return null;
@@ -294,15 +309,19 @@ export function makeGoal(level: LevelDef, kind: GoalKind, a?: string, b?: string
     case 'wall':
       return { type: 'touch', a: first.id, b: second.id };
     case 'above':
-      return { type: 'above', a: first.id, y: y ?? 7 };
+      return { type: 'above', a: first.id, y: n ?? 7 };
     case 'below':
-      return { type: 'below', a: first.id, y: y ?? 2 };
+      return { type: 'below', a: first.id, y: n ?? 2 };
     case 'ground':
       return { type: 'touch', a: first.id, b: 'floor' };
     case 'tip':
       return isTile(level.pieces.find((p) => p.id === first.id)) ? { type: 'toppled', a: first.id } : { type: 'tilted', a: first.id, min: TIPPED };
     case 'topple':
       return { type: 'toppled', a: first.id };
+    case 'fill':
+      return { type: 'filled', a: first.id, grains: n ?? Math.min(GRAINS, level.pieces.reduce((sum, p) => sum + (p.silo?.grains ?? 0), 0)) };
+    case 'unlock':
+      return { type: 'unlocked', a: first.id };
     case 'smash':
       return { type: 'broken', a: first.id };
     case 'light':
@@ -389,6 +408,10 @@ export function missingFor(kind: GoalKind): string {
       return 'Needs a paint pot';
     case 'topple':
       return 'Needs a domino';
+    case 'fill':
+      return 'Needs a silo, and a basket or a zone';
+    case 'unlock':
+      return 'Needs a locked door or a cage';
     case 'light':
     case 'burn':
       return 'Needs something that can burn';
@@ -454,7 +477,7 @@ function defaultHold(level: LevelDef): number {
   const kinds = level.win.map((c) => kindOfGoal(c, level));
   if (isKeepUp(level.win)) return 5;
   if (kinds.includes('corn')) return 2;
-  return kinds.some((k) => k === 'basket' || k === 'zone') ? 1 : 0;
+  return kinds.some((k) => k === 'basket' || k === 'zone' || k === 'fill') ? 1 : 0;
 }
 
 /** The shortest hold that makes sense: "stay off the floor" for no time at all is won at once. */
@@ -470,7 +493,7 @@ export function defaultGoal(level: LevelDef): string {
     let b = objectOf(c) ?? '';
     // The corn is always the one being touched.
     if (kind === 'corn' && level.pieces.some((p) => p.id === a && isStar(p))) [a, b] = [b, a];
-    const key = kind === 'corn' ? `corn ${a}` : `${kind} ${b} ${c.type === 'above' || c.type === 'below' ? c.y : ''}`;
+    const key = kind === 'corn' ? `corn ${a}` : `${kind} ${b} ${c.type === 'above' || c.type === 'below' ? c.y : c.type === 'filled' ? c.grains : ''}`;
     const g = groups.get(key) ?? { kind, as: [], bs: [], c };
     g.as.push(a);
     if (b) g.bs.push(b);
@@ -504,6 +527,15 @@ export function defaultGoal(level: LevelDef): string {
       case 'topple':
         if (as.includes(ROW)) return `Topple all the dominoes${butForThese(level)}`;
         return as.length > 2 ? 'Topple the dominoes' : `Topple ${who}`;
+      case 'fill': {
+        const marked = as.filter((a) => level.zones?.some((z) => z.id === a));
+        const rooms = as.filter((a) => !marked.includes(a));
+        const into = join([...(rooms.length ? [phrase(level, rooms)] : []), ...(marked.length ? [`the marked ${marked.length > 1 ? 'zones' : 'zone'}`] : [])]);
+        const n = c.type === 'filled' ? c.grains : 0;
+        return `Get ${n} ${n === 1 ? 'grain' : 'grains'} into ${into}`;
+      }
+      case 'unlock':
+        return `Open ${who}`;
       case 'smash':
         return `${breaking(level, as)} ${who}`;
       case 'light':

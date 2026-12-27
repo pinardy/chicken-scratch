@@ -2,6 +2,7 @@ import { Vec2 } from 'planck';
 import type { Body, Contact, ContactImpulse } from 'planck';
 import { dogParts, facing, isAsleep, sleeperParts } from './animals';
 import type { Game } from './engine';
+import { isGrain } from './grain';
 import { isRope } from './inks';
 import { shapeWalker } from './legs';
 import { EARTH, paceIn } from './moon';
@@ -200,6 +201,7 @@ export class Hush {
 
   private meet(contact: Contact): void {
     const [a, b] = [contact.getFixtureA().getBody(), contact.getFixtureB().getBody()];
+    if (isGrain(a) || isGrain(b)) return;
     // Most of what touches is at rest, and that is quickly told.
     if (speedOf(a) + speedOf(b) < this.quiet) return;
     const m = contact.getWorldManifold(null);
@@ -372,15 +374,15 @@ export class Hush {
 
 /** Ink that makes no noise. */
 export const isSoftInk = (ink: InkChoice): boolean => isRope(ink) || ink === 'honey' || ink === 'balloon';
-/** And pieces: hay, which is also what a loose box is made of unless it says otherwise, and snow. */
-export function isSoftPiece({ shape, skin, coat, metal, fixed, breaks, snaps, melts, rocket, lift, pours, bees, lamp }: PieceDef): boolean {
+/** And pieces: hay, which is also what a loose box is made of unless it says otherwise, jelly, and snow. */
+export function isSoftPiece({ shape, skin, coat, metal, fixed, breaks, snaps, melts, rocket, lift, pours, bees, lamp, key }: PieceDef): boolean {
   if (metal) return false;
   if (coat === 'snow' || skin === 'snow') return true;
   if (skin) return skin === 'hay';
-  return shape.kind === 'box' && !fixed && !breaks && !snaps && !melts && !rocket && !lift && !pours && !bees && !lamp;
+  return shape.kind === 'box' && !fixed && !breaks && !snaps && !melts && !rocket && !lift && !pours && !bees && !lamp && !key;
 }
 
-const isHen = ({ shape, metal, fire, planet, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && (!skin || skin === 'hen' || skin === 'chick');
+const isHen = ({ shape, metal, fire, planet, key, firefly, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && (!skin || skin === 'hen' || skin === 'chick');
 
 /** The fastest any part of it can be going: nothing on the board is longer than this from its middle. */
 const speedOf = (b: Body): number => (b.isStatic() ? 0 : b.getLinearVelocity().length() + 7 * Math.abs(b.getAngularVelocity()));

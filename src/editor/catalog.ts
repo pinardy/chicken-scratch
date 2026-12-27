@@ -67,7 +67,18 @@ export type Kind =
   | 'dyer'
   | 'domino'
   | 'cannon'
-  | 'planet';
+  | 'planet'
+  | 'cable'
+  | 'gondola'
+  | 'airship'
+  | 'whirl'
+  | 'silo'
+  | 'key'
+  | 'door'
+  | 'cage'
+  | 'firefly'
+  | 'bloom'
+  | 'jelly';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -146,6 +157,17 @@ export const CATALOG: Record<Kind, Entry> = {
   domino: { label: 'Domino', noun: 'domino', plural: 'dominoes', make: () => ({ shape: { kind: 'box', w: 0.25, h: 1.2 }, skin: 'domino', density: 1 }) },
   cannon: { label: 'Cannon', noun: 'cannon', plural: 'cannons', make: () => ({ shape: { kind: 'box', w: 1.8, h: 1.2 }, angle: 60, fixed: true, cannon: { power: 12, fuse: 1.5 } }) },
   planet: { label: 'Little planet', noun: 'little planet', plural: 'little planets', make: () => ({ shape: { kind: 'ball', r: 0.8 }, fixed: true, planet: { reach: 4, pull: 20 } }) },
+  cable: { label: 'Zip line', noun: 'zip line', plural: 'zip lines', make: () => ({ shape: { kind: 'box', w: 0.3, h: 3 }, fixed: true, cable: { to: [4.5, 0.5] } }) },
+  gondola: { label: 'Gondola', noun: 'gondola', plural: 'gondolas', make: () => ({ shape: { kind: 'cup', w: 1.6, h: 1, t: 0.12 }, hangs: 1 }) },
+  airship: { label: 'Hot-air balloon', noun: 'hot-air balloon', plural: 'hot-air balloons', make: () => ({ shape: { kind: 'cup', w: 1.6, h: 1, t: 0.16 }, soars: { lift: 6, cools: 4 } }) },
+  whirl: { label: 'Whirlwind', noun: 'whirlwind', plural: 'whirlwinds', make: () => ({ shape: { kind: 'box', w: 1.6, h: 4 }, fixed: true, whirl: { to: 3, speed: 1, lifts: 5 } }) },
+  silo: { label: 'Silo', noun: 'silo', plural: 'silos', make: () => ({ shape: { kind: 'box', w: 1.4, h: 2 }, fixed: true, silo: { grains: 20, every: 0.2 } }) },
+  key: { label: 'Key', noun: 'key', plural: 'keys', make: () => ({ shape: { kind: 'box', w: 1.2, h: 0.6 }, key: 1 }) },
+  door: { label: 'Locked door', noun: 'locked door', plural: 'locked doors', make: () => ({ shape: { kind: 'box', w: 0.6, h: 2 }, fixed: true, locked: 1 }) },
+  cage: { label: 'Cage', noun: 'cage', plural: 'cages', make: () => ({ shape: { kind: 'box', w: 1.8, h: 1.8 }, fixed: true, cage: 1 }) },
+  firefly: { label: 'Firefly', noun: 'firefly', plural: 'fireflies', make: () => ({ shape: { kind: 'ball', r: 0.25 }, fixed: true, firefly: true }) },
+  bloom: { label: 'Day or night flower', noun: 'flower', plural: 'flowers', make: () => ({ shape: { kind: 'box', w: 1.6, h: 0.4 }, fixed: true, blooms: 'day' }) },
+  jelly: { label: 'Jelly', noun: 'jelly', plural: 'jellies', make: () => ({ shape: { kind: 'box', w: 1.6, h: 1 }, density: 1, jelly: 5 }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -218,6 +240,17 @@ export function kindOf(def: PieceDef): Kind {
   if (def.dye) return 'dyer';
   if (def.cannon) return 'cannon';
   if (def.planet) return 'planet';
+  if (def.cable) return 'cable';
+  if (def.hangs) return 'gondola';
+  if (def.soars) return 'airship';
+  if (def.whirl) return 'whirl';
+  if (def.silo) return 'silo';
+  if (def.key) return 'key';
+  if (def.locked) return 'door';
+  if (def.cage) return 'cage';
+  if (def.firefly) return 'firefly';
+  if (def.blooms) return 'bloom';
+  if (def.jelly) return 'jelly';
   if (def.skin === 'domino') return 'domino';
   if (def.pops || def.skin === 'kernel') return 'kernel';
   switch (def.shape.kind) {

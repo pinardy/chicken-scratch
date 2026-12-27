@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { CHAPTER_GROUPS } from '../game/chapterGroups';
 import type { SectionId } from '../game/levels';
+import { FindLevel, type Findable } from './FindLevel';
 import { LookIcon, Star } from './icons';
 import { PaperDialog } from './PaperDialog';
 
@@ -14,20 +15,24 @@ export interface Chapter {
   to: number;
 }
 
-interface Props {
+interface Props extends Findable {
   /** In the order of the barn. */
   chapters: Chapter[];
-  current: SectionId;
+  /** Null if what is under the bar is no chapter, but the favourites or nothing at all. */
+  current: SectionId | null;
   /** Off for a brand-new player, who would only see a row of zeros. */
   tallies: boolean;
   onPick: (id: SectionId) => void;
 }
 
 /** The beam over the stalls: a step to the chapter on either side, and all of them on one sheet. It sticks to the top of the screen. */
-export function ChapterBar({ chapters, current, tallies, onPick }: Props) {
+export function ChapterBar({ chapters, current, tallies, onPick, onFind, levels, progress }: Props) {
   const bar = useRef<HTMLElement>(null);
   const all = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<'all' | 'find' | null>(null);
+  /** The level somebody chose from what they found. The barn goes there once the sheet has gone. */
+  const chosen = useRef<number | null>(null);
+  const here = useRef<HTMLButtonElement>(null);
   const at = chapters.findIndex((c) => c.id === current);
 
   // Everything under the bar needs to know its height to stay clear of it (see barn.css).
@@ -39,6 +44,23 @@ export function ChapterBar({ chapters, current, tallies, onPick }: Props) {
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (open || chosen.current === null) return;
+    onFind(chosen.current);
+    chosen.current = null;
+  }, [open, onFind]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Firefox has a search of its own on this key.
+      e.preventDefault();
+      setOpen('find');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const step = (way: 'prev' | 'next') => {
@@ -58,51 +80,67 @@ export function ChapterBar({ chapters, current, tallies, onPick }: Props) {
     );
   };
 
+  const pick = (id: SectionId, dialog: HTMLDialogElement) => {
+    onPick(id);
+    dialog.close();
+  };
+
   return (
-    <nav className="chapters" ref={bar} aria-label="Chapters">
-      {step('prev')}
-      <button className="chapter chapters-all" ref={all} aria-haspopup="dialog" aria-label={`All chapters. This is ${at + 1} of ${chapters.length}`} onClick={() => setOpen(true)}>
+    <nav className={current ? 'chapters' : 'chapters chapters-alone'} ref={bar} aria-label="Chapters">
+      {current && step('prev')}
+      <button
+        className="chapter chapters-all"
+        ref={all}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="/"
+        aria-label={`All chapters, or find a level.${current ? ` This is ${at + 1} of ${chapters.length}` : ''}`}
+        title="All chapters, or find a level (/)"
+        onClick={() => setOpen('all')}
+      >
         <span>
           <span className="chapters-all-word">All </span>
           <span className="chapters-word">chapters</span>
         </span>
-        <span className="chapter-place">
-          {at + 1} of {chapters.length}
-        </span>
+        {current && (
+          <span className="chapter-place">
+            {at + 1} of {chapters.length}
+          </span>
+        )}
       </button>
-      {step('next')}
+      {current && step('next')}
       <p className="hidden-text" role="status">
-        {chapters[at].label}, chapter {at + 1} of {chapters.length}
+        {current && `${chapters[at].label}, chapter ${at + 1} of ${chapters.length}`}
       </p>
       {open && (
-        <PaperDialog title="All chapters" className="chapter-sheet" from={all} onClose={() => setOpen(false)}>
-          <Overview
-            chapters={chapters}
-            current={current}
+        <PaperDialog title="All chapters" className="chapter-sheet" from={all} onClose={() => setOpen(null)}>
+          <FindLevel
+            levels={levels}
+            progress={progress}
             tallies={tallies}
-            onPick={(id, dialog) => {
-              onPick(id);
+            start={open === 'all' ? here : null}
+            onChapter={pick}
+            onLevel={(index, dialog) => {
+              chosen.current = index;
               dialog.close();
             }}
-          />
+          >
+            <Overview chapters={chapters} current={current} tallies={tallies} here={here} onPick={pick} />
+          </FindLevel>
         </PaperDialog>
       )}
     </nav>
   );
 }
 
-function Overview({ chapters, current, tallies, onPick }: Omit<Props, 'onPick'> & { onPick: (id: SectionId, dialog: HTMLDialogElement) => void }) {
-  const here = useRef<HTMLButtonElement>(null);
-  const groups = CHAPTER_GROUPS.map((g) => ({ label: g.label, chapters: chapters.filter((c) => g.ids.includes(c.id)) })).filter((g) => g.chapters.length > 0);
+interface OverviewProps extends Pick<Props, 'chapters' | 'current' | 'tallies'> {
+  /** The chapter the player is at, or else the first. */
+  here: RefObject<HTMLButtonElement | null>;
+  onPick: (id: SectionId, dialog: HTMLDialogElement) => void;
+}
 
-  // The dialog opens first, and puts the focus on its first button. This is the one the player is at.
-  useLayoutEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      here.current?.focus({ preventScroll: true });
-      here.current?.scrollIntoView({ block: 'center' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
+function Overview({ chapters, current, tallies, here, onPick }: OverviewProps) {
+  const groups = CHAPTER_GROUPS.map((g) => ({ label: g.label, chapters: chapters.filter((c) => g.ids.includes(c.id)) })).filter((g) => g.chapters.length > 0);
+  const start = current ?? groups[0]?.chapters[0].id;
 
   return groups.map((g) => (
     <section className="chapter-group" key={g.label} aria-label={g.label}>
@@ -111,7 +149,7 @@ function Overview({ chapters, current, tallies, onPick }: Omit<Props, 'onPick'> 
         {g.chapters.map((c) => (
           <li key={c.id}>
             <button
-              ref={c.id === current ? here : undefined}
+              ref={c.id === start ? here : undefined}
               className="chapter-card"
               aria-current={c.id === current || undefined}
               aria-label={`${c.label}, levels ${c.from} to ${c.to}${tallies ? `, ${c.stars} of ${c.of} stars` : ''}`}

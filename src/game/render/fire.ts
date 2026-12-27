@@ -42,7 +42,7 @@ function paintWisp(ctx: Ctx, x: number, y: number, seed: number, clock: number):
 
 // ----------------------------------------------------------- fires for good
 
-const isFire = (k: Kindling) => k.forever && k.body.isActive();
+const isFire = (k: Kindling) => k.forever && !k.def.firefly && k.body.isActive();
 
 /** Campfires and coals, behind everything that may come to lie on them. */
 export function paintFires(ctx: Ctx, game: Game, clock: number, pose: Pose): void {

@@ -14,14 +14,18 @@ import type { Reward } from '../game/flock';
 import { describeBreakables } from '../game/crates';
 import { describeFires } from '../game/fire';
 import { describeFlood, warnOfFlood } from '../game/flood';
+import { describeDayNight, warnOfNight } from '../game/daynight';
 import { describeStorm, warnOfStorm } from '../game/storm';
 import { describeHatching } from '../game/hatching';
+import { describeSilos, readGrain } from '../game/grain';
 import { describeGates } from '../game/gates';
 import { describeGears } from '../game/gears';
 import { describeNight } from '../game/lights';
+import { describeJelly } from '../game/jelly';
 import { describeIce } from '../game/melt';
 import { describeLifts } from '../game/lifts';
 import { describeScales, readScales } from '../game/scales';
+import { describeAirships } from '../game/hotair';
 import { describeMills } from '../game/mills';
 import { describeOneways } from '../game/oneway';
 import { describePaint } from '../game/paint';
@@ -29,6 +33,7 @@ import { describeTurnstiles } from '../game/turnstile';
 import { describeRockets } from '../game/rockets';
 import { describeMirror } from '../game/mirror';
 import { describeBubbles } from '../game/bubbles';
+import { describeWhirls } from '../game/whirl';
 import { describeGeysers } from '../game/geyser';
 import { describeCannons } from '../game/cannon';
 import { describeMoles } from '../game/mole';
@@ -36,6 +41,7 @@ import { describeMoon, gravityOf } from '../game/moon';
 import { describePigs } from '../game/pig';
 import { describeHerd } from '../game/herd';
 import { describeHush } from '../game/hush';
+import { describeKeys } from '../game/keys';
 import { describePlanets } from '../game/planets';
 import { describePopcorn } from '../game/popcorn';
 import { describeCans } from '../game/cans';
@@ -51,6 +57,7 @@ import { describeMud } from '../game/mud';
 import { describeMushrooms } from '../game/mushrooms';
 import { describeSnow } from '../game/snow';
 import { describeFoxes } from '../game/foxes';
+import { describeGliders } from '../game/glider';
 import { INK_CHOICES, isRope } from '../game/inks';
 import { SECTIONS, sectionOf } from '../game/levels';
 import { ghostAfterRestart, ghostAfterUndo } from '../game/marks';
@@ -61,6 +68,7 @@ import { sfx } from '../game/sound';
 import type { Best } from '../game/storage';
 import { BOARD_H, type InkChoice, type LevelDef, type Result } from '../game/types';
 import { Attempt } from '../game/undo';
+import { describeZip } from '../game/zip';
 import { UndoIcon } from './editor/icons';
 import { BonusLine } from './Bonus';
 import { BossPlaque, BossTag } from './Boss';
@@ -68,6 +76,7 @@ import { Confetti, useCheering } from './Confetti';
 import { DominoCount } from './DominoCount';
 import { EraserStat, eraserNote, useEraser } from './Eraser';
 import { FastForwardButton, useFastForward } from './FastForward';
+import { HeartButton } from './Heart';
 import { HintNote } from './HintNote';
 import { InkChip } from './InkChip';
 import { InkGauge } from './InkGauge';
@@ -392,7 +401,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   else if (stampsNote !== undefined) note = stampsNote === null ? null : { kind: 'info', text: stampsNote };
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : hud.loaded ? ' or pull' : ''}\u00a0again,\u00a0or` };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft, hud.loaded) };
-  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : level.flood ? warnOfFlood(level.flood) : level.storm ? warnOfStorm(level.storm) : 'Nothing moves until your first shape lands.') };
+  else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : level.flood ? warnOfFlood(level.flood) : level.storm ? warnOfStorm(level.storm) : level.daynight ? warnOfNight(level.daynight) : 'Nothing moves until your first shape lands.') };
   else if (hud.settled) note = { kind: 'info', text: gauntlet ? gauntlet.settled(game) : settledNote(game, canGoToFlag, golf?.price) };
 
   const noteRef = useRef<HTMLParagraphElement>(null);
@@ -426,6 +435,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
         <div className="sign">
           {level.boss && <BossTag />}
           <h1 className={level.goal.length > LONG_GOAL ? 'goal goal-long' : 'goal'}>{level.goal}</h1>
+          {!custom && <HeartButton id={level.id} />}
           {custom?.daily && <p className="bonus-line daily-line">Twist: {custom.daily.twist}</p>}
           {bonus && before && <BonusLine bonus={bonus} feather={feather} state={replay.playing ? null : hud.bonus} spentRef={spentRef} />}
           {game.dominoes && level.win.some(isRowGoal) && <DominoCount all={game.dominoes.wanted.length} down={hud.tiles} />}
@@ -525,6 +535,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               inks.length > 1
                 ? 'Pick an ink before each shape.'
                 : ink !== 'normal' && `You draw with ${INK_CHOICES[ink].label.toLowerCase()}.`,
+              game.gliders && describeGliders(),
               game.vanish && `What you draw with vanishing ink is gone after ${LASTS} seconds.`,
               level.inkLimit !== undefined && `You have ${level.inkLimit} metres of ink.`,
               game.stamps ? describeStamps(game.stamps) : 'Draw with a finger or the mouse.',
@@ -532,6 +543,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.flags && `There ${game.flags.flags.length === 1 ? 'is a flag' : `are ${game.flags.flags.length} flags`} on the way. If something goes wrong, you can go on from the last one that the hen got to.`,
               game.flood && describeFlood(game.flood),
               game.storm && describeStorm(game.storm),
+              game.daynight && describeDayNight(game.daynight, level),
               game.tilt && describeTilt(game.tilt),
               game.gates?.gates.length && describeGates(game.gates),
               game.belts && describeBelts(game.belts),
@@ -545,15 +557,18 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.rockets && describeRockets(game.rockets),
               game.crates && describeBreakables(game.crates),
               game.ice && describeIce(game.ice),
+              game.jellies && describeJelly(game.jellies),
               game.mills?.mills.length && describeMills(game.mills),
               game.gears && describeGears(game.gears),
               game.tractors && describeTractors(game.tractors),
               game.turnstiles && describeTurnstiles(game.turnstiles),
               game.oneways && describeOneways(level.pieces),
+              game.keys && describeKeys(level.pieces),
               game.paint && describePaint(game.paint),
               game.mirror && describeMirror(),
               game.lifts && describeLifts(game.lifts),
               game.scales && describeScales(game.scales),
+              game.zip && describeZip(game.zip),
               level.dark && describeNight(level.pieces),
               level.moon && describeMoon(),
               game.slings && describeSlings(game.slings),
@@ -572,12 +587,15 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               game.cannons && describeCannons(game.cannons),
               game.geysers && describeGeysers(game.geysers),
               game.bubbles && describeBubbles(game.bubbles),
+              game.whirls && describeWhirls(game.whirls),
               game.pigs && describePigs(game.pigs),
               game.herd && describeHerd(game.herd),
               game.hush && describeHush(game.hush),
               game.cans && describeCans(game.cans),
               game.vines && describeVines(game.vines),
               game.beams && describeBeams(game.beams),
+              game.airships && describeAirships(game.airships),
+              game.silos && describeSilos(game.silos),
               level.pins && 'Tap a drawn shape to pin it.',
               level.erasers && `Tap a drawn shape to rub it out again, ${level.erasers === 1 ? 'once' : `${level.erasers} times`} at the most. It still counts as a shape.`,
               game.eggs?.eggs[0] && `The egg breaks if it falls more than ${safeDrop(game.eggs.eggs[0].limit, gravityOf(level)).toFixed(2)} metres onto something hard. The board is 14 metres tall.`,
@@ -623,6 +641,11 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               {!over && hud.settled && readScales(game.scales)}
             </p>
           )}
+          {game.silos && (
+            <p className="hidden-text" role="status">
+              {!over && hud.settled && readGrain(game.silos)}
+            </p>
+          )}
           <p className="hidden-text" role="status">
             {replay.told}
           </p>
@@ -637,6 +660,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
               level={level}
               result={result}
               newBest={newBest}
+              heart={!custom && <HeartButton id={level.id} size={24} />}
               reward={reward}
               bonus={bonus}
               hadFeather={featherAtStart.current}

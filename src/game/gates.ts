@@ -360,7 +360,7 @@ function gapBetween(a: Fixture, b: Fixture, shift: Vec): { gap: number; away: Ve
  * the board can be pushed aside by a new line, but a gate can't. `half` is half the thickness of the line.
  * Null if it can't even begin.
  */
-export function cutAtGates(line: Vec[], gates: readonly Gate[], half: number): Vec[] | null {
+export function cutAtGates(line: Vec[], gates: ReadonlyArray<Pick<Gate, 'def' | 'body'>>, half: number): Vec[] | null {
   const hits = (a: Vec, b: Vec) => gates.some((g) => crosses(g, a, b, half));
   if (hits(line[0], line[0])) return null;
   for (let i = 1; i < line.length; i++) {
@@ -377,7 +377,7 @@ export function cutAtGates(line: Vec[], gates: readonly Gate[], half: number): V
   return line;
 }
 
-function crosses({ def, body }: Gate, a: Vec, b: Vec, half: number): boolean {
+function crosses({ def, body }: Pick<Gate, 'def' | 'body'>, a: Vec, b: Vec, half: number): boolean {
   if (def.shape.kind !== 'box') return false;
   const { w, h } = def.shape;
   const [p, q] = [a, b].map(([x, y]) => body.getLocalPoint(new Vec2(x, y)));

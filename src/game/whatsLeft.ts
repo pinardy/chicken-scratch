@@ -1,3 +1,4 @@
+import type { Favourites } from './favourites';
 import type { Feathers } from './feathers';
 import { isUnlocked, type Progress } from './storage';
 import type { LevelDef } from './types';
@@ -40,19 +41,21 @@ export function nextUp(levels: Listed[], progress: Progress, feathers: Feathers,
   return null;
 }
 
-export type Filter = 'all' | 'unsolved' | 'stars' | 'feathers';
+export type Filter = 'all' | 'unsolved' | 'stars' | 'feathers' | 'favourites';
 
 export const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: 'all', label: 'All levels' },
   { id: 'unsolved', label: 'Not solved' },
   { id: 'stars', label: 'Missing stars' },
   { id: 'feathers', label: 'Missing feathers' },
+  { id: 'favourites', label: 'Favourites' },
 ];
 
 /** Stars and feathers are only "missing" from solved levels. The rest are under "Not solved", and their challenge is a secret. */
-export function matches(filter: Filter, level: Pick<LevelDef, 'id' | 'bonus'>, progress: Progress, feathers: Feathers): boolean {
+export function matches(filter: Filter, level: Pick<LevelDef, 'id' | 'bonus'>, progress: Progress, feathers: Feathers, favourites: Favourites = new Set()): boolean {
   const best = progress[level.id];
   if (filter === 'all') return true;
+  if (filter === 'favourites') return favourites.has(level.id);
   if (filter === 'unsolved') return !best;
   if (!best) return false;
   return filter === 'stars' ? best.stars < 3 : !!level.bonus && !feathers.has(level.id);

@@ -1,0 +1,120 @@
+import type { LevelDef, PieceDef } from '../types';
+
+const hen = (id: string, x: number, y: number): PieceDef => ({ id, shape: { kind: 'ball', r: 0.45 }, x, y, skin: 'hen' });
+const shelf = (id: string, x: number, y: number, w: number, angle = 0, h = 0.3): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, ...(angle ? { angle } : {}), fixed: true });
+/** From x to `to`, and from the height `low` to `high`. */
+const whirl = (id: string, x: number, to: number, low: number, high: number, speed: number, lifts: number, w = 1.6): PieceDef => ({
+  id, shape: { kind: 'box', w, h: high - low }, x, y: (low + high) / 2, fixed: true, whirl: { to, speed, lifts },
+});
+
+/** Chapter: Whirlwind. Gentlest first. Solutions live in solutions/whirl.ts. */
+export const WHIRL_LEVELS: LevelDef[] = [
+  {
+    id: 'whirl-ride',
+    title: 'Going my way?',
+    chapter: 'whirl',
+    difficulty: 'easy',
+    goal: 'Get the hen into the zone.',
+    hint: 'Push her off her post to the right, down into the path of the whirlwind. It does the rest.',
+    intro: 'The whirlwind picks up whatever is no heavier than its sign says, and lets go where it turns round. A hen is as heavy as 4 metres of line.',
+    pieces: [
+      whirl('whirl', 1.2, 8.2, 0, 4, 1, 5),
+      shelf('post', 3.4, 2.5, 0.3, 0, 5),
+      hen('hen', 3.4, 5.45),
+      shelf('wall', 6.3, 0.7, 0.4, 0, 1.4),
+    ],
+    zones: [{ id: 'nest', x: 8.2, y: 0.9, w: 3, h: 1.8 }],
+    win: [{ type: 'inZone', a: 'hen', zone: 'nest' }],
+    hold: 1,
+    par: { time: 14, shapes: 1 },
+  },
+  {
+    id: 'whirl-turn',
+    title: 'Turning point',
+    chapter: 'whirl',
+    difficulty: 'easy',
+    goal: 'Get the hen into the basket.',
+    hint: 'It lets go of her wherever it turns, and something too heavy for it turns it round. Scribble that right behind the basket.',
+    pieces: [
+      whirl('whirl', 1.3, 8.7, 0, 6, 1, 5, 2.2),
+      hen('hen', 3.4, 0.45),
+      { id: 'cup', shape: { kind: 'cup', w: 2.4, h: 1.4, t: 0.2 }, x: 5.6, y: 0.7, fixed: true },
+    ],
+    win: [{ type: 'inZone', a: 'hen', zone: 'cup.inside' }],
+    hold: 1,
+    par: { time: 12, shapes: 1 },
+  },
+  {
+    id: 'whirl-reach',
+    title: 'Which way the wind blows',
+    chapter: 'whirl',
+    difficulty: 'medium',
+    goal: 'Touch the corn with a line.',
+    hint: 'It lets go of a line right in its own middle. So the line has to be long enough to reach the corn from there, and light enough to go up at all.',
+    pieces: [
+      whirl('whirl', 1.4, 7.4, 0, 6, 1, 3),
+      { id: 'corn', shape: { kind: 'star', r: 0.3 }, x: 9, y: 2.4 },
+    ],
+    noDraw: [{ x: 5, y: 0, w: 5, h: 14 }],
+    inkLimit: 3.6,
+    win: [{ type: 'touch', a: 'drawn', b: 'corn' }],
+    hold: 0,
+    par: { time: 12, shapes: 1 },
+  },
+  {
+    id: 'whirl-stay',
+    title: 'Stick around',
+    chapter: 'whirl',
+    difficulty: 'medium',
+    goal: 'Keep the hen in the zone for 7 seconds.',
+    hint: 'There is too little ink for a wall that is heavy enough. But the hen herself is nearly too heavy already.',
+    inks: ['normal', 'honey'],
+    inkLimit: 1.5,
+    pieces: [
+      whirl('whirl', 1.2, 8.8, 0, 6, 1.6, 4.4),
+      hen('hen', 5, 0.45),
+    ],
+    zones: [{ id: 'nest', x: 5, y: 0.8, w: 2.4, h: 1.6 }],
+    win: [{ type: 'inZone', a: 'hen', zone: 'nest' }],
+    hold: 7,
+    par: { time: 9, shapes: 1 },
+  },
+  {
+    id: 'whirl-egg',
+    title: 'Low-hanging egg',
+    chapter: 'whirl',
+    difficulty: 'hard',
+    goal: 'Get the egg into the zone in one piece.',
+    hint: 'What it picks up later hangs below what it already has. Give it something tall to carry first, and the egg won’t have far to fall.',
+    pieces: [
+      whirl('whirl', 1.2, 8.6, 0, 4.4, 1, 6),
+      { id: 'egg', shape: { kind: 'ball', r: 0.35 }, x: 4.6, y: 0.35, skin: 'egg', fragile: 5 },
+      shelf('wall', 6.6, 0.25, 0.4, 0, 0.5),
+    ],
+    zones: [{ id: 'nest', x: 8.5, y: 0.5, w: 2.8, h: 1 }],
+    win: [{ type: 'inZone', a: 'egg', zone: 'nest' }],
+    hold: 1,
+    par: { time: 14, shapes: 1 },
+  },
+  {
+    id: 'whirl-boss',
+    title: 'Family airlines',
+    chapter: 'whirl',
+    boss: true,
+    difficulty: 'expert',
+    goal: 'Get the hen and the chick into the basket.',
+    hint: 'They have to change on the ledge. Turn the lower whirlwind over that, and the upper one over the basket.',
+    pieces: [
+      whirl('low', 1.4, 8.8, 0, 5.2, 1, 5),
+      whirl('high', 1.2, 7.2, 3.6, 12, 1.15, 5, 2.2),
+      hen('hen', 3, 0.45),
+      { id: 'chick', shape: { kind: 'ball', r: 0.3 }, x: 4.4, y: 0.3, skin: 'chick' },
+      shelf('ledge', 7.9, 3.4, 4),
+      { id: 'cup', shape: { kind: 'cup', w: 2.6, h: 1.8, t: 0.2 }, x: 3.5, y: 7.6, fixed: true },
+      shelf('stand', 1, 6.85, 2),
+    ],
+    win: [{ type: 'inZone', a: 'hen', zone: 'cup.inside' }, { type: 'inZone', a: 'chick', zone: 'cup.inside' }],
+    hold: 1,
+    par: { time: 20, shapes: 2 },
+  },
+];

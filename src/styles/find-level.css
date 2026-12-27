@@ -1,0 +1,246 @@
+/* ---------------------------------------------------------- finding a level */
+
+/* On top of the sheet with all the chapters (barn.css), and there however far down it goes. */
+.find-field {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  margin: 0 -1rem;
+  padding: 0.4rem 1rem;
+  background: var(--ink);
+}
+
+.find-field > svg {
+  position: absolute;
+  left: 1.7rem;
+  pointer-events: none;
+}
+
+/* Under 16 px an iPhone zooms in on it. */
+.find-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 2.9rem 0 2.5rem;
+  border: 2px solid var(--dark);
+  border-radius: 6px;
+  appearance: none;
+  background: #fffdf6;
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.find-field input::placeholder {
+  color: #6e5648;
+  opacity: 1;
+}
+
+.find-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.find-field input:focus-visible {
+  outline-offset: 1px;
+}
+
+.find-clear {
+  position: absolute;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.paper .find-clear:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Clear of the field, and of the Close button at the other end. */
+.chapter-sheet .chapter-card,
+.find {
+  scroll-margin-block: 4.5rem 5rem;
+}
+
+.chapter-sheet .paper-card {
+  grid-template-rows: auto auto 1fr;
+  min-height: 100%;
+}
+
+.finds {
+  align-self: start;
+}
+
+.finds > p {
+  padding: 0.7rem 0.5rem 0;
+  font-size: 0.9375rem;
+}
+
+.finds ul {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.finds li {
+  display: grid;
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 3.2rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.4rem;
+  border: 2px solid #8a5a2b;
+  border-radius: 5px;
+  background: #ecd3a4;
+  color: var(--dark);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.find:hover {
+  background: #f6e4c0;
+}
+
+/* What Enter would choose, while the field has the focus. */
+@media (pointer: fine) {
+  .find-field:has(input:focus) ~ .finds li:first-child .find {
+    border-color: var(--dark);
+    box-shadow: 0 0 0 1.5px var(--dark);
+  }
+}
+
+.find-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.find-name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.find-name strong {
+  display: block;
+  font-weight: 600;
+}
+
+.find-name strong .heart {
+  margin-left: 0.35rem;
+  vertical-align: -0.1rem;
+}
+
+.find-name > span {
+  font-size: 0.875rem;
+}
+
+.find > .stars {
+  flex: none;
+}
+
+.find-lock {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.find-lock svg {
+  width: 1.1rem;
+}
+
+.find-locked {
+  border-style: dashed;
+  background: #e2d3b4;
+}
+
+.find-locked .find-num {
+  background: none;
+}
+
+.find-none {
+  display: grid;
+  align-self: start;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1rem 0.5rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.find-none strong {
+  display: block;
+  font-size: 1.25rem;
+}
+
+.find-none .mascot {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+/* The keys of a phone lie over the lower half of the screen: all of the sheet goes above them, and Close stays at its end. */
+.chapter-sheet[data-squeezed] {
+  max-height: calc(var(--seen, 100dvh) - 1rem);
+  margin-top: 0.5rem;
+}
+
+.chapter-sheet[data-squeezed] .btn.paper-close {
+  position: static;
+  box-shadow: none;
+}
+
+/* ---- in the barn */
+
+/* No chapter to step on from: only the way to all of them. */
+.chapters-alone {
+  grid-template-columns: minmax(auto, 16rem);
+  justify-content: center;
+}
+
+.chapters-alone .chapters-all-word {
+  display: inline;
+}
+
+.chapters-alone .chapters-word::first-letter {
+  text-transform: none;
+}
+
+/* Here it is: a frame around the stall, whoever has the focus. */
+.stall-found {
+  position: relative;
+  border-radius: 9px;
+  outline: 4px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+:root:not([data-motion='less']) .stall-found {
+  animation: stall-here 500ms 2 ease-in-out;
+}
+
+@keyframes stall-here {
+  50% {
+    transform: translateY(-6px);
+  }
+}

@@ -27,6 +27,8 @@ import './styles/stamps.css';
 import './styles/tilt.css';
 import './styles/tune.css';
 import './styles/dominoes.css';
+import './styles/favourites.css';
+import './styles/find-level.css';
 import { App } from './App';
 import { initMusic } from './game/music';
 
