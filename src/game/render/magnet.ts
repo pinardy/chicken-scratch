@@ -1,6 +1,7 @@
 import { fieldAt, type Magnet } from '../magnets';
 import type { Pose } from '../engine';
 import type { PieceDef } from '../types';
+import { paintBolted } from './magnetInk';
 import { P, TAU } from './theme';
 
 /** Magnets and the metal they move: buckets, weights and cannonballs. All painted inside the collision shape. */
@@ -102,6 +103,7 @@ function two(ctx: CanvasRenderingContext2D, width: number): void {
 /** Called with the silhouette as the current path, like the painters in pieces.ts. Returns the edge colour. */
 export function paintIron(ctx: CanvasRenderingContext2D, def: PieceDef): string {
   if (def.magnet) return paintMagnet(ctx, def);
+  if (def.fixed) return paintBolted(ctx, def);
   switch (def.shape.kind) {
     case 'ball':
       return paintCannonball(ctx, def.shape.r);

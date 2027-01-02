@@ -120,6 +120,15 @@ function bent(level: LevelDef, solutions: ScriptedShape[][], paths: Vec[]): Scri
       return { ...s, ...more, cut: { from: swing(s.cut.from), to: swing(s.cut.to) } };
     }
     if (s.whistle) return { ...s, ...more, whistle: [near(s.whistle[0] + bell() * wild), near(s.whistle[1] + bell() * wild)] };
+    // A line each, for the moves that are a tap somewhere.
+    const astray = ([x, y]: Vec): Vec => [near(x + bell() * wild), near(y + bell() * wild)];
+    if (s.hop) return { ...s, ...more, hop: astray(s.hop) };
+
+    if (s.swap) return { ...s, ...more, swap: { a: astray(s.swap.a), b: astray(s.swap.b) } };
+
+    if (s.frost) return { ...s, ...more, frost: astray(s.frost) };
+
+    if (s.scare) return { ...s, ...more, scare: astray(s.scare) };
     // The buttons know all the way or not at all.
     if (s.tip !== undefined) return { ...s, ...more };
     if (s.pull) return { ...s, ...more, pull: { ...s.pull, to: [near(s.pull.to[0] + bell() * wild), near(s.pull.to[1] + bell() * wild)] } };

@@ -81,7 +81,9 @@ export type Kind =
   | 'jelly'
   | 'walker'
   | 'bellows'
-  | 'inkdrop';
+  | 'inkdrop'
+  | 'rooster'
+  | 'scarecrow';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -174,6 +176,10 @@ export const CATALOG: Record<Kind, Entry> = {
   walker: { label: 'Sleepwalking hen', noun: 'sleepwalking hen', plural: 'sleepwalking hens', make: () => ({ shape: { kind: 'ball', r: 0.45 }, skin: 'hen', walks: 0.8 }) },
   bellows: { label: 'Bellows', noun: 'bellows', plural: 'pairs of bellows', make: () => ({ shape: { kind: 'box', w: 1.6, h: 0.7 }, fixed: true, bellows: { reach: 4, force: 20 } }) },
   inkdrop: { label: 'Ink drop', noun: 'ink drop', plural: 'ink drops', make: () => ({ shape: { kind: 'ball', r: 0.4 }, fixed: true, inkDrop: 2 }) },
+  // Where he goes is settled when he is put on a board (ops.ts): there has to be something to go to.
+  rooster: { label: 'Rival rooster', noun: 'rooster', plural: 'roosters', make: () => ({ shape: { kind: 'ball', r: 0.45 }, skin: 'hen', rival: { speed: 0.8, to: '' } }) },
+
+  scarecrow: { label: 'Scarecrow', noun: 'scarecrow', plural: 'scarecrows', make: () => ({ shape: { kind: 'box', w: 0.5, h: 1.6 }, fixed: true, scarecrow: 2.5 }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -262,6 +268,9 @@ export function kindOf(def: PieceDef): Kind {
   if (def.walks) return 'walker';
   if (def.bellows) return 'bellows';
   if (def.inkDrop) return 'inkdrop';
+  if (def.rival) return 'rooster';
+
+  if (def.scarecrow) return 'scarecrow';
   if (def.skin === 'domino') return 'domino';
   if (def.pops || def.skin === 'kernel') return 'kernel';
   switch (def.shape.kind) {

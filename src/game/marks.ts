@@ -1,9 +1,10 @@
 import { isAsleep } from './animals';
 import { dist, lerp, nearestOnPath, pathLength, simplify } from './geometry';
 import { pairOf, reflect } from './mirror';
+import { copiesOf } from './panels';
 import { pouchAt } from './sling';
 import { inkCost } from './stroke';
-import type { InkChoice, LevelDef, StampId, Vec } from './types';
+import type { InkChoice, LevelDef, PenId, StampId, Vec } from './types';
 import type { Attempt, Input } from './undo';
 
 /** A shape that is only shown on the board, not in it: what a hint suggests, or what was drawn, to compare it with that. */
@@ -15,6 +16,8 @@ export interface Mark {
   pins: Vec[];
   /** On levels with a mirror: its reflection, which nobody has to draw. */
   twin?: Vec[];
+  /** On levels cut into small boards: the same line on the other boards, which nobody has to draw either. */
+  copies?: Vec[][];
   /** Not a place to draw but a shape to rub out, by its number among those drawn. There are no points then. */
   rub?: number;
   /** Not a place to draw but a slingshot to pull back, from its pouch to there. There are no points then either. */
@@ -23,9 +26,16 @@ export interface Mark {
   cut?: { from: Vec; to: Vec };
   whistle?: Vec;
   place?: Vec;
+  /** Nor these: who is to hop, which two change places, which pond freezes, and where a scarecrow goes. */
+  hop?: Vec;
+  swap?: { a: Vec; b: Vec };
+  frost?: Vec;
+  scare?: Vec;
+  /** On levels with `pens`: the pen it is drawn with. */
+  pen?: PenId;
   /** Which ready-made shape it is, on levels with those. */
   stamp?: StampId;
-  /** With glider ink, and on levels with a sheepdog: where the pen came up, as that is where it goes. */
+  /** With glider ink and growing ink, and on levels with a sheepdog: where the pen came up, as that is where it goes. */
   ends?: Vec;
 }
 
@@ -42,12 +52,29 @@ export function pullMark(level: LevelDef, sling: number, to: Vec): Mark {
   return { points: [], ink: 'normal', pins: [], pull: { from: def ? pouchAt(def) : to, to } };
 }
 
-/** The mark for something that isn't drawn: a cut, a whistle or a placing. */
-export const actMark = (act: Pick<Mark, 'cut' | 'whistle' | 'place'>): Mark => ({ points: [], ink: 'normal', pins: [], ...act });
+/**
+ * What a player does at some moment that is neither a shape nor a pull on a slingshot. Each is known by the same name as an input
+ * (undo.ts), as a line of a script (solutions/shapes.ts), as a field of a mark and as what a hint asks for next (hints.ts).
+ */
+export const ACTS = ['cut', 'whistle', 'hop', 'swap', 'frost', 'scare'] as const;
+export type Act = (typeof ACTS)[number];
+export const isAct = (type: string): type is Act => (ACTS as readonly string[]).includes(type);
+/** Which of them a mark, or a line of a script, is about, if any. */
+export const actOf = (mark: Pick<Mark, Act>): Act | undefined => ACTS.find((act) => mark[act]);
 
-type Marked = Extract<Input, { type: 'shape' | 'shot' | 'cut' | 'whistle' | 'place' }>;
+/** The mark for something that isn't drawn: one of those, or a placing. */
+export const actMark = (act: Pick<Mark, Act | 'place'>): Mark => ({ points: [], ink: 'normal', pins: [], ...act });
+
+/** Where there is something to see of a mark: its line, or where a slingshot is pulled from and to, and so on. */
+export function whereOf(mark?: Mark): Vec[] {
+  const stroke = mark?.pull ?? mark?.cut;
+  const spot = mark?.whistle ?? mark?.place ?? mark?.hop ?? mark?.frost ?? mark?.scare;
+  return stroke ? [stroke.from, stroke.to] : mark?.swap ? [mark.swap.a, mark.swap.b] : spot ? [spot] : (mark?.points ?? []);
+}
+
+type Marked = Extract<Input, { type: 'shape' | 'shot' | 'place' | Act }>;
 /** Whether this is something there is a mark for. */
-export const isMarked = (input: Input): input is Marked => ['shape', 'shot', 'cut', 'whistle', 'place'].includes(input.type);
+export const isMarked = (input: Input): input is Marked => ['shape', 'shot', 'place'].includes(input.type) || isAct(input.type);
 
 /** The shapes of an attempt, where they were drawn and not where they ended up, its pulls on slingshots, and whatever else the player did there. */
 export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[] {
@@ -59,21 +86,26 @@ export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[]
       if (input.type === 'cut') return actMark({ cut: { from: input.from, to: input.to } });
       if (input.type === 'whistle') return actMark({ whistle: input.at });
       if (input.type === 'place') return actMark({ place: input.at });
+      if (input.type === 'hop') return actMark({ hop: input.at });
+      if (input.type === 'swap') return actMark({ swap: { a: input.a, b: input.b } });
+      if (input.type === 'frost') return actMark({ frost: input.at });
+      if (input.type === 'scare') return actMark({ scare: input.at });
       i++;
-      const { points: line, ink, stamp } = input;
+      const { points: line, ink, stamp, pen } = input;
       const smooth = simplify(line, SMOOTH);
       const points = pathLength(smooth) < DOT ? [smooth[0]] : smooth;
       const twin = level.mirror && reflect(points);
       const both = shapes[i] ? pairOf(shapes[i], drawn) : [];
       const at = pins.filter((pin) => both.includes(pin.shape)).map((pin) => pin.at);
       const near = (p: Vec) => [points, ...(twin ? [twin] : [])].some((line) => dist(p, nearestOnPath(p, line)) < PINNED);
-      return { points, ink, pins: at.filter(near), ...(stamp && { stamp }), ...(twin && { twin }), ...endsOf(level, points, ink) };
+      const copies = copiesOf(level, points);
+      return { points, ink, pins: at.filter(near), ...(stamp && { stamp }), ...(twin && { twin }), ...(copies.length && { copies }), ...(pen && { pen }), ...endsOf(level, points, ink) };
     });
 }
 
 /** On levels where it matters which way round a line is drawn. */
 export const endsOf = (level: LevelDef, points: Vec[], ink?: InkChoice): Pick<Mark, 'ends'> =>
-  (ink === 'glider' && points.length > 1) || (points.length && level.pieces.some((p) => p.shape.kind === 'dog' && !isAsleep(p))) ? { ends: points[points.length - 1] } : {};
+  ((ink === 'glider' || ink === 'sprout') && points.length > 1) || (points.length && level.pieces.some((p) => p.shape.kind === 'dog' && !isAsleep(p))) ? { ends: points[points.length - 1] } : {};
 
 /** How far apart two pulls on a slingshot can end and still send things much the same way (metres). */
 const SAME_PULL = 0.4;
@@ -104,13 +136,24 @@ export function alike(a: Mark, b: Mark): boolean {
   }
   if (a.whistle || b.whistle) return Boolean(a.whistle && b.whistle) && dist(a.whistle!, b.whistle!) < SLACK;
   if (a.place || b.place) return Boolean(a.place && b.place) && dist(a.place!, b.place!) < PLACE_SLACK;
+  // A line each. How near is near enough is for each of them to say.
+  if (a.hop || b.hop) return Boolean(a.hop && b.hop) && dist(a.hop!, b.hop!) < SLACK;
+
+  if (a.swap || b.swap) return Boolean(a.swap && b.swap) && [[a.swap!.a, a.swap!.b], [a.swap!.b, a.swap!.a]].some(([p, q]) => dist(p, b.swap!.a) < SLACK && dist(q, b.swap!.b) < SLACK);
+
+  if (a.frost || b.frost) return Boolean(a.frost && b.frost) && dist(a.frost!, b.frost!) < SLACK;
+
+  // It drops to the ground from wherever the finger was, so across counts for more than up and down.
+  if (a.scare || b.scare) return Boolean(a.scare && b.scare) && Math.abs(a.scare![0] - b.scare![0]) < 0.6 && Math.abs(a.scare![1] - b.scare![1]) < 2;
+
+  if ((a.pen ?? 'normal') !== (b.pen ?? 'normal')) return false;
   if (a.stamp !== b.stamp) return false;
-  if (a.ends && b.ends && dist(a.ends, b.ends) > SLACK) return false;
+  if (a.ends && b.ends && [b.ends, ...(b.copies ?? []).map((copy) => copy[copy.length - 1])].every((end) => dist(a.ends!, end) > SLACK)) return false;
   const slack = a.stamp ? STAMP_SLACK : SLACK;
   const strays = (from: Vec[], to: Vec[]) => dense(from).some((p) => dist(p, nearestOnPath(p, to)) > slack);
   const ratio = inkCost(a.points) / inkCost(b.points);
   // In a mirror it doesn't matter on which side it was drawn.
-  return a.ink === b.ink && ratio > 0.5 && ratio < 2 && [b.points, ...(a.twin && b.twin ? [b.twin] : [])].some((line) => !strays(a.points, line) && !strays(line, a.points));
+  return a.ink === b.ink && ratio > 0.5 && ratio < 2 && [b.points, ...(a.twin && b.twin ? [b.twin] : []), ...((a.copies && b.copies) ?? [])].some((line) => !strays(a.points, line) && !strays(line, a.points));
 }
 
 /** The same line with a point at least every quarter of a metre. */

@@ -24,6 +24,7 @@ export function InkSwatch({ ink }: { ink: InkChoice }) {
         />
       )}
       {ink === 'glider' && <path d="M31.5 1.5L22 5.5L26.5 7.5L29.5 12Z" fill="#fff" stroke={edge} strokeWidth="1.5" strokeLinejoin="round" />}
+      {ink === 'sprout' && <path d="M26.5 8.5C25 5 27.5 2 31.5 1.5C32 5.5 30 8.5 26.5 8.5Z" fill="#ffd76a" stroke={edge} strokeWidth="1.5" strokeLinejoin="round" />}
     </svg>
   );
 }

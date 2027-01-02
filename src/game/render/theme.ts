@@ -51,6 +51,11 @@ export const INK_LOOKS: Record<InkId, InkLook> = {
   glider: { edge: '#33415c', fill: '#dfe6f2', shine: { color: '#7d93bf', width: 0.03, dash: [0.6, 0.06] } },
   // Split down the middle, so that every line looks like two.
   echo: { edge: '#4a2545', fill: '#eba9dc', shine: { color: '#4a2545', width: 0.035, dash: [1, 0] } },
+  // The red of a horseshoe magnet, with bands of bare steel across it.
+  magnet: { edge: '#5a1a14', fill: '#c8372a', shine: { color: '#dfe6ea', width: 0.085, dash: [0.1, 0.36] } },
+
+  // Leaf green. Its bud and its leaves are painted on top (render/sprout.ts).
+  sprout: { edge: '#2f5a1c', fill: '#7cc04f', shine: { color: '#e4f7c8', width: 0.04, dash: [0.14, 0.32] } },
 };
 
 export function inkLook(ink: InkChoice = 'normal'): InkLook {

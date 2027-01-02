@@ -107,6 +107,25 @@ const MECHANICS: Mechanic[] = [
   { name: 'fog', home: ['fog'], in: (l) => l.fog !== undefined },
   { name: 'ink drops', home: ['drops'], in: has('inkDrop') },
   { name: 'where to start', home: ['place'], in: any((l) => !!l.sketch, (l) => !!l.placing) },
+  { name: 'hop', home: ['hop'], in: (l) => l.hops !== undefined },
+
+  { name: 'swap', home: ['swap'], in: (l) => l.swaps !== undefined },
+
+  { name: 'frost', home: ['frost'], in: (l) => l.frosts !== undefined },
+
+  { name: 'scarecrow', home: ['scarecrow'], in: any((l) => l.scarecrows !== undefined, has('scarecrow')) },
+
+  { name: 'magnet ink', home: ['magnetink'], in: ink('magnet') },
+
+  { name: 'growing ink', home: ['sprout'], in: ink('sprout') },
+
+  { name: 'thick and thin pens', home: ['pens'], in: (l) => !!l.pens },
+
+  { name: 'triplets', home: ['triplets'], in: (l) => !!l.panels },
+
+  { name: 'rival rooster', home: ['rival'], in: has('rival') },
+
+  { name: 'parachute', home: ['chute'], in: has('chute') },
 ];
 
 export const mechanicsOf = (level: LevelDef): Mechanic[] => MECHANICS.filter((m) => m.in(level));

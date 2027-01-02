@@ -67,6 +67,9 @@ export const MOST = {
   walkers: 4,
   bellows: 3,
   inkDrops: 8,
+  roosters: 2,
+  /** The ones that stand there from the start. The player's own are `NUM.scarecrows`. */
+  scarecrows: 3,
   /** Lines that are there from the start, and the points of each. */
   sketch: 6,
   sketchPoints: 24,
@@ -204,6 +207,10 @@ export const NUM = {
   bellowsForce: { min: 1, max: 40, per: 10 },
   /** Metres of line in a drop. */
   inkDrop: { min: 0.5, max: 10, per: 10 },
+  /** How fast a rival rooster walks, in metres a second. */
+  rivalSpeed: { min: 0.2, max: 3, per: 10 },
+  /** How far a scarecrow scares, in metres. */
+  scarecrowReach: { min: 1, max: 6, per: 10 },
   storm: { min: 2, max: 20, per: 10 },
   /** How long a day or a night is. */
   dayLasts: { min: 1, max: 30, per: 10 },
@@ -215,6 +222,14 @@ export const NUM = {
   erasers: { min: 1, max: 6, per: 1 },
   knives: { min: 1, max: 9, per: 1 },
   whistles: { min: 1, max: 9, per: 1 },
+  hops: { min: 1, max: 9, per: 1 },
+
+  swaps: { min: 1, max: 9, per: 1 },
+
+  frosts: { min: 1, max: 9, per: 1 },
+
+  /** The ones the player has to put down. */
+  scarecrows: { min: 1, max: 4, per: 1 },
   /** How long there is to look before it comes in. */
   fog: { min: 1, max: 20, per: 10 },
   /** Width and height of zones, chicken wire and ponds. */

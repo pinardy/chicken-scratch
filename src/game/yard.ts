@@ -13,7 +13,7 @@ import type { PieceDef, Vec } from './types';
 /** Wind is felt along rays this far apart, so whatever stands in front shields what is behind it. */
 const RAY_GAP = 0.1;
 /** Things are never blown faster than this (m/s), and lose speed across the stream at the same rate. */
-const WIND_SPEED = 8;
+export const WIND_SPEED = 8;
 /** Force per metre of front that gives a standard hen (r = 0.45, density 1) an acceleration of 1. */
 const HEN_LOAD = 0.9;
 /** Drawn lines are all front and no weight. Without this they would be gone before the hen notices. */
@@ -88,7 +88,7 @@ interface Landing {
 
 /** Hens and chicks are what the fox is after. A ball with no skin is a hen, unless it is made of iron or fire. */
 function isBird(def: PieceDef): boolean {
-  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && !def.key && !def.firefly && !def.inkDrop && ['hen', 'chick'].includes(def.skin ?? 'hen');
+  return def.shape.kind === 'ball' && !def.metal && !def.fire && !def.planet && !def.key && !def.firefly && !def.inkDrop && !def.rival && ['hen', 'chick'].includes(def.skin ?? 'hen');
 }
 
 /** Fan, trampoline or fox. They are painted by render/yard.ts instead of the usual piece painters. */

@@ -7,9 +7,16 @@ import { LivePainter } from '../game/render/live';
 import { COLORS, P, TAU, makeView, toWorldSpace } from '../game/render/theme';
 import { pullMark } from '../game/marks';
 import { reflect } from '../game/mirror';
+import { copiesOf } from '../game/panels';
 import { paintCutTrace } from '../game/render/knife';
 import { paintPullTrace } from '../game/render/sling';
 import { whistleTrace } from '../game/render/whistle';
+import { hopTrace } from '../game/render/hop';
+import { swapTrace } from '../game/render/swap';
+import { frostTrace } from '../game/render/frost';
+import { scareTrace } from '../game/render/scarecrow';
+import { dotOf } from '../game/nibs';
+import { penTrace } from '../game/render/pens';
 import { DOT_R } from '../game/stroke';
 import { BOARD_H } from '../game/types';
 import { Attempt } from '../game/undo';
@@ -217,27 +224,37 @@ function paintTraces(ctx: CanvasRenderingContext2D, { level, inputs }: Attempt):
       chalk(ctx);
       continue;
     }
+    // A line each: every one of them adds its own path.
+    if (input.type === 'hop' || input.type === 'swap' || input.type === 'frost' || input.type === 'scare') {
+      ctx.beginPath();
+      if (input.type === 'hop') hopTrace(ctx, input.at);
+      if (input.type === 'swap') swapTrace(ctx, input);
+      if (input.type === 'frost') frostTrace(ctx, input.at);
+      if (input.type === 'scare') scareTrace(ctx, input.at);
+      chalk(ctx);
+      continue;
+    }
     if (input.type !== 'shape') continue;
     ctx.beginPath();
-    for (const line of level.mirror ? [input.points, reflect(input.points)] : [input.points]) {
+    for (const line of level.mirror ? [input.points, reflect(input.points)] : [input.points, ...copiesOf(level, input.points)]) {
       const [first] = line;
       if (input.length < 2 * DOT_R) {
-        ctx.moveTo(first[0] + DOT_R, first[1]);
-        ctx.arc(first[0], first[1], DOT_R, 0, TAU);
+        ctx.moveTo(first[0] + dotOf(input.pen), first[1]);
+        ctx.arc(first[0], first[1], dotOf(input.pen), 0, TAU);
       } else line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     }
-    chalk(ctx);
+    chalk(ctx, penTrace(input.pen));
   }
   ctx.setLineDash([]);
 }
 
 /** Go along the path in white, with a dark edge. */
-function chalk(ctx: CanvasRenderingContext2D): void {
+function chalk(ctx: CanvasRenderingContext2D, wide = 1): void {
   ctx.strokeStyle = 'rgba(58, 36, 24, 0.55)';
-  ctx.lineWidth = 0.13;
+  ctx.lineWidth = 0.13 * wide;
   ctx.stroke();
   ctx.strokeStyle = 'rgba(255, 250, 240, 0.95)';
-  ctx.lineWidth = 0.07;
+  ctx.lineWidth = 0.07 * wide;
   ctx.stroke();
 }
 

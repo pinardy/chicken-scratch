@@ -1,4 +1,5 @@
 import { simplify } from '../geometry';
+import { PEN_IDS } from '../nibs';
 import type { InkChoice, StampId, Vec } from '../types';
 import type { Input } from '../undo';
 
@@ -25,7 +26,8 @@ const STAMPS: readonly StampId[] = ['dot', 'stick', 'pole', 'vee', 'hook', 'bowl
 
 /**
  * One input: its kind, the step it came at, the ink that was picked (by its place among the level's inks), and then
- *   s  a shape: its ink, its line, how long it is and what it cost, and which ready-made shape it is
+ *   s  a shape: its ink, its line, how long it is and what it cost, which ready-made shape it is (-1 for none, where a pen follows),
+ *      and which pen it was drawn with, on levels with pens
  *   g  let go
  *   a  aim taken for a pin: where, and how far it reaches
  *   p  the pin: which input its aim is
@@ -35,6 +37,10 @@ const STAMPS: readonly StampId[] = ['dot', 'stick', 'pole', 'vee', 'hook', 'bowl
  *   c  a cut: from where, and to where
  *   w  a whistle: where
  *   l  the piece that can be put somewhere: where it went
+ *   h  a hop: where
+ *   v  a swap: the one place, and the other
+ *   f  a frost: where
+ *   k  a scarecrow: where it was put
  * A new kind takes a new letter, and none of these ever changes, so that the runs people have saved can still be read.
  */
 export type Packed = [kind: string, step: number, pick: number, ...rest: Array<number | string>];
@@ -95,7 +101,8 @@ export function pack(inputs: readonly Input[], inks: readonly InkChoice[], way: 
         // A ready-made shape is told by its line, corner for corner.
         const line = way === 'whole' || input.stamp ? input.points : simplify(input.points, CORNERS);
         const text = way === 'fine' ? rounded(line) : exact(line);
-        return ['s', ...head, inks.indexOf(input.ink), text, input.length, input.cost, ...(input.stamp ? [STAMPS.indexOf(input.stamp)] : [])];
+        const pen = input.pen === undefined ? [] : [PEN_IDS.indexOf(input.pen)];
+        return ['s', ...head, inks.indexOf(input.ink), text, input.length, input.cost, ...(input.stamp ? [STAMPS.indexOf(input.stamp)] : pen.length ? [-1] : []), ...pen];
       }
       case 'start':
         return ['g', ...head];
@@ -115,6 +122,14 @@ export function pack(inputs: readonly Input[], inks: readonly InkChoice[], way: 
         return ['w', ...head, ...input.at];
       case 'place':
         return ['l', ...head, ...input.at];
+      case 'hop':
+        return ['h', ...head, ...input.at];
+      case 'swap':
+        return ['v', ...head, ...input.a, ...input.b];
+      case 'frost':
+        return ['f', ...head, ...input.at];
+      case 'scare':
+        return ['k', ...head, ...input.at];
     }
   });
 }
@@ -128,14 +143,16 @@ export function unpack(packed: readonly unknown[], inks: readonly InkChoice[]): 
   let step = 0;
   for (const p of packed) {
     if (!Array.isArray(p)) return null;
-    const [kind, at, pick, a, b, c, d, e] = p as unknown[];
+    const [kind, at, pick, a, b, c, d, e, f] = p as unknown[];
     if (!whole(at) || at < step || !whole(pick) || pick >= inks.length) return null;
     step = at;
     const moment = { step, picked: inks[pick] };
     if (kind === 's') {
       const points = typeof b === 'string' ? readLine(b) : null;
-      if (!whole(a) || a >= inks.length || !points || !real(c) || !real(d) || (e !== undefined && !(whole(e) && e < STAMPS.length))) return null;
-      inputs.push({ type: 'shape', ...moment, points, ink: inks[a], length: c, cost: d, ...(e !== undefined && { stamp: STAMPS[e] }) });
+      // No stamp is -1 where a pen comes after it, and nothing at all where none does.
+      const stamped = e !== undefined && !(f !== undefined && e === -1);
+      if (!whole(a) || a >= inks.length || !points || !real(c) || !real(d) || (stamped && !(whole(e) && e < STAMPS.length)) || (f !== undefined && !(whole(f) && f < PEN_IDS.length))) return null;
+      inputs.push({ type: 'shape', ...moment, points, ink: inks[a], length: c, cost: d, ...(stamped && { stamp: STAMPS[e as number] }), ...(f !== undefined && { pen: PEN_IDS[f] }) });
     } else if (kind === 'g') inputs.push({ type: 'start', ...moment });
     else if (kind === 'a') {
       if (!real(a) || !real(b) || !real(c)) return null;
@@ -159,6 +176,12 @@ export function unpack(packed: readonly unknown[], inks: readonly InkChoice[]): 
     } else if (kind === 'w' || kind === 'l') {
       if (!real(a) || !real(b)) return null;
       inputs.push({ type: kind === 'w' ? 'whistle' : 'place', ...moment, at: [a, b] });
+    } else if (kind === 'h' || kind === 'f' || kind === 'k') {
+      if (!real(a) || !real(b)) return null;
+      inputs.push({ type: kind === 'h' ? 'hop' : kind === 'f' ? 'frost' : 'scare', ...moment, at: [a, b] });
+    } else if (kind === 'v') {
+      if (!real(a) || !real(b) || !real(c) || !real(d)) return null;
+      inputs.push({ type: 'swap', ...moment, a: [a, b], b: [c, d] });
     } else return null;
   }
   return inputs;

@@ -3,8 +3,9 @@ import type { Body, Fixture, World } from 'planck';
 import { DEG, centroid, dist, pathLength, turnAngle } from './geometry';
 import { INK_CHOICES } from './inks';
 import { paceIn } from './moon';
+import { dotInk, dotOf, halfOf, inkRate } from './nibs';
 import { ownScale } from './turns';
-import type { InkChoice, Vec } from './types';
+import type { InkChoice, PenId, Vec } from './types';
 
 /** The player's lines: how thick they are, what they cost, and how one becomes a solid shape. Rope is made in rope.ts. */
 
@@ -14,7 +15,8 @@ export const DOT_R = 0.13;
 export const HALF = STROKE_W / 2;
 /** The least ink any shape uses, and what a dot costs: the length of line that weighs the same, about 0.33 m. */
 export const DOT_INK = (Math.PI * DOT_R ** 2) / STROKE_W;
-export const inkCost = (line: Vec[]) => Math.max(DOT_INK, pathLength(line));
+/** With another pen than the usual one it is by weight: a metre of thin line is half a metre of ink, and a thick one two (nibs.ts). */
+export const inkCost = (line: Vec[], pen?: PenId) => Math.max(dotInk(pen), pathLength(line) * inkRate(pen));
 /** Joints that bend less than this don't need a rounding circle; the two boxes already overlap. */
 export const SHARP_TURN = 22 * DEG;
 export const DRAWN_DAMPING = 0.05;
@@ -39,24 +41,25 @@ function solidAt(world: World, [x, y]: Vec, ink: InkChoice): Body {
   });
 }
 
-export function buildDot(world: World, at: Vec, ink: InkChoice): Solid {
+/** `pen` is the pen it was drawn with, on levels with `pens`: a small dot, the usual one, or a big one. */
+export function buildDot(world: World, at: Vec, ink: InkChoice, pen: PenId = 'normal'): Solid {
   const { friction, restitution } = INK_CHOICES[ink];
   const body = solidAt(world, at, ink);
-  body.createFixture({ shape: new CircleShape(DOT_R), density: 1, friction, restitution });
+  body.createFixture({ shape: new CircleShape(dotOf(pen)), density: 1, friction, restitution });
   return { body, points: [[0, 0]] };
 }
 
-export function buildLine(world: World, line: Vec[], ink: InkChoice): Solid {
+export function buildLine(world: World, line: Vec[], ink: InkChoice, pen: PenId = 'normal'): Solid {
   const { friction, restitution } = INK_CHOICES[ink];
   const c = centroid(line);
   const body = solidAt(world, c, ink);
   const points = line.map(([x, y]) => [x - c[0], y - c[1]] as Vec);
-  shapeLine(body, points, { friction, restitution });
+  shapeLine(body, points, { friction, restitution }, halfOf(pen));
   return { body, points };
 }
 
-/** Give a body the outline and the weight of a line. `points` are in its own frame. */
-export function shapeLine(body: Body, points: Vec[], mat: { friction: number; restitution: number }): void {
+/** Give a body the outline and the weight of a line. `points` are in its own frame, and `half` is half its width (nibs.ts). */
+export function shapeLine(body: Body, points: Vec[], mat: { friction: number; restitution: number }, half = HALF): void {
   const segments: Fixture[] = [];
   for (let i = 0; i < points.length; i++) {
     const a = points[i];
@@ -64,7 +67,7 @@ export function shapeLine(body: Body, points: Vec[], mat: { friction: number; re
     // Gentle bends are skipped: every fixture costs collision work on every step.
     const isEnd = i === 0 || i === points.length - 1;
     if (isEnd || turnAngle(points[i - 1], a, points[i + 1]) > SHARP_TURN) {
-      body.createFixture({ shape: new CircleShape(new Vec2(a[0], a[1]), HALF), density: 0, ...mat });
+      body.createFixture({ shape: new CircleShape(new Vec2(a[0], a[1]), half), density: 0, ...mat });
     }
     if (i === points.length - 1) break;
     const b = points[i + 1];
@@ -75,7 +78,7 @@ export function shapeLine(body: Body, points: Vec[], mat: { friction: number; re
     // engine recompute the whole body's mass after every one (quadratic in line length).
     segments.push(
       body.createFixture({
-        shape: new BoxShape(len / 2, HALF, middle, Math.atan2(b[1] - a[1], b[0] - a[0])),
+        shape: new BoxShape(len / 2, half, middle, Math.atan2(b[1] - a[1], b[0] - a[0])),
         density: 0,
         ...mat,
       }),

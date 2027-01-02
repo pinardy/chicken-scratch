@@ -59,6 +59,11 @@ const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
   glider: { label: 'Glider ink', blurb: 'sails the way you draw it', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
   // When it comes, and when it has to wait, is in echo.ts.
   echo: { label: 'Echo ink', blurb: 'comes again 3 seconds later', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
+  // What it pulls, and how hard, is in magnetInk.ts.
+  magnet: { label: 'Magnet ink', blurb: 'pulls iron towards it', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
+
+  // How it grows is in sprout.ts.
+  sprout: { label: 'Growing ink', blurb: 'keeps growing the way you drew it', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
 };
 
 /** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */

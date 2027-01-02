@@ -1,0 +1,32 @@
+/* ---------------------------------------------------------------- swap */
+
+/* The readout is that of the eraser: a button all over. Swaps still to be made are bold, used ones are faint. */
+.swapper {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.swapper-left {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+}
+
+.swapper-left .swapper-head {
+  fill: var(--signal);
+  stroke-width: 1.5;
+}
+
+.stat-eraser-on .swapper {
+  stroke: rgba(43, 26, 18, 0.45);
+}
+
+.stat-eraser-on .swapper-left {
+  stroke: var(--dark);
+}
+
+.play-swap .board-live {
+  cursor: pointer;
+}

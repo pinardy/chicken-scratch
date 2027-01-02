@@ -25,6 +25,7 @@ import { shapePig } from './pig';
 import { shapeLid } from './paint';
 import { isCorn, rollOf } from './popcorn';
 import { shapeSling } from './sling';
+import { shapeScarecrow } from './scarecrows';
 import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
 import { shapeTractor } from './tractor';
@@ -94,6 +95,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
       else if (isHub(def)) body.createFixture({ shape: new CircleShape(s.w / 2), isSensor: true });
       else if (def.key) shapeKey(body, def, mat);
       else if (def.cage) shapeCage(body, s, mat);
+      else if (def.scarecrow) shapeScarecrow(body, def, mat);
       // Air, that nothing bumps into. What it does is in whirl.ts.
       else if (def.whirl) body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), isSensor: true, filterMaskBits: 0 });
       else body.createFixture({ shape: new BoxShape(s.w / 2, s.h / 2), ...mat, isSensor: Boolean(def.mushroom) });

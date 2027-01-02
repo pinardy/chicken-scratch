@@ -46,23 +46,24 @@ export class Mirror {
   }
 
   /** Where a line can begin for a press at p. */
-  aside([x, y]: Vec, edge = LINE_EDGE): Vec {
+  aside([x, y]: Vec, half = HALF): Vec {
+    const edge = half + GAP;
     return x > MIRROR_X ? [Math.max(x, MIRROR_X + edge), y] : [Math.min(x, MIRROR_X - edge), y];
   }
 
   /** The same for a tap: a dot is wider than a line. */
-  asideDot(p: Vec): Vec {
-    return this.aside(p, DOT_EDGE);
+  asideDot(p: Vec, r = DOT_R): Vec {
+    return this.aside(p, r);
   }
 
   /** How far a line that has got to `from` can go on towards p, and whether the pointer has left it behind at the mirror. */
-  hold(from: Vec, p: Vec): { to: Vec; left: boolean } {
+  hold(from: Vec, p: Vec, half = HALF): { to: Vec; left: boolean } {
     const side = from[0] > MIRROR_X ? 1 : -1;
-    const room = (x: number) => side * (x - MIRROR_X) - LINE_EDGE;
+    const room = (x: number) => side * (x - MIRROR_X) - (half + GAP);
     const [here, there] = [Math.max(0, room(from[0])), room(p[0])];
     if (there >= 0) return { to: p, left: false };
-    const edge = MIRROR_X + side * LINE_EDGE;
-    if (there > -SLIP - LINE_EDGE) return { to: [edge, p[1]], left: false };
+    const edge = MIRROR_X + side * (half + GAP);
+    if (there > -SLIP - (half + GAP)) return { to: [edge, p[1]], left: false };
     return { to: [edge, lerp(from, p, here / (here - there))[1]], left: true };
   }
 }

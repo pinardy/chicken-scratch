@@ -98,6 +98,8 @@ interface Board {
   readonly pieces: Array<{ def: PieceDef; body: Body }>;
   readonly drawn: DrawnShape[];
   readonly bubbles: { holds(body: Body): boolean } | null;
+  /** Whoever wears a parachute is lighter to the wind (chutes.ts). */
+  readonly chutes?: { lightens(body: Body): number } | null;
 }
 
 /** Does so much line turn this one round, instead of going up in it? */
@@ -334,7 +336,7 @@ export class Whirls {
     }
     return {
       parts, held,
-      metres: parts.reduce((sum, b) => sum + b.getMass() * ownScale(b), 0) / STROKE_W,
+      metres: parts.reduce((sum, b) => sum + b.getMass() * ownScale(b) * (this.board.chutes?.lightens(b) ?? 1), 0) / STROKE_W,
       immune: parts.some((b) => this.fourLegged.has(b) || this.board.bubbles?.holds(b)),
     };
   }

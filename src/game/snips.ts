@@ -10,6 +10,7 @@ import type { Honey } from './honey';
 import { heldTo, moveJoint, undoJoint } from './joints';
 import type { Lifts } from './lifts';
 import type { Mushrooms } from './mushrooms';
+import { halfOf } from './nibs';
 import type { Paint } from './paint';
 import type { Pond } from './pond';
 import type { Rope, Ropes } from './rope';
@@ -245,7 +246,8 @@ export class Snips {
     return pathLength(d.points) >= LEAST ? on(d.body, d.points) : [];
   }
 
-  private snap(edge: Edge, d: DrawnShape): boolean {
+  /** Cut this one shape where the line crosses it. A thin line that breaks goes in two this way (pens.ts). */
+  snap(edge: Edge, d: DrawnShape): boolean {
     if (d.gone) return false;
     // What fire has been at is in bits already, and one of those goes.
     if (this.board.fires?.fuseOf(d)) {
@@ -282,7 +284,9 @@ export class Snips {
   private cutLine(edge: Edge, d: DrawnShape): boolean {
     const { board } = this;
     const { body, points, ink } = d;
-    const trim = ink === 'copper' ? WIRE_TRIM : TRIM;
+    // The round ends of a thick line are bigger, and those of a thin one smaller.
+    const half = halfOf(d);
+    const trim = (ink === 'copper' ? WIRE_TRIM : TRIM) + (half - HALF);
     const total = pathLength(points);
     const at = total < LEAST ? [] : this.crossings(edge, body, points);
     if (at.length === 0) return false;
@@ -308,7 +312,7 @@ export class Snips {
     for (let e = body.getContactList(); e; e = e.next ?? null) e.other?.setAwake(true);
     for (let f = body.getFixtureList(); f; f = body.getFixtureList()) body.destroyFixture(f);
     bodies.forEach((x, i) => {
-      shapeLine(x, bits[i], mat);
+      shapeLine(x, bits[i], mat, half);
       const c = x.getWorldCenter();
       x.setLinearVelocity(new Vec2(was.v.x - was.spin * (c.y - was.of.y), was.v.y + was.spin * (c.x - was.of.x)));
       x.setAngularVelocity(was.spin);
@@ -317,7 +321,7 @@ export class Snips {
       if (x !== body) board.mushrooms?.parted(body, x);
       if (x !== body) board.paint?.parted(body, x);
       if (x !== body) board.gliders?.parted(body, x);
-      board.pond?.reshape(x, bits[i], HALF, ink);
+      board.pond?.reshape(x, bits[i], half, ink);
       board.belts?.addDrawn(x, bits[i]);
     });
 
@@ -337,7 +341,7 @@ export class Snips {
 
     d.points = longest;
     bodies.forEach((x, i) => {
-      if (x !== body) board.drawn.push({ body: x, points: bits[i], ink, prev: { ...d.prev }, half: true, goes: d.goes });
+      if (x !== body) board.drawn.push({ body: x, points: bits[i], ink, prev: { ...d.prev }, half: true, goes: d.goes, ...(d.pen && { pen: d.pen }) });
     });
     this.repin(d);
     for (const x of bodies) if (!board.pins.some((p) => p.joint.getBodyB() === x)) x.setAngularDamping(DRAWN_DAMPING);

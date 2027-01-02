@@ -162,7 +162,7 @@ export class FreeGame extends Attempt {
     // A hen on a trampoline keeps at it for as long as there is nobody waiting for her to finish.
     for (const t of this.yard?.trampolines ?? []) t.bounces.clear();
     super.step();
-    this.scare();
+    this.startle();
     this.singe();
     this.feed();
     this.nameHalves();
@@ -493,13 +493,13 @@ export class FreeGame extends Attempt {
   /** A tap makes a bird hop, if there is anything for her to push off from. And it rings a bell, and wakes a dog. */
   poke(id: string): void {
     const piece = this.piece(id);
-    if (piece && isBird(piece.def) && !this.still) this.hop(piece.body, HOP, 0);
+    if (piece && isBird(piece.def) && !this.still) this.hopUp(piece.body, HOP, 0);
     if (piece?.def.bell && !this.still) this.bells?.strike(piece.body);
     if (piece && !this.still) this.hush?.nudge(piece.body);
   }
 
   /** False if she only just did. */
-  private hop(body: Body, speed: number, side: number): boolean {
+  private hopUp(body: Body, speed: number, side: number): boolean {
     if (this.steps - (this.hopped.get(body) ?? -Infinity) < 30) return false;
     this.hopped.set(body, this.steps);
     const v = body.getLinearVelocity();
@@ -510,7 +510,7 @@ export class FreeGame extends Attempt {
   }
 
   /** Nobody gets caught here. She just gets away as fast as she can. */
-  private scare(): void {
+  private startle(): void {
     const { yard } = this;
     if (!yard?.caught) return;
     const bird = this.pieces.find((p) => p.def === yard.caught);
@@ -518,7 +518,7 @@ export class FreeGame extends Attempt {
     if (!bird?.body.isDynamic()) return;
     const { x } = bird.body.getPosition();
     const near = [...yard.foxes].sort((a, b) => Math.abs(a.body.getPosition().x - x) - Math.abs(b.body.getPosition().x - x))[0];
-    this.hop(bird.body, FRIGHT, x < near.body.getPosition().x ? -2 : 2);
+    this.hopUp(bird.body, FRIGHT, x < near.body.getPosition().x ? -2 : 2);
   }
 
   /** Nor does fire do worse than send her flying. */
@@ -526,7 +526,7 @@ export class FreeGame extends Attempt {
     const body = this.fires?.carryOn();
     if (!body?.isDynamic()) return;
     const x = body.getPosition().x;
-    if (this.hop(body, FRIGHT, x < 1 ? 2 : x > BOARD_W - 1 || this.steps % 2 ? -2 : 2)) this.fires!.singe(body);
+    if (this.hopUp(body, FRIGHT, x < 1 ? 2 : x > BOARD_W - 1 || this.steps % 2 ? -2 : 2)) this.fires!.singe(body);
   }
 
   /** Birds eat the corn. */

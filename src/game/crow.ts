@@ -27,6 +27,7 @@ import { BOARD_W, type PieceDef, type Rect, type Vec } from './types';
  *  - He takes each thing once, and leaves it alone afterwards. So he does with what lies where he takes things from the start.
  *  - If it is gone, tied, burning or on the move by the time he gets there, or he loses it on the way, he goes home without.
  *  - He won't get his feet wet. Once a flood is up to his perch he flies off for good, though not without what he has set out for.
+ *  - He takes nothing from within reach of a scarecrow (scarecrows.ts), and leaves for good if his perch is.
  *  - His perch is always there. He is only as long as he sits on it, and has to wait with that if something is in his place.
  */
 
@@ -91,6 +92,7 @@ interface Board {
   readonly honey: { clump(body: Body): Body[] | null } | null;
   readonly bubbles: { holds(body: Body): boolean } | null;
   readonly whistles?: { still: ReadonlySet<Body> } | null;
+  readonly scarecrows?: { guards(body: Body): boolean } | null;
   readonly level: { free?: boolean; dark?: boolean };
 }
 
@@ -235,7 +237,7 @@ export class Crows {
 
   private canTake(body: Body): boolean {
     const { x, y } = body.getWorldCenter();
-    return this.isLoose(body) && !this.board.pond?.water.some((r) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h);
+    return this.isLoose(body) && !this.board.pond?.water.some((r) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) && !this.board.scarecrows?.guards(body);
   }
 
   private sees(crow: Crow, body: Body): boolean {

@@ -293,6 +293,18 @@ export interface PieceDef {
   /** Makes a fixed ball a drop of ink: so many metres of line for the player once something touches it. Only on levels with an `inkLimit`. */
   inkDrop?: number;
   /**
+   * Makes a ball that can move a rival rooster (rival.ts): from the first shape on he walks at `speed` m/s towards the piece with the id `to`.
+   * He is no hen, whatever he looks like.
+   */
+  rival?: { speed: number; to: string };
+  /** A piece that can move has a parachute (chutes.ts): it falls slowly, and the wind takes it a long way. */
+  chute?: boolean;
+  /**
+   * Makes a box a scarecrow that stands there from the start (scarecrows.ts): foxes and crows keep this many metres away from it. Loose, it
+   * can be knocked over, and then it scares nobody. With `fixed` it is nailed to the board.
+   */
+  scarecrow?: number;
+  /**
    * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
    */
@@ -377,7 +389,7 @@ export type Cond =
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'zip' | 'hotair' | 'whirl' | 'grain' | 'glide' | 'keys' | 'dusk' | 'jelly' | 'walk' | 'echo' | 'knife' | 'whistle' | 'bellows' | 'fog' | 'drops' | 'place' | 'harvest' | 'barnyard' | 'night';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'zip' | 'hotair' | 'whirl' | 'grain' | 'glide' | 'keys' | 'dusk' | 'jelly' | 'walk' | 'echo' | 'knife' | 'whistle' | 'bellows' | 'fog' | 'drops' | 'place' | 'harvest' | 'barnyard' | 'night' | 'hop' | 'swap' | 'frost' | 'scarecrow' | 'magnetink' | 'sprout' | 'pens' | 'triplets' | 'rival' | 'chute';
 
 /** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
 export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';
@@ -385,9 +397,12 @@ export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic' | 'glider' | 'echo';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic' | 'glider' | 'echo' | 'magnet' | 'sprout';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
+
+/** How thick a line is drawn, on levels with `pens` (pens.ts). Not an ink: any ink can be drawn with any pen. */
+export type PenId = 'normal' | 'thin' | 'thick';
 
 /**
  * An extra challenge on a level, for players who have solved it. It is met by a winning attempt that kept to
@@ -496,6 +511,24 @@ export interface LevelDef {
   knives?: number;
   /** How many times the player may whistle: whatever they tap then holds still for three seconds. */
   whistles?: number;
+  /** How many times the player may have a hen hop, by tapping her (hop.ts). */
+  hops?: number;
+  /** How many times the player may have two things change places, by tapping one and then the other (swap.ts). */
+  swaps?: number;
+  /** How many times the player may freeze a pond for a while, by tapping it (frost.ts). */
+  frosts?: number;
+  /** How many scarecrows the player has to put on the board (scarecrows.ts). Those that stand there from the start are pieces with `scarecrow`. */
+  scarecrows?: number;
+  /**
+   * The pens the player can pick from for each shape (pens.ts), in the order they are offered. With one, every shape is drawn with that.
+   * Left out, all lines are `normal`.
+   */
+  pens?: PenId[];
+  /**
+   * The board is cut into so many equal parts, side by side, or one above the other with `stacked`. One line is drawn, and it lands in the
+   * same place in each of them (panels.ts).
+   */
+  panels?: { n: 2 | 3; stacked?: boolean };
   /** Fog comes in, this many seconds after the level is opened. Until then the player can look at what it is going to hide. */
   fog?: number;
   /** Lines that are on the board from the start, as if the player had drawn them. They cost no ink and count as no shapes. */

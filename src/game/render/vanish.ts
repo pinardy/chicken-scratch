@@ -34,12 +34,12 @@ export function stagesOf(game: Game): string {
 }
 
 /** A line that has begun to run out, in its own frame. `still` is for people who prefer less motion: it doesn't blink. */
-export function paintFading(ctx: Ctx, points: Vec[], stage: number, still: boolean): void {
+export function paintFading(ctx: Ctx, points: Vec[], stage: number, still: boolean, wide = STROKE_W, dot = DOT_R): void {
   const last = stage >= BEFORE;
   const left = last ? LAST_CALL - (stage - BEFORE) * LAST_STEP : LASTS - stage * STEP;
   const share = left / LASTS;
   const pale = last && (still || (stage - BEFORE) % 2 === 0);
-  if (points.length === 1) return paintDot(ctx, points[0], share, pale);
+  if (points.length === 1) return paintDot(ctx, points[0], share, pale, dot);
   const line = (color: string, width: number) => {
     ctx.beginPath();
     points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -48,8 +48,8 @@ export function paintFading(ctx: Ctx, points: Vec[], stage: number, still: boole
     ctx.stroke();
   };
   ctx.lineCap = ctx.lineJoin = 'round';
-  line(edge, STROKE_W);
-  if (pale) line(COLORS.ink, STROKE_W - INK_INSET);
+  line(edge, wide);
+  if (pale) line(COLORS.ink, wide - INK_INSET);
   const long = pathLength(points);
   const n = Math.max(1, Math.round(long / GAP));
   // Never less than a dot, so that there is something in it until the end.
@@ -58,20 +58,20 @@ export function paintFading(ctx: Ctx, points: Vec[], stage: number, still: boole
   ctx.setLineDash([dash, long / n - dash]);
   // Half a gap at either end, so that both ends of the line look alike.
   ctx.lineDashOffset = -(long / n - dash) / 2;
-  line(fill, STROKE_W - INK_INSET);
+  line(fill, wide - INK_INSET);
   ctx.setLineDash([]);
 }
 
 /** A dot has no length to run out along, so it goes round like a clock. */
-function paintDot(ctx: Ctx, [x, y]: Vec, share: number, pale: boolean): void {
-  const r = DOT_R - INK_INSET / 2;
+function paintDot(ctx: Ctx, [x, y]: Vec, share: number, pale: boolean, dot = DOT_R): void {
+  const r = dot - INK_INSET / 2;
   const disc = (color: string, size: number) => {
     ctx.beginPath();
     ctx.arc(x, y, size, 0, TAU);
     ctx.fillStyle = color;
     ctx.fill();
   };
-  disc(edge, DOT_R);
+  disc(edge, dot);
   if (pale) disc(COLORS.ink, r);
   ctx.beginPath();
   ctx.moveTo(x, y);

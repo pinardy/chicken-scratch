@@ -1,13 +1,15 @@
 import { dist } from './geometry';
 import { INK_CHOICES } from './inks';
 import { reflect } from './mirror';
-import { alike, endsOf, isMarked, marksOf, pullMark, scribbled, type Mark } from './marks';
+import { penFor } from './nibs';
+import { apart, copiesOf } from './panels';
+import { actOf, alike, endsOf, isAct, isMarked, marksOf, pullMark, scribbled, type Act, type Mark } from './marks';
 import type { ScriptedShape } from './solutions/shapes';
 import { placedAs } from './placing';
 import { readStamp, turnText } from './stamps';
 import { sideAfter } from './tilt';
 import type { LevelDef, Vec } from './types';
-import { flagGoal, type Attempt } from './undo';
+import { flagGoal, type Attempt, type Input } from './undo';
 
 /**
  * Hints come in steps. First words; then, for those who ask again, where a shape of a solution that is known to work
@@ -58,18 +60,27 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
   // And there is no ink for a line until something has fetched the drop for it.
   const timed = script.some((s) => s.cut || s.whistle) || level.tune !== undefined || level.stamps !== undefined || (level.flood !== undefined && !level.checkpoints) || level.storm !== undefined || level.daynight !== undefined || level.pieces.some((p) => p.nerve || p.wired || p.bees || p.mushroom || p.cannon || p.shape.kind === 'dog' || p.pours || p.bud || p.scale || p.jelly || p.bellows || p.inkDrop || p.walks)
     // Whom a whirlwind drops on a wand is off in a bubble before long.
-    || (level.pieces.some((p) => p.whirl) && level.pieces.some((p) => p.wand));
+    || (level.pieces.some((p) => p.whirl) && level.pieces.some((p) => p.wand))
+    || momentous(level, script);
   // And where the shapes are given, it is all about when each goes where.
   // And ink that doesn't last makes every moment count, that between two shapes for the same one included.
   // So does ink that comes a second time.
   const brief = inks.includes('vanish') || inks.includes('echo');
+  let pen = level.pens?.[0];
+  const pens = script.map((s) => (pen = s.pen ?? pen));
   return script.map((s, i) => ({
     ...(s.pull && pullMark(level, s.pull.sling ?? 0, s.pull.to)),
     ...(s.cut && { cut: s.cut }),
     ...(s.whistle && { whistle: s.whistle }),
     ...(s.place && { place: s.place }),
+    ...(s.hop && { hop: s.hop }),
+    ...(s.swap && { swap: s.swap }),
+    ...(s.frost && { frost: s.frost }),
+    ...(s.scare && { scare: s.scare }),
+    ...(pens[i] && { pen: level.stamps ? 'normal' : penFor(inks[i], pens[i]!) }),
     points: s.points,
     ...(level.mirror && s.points.length > 0 && { twin: reflect(s.points) }),
+    ...(copiesOf(level, s.points).length > 0 && { copies: copiesOf(level, s.points) }),
     ...endsOf(level, s.points, inks[i]),
     stamp: level.stamps && readStamp(s.points, level.stamps)?.id,
     ink: inks[i],
@@ -81,6 +92,35 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
     ...tipping(lines, s),
     wait: i > 0 && (brief || (timed && s.at > script[i - 1].at)) ? s.at - script[i - 1].at : undefined,
   }));
+}
+
+/**
+ * The same question for the ten parts that came in together, a line each: whether a level with this part is all about the right moment,
+ * so that a hint has to say how long to wait for the next thing.
+ */
+function momentous(level: LevelDef, script: ScriptedShape[]): boolean {
+  return (
+    script.some((s) => s.hop) || // hop
+
+    script.some((s) => s.swap) || // swap
+
+    script.some((s) => s.frost) || // frost
+
+    script.some((s) => s.scare) || // scarecrow
+
+    false || // magnet ink
+
+    // A line that still grows hangs in the air, and one that has done lies on the ground.
+    level.ink === 'sprout' || Boolean(level.inks?.includes('sprout')) || // growing ink
+
+    false || // pens
+
+    (level.panels !== undefined && script.some((s) => s.at > 0)) || // triplets: a later line may have to wait for one board to be done
+
+    level.pieces.some((p) => p.rival) || // rival rooster
+
+    level.pieces.some((p) => p.chute) // parachute
+  );
 }
 
 /** What there is to do with the board around one shape of a solution. */
@@ -105,8 +145,8 @@ export type Todo =
   | { type: 'draw'; at: number; due?: number }
   /** Let go of a slingshot, as number `at` says. */
   | { type: 'pull'; at: number }
-  /** Cut through something or whistle, as number `at` says, at its moment if it has one. */
-  | { type: 'cut' | 'whistle'; at: number; due?: number }
+  /** Cut through something, whistle, hop, swap, freeze or put down a scarecrow, as number `at` says, at its moment if it has one. */
+  | { type: Act; at: number; due?: number }
   /** Put a piece where number `at` says. */
   | { type: 'place'; at: number }
   /** Put pins here, through what has been drawn. */
@@ -140,17 +180,17 @@ export function todo(plan: Planned[], attempt: Attempt): Todo {
     // Until it all starts, what has been put in the wrong place can be put in another.
     const elsewhere = i < 0 && mark.place && status === 'ready' ? left.find((k) => plan[k].place) : undefined;
     if (elsewhere !== undefined) return doing(plan, elsewhere);
-    // But what is shot needs everything that comes before it, and so does what is cut or whistled at.
-    if (i < 0 || ((mark.pull || mark.cut || mark.whistle || ((mark.stamp || mark.ends) && plan[left[i]].at > plan[left[0]].at)) && i > 0)) return { type: 'restart' };
+    // But what is shot needs everything that comes before it, and so does what is cut or whistled at, and the like.
+    if (i < 0 || ((mark.pull || actOf(mark) || ((mark.stamp || mark.ends) && plan[left[i]].at > plan[left[0]].at)) && i > 0)) return { type: 'restart' };
     placed.push(...left.splice(i, 1));
   }
   if (attempt.eraser) return nextWithEraser(plan, attempt, left, placed.filter((k) => plan[k].points.length > 0));
   // Where the board is held for the player, all of it belongs there before they let go.
   const held = level.pins !== undefined || level.placing !== undefined;
   if (held && status !== 'ready') return { type: 'restart' };
-  const free = pins.filter((pin) => !pin.built);
+  const free = pins.filter((pin) => !pin.built && !pin.of);
   const missing = plan.flatMap((p, i) => (left.includes(i) ? [] : p.pins)).filter((at) => {
-    const i = free.findIndex((pin) => dist(pin.at, at) < SAME_PIN);
+    const i = free.findIndex((pin) => apart(level, pin.at, at) < SAME_PIN);
     if (i >= 0) free.splice(i, 1);
     return i < 0;
   });
@@ -197,10 +237,10 @@ function nextTip(plan: Planned[], { inputs, tilt, settledFor }: Attempt, at: num
 
 /** Do what number `at` says, once `due` steps have run if it has to wait for its moment. */
 function doing(plan: Planned[], at: number, due?: number): Todo {
-  const { pull, place, cut, whistle } = plan[at];
+  const { pull, place } = plan[at];
   if (pull && due === undefined) return { type: 'pull', at };
   if (place) return { type: 'place', at };
-  return { type: cut ? 'cut' : whistle ? 'whistle' : 'draw', at, ...(due !== undefined && { due }) };
+  return { type: actOf(plan[at]) ?? 'draw', at, ...(due !== undefined && { due }) };
 }
 
 /**
@@ -249,7 +289,7 @@ function nextWithEraser(plan: Planned[], { shapes: drawn, inputs, steps, settled
 
 /** What is left of the hint once the player has drawn, pinned or rubbed out something with the outline in view. */
 export function afterInput(next: Todo): Step | null {
-  if (next.type === 'draw' || next.type === 'cut' || next.type === 'whistle') return next.due === undefined ? 'more' : 'where';
+  if (next.type === 'draw' || isAct(next.type)) return 'due' in next && next.due !== undefined ? 'where' : 'more';
   if (next.type === 'pull' || next.type === 'place' || next.type === 'watch') return 'more';
   return next.type === 'pin' || next.type === 'rub' || next.type === 'tip' ? 'where' : null;
 }
@@ -273,6 +313,11 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
       return 'Take the knife, then swipe along the dashes to cut through what is there.';
     case 'whistle':
       return 'Tap what is inside the ring to whistle at it.';
+    case 'hop':
+    case 'swap':
+    case 'frost':
+    case 'scare':
+      return ACT_WORDS[next.type].where;
     case 'place':
       return `Put ${placedAs(level)} inside the ring, then press Let\u00a0go.`;
     case 'pin':
@@ -281,7 +326,8 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
       const { points, ink, pins, stamp, lean } = plan[next.at];
       if (lean) return `Hold the board tipped to the ${sideOf(lean)}, and meanwhile ${points.length === 1 ? 'tap inside the ring' : 'draw along the dashes'}.`;
       const draw = stamp ? `put the ${stamp} where the dashes are, turned the same way` : points.length === 1 ? 'tap inside the ring' : scribbled(points) ? 'scribble along the dashes in one go' : 'draw along the dashes';
-      const say = level.inks && level.inks.length > 1 ? `Pick ${inkName(ink)}, then ${draw}.` : `${draw[0].toUpperCase()}${draw.slice(1)}.`;
+      const plain = level.inks && level.inks.length > 1 ? `Pick ${inkName(ink)}, then ${draw}.` : `${draw[0].toUpperCase()}${draw.slice(1)}.`;
+      const say = penSaid(level, plan[next.at].pen, plain);
       return pins.length ? `${say} The ${pins.length > 1 ? 'rings are' : 'ring is'} for ${pins.length > 1 ? 'pins' : 'a pin'}.` : say;
     }
   }
@@ -309,10 +355,25 @@ export const WAIT_TO_ACT = 'Now wait. It all stops when the moment has come.';
 /** And while there is nothing in the pouch yet. */
 export const WAIT_TO_PULL = 'Now wait until something lies in the pouch of the slingshot.';
 
-/** What to say when one shape is in place and another is to follow. */
-export function sayMore(plan: Planned[], next: Todo, done?: 'rub' | 'shot' | 'tip' | 'cut' | 'whistle' | 'place'): string {
+/**
+ * What a hint says about the moves of the parts that came in together, a line each: along with the outline, as what comes next
+ * ("Next comes ..."), and in place of the outline for those who can't see it.
+ */
+const ACT_WORDS: Record<Exclude<Act, 'cut' | 'whistle'>, { where: string; next: string; spoken: (mark: Planned) => string }> = {
+  hop: { where: 'Tap the hen inside the ring to have her hop.', next: 'a hop', spoken: (m) => `Have the hen at ${place(m.hop!)} hop.` },
+
+  swap: { where: 'Take the swap in hand, and tap what is in the one ring, then what is in the other. They change places.', next: 'a swap', spoken: (m) => `Take the swap in hand. Tap what is at ${place(m.swap!.a)}, then what is at ${place(m.swap!.b)}.` },
+
+  frost: { where: 'Take the frost, then tap the pond inside the ring.', next: 'the frost', spoken: (m) => `Take the frost and tap the pond at ${place(m.frost!)}.` },
+
+  scare: { where: 'Take the scarecrow and tap where the dashed one stands.', next: 'the scarecrow', spoken: (m) => `Put a scarecrow down at ${place(m.scare!)}.` },
+};
+
+/** What to say when one shape is in place and another is to follow. `done` is what the player did last. */
+export function sayMore(plan: Planned[], next: Todo, done?: Input['type']): string {
   if (next.type === 'cut' || next.type === 'whistle' || next.type === 'place') return `Good. Next comes ${next.type === 'cut' ? 'the knife' : next.type === 'whistle' ? 'the whistle' : 'something to put in its place'}.`;
-  if (done === 'cut' || done === 'whistle' || done === 'place') return 'Good. There is more to do after that.';
+  if (isAct(next.type)) return `Good. Next comes ${ACT_WORDS[next.type as keyof typeof ACT_WORDS].next}.`;
+  if (done === 'place' || (done && isAct(done))) return 'Good. There is more to do after that.';
   if (done === 'tip') return 'That is the way. When that has done its work, there is another to draw.';
   if (done === 'rub') return 'That one is gone. Now there is another to draw.';
   if (next.type === 'pull') return done === 'shot' ? 'And off it goes. The slingshot has more to do after that.' : 'That one is in place. Now it is up to the slingshot.';
@@ -336,6 +397,7 @@ export function describe(plan: Planned[], next: Todo): string {
   }
   if (next.type === 'whistle') return `Whistle at what is at ${place(plan[next.at].whistle!)}.`;
   if (next.type === 'place') return `Put it at ${place(plan[next.at].place!)}.`;
+  if (next.type === 'hop' || next.type === 'swap' || next.type === 'frost' || next.type === 'scare') return ACT_WORDS[next.type].spoken(plan[next.at]);
   if (next.type !== 'draw' && next.type !== 'rub') return '';
   const { points, pins, stamp } = plan[next.at];
   const pose = stamp && readStamp(points, [stamp]);
@@ -354,10 +416,17 @@ export function describe(plan: Planned[], next: Todo): string {
           ? `A round loop, ${area}.`
           : `A line from ${points.map(place).join(', to ')}.`;
   if (next.type === 'rub') return `It was drawn here: ${shape[0].toLowerCase()}${shape.slice(1)}`;
+  if (plan[next.at].pen && plan[next.at].pen !== 'normal' && !pose) return `With ${PEN_WORDS[plan[next.at].pen!]}: ${shape[0].toLowerCase()}${shape.slice(1)}${pins.length ? ` ${pins.length > 1 ? 'Pins' : 'A pin'} at ${pins.map(place).join(', and at ')}.` : ''}`;
   return `${shape}${pins.length ? ` ${pins.length > 1 ? 'Pins' : 'A pin'} at ${pins.map(place).join(', and at ')}.` : ''}`;
 }
 
 const inkName = (ink: Mark['ink']) => INK_CHOICES[ink].label.toLowerCase();
+/** Where there is more than one pen, a hint says which to take. */
+const PEN_WORDS = { normal: 'the usual pen', thin: 'the thin pen', thick: 'the thick pen' };
+function penSaid(level: LevelDef, pen: Mark['pen'], say: string): string {
+  if (!pen || !level.pens || level.pens.length < 2 || level.stamps) return say;
+  return say.startsWith('Pick ') ? say.replace(', then ', ` and ${PEN_WORDS[pen]}, then `) : `Take ${PEN_WORDS[pen]}, then ${say[0].toLowerCase()}${say.slice(1)}`;
+}
 const num = (v: number) => String(Math.round(v * 10) / 10 + 0);
 const place = ([x, y]: Vec) => `${num(x)} across and ${num(y)} up`;
 

@@ -119,7 +119,7 @@ export function isWalker(def: PieceDef): boolean {
 }
 
 /** Birds that stand on their own two feet, and so never roll. */
-export const isOnFeet = (def: PieceDef): boolean => isFollower(def) || isWalker(def);
+export const isOnFeet = (def: PieceDef): boolean => isFollower(def) || isWalker(def) || Boolean(def.rival);
 
 export class Walkers {
   readonly walkers: Walker[] = [];

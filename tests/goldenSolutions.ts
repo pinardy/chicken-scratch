@@ -1,5 +1,7 @@
 import { cut, place, whistle } from '../src/game/solutions/shapes';
+import { scare } from '../src/game/solutions/shapes';
 import { loop, stamp, type ScriptedShape } from './shapes';
+import { hop } from '../src/game/solutions/shapes';
 
 export const GOLDEN_SOLUTIONS: Record<string, ScriptedShape[]> = {
   catch: [{ at: 0, points: [[4.76, 5.2], [4.46, 1.57], [8.29, 0.59], [9.73, 3.01]] }],
@@ -205,4 +207,45 @@ export const GOLDEN_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 4.51, points: [[1.9, 8.71], [2.52, 9.01], [1.96, 9.07], [2.53, 9.65], [1.78, 9.54], [2.23, 9.85]] },
   ],
   'harvest-first-class': [{ at: 0, points: [[0.36, 10.65], [4.04, 10.21]] }],
+
+  // The ten that came in together. Each has a place of its own, under its name.
+  // ---- hop
+  // A dot sets her rolling, which leaves a hop for the way down the ramp.
+  'hop-gap': [{ at: 0, points: [[0.4, 12]] }, hop(0.89, 1.5, 6.89), hop(3, 5.55, 6.31)],
+
+  // ---- swap
+  // As late as she dares: the bale that takes her place comes down right in front of the fox, where the egg is.
+  'swap-fox': [{ at: 0, points: [[2.2, 11.4], [4.7, 10.95]] }, { at: 4.2, points: [], swap: { a: [6.83, 10.7], b: [5.3, 5.36] } }],
+
+  // ---- frost
+  'frost-thaw': [{ at: 0, points: [], frost: [4.6, 3.6] }, { at: 3.3, points: [], frost: [4.6, 3.6] }],
+
+  // ---- scarecrow
+  'scarecrow-chick': [scare(0, 8.6, 4.4), { at: 0, points: [[3.1, 7.55], [3.7, 7.35], [4.1, 6.9], [4.5, 6.5], [4.9, 6.25], [5.3, 6.15], [5.7, 6.2], [6.1, 6.4], [6.55, 6.7]] }],
+
+  // ---- magnet ink
+  // A second, long line, stood in the gap before the key has got to the cage: it drops to the floor, and the key goes down after it.
+  'magnetink-key': [
+    { at: 0, points: [[7.06, 3.04], [9.28, 3.03]] },
+    { at: 0.83, points: [[5.45, 1.41], [7.46, 4.99]] },
+  ],
+
+  // ---- growing ink
+  // A bridge that begins out over the basket carries her on to the far wall.
+  'sprout-little': [{ at: 0, points: [[1.5, 5.85], [3.09, 5.85]] }],
+
+  // ---- pens
+  'pens-snap': [{ at: 0, pen: 'thin', points: [[2.95, 7.45], [9.8, 6.5]] }],
+
+  // ---- triplets
+  'triplets-turvy': [{ at: 0, points: [[1.7, 7.8], [3.65, 6.9]], pins: [[2.67, 7.35]] }],
+
+  // ---- rival rooster
+  'rival-post': [{ at: 0, points: [[5.7, 2.5], [5.7, 1.35], [6.65, 1.35]] }],
+
+  // ---- parachute
+  'chute-fold': [
+    { at: 0, points: [[1.6, 13.6], [2.8, 12.6]] },
+    { at: 5.95, points: [[4.55, 6.45], [5.35, 6.45]] },
+  ],
 };

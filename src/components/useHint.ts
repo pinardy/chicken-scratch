@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { WAIT_TO_ACT, WAIT_TO_DRAW, WAIT_TO_PULL, WAIT_TO_RUB, afterInput, askAgain, describe, noteBelow, planOf, sayMore, sayWhere, todo, type Planned, type Step } from '../game/hints';
 import { isDaily } from '../game/daily/rows';
 import type { Camera } from '../game/camera';
-import type { Mark } from '../game/marks';
+import { isAct, whereOf, type Mark } from '../game/marks';
 import type { Overlay } from '../game/render/theme';
-import { BOARD_H, type LevelDef, type Vec } from '../game/types';
+import { BOARD_H, type LevelDef } from '../game/types';
 import type { Attempt } from '../game/undo';
 
 /** The solutions are of no use to a player who never asks, so they are fetched when a hint is first opened. */
@@ -47,13 +47,6 @@ interface Options {
   low: number;
 }
 
-/** What there is to see of an outline: a line, or where a slingshot is pulled from and to, and so on. */
-function pointsOf(mark?: Mark): Vec[] {
-  const stroke = mark?.pull ?? mark?.cut;
-  const spot = mark?.whistle ?? mark?.place;
-  return stroke ? [stroke.from, stroke.to] : spot ? [spot] : (mark?.points ?? []);
-}
-
 /** The hint button and what comes of it (see game/hints.ts). The outline goes to the painter by way of the overlay. */
 export function useHint(attempt: Attempt, { shapes, pins, rubs, tips, acts, placed, loaded, flags, settled, overlayRef, known, restart, toFlag, cameraRef, low }: Options) {
   const { level, status } = attempt;
@@ -85,13 +78,13 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, tips, acts, plac
 
   const mark = useMemo<Mark | undefined>(() => {
     if (step !== 'where' || !plan || !next) return undefined;
-    if (['draw', 'pull', 'cut', 'whistle', 'place'].includes(next.type) && 'at' in next) return plan[next.at];
+    if ((['draw', 'pull', 'place'].includes(next.type) || isAct(next.type)) && 'at' in next) return plan[next.at];
     if (next.type === 'rub') return { points: [], ink: 'normal', pins: [], rub: next.drawn };
     return next.type === 'pin' ? { points: [], ink: 'normal', pins: next.pins } : undefined;
   }, [step, plan, next]);
   useEffect(() => {
     overlayRef.current.hint = mark;
-    const ys = pointsOf(mark).map((p) => p[1]);
+    const ys = whereOf(mark).map((p) => p[1]);
     if (!ys.length) return;
     cameraRef.current?.show(attempt, Math.min(...ys), Math.max(...ys));
   }, [mark, attempt, overlayRef, cameraRef]);
@@ -138,7 +131,7 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, tips, acts, plac
     const now = to === 'where' && attempt.status === 'running' && plan ? todo(plan, attempt) : null;
     // And at a flag she is only coming to rest, and might be held just where the next line goes.
     const atFlag = attempt.stops.at(-1)?.at === attempt.inputs.length;
-    if (!atFlag && (((now?.type === 'draw' || now?.type === 'cut' || now?.type === 'whistle') && now.due === undefined) || (now?.type === 'pull' && loaded))) attempt.waiting = true;
+    if (!atFlag && ((now && (now.type === 'draw' || isAct(now.type)) && !('due' in now && now.due !== undefined)) || (now?.type === 'pull' && loaded))) attempt.waiting = true;
   }, [step, known, attempt, plan, loaded]);
 
   const close = useCallback(() => setStep(null), []);
@@ -153,9 +146,9 @@ export function useHint(attempt: Attempt, { shapes, pins, rubs, tips, acts, plac
     const show = { label: 'Show me where', go: ask };
     if (step === 'words') note = { text: level.hint, next: known ? show : undefined };
     else if (!plan || !next) note = { text: failed ? 'That could not be fetched. Try again when you are online.' : 'One moment\u2026' };
-    else if (step === 'more') note = { text: sayMore(plan, next, last === 'rub' || last === 'shot' || last === 'tip' || last === 'cut' || last === 'whistle' || last === 'place' ? last : undefined), next: show };
+    else if (step === 'more') note = { text: sayMore(plan, next, last), next: show };
     else {
-      const placed = pointsOf(mark);
+      const placed = whereOf(mark);
       note = {
         text:
           due < Infinity && !attempt.waiting

@@ -38,6 +38,9 @@ import {
   type Tallies,
 } from '../src/stickers/store';
 import { settle, sight } from '../src/stickers/watch';
+
+/** The rows of the barn that have levels. A chapter that is still being built has none, and is no row yet. */
+const ROWS = SECTIONS.filter((s) => LEVELS.some((l) => sectionOf(l) === s.id)).length;
 import { act, isDue } from './replay';
 import type { ScriptedShape } from './shapes';
 import { SOLUTIONS } from './solutions';
@@ -92,7 +95,7 @@ const NOTHING: Saved = {
   solved: 0,
   bossStars: 0,
   rows: 0,
-  rowsInAll: SECTIONS.length,
+  rowsInAll: ROWS,
   sweeps: 0,
   firstLeg: false,
   journey: false,
@@ -174,8 +177,8 @@ describe('stickers that what is saved proves', () => {
     'grand-tour': [{ booths: 6 }, { booths: 5 }],
     roost: [{ journey: true }, { firstLeg: true }],
     week: [{ streak: 7 }, { streak: 6, dailies: 300 }],
-    rows: [{ rows: SECTIONS.length }, { rows: SECTIONS.length - 1 }],
-    sweep: [{ sweeps: 1 }, { solved: 300, rows: SECTIONS.length }],
+    rows: [{ rows: ROWS }, { rows: ROWS - 1 }],
+    sweep: [{ sweeps: 1 }, { solved: 300, rows: ROWS }],
   };
 
   it('has a case here for every one of them', () => {
@@ -214,7 +217,7 @@ describe('what the saved progress proves', () => {
   });
 
   it('counts levels, rows and bosses', () => {
-    expect(ofProgress({})).toMatchObject({ solved: 0, rows: 0, sweeps: 0, bossStars: 0, rowsInAll: SECTIONS.length });
+    expect(ofProgress({})).toMatchObject({ solved: 0, rows: 0, sweeps: 0, bossStars: 0, rowsInAll: ROWS });
     expect(ofProgress({ 'first-drop': one })).toMatchObject({ solved: 1, rows: 1, sweeps: 0 });
     // A level that is not in the game counts for nothing, nor do words that every object knows.
     expect(ofProgress({ 'no-such-level': three, constructor: three } as Progress)).toMatchObject({ solved: 0, rows: 0 });
@@ -222,8 +225,8 @@ describe('what the saved progress proves', () => {
     expect(ofProgress(all(row, three)).sweeps).toBe(1);
     expect(ofProgress({ ...all(row, three), [row[1]]: { ...three, stars: 2 } }).sweeps).toBe(0);
     const everyRow = [...new Map(LEVELS.map((l) => [sectionOf(l), l.id])).values()];
-    expect(ofProgress(all(everyRow))).toMatchObject({ rows: SECTIONS.length, rowsInAll: SECTIONS.length });
-    expect(ofProgress(all(everyRow.slice(1))).rows).toBe(SECTIONS.length - 1);
+    expect(ofProgress(all(everyRow))).toMatchObject({ rows: ROWS, rowsInAll: ROWS });
+    expect(ofProgress(all(everyRow.slice(1))).rows).toBe(ROWS - 1);
     const bosses = LEVELS.filter((l) => l.boss).map((l) => l.id);
     expect(ofProgress(all(bosses.slice(0, 5), three)).bossStars).toBe(5);
     expect(ofProgress({ ...all(bosses.slice(0, 4), three), [bosses[4]]: { ...three, stars: 2 } }).bossStars).toBe(4);

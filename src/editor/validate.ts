@@ -1,3 +1,4 @@
+import { PEN_IDS } from '../game/nibs';
 import { INK_IDS } from '../game/inks';
 import { canPlace } from '../game/placing';
 import { ROW, type Boundary, type Cond, type LevelDef, type PieceDef, type Rect, type Season, type ShapeDef, type StampId, type Vec, type ZoneDef } from '../game/types';
@@ -172,6 +173,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const cage = open && !cable && !whirl && !silo && !locked ? maybe(r.cage, NUM.sign) : undefined;
   const blooms = open && !cable && !whirl && !silo && !locked && !cage && (r.blooms === 'day' || r.blooms === 'night') ? r.blooms : undefined;
   const bellows = open && !cable && !whirl && !silo && !locked && !cage && !blooms && r.bellows !== undefined ? record(r.bellows) : undefined;
+  const scarecrow = open && !cable && !whirl && !silo && !locked && !cage && !blooms && !bellows ? maybe(r.scarecrow, NUM.scarecrowReach) : undefined;
   const planet = shape.kind === 'ball' && r.planet !== undefined ? record(r.planet) : undefined;
   // A planet may be bigger than other balls.
   if (planet && shape.kind === 'ball') shape.r = num(record(r.shape).r, NUM.planetR);
@@ -184,7 +186,7 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const isTractor = shape.kind === 'tractor';
   const isGoat = shape.kind === 'goat';
   const isCrow = shape.kind === 'crow';
-  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || bees || mole || mushroom || rod || oneway || vine || hub || geyser || bell || scale || beam || bud || wand || dye || cannon || cable || whirl || silo || locked || cage || blooms || bellows || planet || firefly || inkDrop || isMill || isGoat || isCrow);
+  const nailed = Boolean(wind || spring || magnet || button || gate || burrow || belt || sling || snips || bees || mole || mushroom || rod || oneway || vine || hub || geyser || bell || scale || beam || bud || wand || dye || cannon || cable || whirl || silo || locked || cage || blooms || bellows || scarecrow || planet || firefly || inkDrop || isMill || isGoat || isCrow);
   const isFox = shape.kind === 'fox';
   const patrol = isFox && r.patrol !== undefined ? record(r.patrol) : undefined;
   // Fans, trampolines, magnets, buttons, gates, burrows, belts, slingshots, scissors and mills only work nailed down. A cart would be no use so. A corn target has no weight to fix.
@@ -217,7 +219,8 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   const breaks = !nailed && isBox && !out.fragile ? maybe(r.breaks, NUM.breaks) : undefined;
   if (breaks) out.breaks = breaks;
   if (breaks && r.skin === 'glass') out.skin = 'glass';
-  if (r.metal === true && !fixed && !breaks && !out.fragile && (isBox || shape.kind === 'ball' || shape.kind === 'cup')) out.metal = true;
+  // Nailed down it is iron for magnet ink to hold on to, if it is nothing else.
+  if (r.metal === true && !nailed && !breaks && !out.fragile && (isBox || shape.kind === 'ball' || shape.kind === 'cup')) out.metal = true;
   if (magnet) out.magnet = { reach: num(magnet.reach, NUM.magnetReach), pull: num(magnet.pull, NUM.pull) };
   if (button) {
     const load = maybe(button.load, NUM.load);
@@ -283,6 +286,9 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   // There has to be some room in it.
   if (cage && shape.kind === 'box') out.shape = { kind: 'box', w: Math.max(0.5, shape.w), h: Math.max(0.5, shape.h) };
   if (blooms) out.blooms = blooms;
+  if (scarecrow) out.scarecrow = scarecrow;
+  // It is one thing only, but it can stand loose, to be knocked over: then it is nailed down only if it says so.
+  if (scarecrow && r.fixed !== true) delete out.fixed;
   if (bellows) out.bellows = { reach: num(bellows.reach, NUM.bellowsReach), force: num(bellows.force, NUM.bellowsForce), ...(bellows.left === true ? { left: true } : {}) };
   if (firefly) out.firefly = true;
   if (inkDrop) out.inkDrop = inkDrop;
@@ -309,6 +315,11 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
   // Only a hen does. At 0 she would just stand there.
   const walks = !isKey && solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && (out.skin ?? 'hen') === 'hen' ? maybe(r.walks, NUM.walks) : undefined;
   if (walks) out.walks = walks;
+  // A rooster who goes for the corn: loose, a bird's size, and nothing else at the same time. Where he goes is checked with the whole level.
+  if (r.rival !== undefined && !walks && !isKey && solid && !fixed && !swings && !out.fire && !out.metal && !out.fragile && shape.kind === 'ball' && (out.skin ?? 'hen') === 'hen') {
+    const rival = record(r.rival);
+    out.rival = { speed: num(rival.speed, NUM.rivalSpeed), to: typeof rival.to === 'string' ? rival.to : bad('a rooster with nowhere to go') };
+  }
   if (r.coat !== undefined && fixed && !nailed && !out.fire && !burns && !breaks && (isBox || shape.kind === 'poly')) {
     if (r.coat === 'ice' || r.coat === 'snow') out.coat = r.coat;
   }
@@ -377,6 +388,8 @@ function cleanPiece(v: unknown, used: Set<string>): PieceDef {
     const speed = maybe(patrol.speed, NUM.speed);
     out.patrol = { to: num(patrol.to, NUM.x), ...(speed ? { speed } : {}) };
   } else if (isFox && r.faces === 'left') out.faces = 'left';
+  // Anything loose that has a shape to hang under one: a bird, an egg, a crate.
+  if (r.chute === true && solid && !fixed && !swings && (isBox || shape.kind === 'ball') && !out.rival) out.chute = true;
   return out;
 }
 
@@ -559,6 +572,11 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (pieces.filter((p) => p.walks).length > MOST.walkers) bad('too many sleepwalkers');
     if (pieces.filter((p) => p.bellows).length > MOST.bellows) bad('too many bellows');
     if (pieces.filter((p) => p.inkDrop).length > MOST.inkDrops) bad('too many ink drops');
+    if (pieces.filter((p) => p.rival).length > MOST.roosters) bad('too many roosters');
+    if (pieces.filter((p) => p.scarecrow).length > MOST.scarecrows) bad('too many scarecrows');
+    for (const { id, rival } of pieces) {
+      if (rival && !pieces.some((p) => p.id === rival.to && p.id !== id)) bad('a rooster with nowhere to go');
+    }
     for (const { id, lift } of pieces) {
       if (lift?.to !== undefined && !pieces.some((p) => p.id === lift.to && p.id !== id && p.lift?.to === id)) bad('a rope with one end');
     }
@@ -644,6 +662,24 @@ export function cleanLevel(v: unknown, { draft = false } = {}): LevelDef | null 
     if (knives) out.knives = knives;
     const whistles = maybe(r.whistles, NUM.whistles);
     if (whistles) out.whistles = whistles;
+    const hops = maybe(r.hops, NUM.hops);
+    if (hops) out.hops = hops;
+    const swaps = maybe(r.swaps, NUM.swaps);
+    if (swaps) out.swaps = swaps;
+    const frosts = maybe(r.frosts, NUM.frosts);
+    if (frosts) out.frosts = frosts;
+    const scarecrows = maybe(r.scarecrows, NUM.scarecrows);
+    if (scarecrows) out.scarecrows = scarecrows;
+    // Each pen once, in the order they are offered in. One pen alone is still a choice made for the player.
+    const pens = list(r.pens, PEN_IDS.length).map((pen) => PEN_IDS.find((k) => k === pen) ?? bad('unknown pen'));
+    if (new Set(pens).size !== pens.length) bad('a pen twice');
+    if (pens.length) out.pens = pens;
+    // One board is cut into several, or has a mirror, or shapes that come ready-made, or a piece to put somewhere (see panels.ts).
+    if (r.panels !== undefined && !out.mirror && !out.stamps && r.placing === undefined) {
+      const panels = record(r.panels);
+      if (panels.n !== 2 && panels.n !== 3) bad('two boards or three');
+      else out.panels = { n: panels.n, ...(panels.stacked === true && { stacked: true }) };
+    }
     const fog = maybe(r.fog, NUM.fog);
     // The one to put somewhere would be lost in it.
     if (fog && r.placing === undefined) out.fog = fog;

@@ -1,0 +1,158 @@
+/* ----------------------------------------------------------- pen picker */
+
+/* A nib per pen, on levels with a choice. Built like the ink pots (ink-picker.css), and never in their way. */
+.pen-picker {
+  position: relative;
+  /* Clear of the shadow the board casts. */
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  grid-column: 1 / -1;
+}
+
+.pen-nib {
+  position: relative;
+  display: flex;
+  flex: 0 1 5.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1.5px solid rgba(247, 243, 230, 0.3);
+  border-radius: 6px;
+  background: rgba(247, 243, 230, 0.06);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pen-nib:hover {
+  background: rgba(247, 243, 230, 0.14);
+}
+
+/* The radio button covers its nib, unseen, so clicks and the focus ring go where they should. */
+.pen-nib input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.pen-nib-icon {
+  flex: none;
+  overflow: visible;
+}
+
+/* The picked one is paper-white and raised, with a tick: not told by colour alone. */
+.pen-nib:has(:checked) {
+  border-color: var(--mark);
+  background: var(--ink);
+  color: var(--dark);
+  box-shadow: 0 0 0 2px var(--mark);
+}
+
+.pen-nib:has(:checked)::after {
+  content: '\2713';
+  position: absolute;
+  top: -0.45rem;
+  right: -0.35rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: var(--mark);
+  color: var(--dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.05rem;
+  text-align: center;
+}
+
+.pen-nib:has(:focus-visible) {
+  outline: 3px solid var(--mark);
+  outline-offset: 4px;
+}
+
+.pen-nib:has(:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* What the picked pen does, where there is a line to spare for it. Always room for two, or the board would jump at every pick. */
+.pen-note {
+  flex-basis: 100%;
+  min-height: 2.5em;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  opacity: 0.85;
+}
+
+/* A phone on its side: the row fits, the line under it does not. */
+@media (min-aspect-ratio: 3/2) and (max-height: 34rem) {
+  .pen-note {
+    display: none;
+  }
+}
+
+/* Tall phones: a row of their own under the buttons, as wide as the board. */
+@media (max-aspect-ratio: 1/2) and (min-width: 22rem) {
+  .pen-nib {
+    flex: 1;
+  }
+
+  .pen-note {
+    text-align: center;
+  }
+}
+
+/*
+  Shorter phones have no height for another row: the nibs go where "Best" would be, by the right thumb, as up to
+  three ink pots do. With ink pots, pins or a tool there as well that row is full, and the nibs keep a row to themselves.
+*/
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 3/2) and (not ((min-width: 52rem) and (min-aspect-ratio: 1/1))), (max-width: 22rem) and (max-aspect-ratio: 1/2) {
+  .pen-note {
+    display: none;
+  }
+
+  .play:not(:has(.ink-pots, .stat-pins, .stat-eraser)) .pen-picker {
+    grid-area: stats;
+    align-self: center;
+    justify-self: end;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+
+  .play:not(:has(.ink-pots, .stat-pins, .stat-eraser)) .pen-nib {
+    flex: none;
+    flex-direction: column;
+    gap: 0.1rem;
+    width: 2.9rem;
+    min-height: 3rem;
+    font-size: 0.6875rem;
+  }
+
+  .play:has(.pen-picker):not(:has(.ink-pots, .stat-pins, .stat-eraser)) .stats {
+    justify-content: start;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3rem;
+  }
+
+  .play:has(.pen-picker):not(:has(.ink-pots, .stat-pins, .stat-eraser)) .stat-best {
+    display: none;
+  }
+
+  /* An ink limit as well: the gauge pushes the board down by --gauge (ink-gauge.css), and the row under it. */
+  .play:has(.ink-gauge):not(:has(.ink-pots, .stat-pins, .stat-eraser)) .pen-picker {
+    margin-top: var(--gauge);
+  }
+}

@@ -30,11 +30,15 @@ export function rubDue(game: Game, script: ScriptedShape[]): boolean {
   });
 }
 
-/** Do what one line of a script says, as far as shapes, slingshots, tipping, cuts, whistles and placing go. 'wait' if the pouch has yet to fill, false if it can't be done. */
-export function act(game: Game, { points, ink = game.inkPick, pull, tip, cut, whistle, place }: ScriptedShape): boolean | 'wait' {
+/** Do what one line of a script says, as far as shapes, slingshots, tipping, cuts, whistles, placing, hops, swaps, frost and scarecrows go. 'wait' if the pouch has yet to fill, false if it can't be done. */
+export function act(game: Game, { points, ink = game.inkPick, pen = game.penPick, pull, tip, cut, whistle, place, hop, swap, frost, scare }: ScriptedShape): boolean | 'wait' {
   if (place) return game.place(place);
   if (cut) return game.cut(cut.from, cut.to);
   if (whistle) return game.whistle(whistle);
+  if (hop) return game.hop(hop);
+  if (swap) return game.swap(swap.a, swap.b);
+  if (frost) return game.frost(frost);
+  if (scare) return game.scare(scare);
   if (tip !== undefined) return game.tip(tip);
   if (pull) {
     const { sling = 0, to } = pull;
@@ -42,7 +46,8 @@ export function act(game: Game, { points, ink = game.inkPick, pull, tip, cut, wh
     return game.slings?.isCalm(sling) ? game.shoot({ sling, to }) : 'wait';
   }
   game.inkPick = ink;
-  return game.inkPick === ink && game.drawShape(points);
+  game.penPick = pen;
+  return game.inkPick === ink && game.penPick === pen && game.drawShape(points);
 }
 
 /**

@@ -194,7 +194,7 @@ function specks(ctx: Ctx, w: Whirl, x: number, clock: number, front: boolean): v
 
 export function paintWhirlSigns(ctx: Ctx, game: Game, pose: Pose): void {
   const { stroke } = game;
-  const pen = stroke && game.whirls ? weightOf(simplify(stroke, SIMPLIFY_EPS), game.strokeInk) : null;
+  const pen = stroke && game.whirls ? weightOf(simplify(stroke, SIMPLIFY_EPS), game.strokeInk, game.strokePen) : null;
   for (const w of game.whirls?.whirls ?? []) {
     // Not on the sheet with the pictures of all pieces.
     if (!w.def.fixed) continue;

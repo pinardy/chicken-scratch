@@ -137,6 +137,9 @@ function targets(name: string, game: Game): Body[] {
   if (name === DRAWN) return game.drawn.filter((d) => !d.gone).flatMap(bodiesOf);
   const body = game.body(name);
   if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
+  // On a board that is cut into small ones, each of them has a floor and walls.
+  const edge = game.panels?.edge(name);
+  if (edge) return [body, edge];
   // A smashed crate touches nothing and is nowhere, so nothing but `broken` is true of it. The same goes for ashes, for melted snow and ice, for a plank that has snapped, and for a fox who has run off.
   const gone = game.crates?.isBroken(body) || game.fires?.isBurnt(body) || game.snow?.isMelted(body) || game.ice?.isMelted(body) || game.yard?.hasFled(body) || game.pigs?.isEaten(body) || game.keys?.isOpen(body);
   const top = game.bellows?.topOf(body);

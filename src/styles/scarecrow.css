@@ -1,0 +1,29 @@
+/* ----------------------------------------------------------- scarecrow */
+
+/* The button is the eraser's (eraser.css). */
+.rubber .scarecrow-pole {
+  fill: none;
+}
+
+.rubber-left .scarecrow-coat {
+  fill: #b5392c;
+}
+
+.rubber-left .scarecrow-head {
+  fill: #e6cf9f;
+}
+
+.rubber-left .scarecrow-hat {
+  fill: #5a3421;
+}
+
+/* It goes where the finger is lifted. */
+.play-scarecrow .board-live {
+  cursor: crosshair;
+}
+
+/* With a scarecrow in hand a tap is for the board, also where the switch for the race sits on it: the ground is where most of them go. */
+.play-scarecrow .race-chip {
+  pointer-events: none;
+  opacity: 0.35;
+}

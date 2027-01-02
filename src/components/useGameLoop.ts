@@ -12,6 +12,7 @@ import { BOARD_ASPECT, FLOOR_BAND, MAX_DPR, makeView, type Overlay } from '../ga
 import { sfx } from '../game/sound';
 import { FAST, canHurry, hurry } from '../game/speed';
 import { BOARD_H, type Result, type Status } from '../game/types';
+import { isAct } from '../game/marks';
 import type { Attempt } from '../game/undo';
 import { spentWriter } from './Bonus';
 import { gameSounds } from './gameSounds';
@@ -47,7 +48,7 @@ interface Hud {
   flags: number;
   /** How often the player has tipped the board. */
   tips: number;
-  /** Cuts and whistles so far, and where the player has put the piece that can be put somewhere. */
+  /** Cuts, whistles, hops, swaps, frosts and scarecrows so far (see ACTS in marks.ts), and where the player has put the piece that can be put somewhere. */
   acts: number;
   placed: string;
   /** The star that hangs on a level like that has been touched. */
@@ -91,7 +92,7 @@ const hudOf = (game: Attempt): Hud => ({
   golden: game.golden != null && game.golden.foundAt !== null,
   flags: game.flags?.reached ?? 0,
   tips: game.tilt?.count ?? 0,
-  acts: game.inputs.filter((input) => input.type === 'cut' || input.type === 'whistle').length,
+  acts: game.inputs.filter((input) => isAct(input.type)).length,
   placed: placeOf(game),
   star: game.placing?.caught ?? false,
   flood: game.flood?.state ?? null,
@@ -283,7 +284,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
 
       // Repaint only when something on the board changed. An idle or settled board costs nothing.
       const pacing = game.status === 'running' && !game.waiting && game.pacing;
-      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.cannons?.smoking || game.mushrooms?.puffing || game.paint?.stirring || game.keys?.stirring || game.drops?.stirring || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.popcorn?.bursting || game.slings?.twanging || game.snips?.scattering || (game.status !== 'ready' && game.knife?.blade.scattering) || game.cutting || game.vines?.stirring || game.cans?.splashing || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving());
+      const moving = pacing || Boolean(game.tilt?.turning || game.flags?.rising || game.eggs?.spilling || game.crates?.bursting || game.ice?.splashing || game.eraser?.crumbling || game.vanish?.puffing || game.rubbing || game.burrows?.puffing || game.cannons?.smoking || game.mushrooms?.puffing || game.paint?.stirring || game.keys?.stirring || game.drops?.stirring || game.fires?.smoking || game.rockets?.sparkling || game.hatching?.bursting || game.popcorn?.bursting || game.slings?.twanging || game.snips?.scattering || (game.status !== 'ready' && game.knife?.blade.scattering) || game.cutting || game.vines?.stirring || game.cans?.splashing || (game.storm && game.storm.flash !== null)) || (game.status !== 'ready' && game.isMoving()) || game.stirring;
       if (moving) coast = 2;
       const guiding = Boolean(level.guide) && game.status === 'ready' && game.pins.length === 0 && !reduceMotion;
       // Fans blow, fires flicker, ponds ripple and a sleeping dog breathes until the board has settled, then rest along with everything else.
@@ -295,7 +296,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       // A belt's surface goes by for as long as there is anything on the board to carry, and so does the paint out of a pot.
       // So does the weather (see weather.ts), which has died down by the time the board counts as settled.
       const running = Boolean(game.belts?.belts.some((b) => !b.off) || game.paint?.pots.length || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
-      const sig = `${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}|${game.geysers?.notch ?? ''}|${game.bubbles?.notch ?? ''}|${game.daynight?.notch ?? ''}|${fog?.notch(overlay.clock)}|${game.placing?.notch ?? ''}|${overlay.slice?.to ?? ''}|${overlay.whistling ?? ''}`;
+      const sig = `${game.notch}|${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}|${game.geysers?.notch ?? ''}|${game.bubbles?.notch ?? ''}|${game.daynight?.notch ?? ''}|${fog?.notch(overlay.clock)}|${game.placing?.notch ?? ''}|${overlay.slice?.to ?? ''}|${overlay.whistling ?? ''}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub || overlay.stamp !== lastStamp)) {
         painter.paint(game, overlay);
         dirty = false;

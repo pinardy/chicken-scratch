@@ -12,9 +12,12 @@ const mark = (points: Vec[], ink: Mark['ink'] = 'normal'): Mark => ({ points, in
 const run = (attempt: Attempt, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) attempt.step();
 };
-function draw(attempt: Attempt, { points, ink, pull, place, cut }: Mark, by: Vec = [0, 0]): void {
+function draw(attempt: Attempt, { points, ink, pen, pull, place, cut, swap, hop, scare }: Mark, by: Vec = [0, 0]): void {
   if (place) return void expect(attempt.place(place)).toBe(true);
   if (cut) return void expect(attempt.cut(cut.from, cut.to)).toBe(true);
+  if (scare) return void expect(attempt.scare(scare)).toBe(true);
+  if (hop) return void expect(attempt.hop(hop)).toBe(true);
+  if (swap) return void expect(attempt.swap(swap.a, swap.b)).toBe(true);
   if (pull) {
     const { slings } = attempt;
     const sling = slings!.slings.findIndex((s) => s.at[0] === pull.from[0] && s.at[1] === pull.from[1]);
@@ -25,6 +28,7 @@ function draw(attempt: Attempt, { points, ink, pull, place, cut }: Mark, by: Vec
     return;
   }
   attempt.inkPick = ink;
+  if (pen) attempt.penPick = pen;
   expect(attempt.drawShape(points.map(([x, y]) => [x + by[0], y + by[1]]))).toBe(true);
 }
 /** Let it run until the flag that this shape is for is up, if there is one, and the hen has settled down there. */
@@ -108,11 +112,11 @@ describe('hints in steps', () => {
   });
 
   // Levels with an eraser are followed in eraser.test.ts, as their hints are about the right moment as well, and those with tipping in tilt.test.ts.
-  it.each(LEVELS.filter((l) => !l.erasers && !l.tilt && !timed(l)).map((l) => [l.id, l] as const))('%s can be followed to the end', (id, level) => {
+  it.each(LEVELS.filter((l) => !l.erasers && !l.tilt && !timed(l) && !l.frosts).map((l) => [l.id, l] as const))('%s can be followed to the end', (id, level) => {
     const plan = planFor(id);
     const attempt = new Attempt(level);
     plan.forEach((shape, i) => {
-      const type = shape.pull ? 'pull' : shape.place ? 'place' : 'draw';
+      const type = shape.pull ? 'pull' : shape.place ? 'place' : shape.swap ? 'swap' : shape.scare ? 'scare' : 'draw';
       if (shape.flag > (attempt.flags?.reached ?? 0)) expect(todo(plan, attempt)).toEqual({ type: 'watch' });
       untilFlag(attempt, shape);
       expect(todo(plan, attempt)).toEqual({ type, at: i });
@@ -146,14 +150,14 @@ describe('hints in steps', () => {
     },
   );
 
-  it.each(LEVELS.filter((l) => timed(l) && !l.erasers).map((l) => [l.id, l] as const))('%s stops at the right moment for each next shape', (id, level) => {
+  it.each(LEVELS.filter((l) => timed(l) && !l.erasers && !l.frosts).map((l) => [l.id, l] as const))('%s stops at the right moment for each next shape', (id, level) => {
     const plan = planFor(id);
     const attempt = new Attempt(level);
     draw(attempt, plan[0]);
     for (let i = 1; i < plan.length; i++) {
       const next = todo(plan, attempt);
-      const { wait, cut, whistle } = plan[i];
-      expect(next).toMatchObject({ type: cut ? 'cut' : whistle ? 'whistle' : 'draw', at: i, ...(wait !== undefined && { due: attempt.steps + Math.round(wait * 60) }) });
+      const { wait, cut, whistle, swap } = plan[i];
+      expect(next).toMatchObject({ type: cut ? 'cut' : whistle ? 'whistle' : swap ? 'swap' : plan[i].hop ? 'hop' : plan[i].scare ? 'scare' : 'draw', at: i, ...(wait !== undefined && { due: attempt.steps + Math.round(wait * 60) }) });
       expect(afterInput(next)).toBe(wait === undefined ? 'more' : 'where');
       // One that goes in along with the last holds the board at once.
       if ('due' in next && next.due !== undefined) attempt.holdAt = next.due;

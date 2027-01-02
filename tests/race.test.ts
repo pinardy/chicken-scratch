@@ -30,6 +30,7 @@ import { raceSpot } from '../src/game/race/spot';
 import { bodiesOf } from '../src/game/stroke';
 import type { LevelDef } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
+import { OLD_RUNS } from './oldFormats';
 import { act, isDue, rubDue } from './replay';
 import { SOLUTIONS } from './solutions';
 
@@ -110,6 +111,17 @@ describe('a run written down', () => {
           for (const end of [0, -1]) for (const k of [0, 1]) expect(input.points.at(end)![k]).toBeCloseTo(was.points.at(end)![k], way === 'fine' ? 4 : 12);
         });
       }
+    }
+  });
+
+  it('reads what was saved before the ten came exactly as it did then, and writes it the same', () => {
+    for (const [id, packed, inputs] of OLD_RUNS) {
+      const { inks } = new Attempt(levelOf(id));
+      const back = unpack(JSON.parse(JSON.stringify(packed)) as unknown[], inks);
+      expect(back, id).not.toBeNull();
+      // A pin's aim is the aim itself when it is read, and its place in the list in what was noted down.
+      expect(JSON.parse(JSON.stringify(back!.map((i) => (i.type === 'pin' ? { ...i, aim: back!.indexOf(i.aim) } : i)))), id).toEqual(inputs);
+      expect(JSON.parse(JSON.stringify(pack(back!, inks, 'fine'))), id).toEqual(packed);
     }
   });
 

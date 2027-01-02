@@ -1,5 +1,6 @@
 import type { DrawnShape, Game, Pose } from '../engine';
 import { LINE_FLAME, PUFF_TIME, SPOT_BURN, flameOf, outline, type Bit, type Fires, type Kindling, type Puff } from '../fire';
+import { dotOf, widthOf } from '../nibs';
 import { STROKE_W, DOT_R } from '../stroke';
 import type { PieceDef, Vec } from '../types';
 import { F, paintTongues, type Ctx, type Tongue } from './flame';
@@ -261,12 +262,14 @@ export function paintFuse(ctx: Ctx, game: Game, shape: DrawnShape, pose: Pose, s
     ctx.translate(p.x, p.y);
     ctx.rotate(p.a);
     const pts = outline(part.bits);
-    if (shadow) strokeLine(ctx, pts, COLORS.shadow, STROKE_W);
+    // As wide as the pen it was drawn with.
+    const [wide, dot] = [widthOf(shape), (dotOf(shape) * STROKE_W) / widthOf(shape)];
+    if (shadow) strokeLine(ctx, pts, COLORS.shadow, wide, dot);
     else {
       const { edge, fill } = inkLook(shape.ink);
-      strokeLine(ctx, pts, edge, STROKE_W);
-      strokeLine(ctx, pts, fill, STROKE_W - INK_INSET);
-      paintChar(ctx, part.bits.filter((b) => b.charred), game.fires!.time);
+      strokeLine(ctx, pts, edge, wide, dot);
+      strokeLine(ctx, pts, fill, wide - INK_INSET, dot);
+      paintChar(ctx, part.bits.filter((b) => b.charred), game.fires!.time, wide);
     }
     ctx.restore();
   }
@@ -274,10 +277,10 @@ export function paintFuse(ctx: Ctx, game: Game, shape: DrawnShape, pose: Pose, s
 }
 
 /** Black where it has been burning, with embers along the middle where it still is. */
-function paintChar(ctx: Ctx, bits: Bit[], time: number): void {
-  for (const b of bits) strokeLine(ctx, b.points, F.char, STROKE_W, b.length / 2);
+function paintChar(ctx: Ctx, bits: Bit[], time: number, wide = STROKE_W): void {
+  for (const b of bits) strokeLine(ctx, b.points, F.char, wide, b.length / 2);
   for (const b of bits) {
-    if (b.litAt !== null) strokeLine(ctx, b.points, F.ember, STROKE_W * 0.5 * (1 - (0.7 * (time - b.litAt)) / SPOT_BURN), b.length / 2);
+    if (b.litAt !== null) strokeLine(ctx, b.points, F.ember, wide * 0.5 * (1 - (0.7 * (time - b.litAt)) / SPOT_BURN), b.length / 2);
   }
 }
 

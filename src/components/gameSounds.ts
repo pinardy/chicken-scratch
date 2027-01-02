@@ -106,6 +106,16 @@ const tally = (game: Game) => ({
   tipped: game.tilt?.count,
   fogged: fogOf(game)?.isIn,
   goldenEgg: game.golden?.foundAt != null,
+  ...game.hops?.count,
+  ...game.swaps?.count,
+  ...game.frosts?.count,
+  ...game.scarecrows?.count,
+  ...game.magnetInk?.count,
+  ...game.sprouts?.count,
+  ...game.pens?.count,
+  ...game.panels?.count,
+  ...game.rivals?.count,
+  ...game.chutes?.count,
   lost: game.status === 'lost',
 });
 
@@ -324,6 +334,46 @@ export function gameSounds(game: Game): () => void {
     if (isNew('flights') || isNew('bolts') || isNew('dashes') || isNew('foxStung') || isNew('scalded')) sfx.yelp(true);
     else if (isNew('hits')) sfx.yelp(false);
     else if (isNew('hops')) sfx.leap();
+
+    // What the ten that came in together sound like: each has a place of its own here, under its name.
+    // ---- hop
+    if (isNew('henHops')) sfx.henHop();
+
+    // ---- swap
+    if (isNew('swapped')) sfx.swap();
+
+    // ---- frost
+    if (isNew('freezes')) sfx.freeze();
+    else if (isNew('thaws')) sfx.thaw();
+
+    // ---- scarecrow
+    if (isNew('scarecrowsPut')) sfx.scarecrow();
+    if (isNew('scarecrowsDown')) sfx.strawFall();
+    if (isNew('foxesShooed')) sfx.yelp(true);
+
+    // ---- magnet ink
+    if (isNew('inkClanks')) sfx.clank(game.magnetInk!.clankSize);
+
+    // ---- growing ink
+    if (isNew('shoots')) sfx.shootUp();
+    else if (isNew('stretches')) sfx.growOn(game.sprouts!.count.stretches);
+    if (isNew('fullGrown')) sfx.leafOut();
+
+    // ---- pens
+    if (isNew('lineSnaps')) sfx.snapLine();
+    else if (isNew('lineCracks')) sfx.crackLine();
+
+    // ---- triplets
+    if (isNew('copied')) sfx.copied(game.panels!.cut.n - 1);
+
+    // ---- rival rooster
+    if (isNew('rivalSnatched')) sfx.squawk();
+    else if (isNew('rivalCrows')) sfx.gloat();
+    else if (isNew('rivalStruts')) sfx.strut();
+
+    // ---- parachute
+    if (isNew('chuteOpens')) sfx.chuteOpen();
+    if (isNew('chuteFolds') && game.status === 'running') sfx.chuteFold();
 
     // The knock that breaks an egg has a sound of its own.
     if (isNew('chipped') && game.status === 'running') sfx.chip();

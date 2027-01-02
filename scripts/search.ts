@@ -17,6 +17,11 @@
  * them away and draws instead, which shows whether it matters that nothing can be drawn there.
  * On levels where a piece is put somewhere first, that is all that is random: `--home` leaves it where the level has it.
  * `--bonus` counts only the wins that meet the level's extra challenge.
+ * On levels with swaps two loose things picked at random change places at random moments, as often as the level allows; `--swaps=0` leaves that out.
+ * On levels with hops, some hen hops at each of that many random moments in the first eight seconds, if she can: `--hops=0` leaves them out,
+ * which shows whether the level needs them. With `--shapes=0` the first of them is what sets the level going.
+ * On levels with a choice of pens every shape gets a random one; `--pen=thin` gives the level that pen alone, whichever it has itself,
+ * which shows whether the pen matters.
  */
 import { Vec2 } from 'planck';
 import { Game, PIN_REACH } from '../src/game/engine';
@@ -24,13 +29,14 @@ import { LEVELS } from '../src/game/levels';
 import { dist, lerp, pathLength } from '../src/game/geometry';
 import { FULL } from '../src/game/sling';
 import { STAMP_IDS, readStamp, stampLine } from '../src/game/stamps';
-import type { InkChoice, Vec } from '../src/game/types';
+import type { InkChoice, PenId, Vec } from '../src/game/types';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const flag = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
 const found = LEVELS.find((l) => l.id === args[0]);
 if (!found) throw new Error('unknown level');
-const level = process.argv.includes('--free') ? { ...found, stamps: undefined } : found;
+const onlyPen = flag('pen') as PenId | undefined;
+const level = process.argv.includes('--free') ? { ...found, stamps: undefined } : onlyPen ? { ...found, pens: [onlyPen] } : found;
 const tries = Number(args[1] ?? 400);
 const family = args[2] ?? 'line';
 const SECONDS = Number(args[3] ?? 10);
@@ -44,6 +50,7 @@ const cutCount = Math.min(level.knives ?? 0, Number(flag('cuts') ?? level.knives
 const slingCount = level.pieces.filter((p) => p.sling).length;
 const pullCount = slingCount ? Number(flag('pulls') ?? 1) : 0;
 const tipCount = level.tilt ? Number(flag('tips') ?? 2) : 0;
+const hopCount = Math.min(level.hops ?? 0, Number(flag('hops') ?? level.hops ?? 0));
 let seed = 12345;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
@@ -106,6 +113,16 @@ function randomStamp(g: Game): Vec[] {
 /** One ink per shape. Levels without a choice don't touch the random numbers, so their searches stay repeatable. */
 const randomInk = (): InkChoice => onlyInk ?? (inks.length > 1 ? inks[Math.floor(rnd() * inks.length)] : inks[0]);
 
+/** One pen per shape, where there is a choice. Levels without one don't touch the random numbers. */
+const pens: PenId[] = [];
+/** The pens of each attempt, by its first shape. */
+const penned = new Map<Vec[], string>();
+function randomPen(g: Game): void {
+  const all = level.pens ?? [];
+  if (all.length > 1) g.penPick = all[Math.floor(rnd() * all.length)];
+  pens.push(g.penPick);
+}
+
 /** A pull some way below the pouch, or to its side: nobody shoots at their feet. Every other one is as far as it goes. */
 function randomPull(): Tug {
   const a = Math.PI * (1 + rnd());
@@ -141,6 +158,60 @@ function randomCut(g: Game): string {
   return g.cut([x - dx, y - dy], [x + dx, y + dy]) ? `cut at ${g.time.toFixed(2)} [${x.toFixed(2)}, ${y.toFixed(2)}] turned ${Math.round((a * 180) / Math.PI)}` : '';
 }
 
+/** Two loose things, whichever, change places at random moments: all the swaps the level has, or as many as `--swaps` says. */
+const swapTimes = new WeakMap<Game, number[]>();
+function randomSwap(g: Game): void {
+  if (!g.swaps) return;
+  if (!swapTimes.has(g)) swapTimes.set(g, Array.from({ length: Math.min(Number(flag('swaps') ?? 9), g.swaps.left) }, () => (rnd() < 0.3 ? 0 : rnd() * 6)).sort((a, b) => a - b));
+  const times = swapTimes.get(g)!;
+  while (times.length && g.time >= times[0]) {
+    times.shift();
+    const all = [...g.swaps.candidates()];
+    const [a, b] = [all[Math.floor(rnd() * all.length)], all[Math.floor(rnd() * all.length)]];
+    if (a && b && a !== b) g.swap(g.swaps.spotOn(a), g.swaps.spotOn(b, a));
+  }
+}
+
+/**
+ * On levels with frost: a pond is tapped at random moments, once more often than there are frosts, so that there may be a thaw among them.
+ * `--frosts=0` leaves it out, which shows whether the level needs it.
+ */
+const frostPlans = new WeakMap<Game, number[]>();
+function randomFrost(g: Game): void {
+  if (!g.frosts || !g.pond?.water.length || flag('frosts') === '0') return;
+  if (!frostPlans.has(g)) frostPlans.set(g, Array.from({ length: g.frosts.left + 1 }, () => rnd() * 6).sort((x, y) => x - y));
+  const plan = frostPlans.get(g)!;
+  while (plan.length && g.time >= plan[0]) {
+    plan.shift();
+    const r = g.pond.water[Math.floor(rnd() * g.pond.water.length)];
+    g.frost([r.x + rnd() * r.w, r.y + r.h - 0.1]);
+  }
+}
+
+/** Some hen that can, wherever she is by now. */
+function randomHop(g: Game): string {
+  const able = [...g.hops!.hoppers()].filter((h) => g.hops!.canHop(h));
+  if (!able.length) return '';
+  const { x, y } = able[Math.floor(rnd() * able.length)].body.getPosition();
+  return g.hop([x, y]) ? `hop(${g.time.toFixed(2)}, ${x.toFixed(2)}, ${y.toFixed(2)})` : '';
+}
+
+/**
+ * On levels with scarecrows each is stood somewhere at random where it can stand, most of them at once and the rest within a few
+ * seconds. `--scares=0` leaves them out, which shows whether the level needs them.
+ */
+const scareCount = Math.min(level.scarecrows ?? 0, Number(flag('scares') ?? level.scarecrows ?? 0));
+const scarePlans = new WeakMap<Game, number[]>();
+function randomScares(g: Game): void {
+  if (!scareCount) return;
+  let plan = scarePlans.get(g);
+  if (!plan) scarePlans.set(g, (plan = Array.from({ length: scareCount }, () => (rnd() < 0.7 ? 0 : rnd() * 4)).sort((a, b) => a - b)));
+  while (plan.length && g.time >= plan[0]) {
+    plan.shift();
+    for (let k = 0; k < 40 && !g.scare([0.3 + rnd() * 9.4, rnd() * 13]); k++);
+  }
+}
+
 interface Tug {
   at: number;
   sling: number;
@@ -152,7 +223,7 @@ interface Later {
   ink: InkChoice;
   pts: Vec[];
 }
-const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; tugs: string[]; tips: string[]; cuts: string[]; t: number }> = [];
+const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; tugs: string[]; tips: string[]; cuts: string[]; hops: string[]; t: number }> = [];
 let drawable = 0;
 for (let n = 0; n < tries; n++) {
   const g = new Game(level);
@@ -160,6 +231,8 @@ for (let n = 0; n < tries; n++) {
   if (spot && !g.place(spot)) continue;
   const pts = g.placing ? [g.placing.at] : g.stamps ? randomStamp(g) : randomShape();
   const ink = (g.inkPick = randomInk());
+  pens.length = 0;
+  randomPen(g);
   if (shapeCount && !g.drawShape(pts)) continue;
   drawable++;
   const pins: Vec[] = [];
@@ -187,6 +260,9 @@ for (let n = 0; n < tries; n++) {
   const cutting = Array.from({ length: cutCount }, () => rnd() * 8).sort((a, b) => a - b);
   const cuts: string[] = [];
   const tips = tipping.map(({ at, to }) => `${at.toFixed(1)}: ${to}`);
+  const hopping = Array.from({ length: hopCount }, (_, i) => (i || shapeCount ? rnd() * 8 : 0)).sort((a, b) => a - b);
+  const hops: string[] = [];
+  if (hopping.length && g.status === 'ready') hops.push(randomHop(g), ...hopping.splice(0, 1).map(() => ''));
   for (let i = 0; i < SECONDS * 60 && (g.status === 'running' || (pulls.length && g.status === 'ready')); i++) {
     // Nothing moves before something is let go, so there is nothing to wait for either.
     if (pulls.length && (g.time >= pulls[0].at || g.status === 'ready') && g.slings!.isCalm(pulls[0].sling)) {
@@ -197,6 +273,7 @@ for (let n = 0; n < tries; n++) {
     while (waiting.length && g.time >= waiting[0].at) {
       const next = waiting.shift()!;
       g.inkPick = next.ink;
+      randomPen(g);
       if (g.stamps) next.pts = randomStamp(g);
       g.drawShape(next.pts);
     }
@@ -206,9 +283,15 @@ for (let n = 0; n < tries; n++) {
     }
     while (tipping.length && g.time >= tipping[0].at) g.tip(tipping.shift()!.to);
     rubs.forEach((at, i) => g.time >= at && g.shapes[i] && !g.shapes[i].gone && g.rubOut(g.shapes[i]));
+    randomSwap(g);
+    while (hopping.length && g.time >= hopping[0]) hops.push(randomHop(g), ...hopping.splice(0, 1).map(() => ''));
+    randomSwap(g);
+    randomFrost(g);
+    randomScares(g);
     g.step();
   }
-  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, tugs, tips, cuts, t: g.time });
+  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, tugs, tips, cuts, hops, t: g.time });
+  if ((level.pens?.length ?? 0) > 1) penned.set(pts, pens.join(', '));
 }
 wins.sort((a, b) => a.t - b.t);
 console.log(`${level.id}: ${wins.length}/${drawable} random ${shapeCount > 1 ? 'attempts' : level.placing ? 'places' : 'lines'} win`);
@@ -221,5 +304,6 @@ for (const w of wins.slice(0, 8)) {
   const more = w.later.map((s) => `  then at ${s.at.toFixed(1)} ${name(s.ink)}${show(s.pts)}`).join('');
   const gone = w.rubs.map((at, i) => `  rub ${i} at ${at.toFixed(2)}`).join('');
   const flown = w.tugs.map((s) => `  pull ${s}`).join('');
-  console.log(`  t=${w.t.toFixed(2)}  ${shapeCount ? name(w.ink) + show(w.pts) : level.placing ? `from ${show(w.pts)}` : ''}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}${flown}${w.cuts.filter(Boolean).map((s) => `  ${s}`).join('')}${w.tips.length ? `  tips ${w.tips.join(', ')}` : ''}`);
+  console.log(`  t=${w.t.toFixed(2)}  ${shapeCount ? name(w.ink) + show(w.pts) : level.placing ? `from ${show(w.pts)}` : ''}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}${flown}${w.cuts.filter(Boolean).map((s) => `  ${s}`).join('')}${w.hops.filter(Boolean).map((s) => `  ${s}`).join('')}${w.tips.length ? `  tips ${w.tips.join(', ')}` : ''}`);
+  if (penned.has(w.pts)) console.log(`    pens: ${penned.get(w.pts)}`);
 }

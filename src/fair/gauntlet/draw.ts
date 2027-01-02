@@ -17,8 +17,11 @@ const MIXED: readonly ChapterId[] = ['county', 'harvest', 'barnyard', 'night', '
 const MOST = 200;
 
 /** What a known solution of the level draws, in tenths of a metre. Zero if nothing has to be drawn, or nobody knows. */
-export const costOf = (level: LevelDef): number =>
-  tenths((SOLUTIONS[level.id] ?? []).reduce((sum, { points }) => sum + (points.length ? inkCost(simplify(points, 0.035)) : 0), 0));
+export const costOf = (level: LevelDef): number => {
+  // Where there are pens, one stays picked until the script takes another, and a thick line costs what it weighs.
+  let pen = level.pens?.[0];
+  return tenths((SOLUTIONS[level.id] ?? []).reduce((sum, s) => sum + (s.points.length ? inkCost(simplify(s.points, 0.035), level.pens && (pen = s.pen ?? pen)) : 0), 0));
+};
 
 /**
  * Whether a level can be in a run. This is the one place that says so, and it goes by what a level is made of rather than by its name, so

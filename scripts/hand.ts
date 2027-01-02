@@ -5,6 +5,8 @@ import type { LevelDef, Vec } from '../src/game/types';
 const JITTER = 0.06;
 /** Seconds that a rub-out or a cut may come too early or too late. */
 const TIMING = 0.3;
+/** Seconds that a hop may come too early or too late: less, as it is a tap at something the player watches. One that starts the level is on time. */
+const HOP_TIMING = 0.1;
 /** Degrees that a ready-made shape may be turned too far. The buttons turn it by 15. */
 const TURNING = 5;
 /** Degrees that the board may be tipped less far. */
@@ -27,6 +29,14 @@ export function shaken(level: LevelDef, solution: ScriptedShape[], rnd: () => nu
     ...(s.cut && { at: s.at ? Math.max(0, s.at + (rnd() - 0.5) * 2 * TIMING) : 0, cut: { from: nudge(s.cut.from), to: nudge(s.cut.to) } }),
     ...(s.whistle && { whistle: nudge(s.whistle) }),
     ...(s.place && { place: nudge(s.place) }),
+    // A line each. Whoever wants the moment shaken as well does it as the cut above does.
+    ...(s.hop && { at: s.at ? Math.max(0, s.at + (rnd() - 0.5) * 2 * HOP_TIMING) : 0, hop: nudge(s.hop) }),
+
+    ...(s.swap && { swap: { a: nudge(s.swap.a), b: nudge(s.swap.b) } }),
+
+    ...(s.frost && { frost: nudge(s.frost) }),
+
+    ...(s.scare && { scare: nudge(s.scare) }),
     pull: s.pull && { ...s.pull, to: nudge(s.pull.to) },
     ...(s.tip !== undefined && { at: s.at ? Math.max(0, s.at + (rnd() - 0.5) * 2 * TIMING) : 0, tip: s.tip - Math.sign(s.tip) * rnd() * SHY }),
     rub: s.rub === undefined ? undefined : Math.max(0, s.rub + (rnd() - 0.5) * 2 * TIMING),
