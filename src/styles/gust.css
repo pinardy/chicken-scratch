@@ -1,0 +1,28 @@
+/* ---------------------------------------------------------------- gust */
+
+/* The readout is that of the eraser: a button all over. Gusts still to be blown are bright, used ones are faint. */
+.gusty path {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gusty-left path {
+  stroke: var(--signal);
+  stroke-width: 2.1;
+}
+
+.stat-eraser-on .gusty path {
+  stroke: rgba(43, 26, 18, 0.45);
+}
+
+.stat-eraser-on .gusty-left path {
+  stroke: var(--dark);
+}
+
+/* In hand: a swipe, from anywhere on the board. */
+.play-gust .board-live {
+  cursor: crosshair;
+}

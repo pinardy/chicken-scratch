@@ -114,6 +114,9 @@ export class Crates {
   shattered = 0;
   snapped = 0;
 
+  /** Who breaks nothing, however fast: hens light as a feather (talents.ts). */
+  spared: ReadonlySet<Body> | null = null;
+
   private readonly byBody = new Map<Body, Crate>();
   private readonly springs: Set<Body>;
   private readonly closing = new Map<Contact, number>();
@@ -141,6 +144,15 @@ export class Crates {
   /** Was this body a crate that has been smashed? It is off the board then, and nothing is true of it. */
   isBroken(body: Body): boolean {
     return (this.byBody.get(body)?.brokenAt ?? null) !== null;
+  }
+
+  /** There is a second one of this (clones.ts), cracked just as far. */
+  doubled(from: Body, def: PieceDef, body: Body): void {
+    const was = this.byBody.get(from);
+    if (!was) return;
+    const crate: Crate = { ...was, def, body };
+    this.crates.push(crate);
+    this.byBody.set(body, crate);
   }
 
   /** True while there are splinters in the air. */
@@ -289,7 +301,7 @@ export class Crates {
     if (isSoft(contact)) return;
     const a = contact.getFixtureA().getBody();
     const b = contact.getFixtureB().getBody();
-    if (isGrain(a) || isGrain(b)) return;
+    if (isGrain(a) || isGrain(b) || this.spared?.has(a) || this.spared?.has(b)) return;
     const springy = isSpringy(contact, a, this.springs) || isSpringy(contact, b, this.springs);
     const k = readKnock(contact, impulse, this.closing.get(contact) ?? 0, springy);
     if (!k) return;

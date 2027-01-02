@@ -5,6 +5,7 @@ import { dist, lerp, nearestOnPath, pathLength, turnAngle } from './geometry';
 import type { Geysers } from './geyser';
 import type { Honey } from './honey';
 import { heldTo, jointsOn, moveJoint, undoJoint } from './joints';
+import type { Motors } from './motorInk';
 import type { Mushrooms } from './mushrooms';
 import type { Paint } from './paint';
 import type { Pond } from './pond';
@@ -127,6 +128,7 @@ interface Board {
   readonly snow: Snow | null;
   readonly rockets: Rockets | null;
   readonly mushrooms: Mushrooms | null;
+  readonly motors: Motors | null;
   readonly paint: Paint | null;
   readonly geysers: Geysers | null;
   readonly vines: Vines | null;
@@ -195,6 +197,15 @@ export class Fires {
   /** Has it burnt away? It is off the board then, and nothing else is true of it. */
   isBurnt(body: Body): boolean {
     return this.byBody.get(body)?.burnt ?? false;
+  }
+
+  /** There is a second one of this (clones.ts). Neither is alight. */
+  doubled(from: Body, { def, body, prev }: Pick<Kindling, 'def' | 'body' | 'prev'>): void {
+    const was = this.byBody.get(from);
+    if (!was) return;
+    const k: Kindling = { ...was, def, body, prev };
+    this.kindling.push(k);
+    this.byBody.set(body, k);
   }
 
   fuseOf(shape: DrawnShape): Fuse | undefined {
@@ -293,7 +304,7 @@ export class Fires {
     }
     const shape = this.board.drawn.find((d) => !d.gone && bodiesOf(d).includes(body));
     if (shape?.ink === 'balloon') this.pop(shape);
-    else if (shape && shape.ink !== 'ice' && shape.ink !== 'copper') this.kindle(shape, fixture, at);
+    else if (shape && shape.ink !== 'ice' && shape.ink !== 'copper' && shape.ink !== 'clay') this.kindle(shape, fixture, at);
   }
 
   /** A piece has another size than it had (mushrooms.ts). */
@@ -552,7 +563,7 @@ export class Fires {
           if (jet) k.warm = CATCH;
         }
         const shape = shapes.get(body);
-        if (!shape || shape === mine || shape.ink === 'ice' || shape.ink === 'copper') return;
+        if (!shape || shape === mine || shape.ink === 'ice' || shape.ink === 'copper' || shape.ink === 'clay') return;
         if (shape.ink === 'balloon') popped.add(shape);
         else caught.push({ shape, fixture: other, at });
       });
@@ -729,6 +740,7 @@ export class Fires {
     this.board.honey?.know(body, ink);
     this.board.mushrooms?.parted(from, body);
     this.board.paint?.parted(from, body);
+    this.board.motors?.parted(from, body);
     run.flatMap((b) => b.fixtures).forEach((f, i) => f.setDensity(old[i].getDensity()));
     body.resetMassData();
     body.setLinearVelocity(from.getLinearVelocityFromWorldPoint(body.getWorldCenter()));

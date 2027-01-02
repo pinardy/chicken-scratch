@@ -85,6 +85,15 @@ import { PENS_SOLUTIONS } from './pens';
 import { TRIPLETS_SOLUTIONS } from './triplets';
 import { RIVAL_SOLUTIONS } from './rival';
 import { CHUTE_SOLUTIONS } from './chute';
+import { PORTAL_SOLUTIONS } from './portal';
+import { CLAY_SOLUTIONS } from './clay';
+import { MOTOR_SOLUTIONS } from './motor';
+import { REWIND_SOLUTIONS } from './rewind';
+import { GUST_SOLUTIONS } from './gust';
+import { LEVER_SOLUTIONS } from './lever';
+import { CLONE_SOLUTIONS } from './clone';
+import { YOKE_SOLUTIONS } from './yoke';
+import { TALENT_SOLUTIONS } from './talent';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
 import { BARNYARD_SOLUTIONS } from './barnyard';
@@ -217,6 +226,15 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...TRIPLETS_SOLUTIONS,
   ...RIVAL_SOLUTIONS,
   ...CHUTE_SOLUTIONS,
+  ...PORTAL_SOLUTIONS,
+  ...CLAY_SOLUTIONS,
+  ...MOTOR_SOLUTIONS,
+  ...REWIND_SOLUTIONS,
+  ...GUST_SOLUTIONS,
+  ...LEVER_SOLUTIONS,
+  ...CLONE_SOLUTIONS,
+  ...YOKE_SOLUTIONS,
+  ...TALENT_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,
   ...BOSS_B_SOLUTIONS,
 };

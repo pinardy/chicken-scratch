@@ -15,7 +15,13 @@ import { paintHopHint } from './hop';
 import { paintSwapHint } from './swap';
 import { paintFrostHint } from './frost';
 import { paintScareHint } from './scarecrow';
+import { paintRewindHint } from './rewind';
+import { paintGustHint } from './gusts';
+import { paintCloneHint } from './clones';
+import { paintFlipHint } from './levers';
 import { paintSproutHint } from './sprout';
+import { paintPortalHint } from './portals';
+import { paintMotorHint } from './motorInk';
 
 /** What the mirror will add to it is this much paler. */
 const TWIN = 0.5;
@@ -46,6 +52,10 @@ export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark)
   if (mark.swap) return paintSwapHint(ctx, mark.swap);
   if (mark.frost) return paintFrostHint(ctx, mark.frost);
   if (mark.scare) return paintScareHint(ctx, mark.scare);
+  if (mark.rewind) return paintRewindHint(ctx, mark.rewind);
+  if (mark.gust) return paintGustHint(ctx, mark.gust);
+  if (mark.clone) return paintCloneHint(ctx, mark.clone);
+  if (mark.flip) return paintFlipHint(ctx, mark.flip);
   const { points, ink, pins } = mark;
   const { edge, fill } = inkLook(ink);
   ctx.save();
@@ -79,6 +89,8 @@ export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark)
   }
   if (mark.ends && ink === 'glider') paintDart(ctx, points);
   else if (mark.ends && ink === 'sprout') paintSproutHint(ctx, game, points);
+  else if (mark.ends && ink === 'portal') paintPortalHint(ctx, points);
+  else if (mark.ends && ink === 'motor') paintMotorHint(ctx, points);
   else if (mark.ends) pennant(ctx, ...mark.ends);
   for (const [x, y] of pins) {
     ctx.beginPath();

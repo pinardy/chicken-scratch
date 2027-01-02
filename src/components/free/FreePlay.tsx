@@ -10,7 +10,7 @@ import { SCENES } from '../../free/scenes';
 import { loadBoard, saveBoard } from '../../free/store';
 import { canTurn, dropIn, inwards, noRoomFor, putIn, resized, surprise, turned } from '../../free/toys';
 import type { DrawnShape } from '../../game/engine';
-import { INK_CHOICES, INK_IDS, isRope } from '../../game/inks';
+import { INK_CHOICES, INK_IDS, isChain, isRope } from '../../game/inks';
 import { FLOOR_BAND } from '../../game/render/theme';
 import { sfx } from '../../game/sound';
 import { BOARD_H, BOARD_W, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../../game/types';
@@ -137,8 +137,8 @@ export default function FreePlay({ onBack, onLevel }: Props) {
 
   useEffect(() => {
     game.inkPick = ink;
-    // Rope takes a board that is ready for it, and so does elastic.
-    if (isRope(ink) && !game.ropes) swap(live.current.changed({ ...asIs(live.current), roped: true }));
+    // Rope takes a board that is ready for it, and so do elastic and clay.
+    if (isChain(ink) && !game.ropes) swap(live.current.changed({ ...asIs(live.current), roped: true }));
   }, [game, ink, swap]);
 
   useEffect(() => {
@@ -575,7 +575,7 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     else if (key === 'r') again();
     else if (key === 's') toggleSlow();
     // The keys of the eleventh and twelfth inks make a toy that is picked smaller or bigger.
-    else if (inkForKey(key, INK_IDS) && !(sel && (key === '-' || key === '='))) setInk(inkForKey(key, INK_IDS)!);
+    else if (inkForKey(key, INK_IDS) && !(sel && '-=[]'.includes(key))) setInk(inkForKey(key, INK_IDS)!);
     else if (key === 'escape') sel ? setSel(null) : onBack();
     else if (!sel || el?.matches('input')) return;
     else if (key === 'arrowleft') nudge(-by, 0);

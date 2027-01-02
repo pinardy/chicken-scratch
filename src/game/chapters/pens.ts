@@ -78,8 +78,9 @@ export const PENS_LEVELS: LevelDef[] = [
     chapter: 'pens',
     difficulty: 'medium',
     goal: 'Put the hen in the basket.',
-    hint: 'The draught from below carries a light bridge off. A thick line weighs twice as much, and stays where it is.',
-    pens: ['normal', 'thick'],
+    hint: 'The draught from below carries a light bridge off. A thick line weighs four times as much as a thin one, and stays where it is.',
+    // Not the usual pen: there and back again with that one would weigh as much as a thick line.
+    pens: ['thin', 'thick'],
     pieces: [
       box('left', 1.7, 6.06, 3.4, 0.3, { angle: -6 }),
       box('stepL', 3.6, 5.51, 0.6, 0.3),

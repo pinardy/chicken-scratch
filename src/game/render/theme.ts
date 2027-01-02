@@ -56,6 +56,15 @@ export const INK_LOOKS: Record<InkId, InkLook> = {
 
   // Leaf green. Its bud and its leaves are painted on top (render/sprout.ts).
   sprout: { edge: '#2f5a1c', fill: '#7cc04f', shine: { color: '#e4f7c8', width: 0.04, dash: [0.14, 0.32] } },
+
+  // Violet with a shimmer. Which two belong together is painted on top (render/portals.ts).
+  portal: { edge: '#3a1f63', fill: '#8a55d6', shine: { color: '#e9d8ff', width: 0.05, dash: [0.05, 0.16] } },
+
+  // Pale and dull, with fine cracks: that is when it is dry. What it looks like while it is soft is in render/clay.ts.
+  clay: { edge: '#6b3620', fill: '#dba283', shine: { color: '#9c5a3a', width: 0.022, dash: [0.07, 0.19] } },
+
+  // Machine blue with cream stripes. Its hub and its arrows are painted on top (render/motorInk.ts).
+  motor: { edge: '#16364a', fill: '#3f86ad', shine: { color: '#fff3cf', width: 0.085, dash: [0.1, 0.2] } },
 };
 
 export function inkLook(ink: InkChoice = 'normal'): InkLook {
@@ -131,6 +140,8 @@ export interface Overlay {
   slice?: { from: Vec; to: Vec };
   /** The whistle is in hand: show what it would work on. */
   whistling?: boolean;
+  /** With a tool in hand: what the arrow keys have got to, wherever that is by now (see components/pickByKeys.ts). Replaced, never changed. */
+  keyed?: () => { at: Vec; r: number } | null;
   /** The ready-made shape in hand, held over the board. Replaced, never changed. */
   stamp?: HeldStamp;
   /** The fog over the board, if there is any about (see fog.ts). Pictures of the board and the editor do without. */

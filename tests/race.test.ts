@@ -30,7 +30,7 @@ import { raceSpot } from '../src/game/race/spot';
 import { bodiesOf } from '../src/game/stroke';
 import type { LevelDef } from '../src/game/types';
 import { Attempt, Rewinder } from '../src/game/undo';
-import { OLD_RUNS } from './oldFormats';
+import { OLD_RUNS, OLD_RUNS_2 } from './oldFormats';
 import { act, isDue, rubDue } from './replay';
 import { SOLUTIONS } from './solutions';
 
@@ -114,8 +114,8 @@ describe('a run written down', () => {
     }
   });
 
-  it('reads what was saved before the ten came exactly as it did then, and writes it the same', () => {
-    for (const [id, packed, inputs] of OLD_RUNS) {
+  it('reads what was saved by older versions exactly as it did then, and writes it the same', () => {
+    for (const [id, packed, inputs] of [...OLD_RUNS, ...OLD_RUNS_2]) {
       const { inks } = new Attempt(levelOf(id));
       const back = unpack(JSON.parse(JSON.stringify(packed)) as unknown[], inks);
       expect(back, id).not.toBeNull();

@@ -70,6 +70,11 @@ export const MOST = {
   roosters: 2,
   /** The ones that stand there from the start. The player's own are `NUM.scarecrows`. */
   scarecrows: 3,
+  levers: 4,
+  /** What one lever can move. */
+  leverEnds: 6,
+  /** Strings, each with a hen at either end. */
+  yokes: 2,
   /** Lines that are there from the start, and the points of each. */
   sketch: 6,
   sketchPoints: 24,
@@ -211,6 +216,8 @@ export const NUM = {
   rivalSpeed: { min: 0.2, max: 3, per: 10 },
   /** How far a scarecrow scares, in metres. */
   scarecrowReach: { min: 1, max: 6, per: 10 },
+  /** Metres of string between two hens. */
+  yokeLength: { min: 0.5, max: 12, per: 10 },
   storm: { min: 2, max: 20, per: 10 },
   /** How long a day or a night is. */
   dayLasts: { min: 1, max: 30, per: 10 },
@@ -230,6 +237,16 @@ export const NUM = {
 
   /** The ones the player has to put down. */
   scarecrows: { min: 1, max: 4, per: 1 },
+
+  rewinds: { min: 1, max: 9, per: 1 },
+
+  gusts: { min: 1, max: 9, per: 1 },
+
+  clones: { min: 1, max: 9, per: 1 },
+
+  /** Left out, there is no end of them. */
+  flips: { min: 1, max: 20, per: 1 },
+
   /** How long there is to look before it comes in. */
   fog: { min: 1, max: 20, per: 10 },
   /** Width and height of zones, chicken wire and ponds. */

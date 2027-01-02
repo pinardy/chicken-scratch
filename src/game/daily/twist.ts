@@ -154,8 +154,10 @@ const INK_NOTES: Record<InkChoice, string> = {
   glider: 'Glider ink only: it sails sideways as it falls.',
   echo: 'Echo ink only: whatever you draw comes a second time.',
   magnet: 'Magnet ink only: what you draw pulls iron towards it.',
-
   sprout: 'Growing ink only: a line keeps growing the way you drew it.',
+  portal: 'Portal ink only: what goes into one line comes out of the next.',
+  clay: 'Clay ink only: it sags while it is soft, then dries hard.',
+  motor: 'Motor ink only: what you draw turns, the way you draw it.',
 };
 
 /** What to look out for, on the board before the first shape. */

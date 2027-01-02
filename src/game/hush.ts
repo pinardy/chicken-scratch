@@ -3,6 +3,7 @@ import type { Body, Contact, ContactImpulse } from 'planck';
 import { dogParts, facing, isAsleep, sleeperParts } from './animals';
 import type { Game } from './engine';
 import { isGrain } from './grain';
+import { isSoftClay } from './clay';
 import { isRope } from './inks';
 import { shapeWalker } from './legs';
 import { EARTH, paceIn } from './moon';
@@ -240,8 +241,8 @@ export class Hush {
     const { game } = this;
     const def = game.pieces.find((p) => p.body === body)?.def;
     if (def) return isSoftPiece(def) || Boolean(game.popcorn?.isPopped(body));
-    const ink = game.drawn.find((d) => bodiesOf(d).includes(body))?.ink;
-    return ink !== undefined && isSoftInk(ink);
+    const line = game.drawn.find((d) => bodiesOf(d).includes(body));
+    return line !== undefined && (isSoftInk(line.ink) || isSoftClay(line));
   }
 
   /** What was loud during this step without anything having knocked. */

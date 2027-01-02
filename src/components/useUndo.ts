@@ -20,12 +20,13 @@ export const UNDO_LABEL: Record<Undoable, string> = {
   whistle: 'Undo the whistle',
   place: 'Undo putting it there',
   hop: 'Undo the hop',
-
   swap: 'Undo the swap',
-
   frost: 'Undo the frost',
-
   scare: 'Undo the scarecrow',
+  rewind: 'Undo the rewind',
+  gust: 'Undo the gust',
+  clone: 'Undo the double',
+  flip: 'Undo the lever',
 };
 /** Everything there is to go back to: just before the last thing they did, or the last flag. */
 type Way = Undoable | 'flag';
@@ -40,12 +41,13 @@ const TOLD: Record<Way, string> = {
   whistle: 'Back before the whistle.',
   place: 'Back to where it was to begin with.',
   hop: 'Back before the hop.',
-
   swap: 'Back before the swap.',
-
   frost: 'Back before the frost.',
-
   scare: 'Took back the scarecrow.',
+  rewind: 'Back before the rewind.',
+  gust: 'Back before the gust.',
+  clone: 'Took back the double.',
+  flip: 'Back before the lever was flipped.',
 };
 
 /**

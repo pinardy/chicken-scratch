@@ -36,6 +36,6 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     // They simulate a lot, and there is nothing to wait for: slow only means a busy machine.
-    testTimeout: 20_000,
+    testTimeout: 60_000,
   },
 });

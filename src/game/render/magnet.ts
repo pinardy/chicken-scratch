@@ -36,13 +36,13 @@ const RING_GAP = 1.15;
 /**
  * What the player needs to know before drawing: which way the magnet moves things (the arrows, longer where it
  * is stronger), how far it reaches (the dotted ring), and how close metal has to be for it to beat gravity
- * (the solid one). None of it ever changes, so it is part of the backdrop. Only that of a magnet that needs power is faint there,
+ * (the solid one). None of it ever changes, so it is part of the backdrop. Only that of a magnet that needs power or has a lever is faint there,
  * and painted once more on the live layer while it is on.
  */
 export function paintField(ctx: CanvasRenderingContext2D, magnets: Magnet[], live = false): void {
   for (const self of magnets) {
-    if (live && (!self.def.wired || self.off)) continue;
-    ctx.globalAlpha = self.def.wired && !live ? 0.4 : 1;
+    if (live && (!(self.def.wired || self.levered) || self.off)) continue;
+    ctx.globalAlpha = (self.def.wired || self.levered) && !live ? 0.4 : 1;
     const { def, at, reach, pull, lifts } = self;
     const [x, y] = at;
     const glow = ctx.createRadialGradient(x, y, 0, x, y, reach);

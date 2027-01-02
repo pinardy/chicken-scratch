@@ -6,6 +6,7 @@ import type { Gates } from './gates';
 import type { Gears } from './gears';
 import { DEG, dist, lerp, segmentHitsRect } from './geometry';
 import type { Honey } from './honey';
+import type { Levers } from './levers';
 import type { Magnets } from './magnets';
 import type { Mills } from './mills';
 import { clipToRect, type Pond } from './pond';
@@ -76,6 +77,8 @@ interface Board {
   readonly gates: Gates | null;
   readonly pond: Pond | null;
   readonly honey: Honey | null;
+  /** Comes about later than the circuits. */
+  readonly levers?: Levers | null;
 }
 
 /** Whether a piece has anything to do with power. Metal only matters where there is something that does. */
@@ -296,7 +299,7 @@ export class Circuits {
     }
     if (ups) this.count.powerUps++;
     if (downs) this.count.powerDowns++;
-    for (const m of this.machines) this.work(m, this.isLive(m.body));
+    for (const m of this.machines) this.work(m, this.isLive(m.body) && !this.board.levers?.stops(m.body));
   }
 
   /** Everything that is joined to this battery, however many steps away, has power. Unless any of it is wet. */

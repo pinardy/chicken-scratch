@@ -101,6 +101,8 @@ const SAMPLE: Partial<Record<Kind, Partial<PieceDef>>> = {
   egg: { fragile: undefined },
   hatcher: { fragile: undefined },
 };
+/** How far apart two hens on one string are on theirs (m). */
+const MATE = 1.35;
 /** Spacing of the pieces on the sheet, in metres, and its size in pixels. */
 const CELL = { w: 2.5, h: 2.3 };
 const SHEET_W = 480;
@@ -132,6 +134,8 @@ function pictures(): Sheet {
     // With a bit of its wire.
     if (p.cable) p.cable = { to: [x + 1, y + 0.3] };
     if (p.whirl) p.whirl = { ...p.whirl, to: x };
+    // With her mate, who is put there below.
+    if (p.yoke) [p.x, p.yoke] = [x - MATE / 2, { to: 'mate', length: MATE * 1.15 }];
     if (p.hangs) p.y = y - 0.35;
     if (p.soars) p.y = y - 0.85;
     if (p.geyser) p.y = y - 0.6;
@@ -147,6 +151,7 @@ function pictures(): Sheet {
     if (p.naps) [b.x0, b.y1] = [x - 0.9, y + 0.85];
     // With her Zs, and the arrow that says which way she goes.
     if (p.walks) [b.x0, b.x1, b.y1] = [b.x0 - 0.3, b.x1 + 0.7, b.y1 + 0.65];
+    if (p.yoke) b.x1 += MATE;
     if (p.lift) b.y1 = y + 0.95;
     if (p.scale) b.y1 = y + 1.05;
     // The arrows round a motor.
@@ -162,6 +167,7 @@ function pictures(): Sheet {
     at.set(kind, { x: (b.x0 + x1) / 2, y: (b.y0 + b.y1) / 2, size: Math.max(x1 - b.x0, b.y1 - b.y0) + 0.25 });
     return p;
   });
+  for (const p of pieces.filter((q) => q.yoke)) pieces.push({ ...p, id: p.yoke!.to, x: p.x + MATE, yoke: undefined });
   const canvas = document.createElement('canvas');
   const view = makeView(SHEET_W, Math.min(window.devicePixelRatio || 1, MAX_DPR), SHEET_H);
   const game = attempt({ id: 'sheet', tall: SHEET_H, title: '', difficulty: 'easy', goal: '', hint: '', pieces, win: [], hold: 0, par: { time: 1, shapes: 1 } });

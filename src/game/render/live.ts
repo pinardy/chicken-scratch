@@ -83,6 +83,7 @@ import { paintFox, paintYard } from './yard';
 import { paintBows, paintHooks, paintWheels, paintWires } from './zip';
 import { paintHops, paintHopsBack } from './hop';
 import { paintSwaps, paintSwapsBack } from './swap';
+import { paintKeyMark } from './keyMark';
 import { paintFrost, paintFrostBack } from './frost';
 import { paintScarecrows, paintScarecrowsBack } from './scarecrow';
 import { paintMagnetInk, paintMagnetInkBack } from './magnetInk';
@@ -92,6 +93,15 @@ import { dotOf, widthOf } from '../nibs';
 import { paintPanels, paintPanelsBack } from './panels';
 import { paintRivals, paintRivalsBack } from './rival';
 import { paintCanopies, paintChutes, paintChutesBack } from './chute';
+import { paintHalves, paintPortalLine, paintPortals, paintPortalsBack } from './portals';
+import { freshLook, paintClay, paintClayBack, paintSoftClay } from './clay';
+import { paintMotors, paintMotorsBack } from './motorInk';
+import { paintRewinds, paintRewindsBack } from './rewind';
+import { paintGusts, paintGustsBack } from './gusts';
+import { paintLevers, paintLeversBack } from './levers';
+import { paintClones, paintClonesBack } from './clones';
+import { paintYokes, paintYokesBack } from './yokes';
+import { paintGear, paintTalents, paintTalentsBack } from './talents';
 
 /**
  * Rendering is split into two stacked canvases so that a frame only pays for what moved:
@@ -212,24 +222,24 @@ export class LivePainter {
     paintLocks(ctx, game);
     // Behind the pieces: one line a part, each its own.
     if (game.hops) paintHopsBack(ctx, game, overlay, this.pose);
-
     if (game.swaps) paintSwapsBack(ctx, game, overlay, this.pose);
-
     if (game.frosts) paintFrostBack(ctx, game, overlay, this.pose);
-
     if (game.scarecrows) paintScarecrowsBack(ctx, game, overlay, this.pose);
-
     if (game.magnetInk) paintMagnetInkBack(ctx, game, overlay, this.pose);
-
     if (game.sprouts) paintSproutsBack(ctx, game, overlay, this.pose);
-
     if (game.pens) paintPensBack(ctx, game, overlay, this.pose);
-
     if (game.panels) paintPanelsBack(ctx, game, overlay, this.pose);
-
     if (game.rivals) paintRivalsBack(ctx, game, overlay, this.pose);
-
     if (game.chutes) paintChutesBack(ctx, game, overlay, this.pose);
+    if (game.portals) paintPortalsBack(ctx, game, overlay, this.pose);
+    if (game.clay) paintClayBack(ctx, game, overlay, this.pose);
+    if (game.motors) paintMotorsBack(ctx, game, overlay, this.pose);
+    if (game.rewinds) paintRewindsBack(ctx, game, overlay, this.pose);
+    if (game.gusts) paintGustsBack(ctx, game, overlay, this.pose);
+    if (game.levers) paintLeversBack(ctx, game, overlay, this.pose);
+    if (game.clones) paintClonesBack(ctx, game, overlay, this.pose);
+    if (game.yokes) paintYokesBack(ctx, game, overlay, this.pose);
+    if (game.talents) paintTalentsBack(ctx, game, overlay, this.pose);
     this.paintPieces(game);
     paintKept(ctx, game, this.pose);
     paintWater(ctx, game, this.pose);
@@ -251,6 +261,7 @@ export class LivePainter {
     paintAsleep(ctx, game, overlay.clock, this.pose);
     this.paintEggs(game, overlay);
     paintShells(ctx, game, overlay.clock === 0);
+    if (game.talents) paintGear(ctx, game, this.pose);
     if (game.chutes) paintCanopies(ctx, game, overlay, this.pose);
     paintCoats(ctx, game, overlay.clock === 0, this.pose);
     paintLids(ctx, game, overlay.clock === 0, this.pose);
@@ -326,24 +337,25 @@ export class LivePainter {
     paintClocks(ctx, game, overlay.clock === 0);
     // In front of the pieces and the lines: one line a part, each its own.
     if (game.hops) paintHops(ctx, game, overlay, this.pose);
-
     if (game.swaps) paintSwaps(ctx, game, overlay, this.pose);
-
     if (game.frosts) paintFrost(ctx, game, overlay, this.pose);
-
     if (game.scarecrows) paintScarecrows(ctx, game, overlay, this.pose);
-
     if (game.magnetInk) paintMagnetInk(ctx, game, overlay, this.pose);
-
     if (game.sprouts) paintSprouts(ctx, game, overlay, this.pose);
-
     if (game.pens) paintPens(ctx, game, overlay, this.pose);
-
     if (game.panels) paintPanels(ctx, game, overlay, this.pose);
-
     if (game.rivals) paintRivals(ctx, game, overlay, this.pose);
-
     if (game.chutes) paintChutes(ctx, game, overlay, this.pose);
+    if (game.portals) paintPortals(ctx, game, overlay, this.pose);
+    if (game.clay) paintClay(ctx, game, overlay, this.pose);
+    if (game.motors) paintMotors(ctx, game, overlay, this.pose);
+    if (game.rewinds) paintRewinds(ctx, game, overlay, this.pose);
+    if (game.gusts) paintGusts(ctx, game, overlay, this.pose);
+    if (game.levers) paintLevers(ctx, game, overlay, this.pose);
+    if (game.clones) paintClones(ctx, game, overlay, this.pose);
+    if (game.yokes) paintYokes(ctx, game, overlay, this.pose);
+    if (game.talents) paintTalents(ctx, game, overlay, this.pose);
+    if (overlay.keyed) paintKeyMark(ctx, overlay);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     paintKnife(ctx, game, overlay);
@@ -385,6 +397,7 @@ export class LivePainter {
       for (const piece of game.pieces) {
         if (layerOf(piece.def) !== 'live' || game.eggs?.isBroken(piece.body) || game.fires?.isBurnt(piece.body) || game.snow?.isMelted(piece.body) || game.ice?.isMelted(piece.body) || game.crates?.isBroken(piece.body)) continue;
         const jelly = game.jellies?.of(piece.body);
+        if (game.portals && !jelly && paintHalves(ctx, game, piece, this.pose, (p) => drawPiece(ctx, game.snow?.asItIs(piece.body) ?? game.ice?.asItIs(piece.body) ?? piece.def, p, pass))) continue;
         if (jelly) paintJelly(ctx, jelly.def, game.pose(piece, this.pose), pass, jelly);
         else drawPiece(ctx, game.snow?.asItIs(piece.body) ?? game.ice?.asItIs(piece.body) ?? piece.def, game.pose(piece, this.pose), pass);
       }
@@ -489,7 +502,12 @@ export class LivePainter {
     for (const pass of ['shadow', 'ink'] as const) {
       for (const d of game.drawn) {
         if (d.gone) continue;
+        if (d.ink === 'portal') {
+          if (pass === 'ink') paintPortalLine(ctx, game, d, this.pose);
+          continue;
+        }
         if (paintFuse(ctx, game, d, this.pose, pass === 'shadow' ? shadow : undefined)) continue;
+        if (paintSoftClay(ctx, game, d, this.pose, pass === 'shadow' ? shadow : undefined)) continue;
         if (d.rope) {
           paintRope(ctx, game, d.rope, this.pose, pass === 'shadow' ? shadow : undefined);
           continue;
@@ -545,7 +563,7 @@ export class LivePainter {
     ctx.imageSmoothingEnabled = true;
     if (game.stroke) {
       const { reflection } = game;
-      this.paintWetInk(game.stroke, inkLook(game.strokeInk), reflection !== null, game.pens ? game.strokePen : undefined);
+      this.paintWetInk(game.stroke, freshLook(game.strokeInk), reflection !== null, game.pens ? game.strokePen : undefined);
       if (reflection) {
         paintWetKnots(ctx, reflection.line, reflection.knots, game.strokeInk);
         paintWetSpots(ctx, reflection.spots, game.strokeInk === 'honey' ? reflection.line : []);

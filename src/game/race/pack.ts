@@ -41,6 +41,10 @@ const STAMPS: readonly StampId[] = ['dot', 'stick', 'pole', 'vee', 'hook', 'bowl
  *   v  a swap: the one place, and the other
  *   f  a frost: where
  *   k  a scarecrow: where it was put
+ *   b  a rewind: where
+ *   u  a gust: from where, and to where the swipe went
+ *   d  a doubling: where
+ *   y  a lever flipped: where
  * A new kind takes a new letter, and none of these ever changes, so that the runs people have saved can still be read.
  */
 export type Packed = [kind: string, step: number, pick: number, ...rest: Array<number | string>];
@@ -130,6 +134,14 @@ export function pack(inputs: readonly Input[], inks: readonly InkChoice[], way: 
         return ['f', ...head, ...input.at];
       case 'scare':
         return ['k', ...head, ...input.at];
+      case 'rewind':
+        return ['b', ...head, ...input.at];
+      case 'gust':
+        return ['u', ...head, ...input.at, ...input.to];
+      case 'clone':
+        return ['d', ...head, ...input.at];
+      case 'flip':
+        return ['y', ...head, ...input.at];
     }
   });
 }
@@ -182,6 +194,12 @@ export function unpack(packed: readonly unknown[], inks: readonly InkChoice[]): 
     } else if (kind === 'v') {
       if (!real(a) || !real(b) || !real(c) || !real(d)) return null;
       inputs.push({ type: 'swap', ...moment, a: [a, b], b: [c, d] });
+    } else if (kind === 'b' || kind === 'd' || kind === 'y') {
+      if (!real(a) || !real(b)) return null;
+      inputs.push({ type: kind === 'b' ? 'rewind' : kind === 'd' ? 'clone' : 'flip', ...moment, at: [a, b] });
+    } else if (kind === 'u') {
+      if (!real(a) || !real(b) || !real(c) || !real(d)) return null;
+      inputs.push({ type: 'gust', ...moment, at: [a, b], to: [c, d] });
     } else return null;
   }
   return inputs;

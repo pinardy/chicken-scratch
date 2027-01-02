@@ -101,6 +101,15 @@ export class Snow {
     takeAway(body);
   }
 
+  /** There is a second one of this (clones.ts), as big as it was by then. */
+  doubled(from: Body, def: PieceDef, body: Body): void {
+    const was = this.byBody.get(from);
+    if (!was) return;
+    const ball: Snowball = { ...was, def, body, now: def, hot: false, melting: false };
+    this.balls.push(ball);
+    this.byBody.set(body, ball);
+  }
+
   /** Mushrooms (mushrooms.ts) have given one another size. From there it goes on growing and melting as ever. */
   scaled(body: Body, def: PieceDef): void {
     const b = this.byBody.get(body);

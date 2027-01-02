@@ -78,6 +78,12 @@ export class Keys {
     return (this.byBody.get(body)?.openedAt ?? null) !== null;
   }
 
+  /** There is a second one of this (clones.ts), which opens the same locks. */
+  doubled(from: Body, body: Body): void {
+    const sign = this.keys.get(from);
+    if (sign !== undefined) this.keys.set(body, sign);
+  }
+
   /** Is this spot in a cage that is still shut? Nothing can be drawn, tied or stuck on there. */
   shuts([x, y]: Vec): boolean {
     return this.locks.some(({ def, body, openedAt }) => {

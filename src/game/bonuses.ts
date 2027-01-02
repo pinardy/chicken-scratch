@@ -724,7 +724,7 @@ export const BONUSES: Record<string, Bonus> = {
   'swap-drop': also('Let her roll off the ramp herself.', touch('hen', 'ramp')),
   'swap-key': avoid('Don\u2019t let the hen touch the ground.', touch('hen', 'floor')),
   'swap-chain': also('Let the ball bounce off her cell first.', touch('ball', 'cellLeft')),
-  'swap-fox': ink(1.9),
+  'swap-fox': ink(2),
   'swap-boss': { type: 'shapes', max: 0 },
 
   // ---- frost
@@ -781,7 +781,7 @@ export const BONUSES: Record<string, Bonus> = {
   'triplets-hill': ink(2.7),
   'triplets-crowd': offTheFloor,
   'triplets-turvy': time(4.15),
-  'triplets-turns': also('Drop a line into the lower basket as well.', touch(DRAWN, 'cupB')),
+  'triplets-turns': avoid('Keep the upper hen off the middle ledge.', touch('henA', 'midA')),
   'triplets-circus': also('Drop a line into the bottom basket as well.', touch(DRAWN, 'cupC')),
 
   'sprout-little': area('Draw only to the right of the gap.', 7.1, 0, 2.9, 14),
@@ -795,7 +795,7 @@ export const BONUSES: Record<string, Bonus> = {
   'magnetink-scale': dots,
   'magnetink-bridge': area('Draw only down in the pit, below the bolts.', 3.5, 0, 2.8, 3),
   'magnetink-brake': time(6),
-  'magnetink-ramp': ink(4.2),
+  'magnetink-ramp': ink(4.4),
   'magnetink-boss': area('Draw only below the bolts.', 0, 0, 10, 9.6),
 
   'scarecrow-shoo': also('Send the fox running for good.', { type: 'fled', a: 'fox' }),
@@ -804,6 +804,79 @@ export const BONUSES: Record<string, Bonus> = {
   'scarecrow-cart': also('Take a shape along in the cart.', { type: 'inZone', a: DRAWN, zone: 'cart.inside' }),
   'scarecrow-topple': area('Draw only higher up than its hat.', 5.1, 1.7, 1.5, 2.3),
   'scarecrow-boss': { type: 'shapes', max: 1 },
+
+  // The nine that came after those, each in a place of its own, under its name.
+  // ---- portal ink
+  'portal-hedge': area('Draw only in the lowest quarter of the board.', 0, 0, 10, 3.5),
+  'portal-stall': ink(2.3),
+  'portal-loft': time(4.5),
+  'portal-ball': avoid('Don\u2019t let the ball touch the low step.', touch('ball', 'step')),
+  'portal-sieve': time(2),
+  'portal-round': area('Draw only in the top half of the board.', 0, 7, 10, 7),
+
+  // ---- clay ink
+  'clay-catch': area('Draw only between the two posts.', 3.8, 0, 2.4, 14),
+  'clay-wait': time(7.2),
+  'clay-kiln': avoid('Don\u2019t let clay touch the tall post.', touch(DRAWN, 'left')),
+  'clay-cosy': ink(4.5),
+  'clay-lower': pins(1),
+  'clay-feats': avoid('Don\u2019t let clay touch the step by the fire.', touch(DRAWN, 'left')),
+
+  // ---- motor ink
+  'motor-uphill': straight,
+  'motor-hamster': time(3.3),
+  'motor-stairs': time(7.5),
+  'motor-bat': ink(3.1),
+  'motor-paddle': time(8.3),
+  'motor-boss': also('Open the first gate before the second one moves.', [{ type: 'above', a: 'sluice', y: 5.3 }, { type: 'below', a: 'door', y: 4.05 }]),
+
+  // ---- rewind
+  'rewind-first': time(9.4),
+  'rewind-lid': also('Drop a line into the basket as well.', touch(DRAWN, 'cup')),
+  'rewind-small': ink(1.7),
+  'rewind-hammer': circles,
+  'rewind-step': time(17.5),
+  'rewind-boss': also('Have the stone bump into something you drew.', touch(DRAWN, 'stone')),
+
+  // ---- gust
+  'gust-sweep': also('Lift her well off the shelf before the gap.', { type: 'above', a: 'hen', y: 7.25 }),
+  'gust-drift': avoid('Don\u2019t let her touch the wall.', touch('hen', 'wall')),
+  'gust-lift': also('First send her up much higher than she hovers.', { type: 'above', a: 'hen', y: 9.8 }),
+  'gust-lee': time(3.6),
+  'gust-sail': ink(2),
+  'gust-boss': time(15),
+
+  // ---- lever
+  'lever-door': also('Have her bump into the door first.', touch('hen', 'door')),
+  'lever-lock': time(6.2),
+  'lever-sort': ink(3.1),
+  'lever-lift': also('Have her bump her head on the roof first.', touch('hen', 'roof')),
+  'lever-belts': time(14.5),
+  'lever-boss': straight,
+
+  // ---- double
+  'clone-first': also('Let what you draw land in the basket too.', touch(DRAWN, 'cup')),
+  'clone-line': ink(2.4),
+  'clone-key': also('Give a hen something of yours to land on.', touch('hen', DRAWN)),
+  'clone-mat': avoid('Don\u2019t let the hen touch the ledge beyond the gap.', touch('hen', 'far')),
+  'clone-pair': avoid('Don\u2019t let a ball hit the post in between.', touch('ball', 'divide')),
+  'clone-boss': time(9),
+
+  // ---- yoked hens
+  'yoke-first': ink(2.2),
+  'yoke-weight': area('Draw only higher up than both hens.', 0, 8, 10, 6),
+  'yoke-honey': dots,
+  'yoke-prop': straight,
+  'yoke-crane': time(11.5),
+  'yoke-boss': time(6.2),
+
+  // ---- talents
+  'talent-heavy': ink(6.2),
+  'talent-feather': area('Draw only to the left of the basket.', 0, 0, 4.4, 14),
+  'talent-sticky': straight,
+  'talent-pond': avoid('Don\u2019t touch the small step with anything you draw.', touch(DRAWN, 'step')),
+  'talent-lids': avoid('Don\u2019t let the heavy hen set foot on the step.', touch('heavy', 'step')),
+  'talent-show': avoid('Keep the sticky hen off the light one\u2019s ledge.', touch('sticky', 'loft')),
 };
 
 export function withBonus(level: LevelDef): LevelDef {

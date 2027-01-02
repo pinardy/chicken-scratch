@@ -249,6 +249,22 @@ export class Playback extends Attempt {
     return false;
   }
 
+  override rewind(): boolean {
+    return false;
+  }
+
+  override gust(): boolean {
+    return false;
+  }
+
+  override clone(): boolean {
+    return false;
+  }
+
+  override flip(): boolean {
+    return false;
+  }
+
   /** The knots show when the rope does. */
   override get knots(): [Vec | null, Vec | null] {
     return [null, null];

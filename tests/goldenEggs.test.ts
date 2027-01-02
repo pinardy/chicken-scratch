@@ -14,9 +14,6 @@ import { GOLDEN_SOLUTIONS } from './goldenSolutions';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
 
-/** Chapters whose egg has yet to be hidden. `npx tsx scripts/eggs.ts <chapter>` helps with that. */
-const TO_COME: SectionId[] = [];
-
 const LONG = 24;
 const nests = LEVELS.filter((l) => GOLDEN_EGGS[l.id]);
 
@@ -24,9 +21,8 @@ describe('every chapter', () => {
   it('has one golden egg, in a level that there is', () => {
     expect(Object.keys(GOLDEN_EGGS).filter((id) => !nests.some((l) => l.id === id))).toEqual([]);
     const count = (id: SectionId) => nests.filter((l) => sectionOf(l) === id).length;
-    expect(SECTIONS.filter((s) => count(s.id) === 0 && !TO_COME.includes(s.id)).map((s) => s.id)).toEqual([]);
+    expect(SECTIONS.filter((s) => count(s.id) === 0).map((s) => s.id)).toEqual([]);
     expect(SECTIONS.filter((s) => count(s.id) > 1).map((s) => s.id)).toEqual([]);
-    expect(TO_COME.filter((id) => count(id))).toEqual([]);
   });
 
   it('has a known way to it and no more than that', () => {
@@ -169,6 +165,6 @@ describe('the basket', () => {
   });
 
   it('can buy them all', () => {
-    for (const { name, eggs } of ITEMS) if (eggs) expect(eggs, name).toBeLessThanOrEqual(nests.length + TO_COME.length);
+    for (const { name, eggs } of ITEMS) if (eggs) expect(eggs, name).toBeLessThanOrEqual(nests.length);
   });
 });

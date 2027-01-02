@@ -34,6 +34,14 @@ export interface ScriptedShape {
   frost?: Vec;
   /** On levels with scarecrows to put down: no shape either, but one of them put here. */
   scare?: Vec;
+  /** On levels with rewinds: no shape either, but what is there by then goes back to where it was. */
+  rewind?: Vec;
+  /** On levels with gusts: no shape either, but a swipe from here to there. */
+  gust?: { at: Vec; to: Vec };
+  /** On levels with clones: no shape either, but a second one of what is there by then. */
+  clone?: Vec;
+  /** On levels with levers: no shape either, but the lever at this place is flipped. */
+  flip?: Vec;
   /** On levels with a choice of pens: the one to pick first. Left out, the pick stays as it was. */
   pen?: PenId;
 }
@@ -61,6 +69,18 @@ export const frost = (at: number, x: number, y: number): ScriptedShape => ({ at,
 
 /** Put a scarecrow down there. */
 export const scare = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], scare: [x, y] });
+
+/** Send what is there by then back to where it was. */
+export const rewind = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], rewind: [x, y] });
+
+/** Have the wind blow from there, that way. */
+export const gust = (at: number, from: Vec, to: Vec): ScriptedShape => ({ at, points: [], gust: { at: from, to } });
+
+/** Make a second one of what is there by then. */
+export const clone = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], clone: [x, y] });
+
+/** Flip the lever at that place. */
+export const flip = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], flip: [x, y] });
 
 /** Put the piece that can be put somewhere there. */
 export const place = (x: number, y: number): ScriptedShape => ({ at: 0, points: [], place: [x, y] });

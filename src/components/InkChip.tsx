@@ -24,7 +24,10 @@ export function InkSwatch({ ink }: { ink: InkChoice }) {
         />
       )}
       {ink === 'glider' && <path d="M31.5 1.5L22 5.5L26.5 7.5L29.5 12Z" fill="#fff" stroke={edge} strokeWidth="1.5" strokeLinejoin="round" />}
+      {ink === 'clay' && <path d="M12 10.5C14.5 13.5 14.3 17 12 17S9.5 13.5 12 10.5Z" fill="#7b3f26" stroke={edge} strokeWidth="1" />}
       {ink === 'sprout' && <path d="M26.5 8.5C25 5 27.5 2 31.5 1.5C32 5.5 30 8.5 26.5 8.5Z" fill="#ffd76a" stroke={edge} strokeWidth="1.5" strokeLinejoin="round" />}
+      {ink === 'portal' && <path d="M16.5 2V12M13.5 11L16.5 16L19.5 11Z" fill="#fffaf0" stroke="#fffaf0" strokeWidth="2" strokeLinejoin="round" />}
+      {ink === 'motor' && <circle cx="16" cy="9" r="4.2" fill="#f0b93a" stroke={edge} strokeWidth="1.5" />}
     </svg>
   );
 }

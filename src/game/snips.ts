@@ -9,6 +9,7 @@ import type { Gliders } from './glider';
 import type { Honey } from './honey';
 import { heldTo, moveJoint, undoJoint } from './joints';
 import type { Lifts } from './lifts';
+import type { Motors } from './motorInk';
 import type { Mushrooms } from './mushrooms';
 import { halfOf } from './nibs';
 import type { Paint } from './paint';
@@ -18,6 +19,7 @@ import { DRAWN_DAMPING, HALF, STROKE_W, bodiesOf, shapeLine } from './stroke';
 import { ownScale } from './turns';
 import type { InkChoice, PieceDef, Vec } from './types';
 import type { Vines } from './vines';
+import type { Yokes } from './yokes';
 
 /**
  * Scissors. The engine calls `after` behind every physics step; levels without any never create a Snips at all.
@@ -25,7 +27,7 @@ import type { Vines } from './vines';
  * The rules, so that a player can plan around them:
  *  - They keep time from the start of the attempt, whatever else goes on, and snap shut on the beat.
  *  - A dashed line runs between the blades. Whatever the player has drawn that lies across it when they snap is cut
- *    right there, in any ink and however often it crosses. So is the rope of a lift. Nothing else is ever cut or hurt.
+ *    right there, in any ink and however often it crosses. So is the rope of a lift, and the string between two hens. Nothing else is ever cut or hurt.
  *  - Both halves go on as they were, each with its own weight and speed. What was pinned, tied or stuck to the line stays with
  *    the half that it is on.
  *  - Bits shorter than CRUMB are lost, and what is shorter than LEAST slips between the blades: dots, for one.
@@ -92,8 +94,10 @@ export interface Board {
   readonly lifts: Lifts | null;
   readonly mushrooms: Mushrooms | null;
   readonly gliders: Gliders | null;
+  readonly motors: Motors | null;
   readonly paint: Paint | null;
   readonly vines: Vines | null;
+  readonly yokes: Yokes | null;
 }
 
 const sizeOf = ({ shape }: PieceDef) => (shape.kind === 'box' ? shape : { w: 1.8, h: 0.8 });
@@ -210,16 +214,20 @@ export class Snips {
       this.cuts.push({ at, ink: 'rope', step: this.steps });
       cut = true;
     }
+    for (const at of this.board.yokes?.snip(...edge) ?? []) {
+      this.cuts.push({ at, ink: 'rope', step: this.steps });
+      cut = true;
+    }
     return cut;
   }
 
   /** Where that would cut something, for the painter. */
   spotsOn(edge: Edge): Vec[] {
-    return [...this.board.drawn.flatMap((d) => this.spotsOf(edge, d)), ...this.liftsAt(edge).map(({ at }) => at), ...(this.board.vines?.across(...edge) ?? [])];
+    return [...this.board.drawn.flatMap((d) => this.spotsOf(edge, d)), ...this.liftsAt(edge).map(({ at }) => at), ...(this.board.vines?.across(...edge) ?? []), ...(this.board.yokes?.across(...edge) ?? [])];
   }
 
   private isAnythingOn(edge: Edge): boolean {
-    return this.board.drawn.some((d) => this.spotsOf(edge, d).length > 0) || this.liftsAt(edge).length > 0 || Boolean(this.board.vines?.isAcross(...edge));
+    return this.board.drawn.some((d) => this.spotsOf(edge, d).length > 0) || this.liftsAt(edge).length > 0 || Boolean(this.board.vines?.isAcross(...edge)) || Boolean(this.board.yokes?.across(...edge).length);
   }
 
   /** The ropes of lifts that are between the blades. */
@@ -235,7 +243,7 @@ export class Snips {
 
   /** Where a cut gets at this shape, on the board. */
   private spotsOf(edge: Edge, d: DrawnShape): Vec[] {
-    if (d.gone) return [];
+    if (d.gone || d.ink === 'portal') return [];
     const on = (body: Body, points: Vec[]) => this.crossings(edge, body, points).map((s): Vec => {
       const { x, y } = body.getWorldPoint(new Vec2(...along(points, s)));
       return [x, y];
@@ -248,7 +256,7 @@ export class Snips {
 
   /** Cut this one shape where the line crosses it. A thin line that breaks goes in two this way (pens.ts). */
   snap(edge: Edge, d: DrawnShape): boolean {
-    if (d.gone) return false;
+    if (d.gone || d.ink === 'portal') return false;
     // What fire has been at is in bits already, and one of those goes.
     if (this.board.fires?.fuseOf(d)) {
       return this.board.fires.snip(d, (body, points) => {
@@ -321,6 +329,7 @@ export class Snips {
       if (x !== body) board.mushrooms?.parted(body, x);
       if (x !== body) board.paint?.parted(body, x);
       if (x !== body) board.gliders?.parted(body, x);
+      if (x !== body) board.motors?.parted(body, x);
       board.pond?.reshape(x, bits[i], half, ink);
       board.belts?.addDrawn(x, bits[i]);
     });
@@ -386,7 +395,7 @@ export class Snips {
       for (const at of [...bends].sort((x, y) => y - x)) {
         const [head, tail] = board.ropes!.part(rest, at + opened);
         // A rubber band is one line now, that begins where it was cut.
-        if (rest.band?.ring) opened = links.length - at;
+        if (rest.band?.ring || rest.clay?.ring) opened = links.length - at;
         if (tail) out.push(tail);
         rest = head;
       }

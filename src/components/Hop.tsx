@@ -138,6 +138,11 @@ export function useHop(game: Attempt, screen: Screen): HandTool {
   return {
     ...tool,
     tap,
+    choices: () =>
+      [...(game.hops?.hoppers() ?? [])].map((hen) => {
+        const { x, y } = hen.body.getPosition();
+        return { key: hen, name: 'hen', at: [x, y], r: hen.def.shape.kind === 'ball' ? hen.def.shape.r : 0.5 };
+      }),
     around,
     note: HOW,
     told: total && status === 'running' ? told : '',

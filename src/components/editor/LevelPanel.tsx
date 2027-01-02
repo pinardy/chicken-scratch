@@ -7,6 +7,8 @@ import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
 import { LAG } from '../../game/echo';
 import { LASTS } from '../../game/vanish';
+import { DRY } from '../../game/clay';
+import { MAX_ROPE } from '../../game/rope';
 import { MOST as SPROUT_MOST, TIMES as SPROUT_TIMES } from '../../game/sprout';
 import { TuneFields } from './BellFields';
 import { Check, Choice, Slider, TextField, m } from './fields';
@@ -18,6 +20,10 @@ import { HopFields } from './HopFields';
 import { SwapFields } from './SwapFields';
 import { FrostFields } from './FrostFields';
 import { ScarecrowFields } from './ScarecrowFields';
+import { RewindFields } from './RewindFields';
+import { GustFields } from './GustFields';
+import { CloneFields } from './CloneFields';
+import { FlipFields } from './LeverFields';
 import { PenFields } from './PenFields';
 import { PanelFields } from './PanelFields';
 import { StampFields } from './StampFields';
@@ -112,6 +118,9 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       {inks.includes('glider') && <p className="field-note">A line in glider ink sails the way it is drawn: {GLIDE} metres across for every metre down, and less with something on it. Bumping into a wall turns it round. Dots, and what is curled up or steep, just drop.</p>}
       {inks.includes('elastic') && <p className="field-note">Elastic wants to be half as long as it is drawn, and stretches to twice that. Its ends hold on to what they touch, or else to each other.</p>}
       {inks.includes('sprout') && <p className="field-note">A line in growing ink keeps growing the way it is drawn, by {SPROUT_TIMES} times its length and {SPROUT_MOST} metres at most, until something is in its way. It hangs in the air while it grows, and then falls. What grows costs no ink.</p>}
+      {inks.includes('portal') && <p className="field-note">Lines in portal ink are straight, hang where they are drawn and go in pairs: what crosses the one comes out of the other, just as fast, if it is no longer than either of them. A level without any other ink starts once the first pair is complete. With lines there from the start, the first the player draws can be the partner of one of those.</p>}
+      {inks.includes('clay') && <p className="field-note">A line in clay ink is soft for {DRY} seconds{level.pins ? ' after the player lets go' : ''}: it sags under its own weight and whatever lies on it. Then it is hard, in the shape it has by then. Fire bakes it at once, and water keeps it soft. It can be {MAX_ROPE} metres long.</p>}
+      {inks.includes('motor') && <p className="field-note">What is drawn in motor ink turns about its own middle, half a turn a second, for as long as the level runs: the way a loop is drawn, and clockwise for a line from left to right. It is as strong as two hens at its tip.</p>}
       <StampFields level={level} ink={inks[0]} onChange={onChange} />
       {!level.stamps && (
         <Check
@@ -158,6 +167,10 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       <SwapFields level={level} onChange={onChange} />
       <FrostFields level={level} onChange={onChange} />
       <ScarecrowFields level={level} onChange={onChange} />
+      <RewindFields level={level} onChange={onChange} />
+      <GustFields level={level} onChange={onChange} />
+      <FlipFields level={level} onChange={onChange} />
+      <CloneFields level={level} onChange={onChange} />
       <PenFields level={level} onChange={onChange} />
       <PanelFields level={level} onChange={onChange} />
       <Check

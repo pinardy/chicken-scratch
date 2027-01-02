@@ -228,6 +228,7 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
     let lastHint = overlayRef.current.hint;
     let lastRub = overlayRef.current.rub;
     let lastStamp = overlayRef.current.stamp;
+    let lastKeyed = overlayRef.current.keyed;
     let coast = 0;
     let lastLow = camera?.low ?? 0;
     let restAt = camera ? 0 : Infinity;
@@ -296,6 +297,8 @@ export function useGameLoop(game: Attempt, onSolved: (levelId: string, result: R
       // A belt's surface goes by for as long as there is anything on the board to carry, and so does the paint out of a pot.
       // So does the weather (see weather.ts), which has died down by the time the board counts as settled.
       const running = Boolean(game.belts?.belts.some((b) => !b.off) || game.paint?.pots.length || level.season) && !reduceMotion && !game.waiting && game.status === 'running' && game.settledFor < SETTLED_AFTER;
+      if (overlay.keyed !== lastKeyed) dirty = true;
+      lastKeyed = overlay.keyed;
       const sig = `${game.notch}|${game.status}|${game.drawn.length}|${game.stroke?.length ?? -1}|${game.blockedAt?.[0] ?? ''},${game.blockedAt?.[1] ?? ''}|${game.held}|${game.pins.length}|${game.pull?.to ?? ''}|${stagesOf(game)}|${game.geysers?.notch ?? ''}|${game.bubbles?.notch ?? ''}|${game.daynight?.notch ?? ''}|${fog?.notch(overlay.clock)}|${game.placing?.notch ?? ''}|${overlay.slice?.to ?? ''}|${overlay.whistling ?? ''}`;
       if (painter && (dirty || moving || coast > 0 || fading || guiding || blowing || running || sig !== lastSig || overlay.hint !== lastHint || overlay.rub !== lastRub || overlay.stamp !== lastStamp)) {
         painter.paint(game, overlay);

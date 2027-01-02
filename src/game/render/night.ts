@@ -31,6 +31,7 @@ import { onewayMarks } from './oneway';
 import { paintNightMarks } from './paint';
 import { piecePath } from './pieces';
 import { outlineScales } from './scales';
+import { outlineTalents } from './talents';
 import { P, TAU, toWorldSpace, trace, type Overlay, type View } from './theme';
 import { paintRings } from './planets';
 import { paintUpside } from './upside';
@@ -94,6 +95,7 @@ export class NightPainter {
       outlineScales(n, game, N.rim);
       outlineGrain(n, game, N.rim);
       outlineChutes(n, game, N.rim, pose);
+      outlineTalents(n, game, N.rim, pose);
       paintNightMarks(n, game, pose);
       corn(n);
       n.globalAlpha = 0.7;

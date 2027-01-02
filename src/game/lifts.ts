@@ -36,6 +36,8 @@ const METRE = 2 * HALF;
 /** How hard the wheels hold back once they turn: by so much for every m/s (N), and by so much for its square. A hen alone sinks at 2 m/s. */
 const DRAG = 0.6;
 const RUSH = 1;
+/** And how hard with the brake on (N), which is more than anything weighs. */
+const BRAKE = 1e5;
 /** Rounds of solving per step. Two heavy loads on light boards at either end of a rope need more than the usual. */
 export const LIFT_ROUNDS = [24, 8] as const;
 
@@ -70,6 +72,8 @@ export interface Tackle {
   lit: { at: Vec; since: number } | null;
   /** How far the rope has run in all, either way (m), for the creaks. */
   run: number;
+  /** A lever holds it where it is (levers.ts). */
+  braked?: boolean;
 }
 
 /** What Lifts needs of the game. */
@@ -190,7 +194,7 @@ export class Lifts {
       if (t.cut || !t.lifts[1] || !t.lifts.some((l) => l.body.isAwake())) continue;
       const v = Math.max(...t.lifts.map((l) => Math.abs(l.body.getLinearVelocity().y)));
       // Half of it at either wheel. In small steps, as a new value wakes them up.
-      const force = Math.round(500 * (STIFF * weight + drag * v + RUSH * v * v)) / 1000;
+      const force = t.braked ? BRAKE : Math.round(500 * (STIFF * weight + drag * v + RUSH * v * v)) / 1000;
       for (const j of t.joints) if (j instanceof PrismaticJoint) j.setMaxMotorForce(force);
     }
   }

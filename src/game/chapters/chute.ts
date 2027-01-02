@@ -65,7 +65,8 @@ export const CHUTE_LEVELS: LevelDef[] = [
       shelf('ledge', 8.2, 4.6, 3.6),
     ],
     zones: [{ id: 'nest', x: 8.2, y: 5.65, w: 3.6, h: 1.8 }],
-    noDraw: [{ x: 5.8, y: 0, w: 4.2, h: 14 }],
+    // Nor above her: almost anything that came down on her there held her up long enough.
+    noDraw: [{ x: 5.8, y: 0, w: 4.2, h: 14 }, { x: 0, y: 3.5, w: 5.8, h: 10.5 }],
     win: [{ type: 'inZone', a: 'hen', zone: 'nest' }],
     hold: 1,
     par: { time: 14, shapes: 1 },

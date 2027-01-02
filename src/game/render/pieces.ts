@@ -16,6 +16,7 @@ import { isTurnstile } from '../turnstile';
 import { isOnFeet } from '../walkers';
 import type { PieceDef, Skin, Vec } from '../types';
 import { isYardPiece } from '../yard';
+import { looksLeft } from '../yokes';
 import { paintSpotlight } from './beam';
 import { paintBattery, paintBulb } from './bulb';
 import { bellPath } from './bell';
@@ -66,7 +67,7 @@ function skinOf(def: PieceDef): Skin {
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
   if (def.silo || def.inkDrop) return null;
-  if (def.scarecrow) return null;
+  if (def.scarecrow || def.lever) return null;
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.mushroom || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
   if (def.firefly || def.blooms || def.soars || isLock(def) || def.cable || def.dye || def.vine || def.bees || def.bell || def.bud || isBeltPiece(def) || isOnFeet(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.cannon || def.geyser || def.wand || def.whirl || def.bellows || def.rocket || def.lift || def.scale || isHub(def) || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';
@@ -91,6 +92,8 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
     if (def.metal && def.shape.kind === 'cup') paintPail(ctx, def.shape, pose);
     return;
   }
+  // Two hens on a string look at each other.
+  if (looksLeft(def)) ctx.scale(-1, 1);
   if (def.metal || def.magnet) {
     ctx.save();
     const edge = paintIron(ctx, def);
@@ -175,7 +178,8 @@ export function drawPiece(ctx: CanvasRenderingContext2D, def: PieceDef, pose: Po
   ctx.stroke();
   if (def.half?.hangs) paintHalfNail(ctx, def);
   if (def.burns && def.shape.kind !== 'ball') paintTag(ctx, def);
-  if (skin === 'hen') paintHat(ctx, birdRadius(def), currentOutfit().hat);
+  // One light as a feather wears that (talents.ts).
+  if (skin === 'hen' && def.talent !== 'feather') paintHat(ctx, birdRadius(def), currentOutfit().hat);
   ctx.restore();
 }
 

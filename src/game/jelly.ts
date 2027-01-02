@@ -125,6 +125,15 @@ export class Jellies {
     return this.byBody.get(body);
   }
 
+  /** There is a second one of this (clones.ts). It wobbles along. */
+  doubled(from: Body, def: PieceDef, body: Body): void {
+    const was = this.byBody.get(from);
+    if (!was) return;
+    const jelly: Jelly = { ...was, def, body, dents: was.dents.slice(), sway: [...was.sway], swing: [...was.swing] };
+    this.jellies.push(jelly);
+    this.byBody.set(body, jelly);
+  }
+
   /** True while one still wobbles. */
   get busy(): boolean {
     return this.jellies.some((j) => j.body.isActive() && isSwaying(j));

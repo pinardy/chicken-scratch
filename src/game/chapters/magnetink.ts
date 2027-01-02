@@ -85,12 +85,13 @@ export const MAGNETINK_LEVELS: LevelDef[] = [
     goal: 'Put the cannonball in the basket.',
     hint: 'It is too fast, and jumps the hole. A line under the table clings on from below and drags along until the ball stands still. Rub it out then, and the ball sets off again, slowly.',
     pieces: [
-      { id: 'ramp', shape: { kind: 'poly', points: [[0, 5], [2.2, 5], [0, 6.1]] }, x: 0, y: 0, fixed: true },
+      // So high that a dot of ink doesn't slow the ball down enough.
+      { id: 'ramp', shape: { kind: 'poly', points: [[0, 5], [2.2, 5], [0, 6.7]] }, x: 0, y: 0, fixed: true },
       { id: 'table', shape: { kind: 'poly', points: [[0, 4.8], [5.5, 4.8], [5.5, 4.9], [0, 5.1]] }, x: 0, y: 0, fixed: true },
       box('far', 6.2, 10, 4.3, 4.5),
       box('end', 9.7, 10, 4.5, 5.3),
       box('bench', 0, 5, 3.3, 3.5),
-      { id: 'ball', shape: { kind: 'ball', r: 0.3 }, x: 0.5, y: 6.19, metal: true },
+      { id: 'ball', shape: { kind: 'ball', r: 0.3 }, x: 0.5, y: 6.7, metal: true },
       { id: 'cup', shape: { kind: 'cup', w: 1.8, h: 1.2, t: 0.2 }, x: 5.9, y: 2.4, skin: 'basket', fixed: true },
     ],
     noDraw: [{ x: 0, y: 4.9, w: 10, h: 9.1 }],
@@ -110,7 +111,8 @@ export const MAGNETINK_LEVELS: LevelDef[] = [
     pieces: [
       box('kerb', 1, 3.3, 0, 0.2),
       box('shelf', 5.4, 10, 0.7, 0.8),
-      box('post', 5.6, 5.8, 0.8, 1),
+      // Too tall for a ramp to hook over it: that would hold one of magnet ink in place as well.
+      box('post', 5.6, 5.8, 0.8, 1.4),
       box('beam', 4.7, 10, 4, 4.2),
       { id: 'key', shape: { kind: 'ball', r: 0.42 }, x: 2.85, y: 0.62, key: 1 },
       box('cage', 1.2, 4.7, 1.5, 4.2, { cage: 1 }),

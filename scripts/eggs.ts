@@ -104,6 +104,9 @@ function spot({ placing }: LevelDef): Vec {
   return [near(x + rnd() * w), near(y + rnd() * h)];
 }
 
+/** One of the levers there are. */
+const aLever = (level: LevelDef): Vec => pick(level.pieces.filter((p) => p.lever).map((p): Vec => [p.x, p.y]));
+
 /** A known solution, changed at random. */
 function bent(level: LevelDef, solutions: ScriptedShape[][], paths: Vec[]): ScriptedShape[] {
   const height = level.tall ?? 14;
@@ -123,12 +126,14 @@ function bent(level: LevelDef, solutions: ScriptedShape[][], paths: Vec[]): Scri
     // A line each, for the moves that are a tap somewhere.
     const astray = ([x, y]: Vec): Vec => [near(x + bell() * wild), near(y + bell() * wild)];
     if (s.hop) return { ...s, ...more, hop: astray(s.hop) };
-
     if (s.swap) return { ...s, ...more, swap: { a: astray(s.swap.a), b: astray(s.swap.b) } };
-
     if (s.frost) return { ...s, ...more, frost: astray(s.frost) };
-
     if (s.scare) return { ...s, ...more, scare: astray(s.scare) };
+    if (s.rewind) return { ...s, ...more, rewind: astray(s.rewind) };
+    if (s.gust) return { ...s, ...more, gust: { at: astray(s.gust.at), to: astray(s.gust.to) } };
+    if (s.clone) return { ...s, ...more, clone: astray(s.clone) };
+    if (s.flip) return { ...s, ...more, flip: rnd() < 0.8 ? s.flip : aLever(level) };
+
     // The buttons know all the way or not at all.
     if (s.tip !== undefined) return { ...s, ...more };
     if (s.pull) return { ...s, ...more, pull: { ...s.pull, to: [near(s.pull.to[0] + bell() * wild), near(s.pull.to[1] + bell() * wild)] } };
@@ -151,6 +156,11 @@ function bent(level: LevelDef, solutions: ScriptedShape[][], paths: Vec[]): Scri
     const loose = attempt(() => replay(level, script.slice(0, i), s.at).game.pieces.filter((p) => p.body.isDynamic() && p.body.isActive()));
     const { x, y } = loose?.length ? pick(loose).body.getPosition() : { x: s.whistle[0], y: s.whistle[1] };
     s.whistle = [near(x), near(y)];
+  }
+  // A lever can be flipped once more or once less.
+  if (level.pieces.some((p) => p.lever) && rnd() < 0.35) {
+    const at = rnd() < 0.3 ? 0 : near(rnd() * 7);
+    script.splice(script.findLastIndex((s) => s.at <= at) + 1, 0, { at, points: [], flip: aLever(level) });
   }
   if (!level.stamps && !level.dots && !level.placing) {
     for (let chance = 0.6; rnd() < chance; chance /= 2) {

@@ -11,7 +11,7 @@ import type { InkChoice, PenId } from './types';
  *    limited it costs the same way: the thick pen drinks the pot twice as fast, the thin one makes it last twice as long.
  *  - A tap makes a small dot with the thin pen and a big one with the thick, half and twice as heavy as the usual dot.
  *  - The pen needs room for its whole width. A thick line stops earlier at a wall, and doesn't go where a thin one does.
- *  - Rope and elastic are cord, and always as thick as ever. So are the ready-made shapes of a stamp level, and a wheel on a hub.
+ *  - Rope and elastic are cord, and always as thick as ever. Clay is rolled out by hand, and always as thick as well. So are the ready-made shapes of a stamp level, and a wheel on a hub.
  */
 
 /** Every pen there is, in the order they are offered in. Saved runs know a pen by its place here, so new ones go at the end. */
@@ -49,7 +49,7 @@ export const inkRate = (d: Drawn): number => PEN_W[penOf(d)] / PEN_W.normal;
 export const dotInk = (d: Drawn): number => (Math.PI * PEN_DOT[penOf(d)] ** 2) / PEN_W.normal;
 
 /** The pen a shape in this ink is drawn with when that one is picked. Cord is cord. */
-export const penFor = (ink: InkChoice, pen: PenId): PenId => (ink === 'rope' || ink === 'elastic' ? 'normal' : pen);
+export const penFor = (ink: InkChoice, pen: PenId): PenId => (ink === 'rope' || ink === 'elastic' || ink === 'clay' ? 'normal' : pen);
 
 /** What a screen reader is told about the pens of a level. */
 export function describePens(pens: readonly PenId[]): string {

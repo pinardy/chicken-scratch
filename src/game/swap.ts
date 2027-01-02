@@ -88,8 +88,13 @@ export class Swaps implements Part {
 
   /** Whether this one can change places with another right now. */
   canSwap({ def, body }: PieceInstance): boolean {
+    return !isWilful(def) && !isHung(def) && this.isLoose(body);
+  }
+
+  /** Whether this is free to be taken from where it is: not tied, stuck or held, nor behind bars. The rewind goes by this as well. */
+  isLoose(body: Body): boolean {
     const { bubbles, cannons, crows, whirls, keys } = this.game;
-    if (!body.isActive() || !body.isDynamic() || isWilful(def) || isHung(def)) return false;
+    if (!body.isActive() || !body.isDynamic()) return false;
     for (let j = body.getJointList(); j; j = j.next ?? null) if (!isMudGrip(j.joint!)) return false;
     if (bubbles?.holds(body) || cannons?.holds(body) || crows?.carries(body) || whirls?.holds(body)) return false;
     const { x, y } = body.getWorldCenter();
@@ -193,9 +198,9 @@ export class Swaps implements Part {
     return size > 1e-9 ? [(turn * g.x) / size, (turn * g.y) / size] : [0, -1];
   }
 
-  /** The nearest spot to `want` with room for `body`, no more than NUDGE away. Null if there is none. */
-  private settle(body: Body, want: Vec2, leaving: Body[], placed: { body: Body; at: Vec2 } | null): Vec2 | null {
-    if (this.isClear(body, want, leaving, placed)) return want;
+  /** The nearest spot to `want` with room for `body`, turned like that, no more than NUDGE away. Null if there is none. Doubling asks this too (clones.ts). */
+  settle(body: Body, want: Vec2, leaving: Body[], placed: { body: Body; at: Vec2 } | null, angle = body.getAngle()): Vec2 | null {
+    if (this.isClear(body, want, leaving, placed, angle)) return want;
     // Against the way it falls first, so that it is set down on what is in the way rather than beside it.
     const down = this.downFor(body, want.x, want.y);
     const up = Math.atan2(-down[1], -down[0]);
@@ -204,15 +209,15 @@ export class Swaps implements Part {
         // Up, then a step to either side of that, and so on round.
         const turn = ((k + 1) >> 1) * (k % 2 ? 1 : -1) * ((2 * Math.PI) / WAYS);
         const spot = new Vec2(want.x + r * Math.cos(up + turn), want.y + r * Math.sin(up + turn));
-        if (this.isClear(body, spot, leaving, placed)) return spot;
+        if (this.isClear(body, spot, leaving, placed, angle)) return spot;
       }
     }
     return null;
   }
 
   /** Whether `body` would be in nothing there, with `leaving` gone and `placed` where it is going. */
-  private isClear(body: Body, at: Vec2, leaving: Body[], placed: { body: Body; at: Vec2 } | null): boolean {
-    const there = new Transform(at, body.getAngle());
+  private isClear(body: Body, at: Vec2, leaving: Body[], placed: { body: Body; at: Vec2 } | null, angle: number): boolean {
+    const there = new Transform(at, angle);
     const box = new AABB(new Vec2(Infinity, Infinity), new Vec2(-Infinity, -Infinity));
     const mine: Fixture[] = [];
     for (let f = body.getFixtureList(); f; f = f.getNext()) {
@@ -288,7 +293,7 @@ function move({ body, prev }: PieceInstance, to: Vec2): void {
 }
 
 /** What leans on it or lies under it has to notice that it has gone. */
-function wakeAround(body: Body): void {
+export function wakeAround(body: Body): void {
   body.setAwake(true);
   for (let e = body.getContactList(); e; e = e.next ?? null) if (e.other?.isDynamic()) e.other.setAwake(true);
 }
@@ -300,7 +305,7 @@ function pointsOf(shape: Shape): Vec2[] {
 }
 
 /** How far a body reaches from where it is, that way. `way` is one metre long. */
-function reachAlong(body: Body, [dx, dy]: Vec): number {
+export function reachAlong(body: Body, [dx, dy]: Vec): number {
   const local = body.getLocalVector(new Vec2(dx, dy));
   let far = -Infinity;
   for (let f = body.getFixtureList(); f; f = f.getNext()) {
@@ -373,7 +378,7 @@ function gap(a: Shape, i: number, at: Transform, b: Shape, k: number, bt: Transf
 }
 
 /** How far it is from p to the nearest solid bit of a body, and 0 inside of it. */
-function gapTo(body: Body, p: Vec): number {
+export function gapTo(body: Body, p: Vec): number {
   const q = body.getLocalPoint(new Vec2(p[0], p[1]));
   let least = Infinity;
   for (let f = body.getFixtureList(); f; f = f.getNext()) {

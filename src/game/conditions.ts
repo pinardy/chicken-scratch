@@ -7,6 +7,11 @@ import { DRAWN, type Cond } from './types';
 
 /** Whether a win or lose condition is true on the board as it stands. */
 export function holds(c: Cond, game: Game): boolean {
+  // Where there are two of something (clones.ts), either will do.
+  if (game.clones && c.type !== 'not') {
+    for (const a of game.clones.namesOf(c.a)) if (holds({ ...c, a }, game)) return true;
+    if (c.type === 'touch') for (const b of game.clones.namesOf(c.b)) if (holds({ ...c, b }, game)) return true;
+  }
   switch (c.type) {
     case 'not':
       return !holds(c.cond, game);
@@ -19,7 +24,7 @@ export function holds(c: Cond, game: Game): boolean {
         if (game.daynight?.isShut(body)) return false;
         for (let e = body.getContactList(); e; e = e.next ?? null) {
           // What is on its way through a one-way platform doesn't touch it, nor a bird the wheel of a tractor that turns in front of it.
-          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.oneways?.isPassing(body, e.other) && !game.tractors?.passes(body, e.other) && !game.paint?.refuses(body, e.other) && !game.zip?.isPassing(body, e.other)) return true;
+          if (e.other && others.has(e.other) && e.contact.isTouching() && !game.portals?.isBeyond(e.contact) && !game.oneways?.isPassing(body, e.other) && !game.tractors?.passes(body, e.other) && !game.paint?.refuses(body, e.other) && !game.zip?.isPassing(body, e.other)) return true;
         }
         // Neither corn nor a vine can move, and the physics engine keeps no account of those.
         if (game.vines && [...others].some((o) => game.vines!.touches(body, o))) return true;
@@ -134,7 +139,7 @@ export function holds(c: Cond, game: Game): boolean {
 
 /** The bodies a condition means by a name. */
 function targets(name: string, game: Game): Body[] {
-  if (name === DRAWN) return game.drawn.filter((d) => !d.gone).flatMap(bodiesOf);
+  if (name === DRAWN) return game.drawn.filter((d) => !d.gone && d.ink !== 'portal').flatMap(bodiesOf);
   const body = game.body(name);
   if (!body) throw new Error(`Level ${game.level.id}: unknown piece "${name}"`);
   // On a board that is cut into small ones, each of them has a floor and walls.

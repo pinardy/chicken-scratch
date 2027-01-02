@@ -46,6 +46,9 @@ export interface Wind {
   off?: boolean;
   /** Bellows (bellows.ts): how hard they blow at this moment, in place of a fan's `push`. */
   gust?: number;
+  /** The player's own gust (gusts.ts), which its own painter paints, and how far along each ray it begins. */
+  swiped?: boolean;
+  start?: number[];
 }
 
 export interface Trampoline {
@@ -224,7 +227,9 @@ export class Yard {
       let near = 1;
       const met: Fixture[] = [];
       let facing = 0;
-      const a = new Vec2(x, y);
+      const start = w.start?.[i] ?? 0;
+      if (start >= w.reach) return void (w.free[i] = 0);
+      const a = new Vec2(x + dx * start, y + dy * start);
       const b = new Vec2(x + dx * w.reach, y + dy * w.reach);
       this.world.rayCast(a, b, (f, _point, normal, fraction) => {
         if (f.isSensor() || f.getBody() === w.body || this.lets?.(f.getBody(), w.dir)) return -1;
@@ -233,7 +238,7 @@ export class Yard {
         facing = -(normal.x * dx + normal.y * dy);
         return fraction;
       });
-      w.free[i] = near * w.reach;
+      w.free[i] = start + near * (w.reach - start);
       if (met.length && hit) hit(met[0], i, new Vec2(x + dx * w.free[i], y + dy * w.free[i]), facing);
     });
   }

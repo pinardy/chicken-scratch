@@ -18,8 +18,11 @@
  * On levels where a piece is put somewhere first, that is all that is random: `--home` leaves it where the level has it.
  * `--bonus` counts only the wins that meet the level's extra challenge.
  * On levels with swaps two loose things picked at random change places at random moments, as often as the level allows; `--swaps=0` leaves that out.
+ * On levels with rewinds some loose thing that has moved goes back at random moments, as often as the level allows; `--rewinds=0` leaves that out.
  * On levels with hops, some hen hops at each of that many random moments in the first eight seconds, if she can: `--hops=0` leaves them out,
  * which shows whether the level needs them. With `--shapes=0` the first of them is what sets the level going.
+ * On levels with levers they are flipped at random moments; `--flips=0` leaves that out.
+ * On levels with doubling something picked at random is doubled, as often as the level allows; `--clones=0` leaves that out.
  * On levels with a choice of pens every shape gets a random one; `--pen=thin` gives the level that pen alone, whichever it has itself,
  * which shows whether the pen matters.
  */
@@ -212,6 +215,90 @@ function randomScares(g: Game): void {
   }
 }
 
+/**
+ * On levels with levers one of them is flipped at random moments, a third of them before the first shape: as often as the level allows, or up to three times
+ * where there is no limit. `--flips=0` leaves that out, which shows whether the level needs it, and `--flips=2` has it done twice.
+ */
+const flipPlans = new WeakMap<Game, number[]>();
+const flipped = new Map<Vec[], string[]>();
+function randomFlips(g: Game, of: Vec[]): void {
+  if (!g.levers) return;
+  let plan = flipPlans.get(g);
+  if (!plan) {
+    const n = flag('flips') === undefined ? 1 + Math.floor(rnd() * Math.min(3, g.levers.left)) : Number(flag('flips'));
+    flipPlans.set(g, (plan = Array.from({ length: n }, () => (rnd() < 0.33 ? 0 : rnd() * 6)).sort((a, b) => a - b)));
+    flipped.set(of, []);
+  }
+  while (plan.length && g.time >= plan[0]) {
+    plan.shift();
+    const { x, y } = g.levers.levers[Math.floor(rnd() * g.levers.levers.length)].piece.body.getPosition();
+    if (g.flip([x, y])) flipped.get(of)!.push(`flip(${g.time.toFixed(2)}, ${x}, ${y})`);
+  }
+}
+
+/**
+ * On levels with `clones` something or other is doubled, on any side, at random moments: a third of them at once, and the rest within six seconds.
+ * `--clones=0` leaves that out, which shows whether the level needs it.
+ */
+const clonePlans = new WeakMap<Game, number[]>();
+function randomClone(g: Game): void {
+  if (!g.clones) return;
+  if (!clonePlans.has(g)) clonePlans.set(g, Array.from({ length: Math.min(Number(flag('clones') ?? 9), g.clones.left) }, () => (rnd() < 0.35 ? 0 : rnd() * 6)).sort((a, b) => a - b));
+  const plan = clonePlans.get(g)!;
+  while (plan.length && g.time >= plan[0]) {
+    plan.shift();
+    const all = [...g.clones.candidates()];
+    const thing = all[Math.floor(rnd() * all.length)];
+    const spot = thing && g.clones.spotFor(thing, (['up', 'right', 'left', 'down'] as const)[Math.floor(rnd() * 4)]);
+    if (spot) g.clone(spot);
+  }
+}
+
+/**
+ * On levels with gusts the wind blows at random moments in the first six seconds, mostly at something loose and now and then just anywhere, in steps
+ * of 15 degrees: all the gusts the level has, or as many as `--gusts` says. `--gusts=0` shows whether the level needs them. With `--shapes=0` the first one
+ * sets it all going.
+ */
+const gustPlans = new WeakMap<Game, number[]>();
+const gustsOf = new WeakMap<Game, string[]>();
+function randomGust(g: Game): void {
+  if (!g.gusts) return;
+  let plan = gustPlans.get(g);
+  if (!plan) {
+    plan = Array.from({ length: Math.min(Number(flag('gusts') ?? 9), g.gusts.left) }, (_, i) => (g.status === 'ready' && i === 0 ? 0 : rnd() * 6)).sort((a, b) => a - b);
+    gustPlans.set(g, plan);
+    gustsOf.set(g, []);
+  }
+  while (plan.length && g.time >= plan[0]) {
+    plan.shift();
+    const loose = [...g.pieces, ...g.drawn].filter((p) => p.body.isDynamic() && p.body.isActive());
+    const at = loose[Math.floor(rnd() * loose.length)]?.body.getPosition();
+    const from: Vec = at && rnd() < 0.8 ? [at.x + rnd() * 0.4 - 0.2, at.y + rnd() * 0.4 - 0.2] : [rnd() * 10, rnd() * 12];
+    const a = (Math.floor(rnd() * 24) * Math.PI) / 12;
+    const to: Vec = [from[0] + 1.6 * Math.cos(a), from[1] + 1.6 * Math.sin(a)];
+    const show = (p: Vec) => `[${p.map((v) => v.toFixed(2)).join(', ')}]`;
+    const when = g.time.toFixed(2);
+    if (g.gust(from, to)) gustsOf.get(g)!.push(`gust(${when}, ${show(from)}, ${show(to)})`);
+  }
+}
+
+/** Some loose thing that has moved goes back, at a random moment for each rewind the level has, or as many as `--rewinds` says. */
+const rewindPlans = new WeakMap<Game, number[]>();
+/** What was sent back, by the first shape of the attempt. */
+const sentBack = new Map<Vec[], string>();
+function randomRewind(g: Game, pts: Vec[]): void {
+  if (!g.rewinds) return;
+  if (!rewindPlans.has(g)) rewindPlans.set(g, Array.from({ length: Math.min(Number(flag('rewinds') ?? 9), g.rewinds.left) }, () => 1 + rnd() * (SECONDS - 4)).sort((a, b) => a - b));
+  const plan = rewindPlans.get(g)!;
+  while (plan.length && g.time >= plan[0]) {
+    plan.shift();
+    const all = [...g.rewinds.candidates()].filter((c) => g.rewinds!.then(c.body));
+    if (!all.length) continue;
+    const [x, y] = g.rewinds.spotOn(all[Math.floor(rnd() * all.length)]);
+    if (g.rewind([x, y])) sentBack.set(pts, `${sentBack.get(pts) ?? ''}  rewind(${g.time.toFixed(2)}, ${x.toFixed(2)}, ${y.toFixed(2)})`);
+  }
+}
+
 interface Tug {
   at: number;
   sling: number;
@@ -223,7 +310,7 @@ interface Later {
   ink: InkChoice;
   pts: Vec[];
 }
-const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; tugs: string[]; tips: string[]; cuts: string[]; hops: string[]; t: number }> = [];
+const wins: Array<{ pts: Vec[]; ink: InkChoice; pins: Vec[]; later: Later[]; rubs: number[]; tugs: string[]; tips: string[]; cuts: string[]; hops: string[]; gusts: string[]; t: number }> = [];
 let drawable = 0;
 for (let n = 0; n < tries; n++) {
   const g = new Game(level);
@@ -263,6 +350,7 @@ for (let n = 0; n < tries; n++) {
   const hopping = Array.from({ length: hopCount }, (_, i) => (i || shapeCount ? rnd() * 8 : 0)).sort((a, b) => a - b);
   const hops: string[] = [];
   if (hopping.length && g.status === 'ready') hops.push(randomHop(g), ...hopping.splice(0, 1).map(() => ''));
+  if (!shapeCount && g.gusts) randomGust(g);
   for (let i = 0; i < SECONDS * 60 && (g.status === 'running' || (pulls.length && g.status === 'ready')); i++) {
     // Nothing moves before something is let go, so there is nothing to wait for either.
     if (pulls.length && (g.time >= pulls[0].at || g.status === 'ready') && g.slings!.isCalm(pulls[0].sling)) {
@@ -288,9 +376,13 @@ for (let n = 0; n < tries; n++) {
     randomSwap(g);
     randomFrost(g);
     randomScares(g);
+    randomFlips(g, pts);
+    randomClone(g);
+    randomGust(g);
+    randomRewind(g, pts);
     g.step();
   }
-  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, tugs, tips, cuts, hops, t: g.time });
+  if (g.status === 'won' && (!process.argv.includes('--bonus') || g.bonusMet)) wins.push({ pts, ink, pins, later, rubs, tugs, tips, cuts, hops, gusts: gustsOf.get(g) ?? [], t: g.time });
   if ((level.pens?.length ?? 0) > 1) penned.set(pts, pens.join(', '));
 }
 wins.sort((a, b) => a.t - b.t);
@@ -304,6 +396,8 @@ for (const w of wins.slice(0, 8)) {
   const more = w.later.map((s) => `  then at ${s.at.toFixed(1)} ${name(s.ink)}${show(s.pts)}`).join('');
   const gone = w.rubs.map((at, i) => `  rub ${i} at ${at.toFixed(2)}`).join('');
   const flown = w.tugs.map((s) => `  pull ${s}`).join('');
-  console.log(`  t=${w.t.toFixed(2)}  ${shapeCount ? name(w.ink) + show(w.pts) : level.placing ? `from ${show(w.pts)}` : ''}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}${flown}${w.cuts.filter(Boolean).map((s) => `  ${s}`).join('')}${w.hops.filter(Boolean).map((s) => `  ${s}`).join('')}${w.tips.length ? `  tips ${w.tips.join(', ')}` : ''}`);
+  console.log(`  t=${w.t.toFixed(2)}  ${shapeCount ? name(w.ink) + show(w.pts) : level.placing ? `from ${show(w.pts)}` : ''}${w.pins.length ? `  pins ${show(w.pins)}` : ''}${more}${gone}${flown}${w.cuts.filter(Boolean).map((s) => `  ${s}`).join('')}${w.hops.filter(Boolean).map((s) => `  ${s}`).join('')}${w.gusts.map((s) => `  ${s}`).join('')}${w.tips.length ? `  tips ${w.tips.join(', ')}` : ''}`);
+  if (flipped.get(w.pts)?.length) console.log(`    ${flipped.get(w.pts)!.join('  ')}`);
+  if (sentBack.has(w.pts)) console.log(`  ${sentBack.get(w.pts)}`);
   if (penned.has(w.pts)) console.log(`    pens: ${penned.get(w.pts)}`);
 }

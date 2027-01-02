@@ -33,7 +33,7 @@ const WOBBLE = 0.6;
 export function paintYard(ctx: CanvasRenderingContext2D, game: Game, clock: number, pose: Pose): void {
   const yard = game.yard;
   if (!yard) return;
-  for (const w of yard.winds) if (!w.off) paintWind(ctx, w, clock);
+  for (const w of yard.winds) if (!w.off && !w.swiped) paintWind(ctx, w, clock);
   for (const pass of ['shadow', 'body'] as const) {
     for (const piece of game.pieces) {
       const fan = yard.winds.find((w) => w.body === piece.body);

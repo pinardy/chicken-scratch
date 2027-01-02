@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { POST } from '../game/scarecrows';
 import { sfx } from '../game/sound';
 import type { Vec } from '../game/types';
 import type { Attempt } from '../game/undo';
@@ -56,6 +57,10 @@ export function useScarecrow(game: Attempt, screen: Screen): HandTool {
     ...tool,
     tap,
     aim,
+    where: (at) => {
+      const { x, y, ok } = game.scarecrows!.spot(at);
+      return `${x.toFixed(1)} across, ${ok ? `standing ${Math.max(0, y - POST.h / 2).toFixed(1)} up` : 'no room for it there'}.`;
+    },
     note: 'Tap where the scarecrow is to stand.',
     told: total && (screen.status === 'ready' || screen.status === 'running') ? told : '',
     about: total

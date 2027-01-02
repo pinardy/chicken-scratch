@@ -85,6 +85,15 @@ import { PENS_LEVELS } from './chapters/pens';
 import { TRIPLETS_LEVELS } from './chapters/triplets';
 import { RIVAL_LEVELS } from './chapters/rival';
 import { CHUTE_LEVELS } from './chapters/chute';
+import { PORTAL_LEVELS } from './chapters/portal';
+import { CLAY_LEVELS } from './chapters/clay';
+import { MOTOR_LEVELS } from './chapters/motor';
+import { REWIND_LEVELS } from './chapters/rewind';
+import { GUST_LEVELS } from './chapters/gust';
+import { LEVER_LEVELS } from './chapters/lever';
+import { CLONE_LEVELS } from './chapters/clone';
+import { YOKE_LEVELS } from './chapters/yoke';
+import { TALENT_LEVELS } from './chapters/talent';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
 import { BARNYARD_LEVELS } from './chapters/barnyard';
@@ -738,6 +747,15 @@ export const LEVELS: LevelDef[] = [
   TRIPLETS_LEVELS,
   RIVAL_LEVELS,
   CHUTE_LEVELS,
+  PORTAL_LEVELS,
+  CLAY_LEVELS,
+  MOTOR_LEVELS,
+  REWIND_LEVELS,
+  GUST_LEVELS,
+  LEVER_LEVELS,
+  CLONE_LEVELS,
+  YOKE_LEVELS,
+  TALENT_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -838,6 +856,15 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'triplets', label: 'Triplets', blurb: 'One line, and it lands on every board at once. It has to solve them all.' },
   { id: 'rival', label: 'Rival rooster', blurb: 'He is after the corn as well. Get there first, or get in his way.' },
   { id: 'chute', label: 'Parachute', blurb: 'With a parachute she comes down slowly, and the wind takes her a long way.' },
+  { id: 'portal', label: 'Portals', blurb: 'Two lines that are one place. What goes into the first comes out of the second.' },
+  { id: 'clay', label: 'Clay', blurb: 'Soft at first, and it sags. Then it dries, and stays the way it is.' },
+  { id: 'motor', label: 'Motor ink', blurb: 'Whatever you draw with it turns, and keeps turning.' },
+  { id: 'rewind', label: 'Rewind', blurb: 'Send one thing three seconds back. Everything else carries on.' },
+  { id: 'gust', label: 'Gust', blurb: 'A swipe across the board, and the wind blows that way.' },
+  { id: 'lever', label: 'Levers', blurb: 'A tap on the lever, and the gates, belts and fans it is tied to change over.' },
+  { id: 'clone', label: 'Double', blurb: 'Tap a bale, a weight or your own line, and there are two of it.' },
+  { id: 'yoke', label: 'Yoked hens', blurb: 'Two hens on one string. Where one goes, the other has to follow.' },
+  { id: 'talent', label: 'Talents', blurb: 'A heavy hen, a feather of a hen, and one that sticks to everything.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

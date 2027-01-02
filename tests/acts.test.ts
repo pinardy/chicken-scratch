@@ -4,7 +4,7 @@ import { planOf, todo } from '../src/game/hints';
 import { alike, marksOf } from '../src/game/marks';
 import { Playback } from '../src/game/playback';
 import { pack, unpack } from '../src/game/race/pack';
-import { cut, frost, hop, place, scare, swap, whistle } from '../src/game/solutions/shapes';
+import { clone, cut, flip, frost, gust, hop, place, rewind, scare, swap, whistle } from '../src/game/solutions/shapes';
 import type { LevelDef, Vec } from '../src/game/types';
 import { Attempt, Rewinder, lastInput } from '../src/game/undo';
 import { act } from './replay';
@@ -284,6 +284,125 @@ describe('hops, swaps, frosts and scarecrows', () => {
     run(g, 30);
     g.swap(B, A);
     expect(todo(plan, g)).toEqual({ type: 'frost', at: 4, due: 90 });
+  });
+});
+
+describe('rewinds, gusts, doubles and levers', () => {
+  beforeEach(() => {
+    vi.spyOn(Game.prototype, 'rewind').mockImplementation(note('rewind'));
+    vi.spyOn(Game.prototype, 'gust').mockImplementation(note('gust'));
+    vi.spyOn(Game.prototype, 'clone').mockImplementation(note('clone'));
+    vi.spyOn(Game.prototype, 'flip').mockImplementation(note('flip'));
+  });
+  const [A, B]: Vec[] = [[5, 6], [2, 1]];
+
+  /** Everything once: a lever before the start, a line, a rewind, a gust and a double. */
+  function moved(): Attempt {
+    const g = new Attempt(yard);
+    g.flip([7, 1]);
+    g.drawShape([[1, 1], [2, 1]]);
+    run(g, 10);
+    g.rewind(A);
+    run(g, 10);
+    g.gust(A, B);
+    run(g, 10);
+    g.clone([4, 0.5]);
+    return g;
+  }
+
+  it('are recorded with their moment, and not if nothing came of them', () => {
+    const g = moved();
+    expect(g.inputs.map((i) => [i.type, i.step])).toEqual([['flip', 0], ['shape', 0], ['rewind', 10], ['gust', 20], ['clone', 30]]);
+    expect(g.inputs[0]).toMatchObject({ at: [7, 1] });
+    expect(g.inputs[2]).toMatchObject({ at: A });
+    expect(g.inputs[3]).toMatchObject({ at: A, to: B });
+    expect(g.inputs[4]).toMatchObject({ at: [4, 0.5] });
+    vi.restoreAllMocks();
+    const none = new Attempt(yard);
+    expect([none.rewind(A), none.gust(A, B), none.clone(A), none.flip(A)]).toEqual([false, false, false, false]);
+    expect(none.inputs).toEqual([]);
+  });
+
+  it('can be taken back one by one, and what came before is done again', () => {
+    let g = moved();
+    for (const [what, left] of [['clone', 4], ['gust', 3], ['rewind', 2], ['shape', 1], ['flip', 0]] as const) {
+      expect(lastInput(g)).toBe(what);
+      g = undo(g);
+      expect(g.inputs).toHaveLength(left);
+      expect(doneBy(g)).toHaveLength(g.inputs.filter((i) => i.type !== 'shape').length);
+    }
+    expect(lastInput(g)).toBeNull();
+  });
+
+  it('set a board going again that is held still', () => {
+    for (const doIt of [(g: Attempt) => g.rewind(A), (g: Attempt) => g.gust(A, B), (g: Attempt) => g.clone(A), (g: Attempt) => g.flip(A)]) {
+      const g = moved();
+      g.waiting = true;
+      doIt(g);
+      expect(g.waiting).toBe(false);
+    }
+  });
+
+  it('are done again in a replay, which nobody can meddle with', () => {
+    const g = moved();
+    for (let i = 0; i < 600 && g.status !== 'won'; i++) g.step();
+    expect(g.status).toBe('won');
+    const told: string[] = [];
+    const again = new Playback(g, (what) => told.push(what));
+    for (let i = 0; i < 1200 && again.status !== 'won'; i++) again.step();
+    expect([again.rewind(), again.gust(), again.clone(), again.flip()]).toEqual([false, false, false, false]);
+    expect(again.steps).toBe(g.steps);
+    expect(again.inputs).toEqual(g.inputs);
+    expect(told).toEqual(['flip', 'shape', 'rewind', 'gust', 'clone']);
+    expect(doneBy(again)).toEqual(doneBy(g));
+  });
+
+  it('can be written down and read back', () => {
+    const g = moved();
+    for (const way of ['fine', 'true', 'whole'] as const) {
+      const packed = JSON.parse(JSON.stringify(pack(g.inputs, g.inks, way))) as unknown[][];
+      expect(packed.map(([kind]) => kind)).toEqual(['y', 's', 'b', 'u', 'd']);
+      const back = unpack(packed, g.inks)!;
+      for (const i of [0, 2, 3, 4]) expect(back[i]).toEqual(g.inputs[i]);
+    }
+    // What makes no sense is not read.
+    for (const bad of [['b', 1, 0, 1], ['u', 1, 0, 1, 2, 3], ['d', 1, 0, 'x', 2], ['y', 1, 0]]) expect(unpack([bad], g.inks), String(bad)).toBeNull();
+  });
+
+  it('can be scripted, and are left out of the count of shapes', () => {
+    const g = new Attempt(yard);
+    for (const line of [flip(0, 7, 1), { at: 0, points: [[1, 1], [2, 1]] as Vec[] }, rewind(0.1, ...A), gust(0.2, A, B), clone(0.3, 4, 0.5)]) {
+      run(g, Math.round(line.at * 60) - g.steps);
+      expect(act(g, line)).toBe(true);
+    }
+    expect(g.inputs.map((i) => [i.type, i.step])).toEqual([['flip', 0], ['shape', 0], ['rewind', 6], ['gust', 12], ['clone', 18]]);
+    expect(g.shapes).toHaveLength(1);
+  });
+
+  it('leave marks that can be told apart', () => {
+    const marks = marksOf(moved());
+    expect(marks).toMatchObject([{ flip: [7, 1] }, { ink: 'normal' }, { rewind: A }, { gust: { at: A, to: B } }, { clone: [4, 0.5] }]);
+    marks.forEach((a, i) => marks.forEach((b, k) => expect(alike(a, b), `${i} ${k}`).toBe(i === k)));
+    expect(alike(marks[2], { ...marks[2], rewind: [A[0] + 3, A[1]] })).toBe(false);
+    // How long a swipe is makes no difference, and which way it goes does.
+    expect(alike(marks[3], { ...marks[3], gust: { at: A, to: [A[0] + 2 * (B[0] - A[0]), A[1] + 2 * (B[1] - A[1])] } })).toBe(true);
+    expect(alike(marks[3], { ...marks[3], gust: { at: A, to: [A[0] - (B[0] - A[0]), A[1] - (B[1] - A[1])] } })).toBe(false);
+  });
+
+  it('come up in hints, in their order and at their moment', () => {
+    const plan = planOf(yard, [flip(0, 7, 1), { at: 0, points: [[1, 1], [2, 1]] }, rewind(0.5, ...A), gust(1, A, B), clone(1.5, 4, 0.5)]);
+    const g = new Attempt(yard);
+    expect(todo(plan, g)).toMatchObject({ type: 'flip', at: 0 });
+    g.flip([7, 1]);
+    expect(todo(plan, g)).toMatchObject({ type: 'draw', at: 1 });
+    g.drawShape([[1, 1], [2, 1]]);
+    expect(todo(plan, g)).toEqual({ type: 'rewind', at: 2, due: 30 });
+    run(g, 30);
+    g.rewind(A);
+    expect(todo(plan, g)).toEqual({ type: 'gust', at: 3, due: 60 });
+    run(g, 30);
+    g.gust(A, B);
+    expect(todo(plan, g)).toEqual({ type: 'clone', at: 4, due: 90 });
   });
 });
 

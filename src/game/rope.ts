@@ -1,5 +1,6 @@
 import { AABB, PolygonShape, RevoluteJoint, Vec2 } from 'planck';
 import type { Body, CircleShape, Fixture, Joint, World } from 'planck';
+import { bond, type Wet } from './clay';
 import { DRAWN, LIGHT, LIVELY, bandLink, string, twangOf, Stretch, type Band } from './elastic';
 import type { Pose } from './engine';
 import { dist, lerp, nearestOnPath, pathLength } from './geometry';
@@ -51,6 +52,8 @@ const REST_DRIFT = 0.015;
 const REST_TIME = 1.5;
 
 export const SUBSTEPS = 3;
+/** Where clay is the only ink that makes chains: nothing hangs on those for long. */
+export const CLAY_SUBSTEPS = 2;
 /** Fixtures with the same negative group never collide. */
 const ROPE_GROUP = -1;
 
@@ -77,6 +80,8 @@ export interface Rope {
   idle: { time: number; from: Map<Body, Vec> };
   /** Set if it is not rope but elastic. */
   band?: Band;
+  /** Set if it is not rope but clay that is still soft. */
+  clay?: Wet;
 }
 
 export class Ropes {
@@ -90,12 +95,16 @@ export class Ropes {
   /** Set while a line was begun on a piece and hasn't left it yet: which piece, and where the pointer is. */
   private inside: { body: Body; at: Vec } | null = null;
   private readonly links = new Set<Body>();
+  /** Every line of soft clay has a group of its own: it bumps into all but itself. */
+  private group = ROPE_GROUP;
 
   constructor(
     private readonly world: World,
     /** Not everything holds a knot: chicken wire keeps them out, and the fox won't stand for one. */
     private readonly holds: (body: Body, at: Vec) => boolean,
     private readonly clear: (at: Vec) => boolean,
+    /** How many rounds a step takes here. */
+    readonly rounds = SUBSTEPS,
   ) {}
 
   // -------------------------------------------------------------- drawing
@@ -223,14 +232,17 @@ export class Ropes {
    * Turn the finished line into a rope, or into elastic that is stretched so many times its length. Weight is that of the line, however it is
    * cut up into links.
    */
-  make(line: Vec[], half: number, mat: { friction: number; restitution: number }, stretch = 0): Rope {
+  make(line: Vec[], half: number, mat: { friction: number; restitution: number }, stretch = 0, soft = false): Rope {
     // A rubber band that is put down again (free play) stays one, whatever it lies next to by now.
     const again = stretch > 0 && stretch !== DRAWN && dist(line[0], line[line.length - 1]) === 0;
-    const ties = again ? ([null, null] as Rope['ties']) : this.ties(line);
+    const ties = again || soft ? ([null, null] as Rope['ties']) : this.ties(line);
     const band: Band | undefined = stretch ? { ring: again || meets(line, ties), peak: stretch } : undefined;
+    const clay: Wet | undefined = soft ? { dry: 0, ring: meets(line, ties) } : undefined;
+    const give = soft ? 1 : GIVE;
+    const group = soft ? --this.group : ROPE_GROUP;
     this.cancel();
     const path = [...line];
-    if (band?.ring) path.push(line[0]);
+    if (band?.ring || clay?.ring) path.push(line[0]);
     if (ties[0]) path.unshift(worldOf(ties[0]));
     if (ties[1]) path.push(worldOf(ties[1]));
     const length = pathLength(path);
@@ -251,15 +263,15 @@ export class Ropes {
         linearDamping: LINK_DAMPING * paceIn(this.world),
         angularDamping: LINK_SPIN_DAMPING * paceIn(this.world),
       });
-      const slack: Vec = [(p[0] - c[0]) * GIVE, (p[1] - c[1]) * GIVE];
-      const end: Vec = [(q[0] - c[0]) * GIVE, (q[1] - c[1]) * GIVE];
+      const slack: Vec = [(p[0] - c[0]) * give, (p[1] - c[1]) * give];
+      const end: Vec = [(q[0] - c[0]) * give, (q[1] - c[1]) * give];
       const { a, b, from, to } = band ? bandLink(p, q, stretch, i === 0 && !band.ring, i === n - 1 && !band.ring) : { a: slack, b: end, from: slack, to: end };
       const f = body.createFixture({
         shape: capsule(from, to, half),
         density: 1,
         ...mat,
         // One fixture each, and rope never bumps into rope: that would only make tangles, and slow ones.
-        filterGroupIndex: ROPE_GROUP,
+        filterGroupIndex: group,
       });
       // The rounded ends overlap, so weigh each link by its length instead.
       f.setDensity((density * dist(p, q) * 2 * half) / body.getMass());
@@ -267,7 +279,7 @@ export class Ropes {
       this.links.add(body);
       return { body, a, b, prev: { x: c[0], y: c[1], a: 0 } };
     });
-    const rope: Rope = { links, ties, idle: { time: 0, from: new Map() }, ...(band && { band }) };
+    const rope: Rope = { links, ties, idle: { time: 0, from: new Map() }, ...(band && { band }), ...(clay && { clay }) };
     this.join(rope);
     for (const t of ties) t?.body.setAwake(true);
     this.ropes.push(rope);
@@ -281,6 +293,7 @@ export class Ropes {
   copy(from: Rope, twin: (body: Body, at: Vec) => Body | undefined): Rope {
     const links = from.links.map((l): RopeLink => {
       const body = copyBody(this.world, l.body);
+      this.group = Math.min(this.group, body.getFixtureList()!.getFilterGroupIndex());
       this.links.add(body);
       return { body, a: l.a, b: l.b, prev: { ...l.prev, a: l.prev.a + body.getAngle() - l.body.getAngle() } };
     });
@@ -288,7 +301,7 @@ export class Ropes {
       const body = t && twin(t.body, t.local);
       return body ? { body, local: t.local } : null;
     });
-    const rope: Rope = { links, ties: [head, tail], idle: { time: 0, from: new Map() }, ...(from.band && { band: { ...from.band } }) };
+    const rope: Rope = { links, ties: [head, tail], idle: { time: 0, from: new Map() }, ...(from.band && { band: { ...from.band } }), ...(from.clay && { clay: { ...from.clay } }) };
     this.join(rope);
     this.ropes.push(rope);
     return rope;
@@ -296,6 +309,7 @@ export class Ropes {
 
   private join(rope: Rope): void {
     if (rope.band) return string(this.world, rope);
+    if (rope.clay) return bond(this.world, rope);
     const { links, ties } = rope;
     const n = links.length;
     const hinge = (a: Tie, b: Tie) =>
@@ -326,23 +340,24 @@ export class Ropes {
   step(dt: number): void {
     // Wind and water push for the whole of it.
     this.world.setAutoClearForces(false);
-    for (let i = 0; i < SUBSTEPS; i++) this.world.step(dt / SUBSTEPS, 10, 4);
+    for (let i = 0; i < this.rounds; i++) this.world.step(dt / this.rounds, 10, 4);
     this.world.clearForces();
   }
 
   /** Ahead of a physics step. */
   before(dt: number, clump?: (body: Body) => Body[] | null): void {
-    for (const { links, band } of this.ropes) {
+    for (const { links, band, clay } of this.ropes) {
       for (const l of links) {
         const { x, y } = l.body.getPosition();
         l.prev.x = x;
         l.prev.y = y;
         l.prev.a = l.body.getAngle();
-        if (l.body.isAwake()) this.calm(l.body, band && LIVELY);
+        if (!clay && l.body.isAwake()) this.calm(l.body, band && LIVELY);
       }
     }
     const calmed = new Set<Body>();
     for (const rope of this.ropes) {
+      if (rope.clay) continue;
       const twang = rope.band ? twangOf(rope, dt) : 0;
       if (twang) [this.twang, this.count.twangs] = [twang, this.count.twangs + 1];
       if (!rope.links.some((l) => l.body.isAwake())) continue;
@@ -412,6 +427,12 @@ export class Ropes {
     body.applyTorque(-spin * pace * (still + SPIN_DRAG) * body.getInertia(), false);
   }
 
+  /** It is a chain no more: clay that has dried (clay.ts). */
+  drop(rope: Rope): void {
+    this.ropes.splice(this.ropes.indexOf(rope), 1);
+    for (const l of rope.links) this.links.delete(l.body);
+  }
+
   /** One link has burnt away (fire.ts). What is left of the rope on either side is a rope of its own from now on. */
   cut(rope: Rope, link: Body): Rope[] {
     const i = rope.links.findIndex((l) => l.body === link);
@@ -438,13 +459,13 @@ export class Ropes {
       break;
     }
     for (const body of [a, b]) body?.setAwake(true);
-    if (rope.band?.ring) return this.unring(rope, i, 0);
+    if (rope.band?.ring || rope.clay?.ring) return this.unring(rope, i, 0);
     if (i === 0 || i === links.length) {
       ties[i ? 1 : 0] = null;
       return [rope];
     }
     const idle = () => ({ time: 0, from: new Map() });
-    const band = () => rope.band && { band: { ...rope.band } };
+    const band = () => ({ ...(rope.band && { band: { ...rope.band } }), ...(rope.clay && { clay: { ...rope.clay } }) });
     const halves: Rope[] = [
       { links: links.slice(0, i), ties: [ties[0], null], idle: idle(), ...band() },
       { links: links.slice(i), ties: [null, ties[1]], idle: idle(), ...band() },
@@ -456,7 +477,7 @@ export class Ropes {
   /** A rubber band has come apart ahead of link `i`, and has lost that many links there. What is left has two ends, and begins behind the gap. */
   private unring(rope: Rope, i: number, lost: number): Rope[] {
     const links = [...rope.links.slice(i + lost), ...rope.links.slice(0, i)];
-    const left: Rope[] = links.length ? [{ links, ties: [null, null], idle: { time: 0, from: new Map() }, band: { ...rope.band!, ring: false } }] : [];
+    const left: Rope[] = links.length ? [{ links, ties: [null, null], idle: { time: 0, from: new Map() }, ...(rope.band && { band: { ...rope.band, ring: false } }), ...(rope.clay && { clay: { ...rope.clay, ring: false } }) }] : [];
     this.ropes.splice(this.ropes.indexOf(rope), 1, ...left);
     for (const l of rope.links.slice(i, i + lost)) this.links.delete(l.body);
     return left;

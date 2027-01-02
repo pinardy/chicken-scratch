@@ -41,6 +41,8 @@ const GATE_PULL = 4.5;
 /** A gate stops this far from what is in its way (m), and needs this much room before it goes on. */
 const CLEAR = 0.02;
 const CLEAR_AGAIN = 0.06;
+/** A gate that is moved all at once looks for what is in its way every so many metres. */
+const CHECK = 0.1;
 /** Something is in the way if the gate would push it more than about 15 degrees off to the side. */
 const IN_THE_WAY = 0.25;
 /** Going up at least this steeply, a gate lifts what is on top of it. */
@@ -85,6 +87,8 @@ export interface Gate {
   off?: boolean;
   /** A hub winds it up (gears.ts): how far it has come by that, in metres. */
   wound?: number;
+  /** Its lever is over (levers.ts): then it is open when it would be shut, and the other way round. */
+  flipped?: boolean;
 }
 
 /** All that is stuck together with a body, itself included. Null if some of that can't move. */
@@ -178,12 +182,29 @@ export class Gates {
       b.gauge = Math.abs(full - b.gauge) < 0.004 ? full : b.gauge + ((full - b.gauge) * dt) / GAUGE_TIME;
     }
     for (const g of this.gates) {
-      const open = isPowered(g) || g.buttons.some((b) => b.down);
+      const open = isOpened(g);
       if (open === g.open) continue;
       g.open = open;
       g.waiting = false;
       this.count[open ? 'open' : 'close']++;
     }
+  }
+
+  /** Before anything moves, a gate whose lever was flipped is at its other end at once. Not if somebody is on it or in its way, or something is tied to it: that one goes when it all starts. */
+  jump(g: Gate, piece: { prev: { x: number; y: number } }): void {
+    const open = isOpened(g);
+    if (open === g.open || g.body.getJointList()) return;
+    const way = open ? 1 : -1;
+    const loose = (dir: Vec, room: number) => [...this.inTheWay(g.body, dir, room)].some((b) => b.isDynamic() || this.foxes.has(b));
+    for (let far = Math.min(CHECK, g.length); ; far = Math.min(far + CHECK, g.length)) {
+      if (loose([g.dir[0] * way, g.dir[1] * way], far)) return;
+      if (far === g.length) break;
+    }
+    if (loose([0, 1], CLEAR_AGAIN) || loose([0, -1], CLEAR_AGAIN)) return;
+    g.open = open;
+    g.out = goalOf(g);
+    [piece.prev.x, piece.prev.y] = this.placeOf(g);
+    g.body.setPosition(new Vec2(piece.prev.x, piece.prev.y));
   }
 
   // -------------------------------------------------------------- buttons
@@ -320,6 +341,9 @@ const goalOf = (g: Gate): number => (g.open ? g.length : (g.wound ?? 0));
 
 /** Held open by power, whatever its buttons say. */
 const isPowered = (g: Gate): boolean => Boolean(g.def.wired) && !g.off;
+
+/** Whether it should be open, going by its buttons, its power and its lever. */
+const isOpened = (g: Gate): boolean => (isPowered(g) || g.buttons.some((b) => b.down)) !== Boolean(g.flipped);
 
 const fullness = (b: Button): number => (b.down ? 1 : Math.min(1, b.weight / b.load));
 

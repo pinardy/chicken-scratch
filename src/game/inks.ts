@@ -64,6 +64,15 @@ const INKS: Record<InkId, InkPhysics & { label: string; blurb: string }> = {
 
   // How it grows is in sprout.ts.
   sprout: { label: 'Growing ink', blurb: 'keeps growing the way you drew it', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
+
+  // What goes in where and comes out where is in portals.ts.
+  portal: { label: 'Portal ink', blurb: 'in at one line, out at its partner', friction: 0.5, restitution: 0.05, gravityScale: 1, damping: 0 },
+
+  // How it sags and dries is in clay.ts.
+  clay: { label: 'Clay ink', blurb: 'sags while it is soft, then dries hard', friction: 0.6, restitution: 0, gravityScale: 1, damping: 0 },
+
+  // How it turns is in motorInk.ts.
+  motor: { label: 'Motor ink', blurb: 'turns the way you draw it', friction: 0.9, restitution: 0.05, gravityScale: 1, damping: 0 },
 };
 
 /** Every ink a player can be handed. The normal kind only needs a name where there are others to tell it from. */
@@ -77,6 +86,8 @@ export const INK_IDS = Object.keys(INK_CHOICES) as InkChoice[];
 
 /** The inks whose lines are chains of links that tie on: rope, and elastic. */
 export const isRope = (ink?: InkChoice): boolean => ink === 'rope' || ink === 'elastic';
+/** The inks whose lines are chains of links at first, or for good, and take three rounds to a step: those, and clay. */
+export const isChain = (ink?: InkChoice): boolean => isRope(ink) || ink === 'clay';
 
 /**
  * How springy a new contact is, where bouncy ink makes that differ from the bouncier of the two surfaces.

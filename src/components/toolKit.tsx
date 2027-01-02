@@ -3,16 +3,17 @@ import type { Overlay } from '../game/render/theme';
 import type { Status, Vec } from '../game/types';
 import type { Attempt } from '../game/undo';
 import { inDialog } from './FastForward';
+import type { Choice } from './pickByKeys';
 
 /*
- * What the tools that are taken in hand and then used with a tap on the board have in common: the hop, the swap, frost and the scarecrow.
- * Each is a hook in a file of its own (Hop.tsx, Swap.tsx, Frost.tsx, Scarecrow.tsx) that gives back a `HandTool`, and tools.tsx has the
- * list of them. The game screen knows the list only: the button among the readouts, the key, the note over the board while it is in hand,
+ * What the tools that are taken in hand and then used with a tap on the board have in common: the hop, the swap, frost, the scarecrow, the
+ * rewind, the gust, the lever and the double. Each is a hook in a file of its own (Hop.tsx and so on) that gives back a `HandTool`, and
+ * tools.tsx has the list of them. The game screen knows the list only: the button among the readouts, the key, the note over the board while it is in hand,
  * Esc, and the tap all come from here. The eraser, the knife and the whistle are older than this and have their own ways; whatever is
  * taken in hand puts the others away, both ways round.
  */
 
-export type ToolId = 'hop' | 'swap' | 'frost' | 'scarecrow';
+export type ToolId = 'hop' | 'swap' | 'frost' | 'scarecrow' | 'rewind' | 'gust' | 'lever' | 'clone';
 
 /** Which of these tools is in hand, if any. */
 export interface Hand {
@@ -36,7 +37,7 @@ export interface HandTool {
   id: ToolId;
   /** On its button. */
   name: string;
-  /** How many the level has, and how many are left. A tool of which the level has none is not shown at all. */
+  /** How many the level has, and how many are left: Infinity for as many as you like. A tool of which the level has none is not shown at all. */
   total: number;
   left: number;
   /** Whether it can be taken in hand right now. */
@@ -49,6 +50,20 @@ export interface HandTool {
    */
   tap: (at: Vec) => void;
   aim?: (at: Vec | null) => void;
+  /**
+   * For a tool that is used with a swipe: from where the finger came down to where it was lifted. `swiping` is told of it on the way, to
+   * show what would come of it (and null when it is gone). A press that goes nowhere is a `tap`, which can say what to do.
+   */
+  swipe?: (from: Vec, to: Vec) => void;
+  swiping?: (swipe: { from: Vec; to: Vec } | null) => void;
+  /**
+   * For the keyboard (pickByKeys.ts): everything a tap could be meant for right now. The arrow keys go from one to the next, and Enter is a tap
+   * on it. A tool that has `aim` and not this is moved over the board by the arrows, and `where` says for a screen reader what is to be seen there.
+   */
+  choices?: () => Choice[];
+  where?: (at: Vec) => string;
+  /** A tool that sees to the arrow keys itself: what they do, to go after "The arrow keys". */
+  keys?: string;
   /** For taps that need no tool in hand, as the whistle has them: put round what the pointer does on the board while nothing is in hand. */
   around?: <T extends Pointers>(draw: T, onStart: () => void) => T;
   /** Over the board while it is in hand. */
@@ -101,6 +116,7 @@ interface StatProps {
 
 /** Among the readouts under the board, and built like the eraser's: how many are left. All of it is the button that takes the tool in hand. */
 export function ToolStat({ tool: { id, name, total, left, usable, on, toggle }, keyName, how, icon, row = 2 }: StatProps) {
+  const count = left === Infinity ? 'no limit' : `${left} left`;
   return (
     <div className={`stat-pins stat-eraser stat-${id}${on ? ' stat-eraser-on' : ''}`}>
       <dt>{name}</dt>
@@ -109,14 +125,14 @@ export function ToolStat({ tool: { id, name, total, left, usable, on, toggle }, 
           aria-pressed={on}
           // Not `disabled`, which would drop the keyboard focus on the way to the first shape.
           aria-disabled={!usable}
-          aria-label={`${name}, ${left} left`}
+          aria-label={`${name}, ${count}`}
           title={`${name} (${keyName}). ${how}`}
           onClick={toggle}
         >
           {total <= row ? Array.from({ length: total }, (_, i) => <span key={i}>{icon(i < left)}</span>) : icon(left > 0)}
         </button>
       </dd>
-      <dd className="par">{left} left</dd>
+      <dd className="par">{count}</dd>
     </div>
   );
 }

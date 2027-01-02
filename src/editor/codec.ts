@@ -1,4 +1,5 @@
 import { PEN_IDS } from '../game/nibs';
+import { TALENTS } from '../game/talents';
 import { DRAWN, ROW, type Boundary, type Cond, type InkChoice, type InkId, type LevelDef, type PieceDef, type Rect, type Season, type ShapeDef, type Skin, type StampId, type Vec, type ZoneDef } from '../game/types';
 import { defaultGoal, defaultLost } from './goals';
 import { NUM, type Num } from './limits';
@@ -31,7 +32,7 @@ const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
 
 const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11, dog: 12, sheep: 13, tractor: 14 });
 const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8, kernel: 9, domino: 10 });
-const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8, glider: 9, echo: 10, magnet: 11, sprout: 12 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8, glider: 9, echo: 10, magnet: 11, sprout: 12, portal: 13, clay: 14, motor: 15 });
 /** "Not" has no number: it is a flag on the others. */
 const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18, balanced: 19, bloomed: 20, woken: 21, dyed: 22, toppled: 23, filled: 24, unlocked: 25 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
@@ -299,8 +300,8 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
 }
 
 /**
- * The second set of flags of a piece. New fields go at the end of this one. The reader takes numbers of up to 49 bits, so there is room
- * for 49 of them, and 46 are taken. Keep the last place for a third set, to be begun the way this one is.
+ * The second set of flags of a piece. The reader takes numbers of up to 49 bits, so there is room for 49 of them. The third set is
+ * the 47th: new fields go at the end of that one, and the two places left here stay free.
  */
 const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown, write: () => void]> => [
   [p.battery, () => {}],
@@ -429,6 +430,28 @@ const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown,
   ],
   [p.chute, () => {}],
   [p.scarecrow, () => w.num(p.scarecrow!, NUM.scarecrowReach)],
+  [third(w, p, all).some(([there]) => there), () => w.optional(third(w, p, all))],
+];
+
+/** The third set. New fields go at the end of this one. 3 of its 49 places are taken: keep the last for a fourth set, to be begun the way this one is. */
+const third = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown, write: () => void]> => [
+  [
+    p.lever,
+    () => {
+      w.uint(p.lever!.to.length);
+      // Odd for what stands still until the lever is flipped.
+      for (const id of p.lever!.to) w.uint(2 * all.findIndex((g) => g.id === id) + Number(Boolean(p.lever!.off?.includes(id))));
+    },
+  ],
+  [
+    p.yoke,
+    () => {
+      w.uint(all.findIndex((g) => g.id === p.yoke!.to));
+      w.num(p.yoke!.length, NUM.yokeLength);
+      w.uint(p.yoke!.over ? 1 : 0);
+    },
+  ],
+  [p.talent, () => w.uint(TALENTS.indexOf(p.talent!))],
 ];
 
 function writeVec(w: Writer, [x, y]: Vec): void {
@@ -584,6 +607,11 @@ export function encodeLevel(level: LevelDef): string {
     [level.pens?.length, () => each(level.pens!, (pen) => w.uint(PEN_IDS.indexOf(pen)))],
     // Two boards or three, and two more for one above the other.
     [level.panels, () => w.uint(level.panels!.n - 2 + (level.panels!.stacked ? 2 : 0))],
+    // 40 of the 49 places are taken. The last is for a second set, as pieces have one.
+    [level.rewinds, () => w.num(level.rewinds!, NUM.rewinds)],
+    [level.gusts, () => w.num(level.gusts!, NUM.gusts)],
+    [level.clones, () => w.num(level.clones!, NUM.clones)],
+    [level.flips, () => w.num(level.flips!, NUM.flips)],
   ]);
   return seal(w.bytes);
 }
@@ -738,6 +766,16 @@ function readPiece(r: Reader, i: number): PieceDef {
         () => (p.rival = { speed: r.num(NUM.rivalSpeed), to: pieceId(r.uint()) }),
         () => (p.chute = true),
         () => (p.scarecrow = r.num(NUM.scarecrowReach)),
+        () =>
+          r.optional([
+            () => {
+              const ends = r.many(() => r.uint());
+              const off = ends.filter((n) => n % 2).map((n) => pieceId((n - 1) / 2));
+              p.lever = { to: ends.map((n) => pieceId(Math.floor(n / 2))), ...(off.length ? { off } : {}) };
+            },
+            () => (p.yoke = { to: pieceId(r.uint()), length: r.num(NUM.yokeLength), ...(r.uint() && { over: true }) }),
+            () => (p.talent = r.pick([...TALENTS])),
+          ]),
       ]),
   ]);
   return p;
@@ -870,6 +908,10 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
       const [n, stacked] = r.pick<[2 | 3, boolean]>([[2, false], [3, false], [2, true], [3, true]]);
       level.panels = { n, ...(stacked && { stacked }) };
     },
+    () => (level.rewinds = r.num(NUM.rewinds)),
+    () => (level.gusts = r.num(NUM.gusts)),
+    () => (level.clones = r.num(NUM.clones)),
+    () => (level.flips = r.num(NUM.flips)),
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };
