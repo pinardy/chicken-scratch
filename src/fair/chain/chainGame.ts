@@ -66,12 +66,12 @@ export class ChainGame extends Attempt {
     const met = yard?.caught && this.pieces.find((p) => p.def === yard.caught)?.body;
     if (yard) yard.caught = null;
     const singed = this.fires?.carryOn();
-    if (met) this.hop(met);
-    if (singed && this.hop(singed)) this.fires!.singe(singed);
+    if (met) this.hopUp(met);
+    if (singed && this.hopUp(singed)) this.fires!.singe(singed);
   }
 
   /** Off she goes, away from the nearer wall. */
-  private hop(bird: Body): boolean {
+  private hopUp(bird: Body): boolean {
     if (!bird.isDynamic() || this.steps - (this.hopped.get(bird) ?? -Infinity) < HOPS) return false;
     this.hopped.set(bird, this.steps);
     const v = bird.getLinearVelocity();

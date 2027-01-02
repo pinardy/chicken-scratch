@@ -1,0 +1,30 @@
+/* --------------------------------------------------------------- frost */
+
+/* The readout is that of the eraser: a button all over. Frosts still to come are pale ice, used ones are outlines. */
+.flake {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flake-left {
+  stroke: var(--ink);
+}
+
+.flake-left .flake-ice {
+  fill: #a9e4fa;
+}
+
+.stat-eraser-on .flake {
+  stroke: rgba(43, 26, 18, 0.45);
+}
+
+.stat-eraser-on .flake-left {
+  stroke: var(--dark);
+}
+
+.play-frost .board-live {
+  cursor: pointer;
+}

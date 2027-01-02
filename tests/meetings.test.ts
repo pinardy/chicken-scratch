@@ -796,3 +796,136 @@ describe('sleepwalkers, echoes, knives, bellows, drops and lines that are there 
     expect(xOf(g)).toBeCloseTo(5, 2);
   });
 });
+
+describe('hops, swaps, frost, scarecrows, the new inks, pens, boards, roosters and parachutes', () => {
+  const bale = (x: number, y: number): PieceDef => ({ id: 'bale', shape: { kind: 'box', w: 1, h: 1 }, x, y, skin: 'hay', density: 0.3 });
+  const bank = (x: number, w: number, h: number): PieceDef => ({ id: `bank${x}`, shape: { kind: 'box', w, h }, x, y: h / 2, fixed: true });
+  const at = (g: Game, id = 'hen'): [number, number] => [g.body(id)!.getPosition().x, g.body(id)!.getPosition().y];
+  const go = (g: Game, seconds: number) => { for (let i = 0; i < seconds * 60; i++) g.step(); return g; };
+  const start = (g: Game) => expect(g.drawShape([[0.3, 9.5], [0.5, 9.5]])).toBe(true);
+
+  it('lets nothing change places with what is frozen in, and uses no swap up for trying', () => {
+    const g = board([bank(1.5, 3, 2), hen(1.5, 2.45), bale(6, 1.2)], { water: [{ x: 3, y: 0, w: 7, h: 1.5 }], frosts: 1, swaps: 1 });
+    start(g);
+    go(g, 2);
+    expect(g.frost([6, 1])).toBe(true);
+    go(g, 0.5);
+    const before = [at(g), at(g, 'bale')];
+    expect(g.swap(before[0], before[1])).toBe(false);
+    expect(g.swaps!.count.swapped).toBe(0);
+    // Once the pond has thawed, the two go.
+    go(g, 5);
+    expect(g.swap(at(g), at(g, 'bale'))).toBe(true);
+  });
+
+  it('has a hen hop from the ice, and not while she is frozen in', () => {
+    const skater = board([bank(1.5, 3, 2), hen(1.5, 2.45)], { water: [{ x: 3, y: 0, w: 7, h: 1.9 }], frosts: 1, hops: 3 });
+    expect(skater.frost([6, 1])).toBe(true);
+    go(skater, 0.3);
+    skater.body('hen')!.setLinearVelocity({ x: 3, y: 0 });
+    go(skater, 0.8);
+    expect(at(skater)[0]).toBeGreaterThan(3);
+    expect(skater.hop(at(skater))).toBe(true);
+    go(skater, 0.3);
+    expect(at(skater)[1]).toBeGreaterThan(3.2);
+
+    const stuck = board([hen(6, 3)], { water: [{ x: 3, y: 0, w: 7, h: 1.9 }], frosts: 1, hops: 3 });
+    start(stuck);
+    go(stuck, 0.75);
+    expect(stuck.frost([6, 1])).toBe(true);
+    go(stuck, 0.5);
+    const held = at(stuck);
+    expect(stuck.hop(held)).toBe(false);
+    expect(stuck.hops!.left).toBe(3);
+    expect(at(go(stuck, 0.5))).toEqual(held);
+  });
+
+  it('grows a line of growing ink on every small board alike', () => {
+    const g = board([hen(1)], { panels: { n: 2, stacked: true }, inks: ['sprout'] });
+    g.inkPick = 'sprout';
+    expect(g.drawShape([[3, 3], [4, 3]])).toBe(true);
+    go(g, 3);
+    expect(g.drawn).toHaveLength(2);
+    expect(g.shapes).toHaveLength(1);
+    const widths = g.drawn.map(({ body }) => {
+      let [lo, hi] = [Infinity, -Infinity];
+      for (let f = body.getFixtureList(); f; f = f.getNext()) [lo, hi] = [Math.min(lo, f.getAABB(0).lowerBound.x), Math.max(hi, f.getAABB(0).upperBound.x)];
+      return hi - lo;
+    });
+    // One metre drawn, three grown.
+    expect(widths[0]).toBeGreaterThan(3.9);
+    expect(widths[1]).toBeCloseTo(widths[0], 1);
+  });
+
+  it('draws the copy on the other board with the same pen, and pulls iron with magnet ink on both', () => {
+    const thick = board([hen(1)], { panels: { n: 2, stacked: true }, pens: ['normal', 'thick'] });
+    thick.penPick = 'thick';
+    expect(thick.drawShape([[3, 3], [5, 3]])).toBe(true);
+    const [one, other] = thick.drawn.map(({ body }) => body.getMass());
+    expect(other).toBeCloseTo(one, 5);
+    const usual = board([hen(1)], { panels: { n: 2, stacked: true } });
+    usual.drawShape([[3, 3], [5, 3]]);
+    expect(one).toBeGreaterThan(1.8 * usual.drawn[0].body.getMass());
+
+    const iron: PieceDef = { id: 'iron', shape: { kind: 'ball', r: 0.3 }, x: 7.6, y: 7.5, metal: true };
+    const pull = (ink: 'magnet' | 'normal') => {
+      const g = board([iron, hen(9)], { panels: { n: 2, stacked: true }, inks: [ink] });
+      g.inkPick = ink;
+      expect(g.drawShape([[3, 2], [6, 2]])).toBe(true);
+      go(g, 3);
+      // The iron is on the upper board, beside where the copy comes down.
+      return at(g, 'iron')[0];
+    };
+    expect(pull('normal')).toBeCloseTo(7.6, 1);
+    expect(pull('magnet')).toBeLessThan(7.3);
+  });
+
+  it('keeps the parachute with the hen when she changes places, and opens it after a hop', () => {
+    const g = board([bank(1.5, 3, 8), { ...hen(1.5, 8.45), chute: true }, bale(7, 0.5)], { swaps: 1 });
+    start(g);
+    g.body('hen')!.setLinearVelocity({ x: 3, y: 0 });
+    go(g, 1.6);
+    expect(g.chutes!.of(g.body('hen')!)!.open).toBe(1);
+    const [up, down] = [at(g), at(g, 'bale')];
+    expect(g.swap(up, down)).toBe(true);
+    go(g, 0.5);
+    // She is down, her parachute folded; the bale has none and falls like a bale.
+    expect(at(g)[1]).toBeLessThan(0.6);
+    expect(g.chutes!.of(g.body('hen')!)!.open).toBe(0);
+    expect(at(g, 'bale')[1]).toBeLessThan(up[1] - 1);
+
+    const hopper = board([{ ...hen(5), chute: true }], { hops: 2 });
+    expect(hopper.hop([5, 0.45])).toBe(true);
+    let [opened, air] = [false, 0];
+    for (let i = 0; i < 300; i++) {
+      hopper.step();
+      opened ||= hopper.chutes!.of(hopper.body('hen')!)!.open > 0;
+      if (at(hopper)[1] > 0.5) air = i / 60;
+    }
+    expect(opened).toBe(true);
+    // Up and down without it takes 1.13 s.
+    expect(air).toBeGreaterThan(1.25);
+  });
+
+  it('has a scarecrow frozen into the pond go on scaring, and a rooster take it for a post in his way', () => {
+    const pond = board([hen(9, 3)], { water: [{ x: 0, y: 0, w: 8, h: 1.9 }], frosts: 1, scarecrows: 1 });
+    expect(pond.scare([4, 3])).toBe(true);
+    start(pond);
+    go(pond, 2);
+    expect(pond.frost([2, 1])).toBe(true);
+    go(pond, 2);
+    expect(pond.scarecrows!.standing).toHaveLength(1);
+    expect(pond.scarecrows!.scares([4, 2.5])).toBe(true);
+
+    const walk = (scarecrow: boolean) => {
+      const rooster: PieceDef = { ...hen(1), id: 'rooster', rival: { speed: 1, to: 'corn' } };
+      const corn: PieceDef = { id: 'corn', shape: { kind: 'ball', r: 0.25 }, x: 9, y: 0.25, fixed: true };
+      const g = board([rooster, corn], { scarecrows: 1 });
+      if (scarecrow) expect(g.scare([5, 1])).toBe(true);
+      start(g);
+      return at(go(g, 6), 'rooster')[0];
+    };
+    expect(walk(false)).toBeGreaterThan(6.5);
+    expect(walk(true)).toBeLessThan(walk(false) - 1);
+  });
+});

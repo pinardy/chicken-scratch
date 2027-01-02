@@ -7,12 +7,19 @@ import { INK_IDS } from '../../game/inks';
 import type { InkChoice, InkId, LevelDef, Season } from '../../game/types';
 import { LAG } from '../../game/echo';
 import { LASTS } from '../../game/vanish';
+import { MOST as SPROUT_MOST, TIMES as SPROUT_TIMES } from '../../game/sprout';
 import { TuneFields } from './BellFields';
 import { Check, Choice, Slider, TextField, m } from './fields';
 import { seconds } from './GoalPanel';
 import { DayNightFields } from './DayNightFields';
 import { FogFields } from './FogFields';
 import { KnifeFields } from './KnifeFields';
+import { HopFields } from './HopFields';
+import { SwapFields } from './SwapFields';
+import { FrostFields } from './FrostFields';
+import { ScarecrowFields } from './ScarecrowFields';
+import { PenFields } from './PenFields';
+import { PanelFields } from './PanelFields';
 import { StampFields } from './StampFields';
 import { StormFields } from './StormFields';
 import { WhistleFields } from './WhistleFields';
@@ -104,6 +111,7 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       {inks.includes('copper') && <p className="field-note">Copper ink carries power from a battery to light bulbs, and to anything set to need power. Metal does so too.</p>}
       {inks.includes('glider') && <p className="field-note">A line in glider ink sails the way it is drawn: {GLIDE} metres across for every metre down, and less with something on it. Bumping into a wall turns it round. Dots, and what is curled up or steep, just drop.</p>}
       {inks.includes('elastic') && <p className="field-note">Elastic wants to be half as long as it is drawn, and stretches to twice that. Its ends hold on to what they touch, or else to each other.</p>}
+      {inks.includes('sprout') && <p className="field-note">A line in growing ink keeps growing the way it is drawn, by {SPROUT_TIMES} times its length and {SPROUT_MOST} metres at most, until something is in its way. It hangs in the air while it grows, and then falls. What grows costs no ink.</p>}
       <StampFields level={level} ink={inks[0]} onChange={onChange} />
       {!level.stamps && (
         <Check
@@ -146,6 +154,12 @@ export function LevelPanel({ level, solved, onChange }: Props) {
       </p>
       <KnifeFields level={level} onChange={onChange} />
       <WhistleFields level={level} onChange={onChange} />
+      <HopFields level={level} onChange={onChange} />
+      <SwapFields level={level} onChange={onChange} />
+      <FrostFields level={level} onChange={onChange} />
+      <ScarecrowFields level={level} onChange={onChange} />
+      <PenFields level={level} onChange={onChange} />
+      <PanelFields level={level} onChange={onChange} />
       <Check
         label="Mirror"
         on={Boolean(level.mirror)}

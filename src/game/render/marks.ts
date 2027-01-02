@@ -1,6 +1,7 @@
 import type { Game } from '../engine';
 import { pathLength } from '../geometry';
 import { scribbled, type Mark } from '../marks';
+import { widthOf } from '../nibs';
 import { DOT_R, STROKE_W } from '../stroke';
 import type { Vec } from '../types';
 import { paintDart } from './glider';
@@ -10,6 +11,11 @@ import { paintCutHint } from './knife';
 import { paintPullHint } from './sling';
 import { TAU, inkLook, strokeMark } from './theme';
 import { paintWhistleHint } from './whistle';
+import { paintHopHint } from './hop';
+import { paintSwapHint } from './swap';
+import { paintFrostHint } from './frost';
+import { paintScareHint } from './scarecrow';
+import { paintSproutHint } from './sprout';
 
 /** What the mirror will add to it is this much paler. */
 const TWIN = 0.5;
@@ -36,10 +42,15 @@ export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark)
   if (mark.place) return paintPlaceHint(ctx, game, mark.place);
   if (mark.cut) return paintCutHint(ctx, mark.cut);
   if (mark.whistle) return paintWhistleHint(ctx, mark.whistle);
-  const { points, twin, ink, pins } = mark;
+  if (mark.hop) return paintHopHint(ctx, mark.hop);
+  if (mark.swap) return paintSwapHint(ctx, mark.swap);
+  if (mark.frost) return paintFrostHint(ctx, mark.frost);
+  if (mark.scare) return paintScareHint(ctx, mark.scare);
+  const { points, ink, pins } = mark;
   const { edge, fill } = inkLook(ink);
   ctx.save();
-  if (twin) {
+  // The reflection in a mirror, or the same line on the other small boards.
+  for (const twin of [...(mark.twin ? [mark.twin] : []), ...(mark.copies ?? [])]) {
     // Thin and pale: this is what comes of it, and not another line to draw.
     ctx.globalAlpha = TWIN;
     ctx.setLineDash(twin.length > 1 ? [0.1, 0.18] : []);
@@ -51,7 +62,8 @@ export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark)
   if (points.length > 1) {
     // The rows of a scribble are close together. A thinner line, with a dash in every corner, keeps them apart.
     const dense = scribbled(points);
-    const width = dense ? 0.05 : STROKE_W * 0.55;
+    // Wider for a thick pen and narrower for a thin one, so that the outline says which to take.
+    const width = dense ? 0.05 : Math.max(0.045, widthOf(mark.pen) * 0.55);
     const runs = dense ? points.slice(1).map((p, i): Vec[] => [points[i], p]) : [points];
     for (const [color, w] of [[edge, width + 0.07], [fill, width]] as const) {
       for (const run of runs) {
@@ -66,6 +78,7 @@ export function paintHint(ctx: CanvasRenderingContext2D, game: Game, mark: Mark)
     strokeMark(ctx, 0.06, 'ink');
   }
   if (mark.ends && ink === 'glider') paintDart(ctx, points);
+  else if (mark.ends && ink === 'sprout') paintSproutHint(ctx, game, points);
   else if (mark.ends) pennant(ctx, ...mark.ends);
   for (const [x, y] of pins) {
     ctx.beginPath();

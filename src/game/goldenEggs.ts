@@ -90,6 +90,37 @@ export const GOLDEN_EGGS: Record<string, Vec> = {
   'jelly-landing': [4.4, 2.6],
   'barnyard-frying-pan': [3.15, 9.15],
   'night-hush': [0.9, 0.65],
+
+  // The ten that came in together. Each has a place of its own, under its name.
+  // ---- hop
+  'hop-gap': [2.3, 8.75],
+
+  // ---- swap
+  'swap-fox': [7.1, 10.65],
+
+  // ---- frost
+  'frost-thaw': [5.9, 3.45],
+
+  // ---- scarecrow
+  'scarecrow-chick': [5.4, 5.9],
+
+  // ---- magnet ink
+  'magnetink-key': [7.15, 0.4],
+
+  // ---- growing ink
+  'sprout-little': [0.65, 6.4],
+
+  // ---- pens
+  'pens-snap': [9.15, 10.15],
+
+  // ---- triplets
+  'triplets-turvy': [2.4, 7.4],
+
+  // ---- rival rooster
+  'rival-post': [6.15, 2.15],
+
+  // ---- parachute
+  'chute-fold': [5.9, 3.5],
 };
 
 const hidden = new Map<string, LevelDef>();

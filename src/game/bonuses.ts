@@ -715,6 +715,95 @@ export const BONUSES: Record<string, Bonus> = {
   'harvest-world-post': circles,
   'harvest-first-row': time(5.1),
   'harvest-boss': time(18.7),
+
+  // The ten that came in together. Each has a place of its own, under its name.
+  // ---- hop
+
+  // ---- swap
+  'swap-first': also('Let her roll down the sloping shelf first.', touch('hen', 'loft')),
+  'swap-drop': also('Let her roll off the ramp herself.', touch('hen', 'ramp')),
+  'swap-key': avoid('Don\u2019t let the hen touch the ground.', touch('hen', 'floor')),
+  'swap-chain': also('Let the ball bounce off her cell first.', touch('ball', 'cellLeft')),
+  'swap-fox': ink(1.9),
+  'swap-boss': { type: 'shapes', max: 0 },
+
+  // ---- frost
+
+  // ---- scarecrow
+
+  // ---- magnet ink
+
+  // ---- growing ink
+
+  // ---- pens
+
+  // ---- triplets
+
+  // ---- rival rooster
+  'rival-post': area('Draw only to the right of the crack.', 7.8, 0, 2.2, 14),
+  'rival-detour': avoid('Don\u2019t let him set foot in the attic.', touch('rooster', 'attic')),
+  'rival-doorman': also('Give something of yours a ride on the door.', { type: 'above', a: DRAWN, y: 7.2 }),
+  'rival-ride': ink(2.2),
+  'rival-fox': avoid('Leave the rooster down on the floor.', { type: 'above', a: 'rooster', y: 1.2 }),
+  'rival-boss': avoid('Keep your ink out of the cracks.', touch(DRAWN, 'base')),
+
+  // ---- parachute
+
+  'frost-cross': also('Get something you draw to the corn before her.', touch(DRAWN, 'corn')),
+  'frost-step': dots,
+  'frost-plunge': ink(1.1),
+  'frost-two': area('Draw nothing higher than the post.', 7.5, 3.4, 2.5, 1.2),
+  'frost-thaw': time(7.1),
+  'frost-boss': avoid('Keep the cannonball off the snowball.', touch('ball', 'snowball')),
+
+  'hop-gap': time(3.8),
+  'hop-stairs': avoid('Don\u2019t let her touch the low step.', touch('hen', 'low')),
+  'hop-cart': offTheFloor,
+  'hop-lid': avoid('Don\u2019t let her touch the slope.', touch('hen', 'down')),
+  'hop-nest': also('Have both hens in the air at the same time.', [{ type: 'above', a: 'little', y: 6.9 }, { type: 'above', a: 'hen', y: 7 }]),
+  'hop-boss': time(14.6),
+
+  'chute-first': circles,
+  'chute-egg': ink(3),
+  'chute-geyser': dots,
+  'chute-fold': time(5.3),
+  'chute-bellows': avoid('Don\u2019t let her touch the wall.', touch('hen', 'wall')),
+  'chute-boss': avoid('Don\u2019t let anything you draw fall into the basket.', { type: 'inZone', a: DRAWN, zone: 'cup.inside' }),
+
+  'pens-slot': time(1.5),
+  'pens-feather': also('Put something on the bale as well.', touch(DRAWN, 'bale')),
+  'pens-snap': avoid('Don\u2019t let the chick set foot on the ledge.', touch('chick', 'ledge')),
+  'pens-draught': also('Drop something on the blower as well.', touch(DRAWN, 'fan')),
+  'pens-spread': ink(3.7),
+  'pens-boss': avoid('Don\u2019t let the hen set foot on the last peg.', touch('hen', 'pegB')),
+
+  'triplets-first': avoid('Keep both hens off the far ledges.', [touch('henA', 'ledgeA'), touch('henB', 'ledgeB')]),
+  'triplets-hill': ink(2.7),
+  'triplets-crowd': offTheFloor,
+  'triplets-turvy': time(4.15),
+  'triplets-turns': also('Drop a line into the lower basket as well.', touch(DRAWN, 'cupB')),
+  'triplets-circus': also('Drop a line into the bottom basket as well.', touch(DRAWN, 'cupC')),
+
+  'sprout-little': area('Draw only to the right of the gap.', 7.1, 0, 2.9, 14),
+  'sprout-room': time(7.5),
+  'sprout-after': area('Draw only higher up than the hen.', 0, 7.9, 10, 6.1),
+  'sprout-ahead': avoid('Don\u2019t let her set foot on the table.', touch('hen', 'table')),
+  'sprout-both': ink(1.8),
+  'sprout-drawbridge': time(10),
+
+  'magnetink-key': avoid('Don\u2019t let your line touch the shelf.', touch(DRAWN, 'shelf')),
+  'magnetink-scale': dots,
+  'magnetink-bridge': area('Draw only down in the pit, below the bolts.', 3.5, 0, 2.8, 3),
+  'magnetink-brake': time(6),
+  'magnetink-ramp': ink(4.2),
+  'magnetink-boss': area('Draw only below the bolts.', 0, 0, 10, 9.6),
+
+  'scarecrow-shoo': also('Send the fox running for good.', { type: 'fled', a: 'fox' }),
+  'scarecrow-guard': also('Touch the fox with a shape before he runs.', touch(DRAWN, 'fox')),
+  'scarecrow-chick': ink(3.3),
+  'scarecrow-cart': also('Take a shape along in the cart.', { type: 'inZone', a: DRAWN, zone: 'cart.inside' }),
+  'scarecrow-topple': area('Draw only higher up than its hat.', 5.1, 1.7, 1.5, 2.3),
+  'scarecrow-boss': { type: 'shapes', max: 1 },
 };
 
 export function withBonus(level: LevelDef): LevelDef {

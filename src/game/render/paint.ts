@@ -446,7 +446,7 @@ function blobOn(def: PieceDef): { at: Vec; r: number } {
 export const stainOf = (game: Game, d: DrawnShape): number => (d.links ? 0 : (game.paint?.colourOf(d.body) ?? 0));
 
 /** Paint on a line, in its own frame: runs of it, and blobs with the mark. In between, what it is drawn with can still be seen. */
-export function paintStained(ctx: Ctx, points: readonly Vec[], colour: number): void {
+export function paintStained(ctx: Ctx, points: readonly Vec[], colour: number, wide = STROKE_W): void {
   const look = lookOf(colour);
   const long = pathLength(points as Vec[]);
   if (long > 0.3) {
@@ -456,7 +456,7 @@ export function paintStained(ctx: Ctx, points: readonly Vec[], colour: number): 
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = look.fill;
-    ctx.lineWidth = STROKE_W - INK_INSET;
+    ctx.lineWidth = wide - INK_INSET;
     ctx.setLineDash([0.5, 0.18]);
     ctx.stroke();
     ctx.restore();

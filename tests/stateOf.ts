@@ -1,8 +1,11 @@
 import { expect } from 'vitest';
 import type { Game } from '../src/game/engine';
 
-/** What an Attempt has over a Game, and how far the current frame is between two steps. Neither is state of the board. */
-const NOT_STATE = new Set(['inputs', 'steps', 'waiting', 'holdAt', 'aims', 'acc', 'alpha', 'stops', 'askedTip', 'tippedAt']);
+/**
+ * What an Attempt has over a Game, how far the current frame is between two steps, and the pen in the player's hand, which stays
+ * the one it is when a shape is undone. None of them is state of the board.
+ */
+const NOT_STATE = new Set(['inputs', 'steps', 'waiting', 'holdAt', 'aims', 'acc', 'alpha', 'stops', 'askedTip', 'tippedAt', 'penPicked']);
 
 /**
  * Everything there is to know about a game, physics engine and all: every object reachable from it, with every

@@ -11,7 +11,8 @@ import type { Pond } from './pond';
 import type { Rockets } from './rockets';
 import type { Rope, Ropes } from './rope';
 import type { Snow } from './snow';
-import { DOT_R, DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
+import { dotOf, halfOf } from './nibs';
+import { DRAWN_DAMPING, HALF, SHARP_TURN, bodiesOf } from './stroke';
 import { ownScale } from './turns';
 import type { Vines } from './vines';
 import type { InkChoice, PieceDef, Vec } from './types';
@@ -137,7 +138,7 @@ export type Found = (other: Fixture, at: Vec) => void;
 
 /** Which bird a piece is, if any. A ball with no skin is a hen, unless it is made of iron or fire, or is a key, a firefly or a drop of ink. */
 export function birdOf(def: PieceDef): Bird | null {
-  if (def.shape.kind !== 'ball' || def.metal || def.fire || def.planet || def.key || def.firefly || def.inkDrop) return null;
+  if (def.shape.kind !== 'ball' || def.metal || def.fire || def.planet || def.key || def.firefly || def.inkDrop || def.rival) return null;
   const skin = def.skin ?? 'hen';
   return skin === 'hen' || skin === 'chick' || skin === 'egg' ? skin : null;
 }
@@ -363,7 +364,7 @@ export class Fires {
     const parts = f.parts.map((p): Part => {
       const body = twin(p.body)!;
       const bits = bitsOf(p.bits);
-      if (body !== main) this.board.pond?.reshape(body, outline(bits), HALF, shape.ink);
+      if (body !== main) this.board.pond?.reshape(body, outline(bits), halfOf(shape), shape.ink);
       return { body, bits, prev: body === main ? shape.prev : { ...p.prev, a: p.prev.a + body.getAngle() - p.body.getAngle() } };
     });
     const fuse: Fuse = {
@@ -679,7 +680,7 @@ export class Fires {
       // The longest run stays where it is. The others move to bodies of their own, with the same frame, so that
       // every point of the line keeps its place in it.
       const stays = runs.reduce<Bit[]>((a, b) => (lengthOf(b) > lengthOf(a) ? b : a), []);
-      const fresh = runs.filter((r) => r !== stays).map((r) => this.moveOut(part, r, shape.ink));
+      const fresh = runs.filter((r) => r !== stays).map((r) => this.moveOut(part, r, shape.ink, halfOf(shape)));
       for (const b of part.bits) if (b.burnt) for (const x of b.fixtures) body.destroyFixture(x);
       if (stays.length) parts.push({ ...part, bits: stays });
       parts.push(...fresh);
@@ -695,7 +696,7 @@ export class Fires {
         if (!this.board.pins.some((p) => p.joint.getBodyB() === b)) b.setAngularDamping(DRAWN_DAMPING);
       }
       if (stays.length) {
-        this.board.pond?.reshape(body, outline(stays), HALF, shape.ink);
+        this.board.pond?.reshape(body, outline(stays), halfOf(shape), shape.ink);
         body.setAwake(true);
       } else {
         this.board.pond?.reshape(body, [], HALF);
@@ -711,7 +712,7 @@ export class Fires {
     shape.links = parts.length > 1 ? parts.map((p) => p.body) : undefined;
   }
 
-  private moveOut({ body: from, prev }: Part, run: Bit[], ink: InkChoice): Part {
+  private moveOut({ body: from, prev }: Part, run: Bit[], ink: InkChoice, half = HALF): Part {
     const body = this.board.world.createBody({
       type: 'dynamic',
       position: from.getPosition().clone(),
@@ -733,7 +734,7 @@ export class Fires {
     body.setLinearVelocity(from.getLinearVelocityFromWorldPoint(body.getWorldCenter()));
     body.setAngularVelocity(from.getAngularVelocity());
     for (const f of old) from.destroyFixture(f);
-    this.board.pond?.reshape(body, outline(run), HALF, ink);
+    this.board.pond?.reshape(body, outline(run), half, ink);
     return { body, prev: { ...prev }, bits: run };
   }
 
@@ -858,12 +859,13 @@ const materialOf = (f: Fixture) => ({
 });
 
 /** Rebuild a line out of short bits, each with outlines of its own, so that they can go one by one. Same shape, same weight. */
-function cutUp({ body, points }: DrawnShape): Bit[] {
+function cutUp({ body, points, pen }: DrawnShape): Bit[] {
+  const half = halfOf(pen);
   const bit = (pts: Vec[], fixtures: Fixture[]): Bit => ({
     points: pts, length: Math.max(pathLength(pts), 1e-3), body, fixtures, litAt: null, charred: false, burnt: false,
   });
   const old = fixturesOf(body);
-  if (points.length === 1) return [{ ...bit(points, old), length: 2 * DOT_R }];
+  if (points.length === 1) return [{ ...bit(points, old), length: 2 * dotOf(pen) }];
 
   const mat = materialOf(old[0]);
   const total = pathLength(points);
@@ -888,7 +890,7 @@ function cutUp({ body, points }: DrawnShape): Bit[] {
   }
   const boxes: Fixture[] = [];
   bits.forEach((b, i) => {
-    const round = (at: Vec) => b.fixtures.push(body.createFixture({ shape: new CircleShape(new Vec2(...at), HALF), density: 0, ...mat }));
+    const round = (at: Vec) => b.fixtures.push(body.createFixture({ shape: new CircleShape(new Vec2(...at), half), density: 0, ...mat }));
     b.points.forEach((p, k) => {
       const q = b.points[k + 1];
       const before = k > 0 ? b.points[k - 1] : bits[i - 1]?.points.at(-2);
@@ -898,7 +900,7 @@ function cutUp({ body, points }: DrawnShape): Bit[] {
       const len = dist(p, q);
       if (len < 1e-4) return;
       const middle = new Vec2((p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
-      const shape = new BoxShape(len / 2, HALF, middle, Math.atan2(q[1] - p[1], q[0] - p[0]));
+      const shape = new BoxShape(len / 2, half, middle, Math.atan2(q[1] - p[1], q[0] - p[0]));
       const f = body.createFixture({ shape, density: 0, ...mat });
       b.fixtures.push(f);
       boxes.push(f);

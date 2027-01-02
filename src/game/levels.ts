@@ -75,6 +75,16 @@ import { DROPS_LEVELS } from './chapters/drops';
 import { PLACE_LEVELS } from './chapters/place';
 import { HARVEST_LEVELS } from './chapters/harvest';
 import { NIGHT_LEVELS } from './chapters/night';
+import { HOP_LEVELS } from './chapters/hop';
+import { SWAP_LEVELS } from './chapters/swap';
+import { FROST_LEVELS } from './chapters/frost';
+import { SCARECROW_LEVELS } from './chapters/scarecrow';
+import { MAGNETINK_LEVELS } from './chapters/magnetink';
+import { SPROUT_LEVELS } from './chapters/sprout';
+import { PENS_LEVELS } from './chapters/pens';
+import { TRIPLETS_LEVELS } from './chapters/triplets';
+import { RIVAL_LEVELS } from './chapters/rival';
+import { CHUTE_LEVELS } from './chapters/chute';
 import { BOSSES_A } from './chapters/bossesA';
 import { BOSSES_B } from './chapters/bossesB';
 import { BARNYARD_LEVELS } from './chapters/barnyard';
@@ -718,6 +728,16 @@ export const LEVELS: LevelDef[] = [
   DROPS_LEVELS,
   PLACE_LEVELS,
   HARVEST_LEVELS,
+  HOP_LEVELS,
+  SWAP_LEVELS,
+  FROST_LEVELS,
+  SCARECROW_LEVELS,
+  MAGNETINK_LEVELS,
+  SPROUT_LEVELS,
+  PENS_LEVELS,
+  TRIPLETS_LEVELS,
+  RIVAL_LEVELS,
+  CHUTE_LEVELS,
   BARNYARD_LEVELS,
   NIGHT_LEVELS,
 ].flatMap(withBoss).map(withBonus);
@@ -808,6 +828,16 @@ const CHAPTERS: Array<{ id: ChapterId; label: string; blurb: string }> = [
   { id: 'drops', label: 'Ink drops', blurb: 'The pot is nearly empty. There is more of it out there.' },
   { id: 'place', label: 'Where to start', blurb: 'This time you say where she sits to begin with.' },
   { id: 'harvest', label: 'Harvest festival', blurb: 'Balloons, dominoes and a cannon full of keys. Everybody brought something.' },
+  { id: 'hop', label: 'Hop', blurb: 'Tap the hen, and up she goes. Only a few times, so pick your moment.' },
+  { id: 'swap', label: 'Swap', blurb: 'Tap two things, and they change places.' },
+  { id: 'frost', label: 'Frost', blurb: 'One tap, and the pond is frozen over. Not for long.' },
+  { id: 'scarecrow', label: 'Scarecrow', blurb: 'Foxes and crows keep well away from it. Put it where it helps.' },
+  { id: 'magnetink', label: 'Magnet ink', blurb: 'What you draw with it pulls iron towards it.' },
+  { id: 'sprout', label: 'Growing ink', blurb: 'Draw a little, and it grows a lot, straight on until something is in the way.' },
+  { id: 'pens', label: 'Pens', blurb: 'A thick line is heavy and stiff. A thin one is light, and snaps under a load.' },
+  { id: 'triplets', label: 'Triplets', blurb: 'One line, and it lands on every board at once. It has to solve them all.' },
+  { id: 'rival', label: 'Rival rooster', blurb: 'He is after the corn as well. Get there first, or get in his way.' },
+  { id: 'chute', label: 'Parachute', blurb: 'With a parachute she comes down slowly, and the wind takes her a long way.' },
   { id: 'barnyard', label: 'Barnyard', blurb: 'Everything at once. Tricks from every row, mixed together.' },
   { id: 'night', label: 'Barnyard at night', blurb: 'The newer tricks mixed together, by lantern light.' },
 ];

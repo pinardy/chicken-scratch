@@ -1,5 +1,5 @@
 import { stampLine } from '../stamps';
-import type { InkChoice, StampId, Vec } from '../types';
+import type { InkChoice, PenId, StampId, Vec } from '../types';
 
 /** One scripted shape: drawn when the simulation clock reaches `at` seconds. Or a pull on a slingshot. */
 export interface ScriptedShape {
@@ -26,6 +26,16 @@ export interface ScriptedShape {
   whistle?: Vec;
   /** On levels where the player says where a piece starts: no shape either, but where it goes. Before everything else. */
   place?: Vec;
+  /** On levels with hops: no shape either, but a hop of whoever is there by then. */
+  hop?: Vec;
+  /** On levels with swaps: no shape either, but what is at the one place by then and what is at the other change places. */
+  swap?: { a: Vec; b: Vec };
+  /** On levels with frost: no shape either, but the pond at this place freezes. */
+  frost?: Vec;
+  /** On levels with scarecrows to put down: no shape either, but one of them put here. */
+  scare?: Vec;
+  /** On levels with a choice of pens: the one to pick first. Left out, the pick stays as it was. */
+  pen?: PenId;
 }
 
 /** Pull the slingshot back to here and let go. */
@@ -39,6 +49,18 @@ export const cut = (at: number, from: Vec, to: Vec): ScriptedShape => ({ at, poi
 
 /** Whistle at what is there by then. */
 export const whistle = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], whistle: [x, y] });
+
+/** Have whoever is there by then hop. */
+export const hop = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], hop: [x, y] });
+
+/** Have what is at `a` by then and what is at `b` change places. */
+export const swap = (at: number, a: Vec, b: Vec): ScriptedShape => ({ at, points: [], swap: { a, b } });
+
+/** Freeze the pond at that place. */
+export const frost = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], frost: [x, y] });
+
+/** Put a scarecrow down there. */
+export const scare = (at: number, x: number, y: number): ScriptedShape => ({ at, points: [], scare: [x, y] });
 
 /** Put the piece that can be put somewhere there. */
 export const place = (x: number, y: number): ScriptedShape => ({ at: 0, points: [], place: [x, y] });

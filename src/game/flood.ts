@@ -130,6 +130,8 @@ export class Flood {
       f.scare!.since += dt;
     }
     if (!running) return;
+    // Frozen over (frost.ts) it waits, and makes up for none of that time. Whoever is under the ice still has to breathe.
+    if (this.deep > 0 && this.pond.ice?.covers(this.rect)) return this.breathe(dt);
     this.steps++;
     this.tell();
     // Worked out anew every time, so that it is as deep at a certain moment however many steps it took to get there.

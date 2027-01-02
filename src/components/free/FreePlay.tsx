@@ -574,8 +574,8 @@ export default function FreePlay({ onBack, onLevel }: Props) {
     if (key === ' ' && !onButton) toggleTime();
     else if (key === 'r') again();
     else if (key === 's') toggleSlow();
-    // The key of the eleventh ink makes a toy that is picked smaller.
-    else if (inkForKey(key, INK_IDS) && !(sel && key === '-')) setInk(inkForKey(key, INK_IDS)!);
+    // The keys of the eleventh and twelfth inks make a toy that is picked smaller or bigger.
+    else if (inkForKey(key, INK_IDS) && !(sel && (key === '-' || key === '='))) setInk(inkForKey(key, INK_IDS)!);
     else if (key === 'escape') sel ? setSel(null) : onBack();
     else if (!sel || el?.matches('input')) return;
     else if (key === 'arrowleft') nudge(-by, 0);

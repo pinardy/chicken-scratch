@@ -1,5 +1,6 @@
 import { AABB, Vec2 } from 'planck';
 import type { Game } from './engine';
+import { framesOf } from './panels';
 import { sunOf } from './render/backdrop';
 import { DIAL } from './render/daynight';
 import { BADGE, badgeAt } from './storm';
@@ -37,6 +38,8 @@ export function clearTop(game: Game, centre: number, { top, w, h }: Note, low = 
     const [x, y] = sunOf(game.level);
     boxes.push(new AABB(new Vec2(x - DIAL, y + low - DIAL), new Vec2(x + DIAL, y + low + DIAL)));
   }
+  // The frame between two small boards is what such a level is about.
+  if (game.panels) for (const f of framesOf(game.panels.cut)) boxes.push(new AABB(new Vec2(f.x, f.y), new Vec2(f.x + f.w, f.y + f.h)));
   const covers = (y: number) =>
     boxes.reduce((sum, { lowerBound: a, upperBound: b }) => {
       const across = Math.min(b.x, centre + w / 2 + GAP) - Math.max(a.x, centre - w / 2 - GAP);

@@ -28,7 +28,24 @@ export function useReplay(game: Attempt, status: Status, swap: (next: Attempt) =
     game.cancelStroke();
     setShown(game);
     // A whistle is heard from the board itself.
-    const sound = { shape: () => sfx.draw(), pin: () => sfx.pin(), start: () => sfx.letGo(), rub: () => sfx.rub(), shot: () => sfx.twang(1), cut: () => sfx.cut(), whistle: () => {}, place: () => sfx.setDown() };
+    const sound = {
+      shape: () => sfx.draw(),
+      pin: () => sfx.pin(),
+      start: () => sfx.letGo(),
+      rub: () => sfx.rub(),
+      shot: () => sfx.twang(1),
+      cut: () => sfx.cut(),
+      whistle: () => {},
+      place: () => sfx.setDown(),
+      // A line each. What the board sounds by itself (gameSounds.ts) needs nothing here.
+      hop: () => {},
+
+      swap: () => {},
+
+      frost: () => {},
+
+      scare: () => {},
+    };
     swap(
       new Playback(
         game,

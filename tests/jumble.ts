@@ -146,7 +146,53 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   if (thirsty) for (let i = 0; i < 5; i++) pieces.push({ ...CATALOG.inkdrop.make(), id: `ink${i}`, x: i ? 0.8 + dice() * 8.4 : shapes[0].points[0][0], y: i ? 0.6 + dice() * 12 : Math.max(0.4, shapes[0].points[0][1] - 0.8) });
   // Lines that are there from the start in a few of them: a loose one, one on a pin and one on two (see placing.test.ts for a hen to put somewhere).
   const sketch = seed % 7 === 1 && [{ points: [[1, 11], [4, 11.5]] }, { points: [[4, 7], [8, 7.4]], held: 'middle', ink: 'bouncy' }, { points: [[0.5, 4], [3, 3.2]], held: 'ends' }] satisfies LevelDef['sketch'];
-  return { level: { ...level, ...thirsty, ...(sketch && { sketch }), ...daynight, ...(seed % 5 === 1 && { whistles: 9 }), ...(seed % 4 === 1 && { tilt: 10 + (seed % 31) }) }, pieces, shapes };
+  // The ten that came in together, thrown after all the rest so that that stays as it was. Each has a place of its own, under its name:
+  // what it wants of the level goes into `more`, and pieces are pushed as above.
+  const more: Partial<LevelDef> = {};
+  // ---- hop
+  // In one in seven of them the hens are told to hop, one after the other, whatever they are up to.
+  if (seed % 7 === 4) more.hops = 9;
+
+  // ---- swap
+  if (seed % 3 !== 1) more.swaps = 9;
+
+  // ---- frost
+  // Frost in a few of them, for whatever water there is or comes up.
+  if (seed % 3 === 1) more.frosts = 9;
+
+  // ---- scarecrow
+  if (seed % 4 === 2) more.scarecrows = 2;
+
+  // ---- magnet ink
+  // Magnet ink in a few of them, among whatever iron there happens to be, and a weight that is nailed up for it to hang on to.
+  more.inks = [...(more.inks ?? level.inks), 'magnet'];
+  if (seed % 7 === 5) {
+    for (const s of shapes) if (dice() < 0.6) s.ink = 'magnet';
+    pieces.push({ ...CATALOG.weight.make(), id: 'anvil', x: 5, y: 9, fixed: true }, { ...CATALOG.cannonball.make(), id: 'shot', x: 4.2, y: 11 }, { ...CATALOG.key.make(), id: 'latchkey', x: 6.5, y: 7 });
+  }
+
+  // ---- growing ink
+  if (seed % 7 === 5) {
+    more.inks = [...(more.inks ?? level.inks), 'sprout'];
+    shapes.forEach((s, i) => (seed + i) % 3 && (s.ink = 'sprout'));
+  }
+
+  // ---- pens
+  // All three in some of them, and the thin one alone in a few: everything drawn there can snap.
+  if (seed % 6 === 2) more.pens = seed % 4 === 0 ? ['thin'] : ['normal', 'thin', 'thick'];
+
+  // ---- triplets
+  if (seed % 8 === 5) more.panels = { n: seed % 16 === 5 ? 2 : 3, stacked: seed % 3 === 1 };
+
+  // ---- rival rooster
+  // Somewhere to go for every rooster: whatever comes after him in the list. No dice, so that nothing else changes.
+  pieces.forEach((p, i) => p.rival && (p.rival = { speed: 0.6 + (seed % 5) * 0.4, to: pieces[(i + 1) % pieces.length].id }));
+
+  // ---- parachute
+  // In a few of them most of what is loose has a parachute.
+  if (seed % 11 === 7) for (const p of pieces) if (!p.fixed && !p.pivot && (p.shape.kind === 'ball' || p.shape.kind === 'box') && dice() < 0.7) p.chute = true;
+
+  return { level: { ...level, ...more, ...thirsty, ...(sketch && { sketch }), ...daynight, ...(seed % 5 === 1 && { whistles: 9 }), ...(seed % 4 === 1 && { tilt: 10 + (seed % 31) }) }, pieces, shapes };
 }
 
 /** Play a jumble for this long, and say how it all ended up. */
@@ -173,6 +219,46 @@ export function tumble(seed: number, seconds: number): string {
       const { x, y } = [...g.pieces, ...g.drawn][(i * 7) % (g.pieces.length + g.drawn.length)].body.getPosition();
       g.whistle([x, y]);
     }
+    // What the player does with the ten that came in together, each in a place of its own.
+    // ---- hop
+    if (g.hops && i % 41 === 30) {
+      const hens = [...g.hops.hoppers()];
+      const to = hens[i % (hens.length || 1)]?.body.getPosition();
+      if (to) g.hop([to.x, to.y]);
+    }
+
+    // ---- swap
+    // In most of them two things change places now and then, whatever and wherever they are. Many of those can't, which is tried as well.
+    if (g.swaps && i % 29 === 11) {
+      const [a, b] = [g.pieces[(i * 5 + seed) % g.pieces.length].body.getPosition(), g.pieces[(i * 11 + 3) % g.pieces.length].body.getPosition()];
+      g.swap([a.x, a.y], [b.x, b.y]);
+    }
+
+    // ---- frost
+    // Now and then a pond is tapped: it freezes over, and a tap sooner than it takes to thaw lets it go again.
+    if (g.frosts && i % 61 === 33) {
+      const ponds = g.pond?.water ?? [];
+      const r = ponds[(i + seed) % (ponds.length || 1)];
+      if (r) g.frost([r.x + (((i * 7 + seed) % 10) / 10) * r.w, r.y + r.h - 0.05]);
+    }
+
+    // ---- scarecrow
+    if (g.scarecrows?.left && i % 53 === 31) g.scare([1 + ((3 * i + seed) % 8), 1 + ((i + 5 * seed) % 11)]);
+
+    // ---- magnet ink
+
+    // ---- growing ink
+
+    // ---- pens
+    // Another pen every little while, so that the shapes of one jumble are not all of one width.
+    if (level.pens && i % 7 === 0) g.penPick = level.pens[((i / 7) + seed) % level.pens.length];
+
+    // ---- triplets
+
+    // ---- rival rooster
+
+    // ---- parachute
+
     g.step();
     g.check({ type: 'touch', a: DRAWN, b: 'floor' });
     for (const { body } of [...g.pieces, ...g.drawn, ...beams(g), ...grains(g)]) {

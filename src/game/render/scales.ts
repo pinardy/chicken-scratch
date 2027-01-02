@@ -97,7 +97,7 @@ export function paintWeights(ctx: Ctx, game: Game): void {
   }
   const { stroke } = game;
   if (!stroke) return;
-  const pen = weightOf(simplify(stroke, SIMPLIFY_EPS), game.strokeInk);
+  const pen = weightOf(simplify(stroke, SIMPLIFY_EPS), game.strokeInk, game.strokePen);
   for (const s of all.scales) {
     const [x, y] = s.pivot;
     const above = y + DIAL + 0.42;

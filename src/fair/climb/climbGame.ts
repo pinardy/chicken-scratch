@@ -222,7 +222,7 @@ export class ClimbGame extends Game {
     } else if (Math.abs(nx) > 0.7) contact.setRestitution(WALL_BOUNCE);
   }
 
-  private hop(): void {
+  private hopUp(): void {
     const { landed, hen } = this;
     this.landed = null;
     if (!landed) return;
@@ -285,7 +285,7 @@ export class ClimbGame extends Game {
       this.lowBefore = this.low;
       return;
     }
-    this.hop();
+    this.hopUp();
     this.eat();
     const { y } = this.hen.body.getPosition();
     const up = Math.max(0, y - HEN_R - this.reached);

@@ -17,7 +17,7 @@ export interface Flag {
 }
 
 /** Whether this piece is a hen, for the camera and the flags. */
-export const isHen = (def: PieceDef) => def.shape.kind === 'ball' && def.skin === 'hen';
+export const isHen = (def: PieceDef) => def.shape.kind === 'ball' && def.skin === 'hen' && !def.rival;
 
 export class Flags {
   readonly flags: Flag[];

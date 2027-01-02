@@ -96,6 +96,8 @@ export class Pond {
 
   /** What stays dry wherever it goes: whoever is in a bubble (bubbles.ts). */
   dry: ((body: Body) => boolean) | null = null;
+  /** What is frozen over (frost.ts): water that is under ice lifts nothing, and what is frozen in stays as wet as it was. */
+  ice: { covers(water: Rect): boolean; holds(body: Body): boolean } | null = null;
 
   /** Largest outline first, so whatever could shelter a body comes before it. */
   private readonly floaters: Floater[] = [];
@@ -187,7 +189,7 @@ export class Pond {
     if (still) return;
     for (const f of this.floaters) if (f.body.isActive()) this.place(f);
     for (const f of this.floaters) {
-      if (!f.body.isActive()) continue;
+      if (!f.body.isActive() || this.ice?.holds(f.body)) continue;
       if (this.dry?.(f.body)) [f.wet, f.under, f.felt] = [false, 0, 0];
       else this.float(f, dt);
     }
@@ -216,7 +218,7 @@ export class Pond {
       my += sign * m.area * m.at[1];
     };
     for (const r of this.water) {
-      const under = clipToRect(f.world, r);
+      const under = this.ice?.covers(r) ? [] : clipToRect(f.world, r);
       if (under.length === 0) continue;
       count(under, 1);
       surface = r.y + r.h;

@@ -58,11 +58,11 @@ export function moreAt(view: StripView): { start: boolean; end: boolean } {
 }
 
 /** The keys for the pots, in their order. On most keyboards they are next to each other. */
-const KEYS = '1234567890-';
+const KEYS = '1234567890-=`';
 /** What is written on that pot. */
 export const potKey = (i: number): string => KEYS[i] ?? '';
 
-/** The ink that a key picks, if it picks one: `1` is the first pot, `0` the tenth and `-` the eleventh. */
+/** The ink that a key picks, if it picks one: `1` is the first pot, `0` the tenth, `-` the eleventh, `=` the twelfth and the key left of `1` the thirteenth. */
 export function inkForKey(key: string, inks: readonly InkChoice[]): InkChoice | undefined {
   return key.length === 1 ? inks[KEYS.indexOf(key)] : undefined;
 }

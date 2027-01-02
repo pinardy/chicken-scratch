@@ -40,7 +40,7 @@ interface Sprite {
   of: unknown;
 }
 
-const isBird = ({ shape, metal, fire, planet, key, firefly, inkDrop, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && !inkDrop && ['hen', 'chick', 'egg'].includes(skin ?? 'hen');
+const isBird = ({ shape, metal, fire, planet, key, firefly, inkDrop, rival, skin }: PieceDef): boolean => shape.kind === 'ball' && !metal && !fire && !planet && !key && !firefly && !inkDrop && !rival && ['hen', 'chick', 'egg'].includes(skin ?? 'hen');
 
 /** Paints the shadow on a canvas of its own, over the board. One instance per canvas size. */
 export class ShadowPainter {

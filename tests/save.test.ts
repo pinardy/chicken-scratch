@@ -415,11 +415,11 @@ describe('what is carried', () => {
     expect(await load(b.store, open(code).values, 'replace', NOW)).toBe('done');
     expect(valuesIn(b.store)).toEqual(valuesIn(a.store));
     expect(summaryOf(valuesIn(b.store))).toMatchObject({ solved: LEVELS.length, feathers: LEVELS.filter((l) => l.bonus).length, made: 60, days: 900 });
-    // All of the game's own progress is a few thousand letters; random lines and times don't pack as well.
+    // All of the game's own progress is some twenty letters a level, far from what is hard to copy; random lines and times don't pack as well.
     const size = Object.values(huge).reduce((n, v) => n + v.length, 0);
     expect(code.length).toBeLessThan(size / 2);
     const progressOnly = await makeCode(shelf({ [K('progress')]: huge[K('progress')], [K('feathers')]: huge[K('feathers')] }).store, NOW);
-    expect(progressOnly.code.length).toBeLessThan(12_000);
+    expect(progressOnly.code.length).toBeLessThan(24 * LEVELS.length);
   });
 
   it('leaves out what is heavy when the code would be too long to copy, and only then', async () => {

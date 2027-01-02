@@ -1,6 +1,6 @@
 import { Game, PIN_REACH, type DrawnShape, type PinAim, type PinResult } from './engine';
 import type { Pull } from './sling';
-import type { InkChoice, StampId, Vec } from './types';
+import type { InkChoice, PenId, StampId, Vec } from './types';
 
 /**
  * Undo, by playing the attempt again from the start and stopping just short of the last thing the player did.
@@ -29,6 +29,8 @@ export type Input = Moment &
         cost: number;
         /** Which ready-made shape it is, on levels with those. */
         stamp?: StampId;
+        /** The pen it was drawn with, on levels with `pens`. */
+        pen?: PenId;
       }
     | { type: 'start' }
     /** Not something the player sees happen: the press that a pin belongs to. The shape may move on before the release. */
@@ -44,6 +46,14 @@ export type Input = Moment &
     | { type: 'whistle'; at: Vec }
     /** The piece that the player may put somewhere (see `placing`) put there. */
     | { type: 'place'; at: Vec }
+    /** Whoever was there told to hop. */
+    | { type: 'hop'; at: Vec }
+    /** What was at the one place and what was at the other made to change places. */
+    | { type: 'swap'; a: Vec; b: Vec }
+    /** The pond that was there frozen. */
+    | { type: 'frost'; at: Vec }
+    /** A scarecrow put down there. */
+    | { type: 'scare'; at: Vec }
     /** From here on the player has the board tipped this far. Undo takes no notice of these: they go along with the shape before them. */
     | { type: 'tip'; to: number }
   );
@@ -128,10 +138,10 @@ export class Attempt extends Game {
   }
 
   override endStroke(): boolean {
-    const { stroke, strokeInk, ink: length } = this;
+    const { stroke, strokeInk, strokePen, ink: length } = this;
     const cost = this.pot?.pending ?? 0;
     if (!super.endStroke()) return false;
-    this.inputs.push({ type: 'shape', ...this.now(), points: stroke!, ink: strokeInk, length, cost, ...(this.stamps && { stamp: this.stamps.used.at(-1) }) });
+    this.inputs.push({ type: 'shape', ...this.now(), points: stroke!, ink: strokeInk, length, cost, ...(this.stamps && { stamp: this.stamps.used.at(-1) }), ...(this.level.pens && { pen: strokePen }) });
     if (!this.level.pins) this.waiting = false;
     return true;
   }
@@ -204,6 +214,36 @@ export class Attempt extends Game {
     return true;
   }
 
+  override hop(at: Vec): boolean {
+    if (!super.hop(at)) return false;
+    this.inputs.push({ type: 'hop', ...this.now(), at });
+    this.waiting = false;
+    return true;
+  }
+
+  override swap(a: Vec, b: Vec): boolean {
+    if (!super.swap(a, b)) return false;
+    this.inputs.push({ type: 'swap', ...this.now(), a, b });
+    this.waiting = false;
+    return true;
+  }
+
+  override frost(at: Vec): boolean {
+    if (!super.frost(at)) return false;
+    // Anywhere on a pond comes to the same, and one place for it says more to a hint.
+    at = this.frosts?.spot ?? at;
+    this.inputs.push({ type: 'frost', ...this.now(), at });
+    this.waiting = false;
+    return true;
+  }
+
+  override scare(at: Vec): boolean {
+    if (!super.scare(at)) return false;
+    this.inputs.push({ type: 'scare', ...this.now(), at });
+    this.waiting = false;
+    return true;
+  }
+
   override tip(angle: number): boolean {
     if (!this.tilt || this.playback || this.status === 'won' || this.status === 'lost') return false;
     this.askedTip = this.tilt.within(angle);
@@ -234,6 +274,7 @@ export class Attempt extends Game {
       case 'shape':
         this.stroke = input.points;
         this.strokeInk = input.ink;
+        this.strokePen = input.pen ?? 'normal';
         this.ink = input.length;
         if (this.pot) this.pot.pending = input.cost;
         super.endStroke();
@@ -264,6 +305,18 @@ export class Attempt extends Game {
       case 'place':
         super.place(input.at);
         break;
+      case 'hop':
+        super.hop(input.at);
+        break;
+      case 'swap':
+        super.swap(input.a, input.b);
+        break;
+      case 'frost':
+        super.frost(input.at);
+        break;
+      case 'scare':
+        super.scare(input.at);
+        break;
       case 'tip':
         this.askedTip = input.to;
         this.tippedAt = this.steps;
@@ -291,6 +344,8 @@ export class Attempt extends Game {
       }
     }
     this.inkPick = then.inputs[at]?.picked ?? then.inkPick;
+    // The pen stays the one they have in hand now.
+    this.penPick = then.penPick;
     return true;
   }
 }

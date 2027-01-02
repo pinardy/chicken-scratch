@@ -264,8 +264,28 @@ export const SOUND_BOARD: Array<{ heading: string; sounds: BoardSound[] }> = [
     heading: 'Dominoes',
     sounds: [fx('The first domino falls', 'clack', 1), fx('The eighth', 'clack', 8), fx('The fifteenth', 'clack', 15), fx('The last of a long row', 'clack', 24)],
   },
+  // The ten that came in together have a heading each, so that nobody has to share a line. A heading without sounds is not shown.
+  { heading: 'Hop', sounds: [fx('A hen is told to hop', 'henHop')] },
+
+  { heading: 'Swap', sounds: [fx('The first of two is picked', 'swapPick'), fx('Two things change places', 'swap')] },
+
+  { heading: 'Frost', sounds: [fx('A pond freezes over', 'freeze'), fx('The ice thaws', 'thaw')] },
+
+  { heading: 'Scarecrow', sounds: [fx('A scarecrow is put down', 'scarecrow'), fx('A scarecrow falls over', 'strawFall')] },
+
+  { heading: 'Magnet ink', sounds: [] },
+
+  { heading: 'Growing ink', sounds: [fx('A bud sets out', 'shootUp'), fx('A line grows', 'growOn', 3), fx('A line grows, further on', 'growOn', 12), fx('A bud opens', 'leafOut')] },
+
+  { heading: 'Pens', sounds: [fx('A thin line cracks', 'crackLine'), fx('A thin line snaps', 'snapLine')] },
+
+  { heading: 'Triplets', sounds: [fx('A line lands on the other board', 'copied'), fx('A line lands on two other boards', 'copied', 2)] },
+
+  { heading: 'Rival rooster', sounds: [fx('The rooster sets off', 'strut'), fx('He got there first', 'gloat'), fx('A fox takes the rooster', 'squawk')] },
+
+  { heading: 'Parachute', sounds: [fx('A parachute opens', 'chuteOpen'), fx('A parachute folds', 'chuteFold')] },
   {
     heading: 'Music',
     sounds: [music('The tune, how it begins', 0, 4), music('The whistled part', 16, 4), music('With drums, for a boss', 0, 4, true)],
   },
-];
+].filter((group) => group.sounds.length > 0);

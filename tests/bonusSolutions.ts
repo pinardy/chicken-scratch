@@ -1,3 +1,5 @@
+import { scare } from '../src/game/solutions/shapes';
+import { hop } from '../src/game/solutions/shapes';
 import { cut, place, whistle } from '../src/game/solutions/shapes';
 import { DEG } from '../src/game/geometry';
 import type { Vec } from '../src/game/types';
@@ -1243,4 +1245,163 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[9, 10.8], [8.75, 12.6]] },
     { at: 7, points: [[5.1, 2.4], [6.3, 2.7], [8.3, 2.7]] },
   ],
+
+  // The ten that came in together. Each has a place of its own, under its name.
+  // ---- hop
+
+  // ---- swap
+  // Written out in full, so that nothing has to be fetched at the top for them.
+  'swap-first': [{ at: 0, points: [], swap: { a: [2, 8.66], b: [8.4, 7.17] } }],
+  'swap-drop': [{ at: 0, points: [[0.6, 0.6]] }, { at: 1.8, points: [], swap: { a: [8.6, 0.76], b: [2.79, 11.28] } }],
+  // She is caught in full fall.
+  'swap-key': [{ at: 0, points: [], swap: { a: [7.6, 4.62], b: [2.1, 9.15] } }, { at: 0.6, points: [], swap: { a: [2.1, 5.82], b: [7.6, 4.56] } }],
+  'swap-chain': [{ at: 0, points: [], swap: { a: [1.3, 0.71], b: [2, 12.06] } }, { at: 2.95, points: [], swap: { a: [5.87, 3.68], b: [8.35, 4.96] } }],
+  'swap-fox': [{ at: 0, points: [[2.5, 11.25], [4.3, 10.95]] }, { at: 3.5, points: [], swap: { a: [5.53, 10.98], b: [5.3, 5.36] } }],
+  // No tray. The ball does its work first, the cage opens last, and she changes with the ball before the fox has her.
+  'swap-boss': [{ at: 0, points: [], swap: { a: [8.5, 5.71], b: [8.7, 12.6] } }, { at: 2.65, points: [], swap: { a: [4.82, 5.9], b: [7.6, 2.36] } }, { at: 5, points: [], swap: { a: [8.5, 7.52], b: [1.9, 11.16] } }, { at: 5.6, points: [], swap: { a: [1.9, 7.82], b: [7.09, 0.6] } }],
+
+  // ---- frost
+
+  // ---- scarecrow
+
+  // ---- magnet ink
+
+  // ---- growing ink
+
+  // ---- pens
+
+  // ---- triplets
+
+  // ---- rival rooster
+  'rival-post': [{ at: 0, points: [[8.05, 2.4], [8.05, 1.15], [8.8, 1.15]] }],
+  'rival-detour': [{ at: 0, points: [[3, 6.6], [5.1, 6.6], [5.1, 7.7]] }],
+  'rival-doorman': [
+    { at: 0, points: [[5.45, 3.1], [5.45, 1.3]] },
+    { at: 1, points: [[6.4, 6.3]] },
+  ],
+  'rival-ride': [{ at: 0, points: [[3.25, 0.3], [4.7, 1.75]] }],
+  'rival-fox': [
+    { at: 0, points: [[7.2, 9.7], [7.2, 8.55], [6.3, 8.55]] },
+    { at: 2, points: [[4.7, 1.6], [4.7, 3.2], [6.5, 2.8]] },
+  ],
+  'rival-boss': [
+    { at: 0, points: [[1.3, 0.3], [3.55, 1.8]] },
+    { at: 1, points: [[5, 7], [5, 5.75], [4.1, 5.75]] },
+  ],
+
+  // ---- parachute
+
+  'frost-cross': [{ at: 0, points: [[1.6, 5.6]] }, { at: 1, points: [], frost: [4.6, 3.5] }],
+  'frost-step': [{ at: 0, points: [[1.3, 5]] }, { at: 2.5, points: [], frost: [4.05, 3.1] }],
+  'frost-plunge': [{ at: 0, points: [[1.65, 4.8], [2.65, 4.8]] }, { at: 2.1, points: [], frost: [5.2, 3.5] }],
+  'frost-two': [{ at: 0, points: [[9.4, 4.5], [7.7, 3.55], [9.4, 3.55], [9.4, 4.5]] }, { at: 1.2, points: [], frost: [3.8, 7.8] }, { at: 4.4, points: [], frost: [5.3, 3.1] }],
+  'frost-thaw': [{ at: 0, points: [], frost: [4.6, 3.6] }, { at: 2.5, points: [], frost: [4.6, 3.6] }],
+  'frost-boss': [{ at: 0, points: [[9.7, 4.9], [7.8, 3.7]] }, { at: 2.1, points: [], frost: [5.1, 7.8] }, { at: 5, points: [], frost: [5.1, 7.8] }, { at: 5.8, points: [], frost: [5.4, 3.1] }],
+
+  // A dot sets her rolling at once, where a hop on the spot would have her come down first.
+  'hop-gap': [{ at: 0, points: [[0.4, 12]] }, hop(2.25, 4.88, 6.31)],
+  // A carpet.
+  'hop-stairs': [{ at: 0, points: [[4.75, 1.3], [7.5, 1.3]] }, hop(1.76, 3.2, 0.46), hop(2.98, 6.1, 1.73)],
+  // The dot rides along in the house.
+  'hop-cart': [{ at: 0, points: [[2.2, 3.7]] }, hop(1.61, 8, 0.45)],
+  // Off the end of a longer bridge, and all the way over.
+  'hop-lid': [{ at: 0, points: [[3.45, 7.9], [5.85, 7.9]] }, hop(2.8, 5.8, 8.2), hop(6.5, 9.2, 8.36)],
+  // The big one goes up while the little one is still on her way down.
+  'hop-nest': [{ at: 0, points: [[0.5, 2], [1.5, 2]] }, hop(1.6, 5.2, 6.2), hop(2.22, 5.75, 6.31)],
+  // Through the lid as soon as she is on it.
+  'hop-boss': [{ at: 0, points: [[4.05, 11.9], [5.75, 11.9]] }, hop(5.65, 5.9, 8.72), hop(9.66, 6.05, 5.23), hop(12.1, 9.2, 6.03)],
+
+  'chute-first': [{ at: 0, points: loop(1.3, 12.2, 0.6) }],
+  'chute-egg': [{ at: 0, points: [[3, 2.5], [5.9, 2]] }],
+  'chute-geyser': [{ at: 0, points: [[1.5, 3]] }],
+  'chute-fold': [
+    { at: 0, points: [[1.6, 13.6], [2.8, 12.6]] },
+    { at: 2.8, points: [[4.1, 10.9], [4.9, 10.9]] },
+  ],
+  'chute-bellows': [
+    { at: 0, points: [[2.8, 13.6], [4, 12.6]] },
+    { at: 5.6, points: [[0.3, 9], [2.2, 9]] },
+  ],
+  'chute-boss': [
+    { at: 0, points: [[5.25, 2.6], [4.85, 2.2]] },
+    { at: 8.3, points: [[3.3, 8.2], [4, 8.2]] },
+  ],
+
+  'pens-slot': [{ at: 0, pen: 'thin', points: [[5, 4.75], [5, 3.85]] }],
+  'pens-feather': [
+    { at: 0, pen: 'thin', points: [[6.1, 5.35], [8.3, 5.35]] },
+    { at: 0.5, pen: 'thin', points: [[2.8, 5.7]] },
+  ],
+  'pens-snap': [{ at: 0, pen: 'thin', points: [[3.4, 7.35], [8.55, 6.78]] }],
+  'pens-draught': [
+    { at: 0, pen: 'thick', points: [[3.8, 6.25], [6.1, 6.15]] },
+    { at: 1.2, pen: 'normal', points: [[4.8, 2.6], [4.8, 1.4]] },
+  ],
+  'pens-spread': [
+    { at: 0, pen: 'thin', points: [[5.6, 8.9], [8.3, 8.35]] },
+    { at: 1.6, pen: 'normal', points: [[2.95, 9.2], [5.1, 8.9]] },
+  ],
+  'pens-boss': [
+    { at: 0, pen: 'thin', points: [[5.8, 10.6], [8.32, 10.1]] },
+    { at: 1.6, pen: 'thick', points: [[2.42, 12.2], [4.58, 12.1]] },
+    { at: 4, pen: 'normal', points: [[6, 6.75], [2.9, 6.38]] },
+  ],
+
+  'triplets-first': [{ at: 0, points: [[3.3, 4.35], [8.4, 3.25]] }],
+  'triplets-hill': [{ at: 0, points: [[3.05, 4.5], [5.55, 4.3]] }],
+  'triplets-crowd': [{ at: 0, points: [[3, 3.35], [6.6, 2.6]] }],
+  'triplets-turvy': [{ at: 0, points: [[1.5, 9.2], [3.1, 7.2]], pins: [[1.85, 8.76], [2.75, 7.64]] }],
+  'triplets-turns': [
+    { at: 0, points: [[3, 4.65], [4.8, 4.25]] },
+    { at: 1.9, points: [[7.35, 3.6], [7.55, 3.6]] },
+    { at: 2.9, points: [[6.4, 3.9], [8.3, 3.5]] },
+  ],
+  'triplets-circus': [
+    { at: 0, points: [[2.8, 3.35], [5.8, 2.75]] },
+    { at: 1.9, points: [[7.25, 2.3], [7.55, 2.3]] },
+    { at: 2.8, points: [[6.2, 2.65], [8.2, 2.25]] },
+  ],
+
+  'sprout-little': [{ at: 0, points: [[8.5, 5.6], [7.2, 5.6]] }],
+  'sprout-room': [{ at: 0, points: [[2.6, 0.6], [2.6, 1.3]] }],
+  'sprout-after': [{ at: 0, points: [[5.5, 8], [4.75, 8]] }],
+  'sprout-ahead': [{ at: 0, points: [[1.75, 9.25], [3.23, 9.25]] }],
+  'sprout-both': [
+    { at: 0, ink: 'sprout', points: [[3.4, 10.95], [2.9, 10.95]] },
+    { at: 1, ink: 'sprout', points: [[7.45, 7.8], [6.3, 7.8]] },
+  ],
+  'sprout-drawbridge': [{ at: 0, points: [[1.5, 6.8], [1.73, 8.3]], pins: [[1.52, 6.9]] }],
+
+  // On the floor of the gap the line is as near, and the key comes off the ledge all the same.
+  'magnetink-key': [{ at: 0, points: [[4.4, 0.3], [6.2, 0.3]] }],
+  // A dot pulls next to nothing, but it is pulled: every one of them flies up to the weight and weighs with it.
+  'magnetink-scale': [
+    { at: 0, points: [[6.1, 3.7]] },
+    { at: 0.3, points: [[6.4, 3.7]] },
+    { at: 0.6, points: [[6.7, 3.7]] },
+    { at: 0.9, points: [[7, 3.7]] },
+    { at: 1.2, points: [[6.3, 3.4]] },
+    { at: 1.5, points: [[6.8, 3.4]] },
+  ],
+  // The bolts fetch it up themselves.
+  'magnetink-bridge': [{ at: 0, points: [[3.75, 2.3], [5.95, 2.3]] }],
+  // A short line pulls little: it slows the ball just enough, and nothing has to be rubbed out.
+  'magnetink-brake': [{ at: 0, points: [[3, 3.9], [3.4, 3.9]] }],
+  // Up a ramp the key needn't be lifted: two metres pull hard enough.
+  'magnetink-ramp': [
+    { at: 0, ink: 'normal', points: [[3.5, 0.3], [5.45, 1]] },
+    { at: 0.8, ink: 'magnet', points: [[6, 1.3], [8, 1.3]] },
+  ],
+  // As on the bridge before it: drawn down in the pit, the line is fetched up.
+  'magnetink-boss': [
+    { at: 0, points: [[3.45, 9.2], [5.8, 9.2]] },
+    { at: 1.5, points: [[5.2, 6.3], [7.7, 6.3]] },
+  ],
+
+  'scarecrow-shoo': [scare(0, 7.3, 1.8), { at: 0, points: [[1, 3], [2, 3]] }],
+  'scarecrow-guard': [scare(0, 4.6, 0.4), { at: 0, points: [[4.9, 0.35], [5.25, 2.65]] }],
+  'scarecrow-chick': [scare(0, 8.6, 4.4), { at: 0, points: [[3.3, 7.15], [6.35, 6.45]] }],
+  'scarecrow-cart': [scare(0, 2.2, 3.6), { at: 0, points: [[1.7, 4.6], [1.7, 4.61]] }],
+  'scarecrow-topple': [{ at: 0, points: [[5.6, 1.8], [6.5, 3.9]] }],
+  'scarecrow-boss': [scare(0, 8.4, 1.8), scare(0, 4.8, 2), { at: 0, points: [[5.45, 1.85], [5.39, 4.7]] }],
 };

@@ -4,7 +4,7 @@ import { DEG } from './geometry';
 import { INK_CHOICES } from './inks';
 import { paceIn } from './moon';
 import { STROKE_W, inkCost } from './stroke';
-import type { InkChoice, PieceDef, Vec } from './types';
+import type { InkChoice, PenId, PieceDef, Vec } from './types';
 
 /**
  * Scales: a beam that turns on top of its post, with a pan hanging from either end. The engine calls `before` and `after` around
@@ -147,8 +147,8 @@ export function scaleParts({ arm, drop }: { arm: number; drop: number }): Array<
 }
 
 /** What a line weighs on the scales, in metres of plain line: each ink has its own weight, and a balloon has less than none. */
-export function weightOf(line: Vec[], ink: InkChoice): number {
-  return inkCost(line) * INK_CHOICES[ink].gravityScale * (ink === 'elastic' ? 0.5 : 1);
+export function weightOf(line: Vec[], ink: InkChoice, pen?: PenId): number {
+  return inkCost(line, pen) * INK_CHOICES[ink].gravityScale * (ink === 'elastic' ? 0.5 : 1);
 }
 
 export class Scales {

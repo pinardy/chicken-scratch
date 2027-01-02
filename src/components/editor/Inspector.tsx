@@ -44,6 +44,9 @@ import { AirshipFields } from './AirshipFields';
 import { BloomFields, FireflyFields } from './DuskFields';
 import { JellyFields } from './JellyFields';
 import { BellowsFields } from './BellowsFields';
+import { ChuteFields } from './ChuteFields';
+import { RivalFields } from './RivalFields';
+import { ScarecrowPieceFields } from './ScarecrowFields';
 import { InkDropFields } from './InkDropFields';
 import { KeyFields } from './KeyFields';
 import { PlacingFields } from './PlacingFields';
@@ -128,7 +131,10 @@ export function Inspector({ level, sel, onChange, drawing, onDraw, onDuplicate, 
         ) : item.type === 'piece' && item.def.skin === 'domino' ? (
           <DominoFields level={level} p={item.def} onChange={onChange} />
         ) : item.type === 'piece' ? (
-          <PieceFields p={item.def} gravity={gravityOf(level)} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
+          <>
+            <PieceFields p={item.def} level={level} gravity={gravityOf(level)} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />
+            {canChute(item.def) && <ChuteFields p={item.def} onChange={(change, tag) => onChange(setPiece(level, sel, change), `${sel} ${tag}`)} />}
+          </>
         ) : item.type === 'sketch' ? (
           <SketchFields level={level} i={item.i} drawing={drawing} onDraw={onDraw} onChange={onChange} />
         ) : item.type === 'line' ? (
@@ -161,7 +167,10 @@ export function titleOf(level: LevelDef, item: Item): string {
   return REGIONS[item.type].label;
 }
 
-function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; onChange: (change: (p: PieceDef) => PieceDef, tag: string) => void }) {
+/** What can hang under a parachute: the loose things the validator lets have one. */
+const canChute = (p: PieceDef) => !p.fixed && !p.pivot && !p.rival && !p.scarecrow && (p.shape.kind === 'ball' || p.shape.kind === 'box');
+
+function PieceFields({ p, level, gravity, onChange }: { p: PieceDef; level: LevelDef; gravity: number; onChange: (change: (p: PieceDef) => PieceDef, tag: string) => void }) {
   const kind = kindOf(p);
   const s = p.shape;
   const b = localBox(s);
@@ -175,7 +184,8 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
   const round = <Slider label="Size" value={w / 2} min={0.25} max={1} step={0.05} show={(v) => m(v * 2)} onChange={(r) => onChange((q) => resize(q, { w: r * 2 }), 'w')} />;
   const angle = <Turned angle={p.angle} onChange={(a) => set({ angle: a }, 'angle')} />;
   const weights = p.metal ? METAL_WEIGHTS : kind === 'cart' ? HOUSE_WEIGHTS : WEIGHTS;
-  const weight = !p.fixed && <Choice label="Weight" options={weights} value={nearest(p.density ?? (p.metal ? METAL_DENSITY : 1), weights)} onChange={(density) => set({ density }, 'density')} />;
+  // Iron that is nailed down still has a weight: it is how hard magnet ink holds on to it.
+  const weight = (!p.fixed || p.metal) && <Choice label="Weight" options={weights} value={nearest(p.density ?? (p.metal ? METAL_DENSITY : 1), weights)} onChange={(density) => set({ density }, 'density')} />;
   const loose = (
     <Check
       label="Can move"
@@ -244,6 +254,7 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
         <>
           {round}
           {weight}
+          {loose}
         </>
       );
     case 'egg':
@@ -369,6 +380,7 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
           {angle}
           {slippery}
           {weight}
+          {loose}
         </>
       );
     case 'magnet': {
@@ -618,6 +630,16 @@ function PieceFields({ p, gravity, onChange }: { p: PieceDef; gravity: number; o
       return <BellowsFields p={p} gravity={gravity} onChange={onChange} />;
     case 'inkdrop':
       return <InkDropFields p={p} onChange={onChange} />;
+    case 'rooster':
+      return (
+        <>
+          <RivalFields p={p} level={level} onChange={onChange} />
+          {round}
+          {weight}
+        </>
+      );
+    case 'scarecrow':
+      return <ScarecrowPieceFields p={p} onChange={onChange} />;
     case 'planet': {
       const { pull, reach } = p.planet!;
       const word = (v: number) => (v < 8 ? 'gentle' : v < 13 ? 'as on the farm' : v < 24 ? 'strong' : 'very strong');

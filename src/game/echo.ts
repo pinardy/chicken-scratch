@@ -2,7 +2,8 @@ import { AABB, BoxShape, CircleShape, Transform, Vec2, testOverlap } from 'planc
 import type { Body, Fixture, Shape, World } from 'planck';
 import type { DrawnShape } from './engine';
 import { dist } from './geometry';
-import { DOT_R, HALF, buildDot, buildLine } from './stroke';
+import { dotOf, halfOf } from './nibs';
+import { DOT_R, buildDot, buildLine } from './stroke';
 import type { InkChoice, Vec } from './types';
 
 /**
@@ -80,7 +81,7 @@ export class Echoes {
   }
 
   private expect(of: DrawnShape, line: Vec[], due: number): void {
-    const echo: Echo = { of, line, due, stuck: null, probes: probesOf(line), minor: new Set() };
+    const echo: Echo = { of, line, due, stuck: null, probes: probesOf(line, halfOf(of), dotOf(of)), minor: new Set() };
     this.blocked(echo, (f) => {
       if (f.getBody().isStatic()) echo.minor.add(f);
       return false;
@@ -119,10 +120,13 @@ export class Echoes {
     const { line } = echo;
     this.coming.splice(this.coming.indexOf(echo), 1);
     const { world, drawn } = this.board;
-    if (line.length < 2) this.land(buildDot(world, line[0], 'echo'), DOT_R);
-    else this.land(buildLine(world, line, 'echo'), HALF);
+    // With the pen of the shape it is the echo of.
+    const { pen } = echo.of;
+    if (line.length < 2) this.land(buildDot(world, line[0], 'echo', pen), dotOf(pen));
+    else this.land(buildLine(world, line, 'echo', pen), halfOf(pen));
     // Not something the player drew.
     drawn[drawn.length - 1].half = true;
+    if (pen) drawn[drawn.length - 1].pen = pen;
     this.rings.push({ line, at: this.time });
     if (this.rings.length > 6) this.rings.shift();
     this.count++;
@@ -130,11 +134,13 @@ export class Echoes {
   }
 
   /** The first place along the line where something is in the way that `minds` says matters. */
-  private blocked({ line, probes }: Echo, minds: (f: Fixture) => boolean): Vec | null {
+  private blocked(echo: Echo, minds: (f: Fixture) => boolean): Vec | null {
+    const { line, probes } = echo;
     const xs = line.map((p) => p[0]);
     const ys = line.map((p) => p[1]);
     const near: Fixture[] = [];
-    const box = new AABB(new Vec2(Math.min(...xs) - DOT_R, Math.min(...ys) - DOT_R), new Vec2(Math.max(...xs) + DOT_R, Math.max(...ys) + DOT_R));
+    const far = Math.max(DOT_R, dotOf(echo.of));
+    const box = new AABB(new Vec2(Math.min(...xs) - far, Math.min(...ys) - far), new Vec2(Math.max(...xs) + far, Math.max(...ys) + far));
     this.board.world.queryAABB(box, (f) => {
       if (!near.includes(f) && this.solid(f)) near.push(f);
       return true;
@@ -168,13 +174,13 @@ export class Echoes {
   }
 }
 
-function probesOf(line: Vec[]): Echo['probes'] {
-  if (line.length < 2) return [{ shape: new CircleShape(new Vec2(line[0][0], line[0][1]), DOT_R - SLACK), at: line[0] }];
+function probesOf(line: Vec[], half: number, dot: number): Echo['probes'] {
+  if (line.length < 2) return [{ shape: new CircleShape(new Vec2(line[0][0], line[0][1]), dot - SLACK), at: line[0] }];
   return line.slice(1).flatMap((b, i) => {
     const a = line[i];
     const at: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const shape = new BoxShape(Math.max(dist(a, b) / 2, 0.005), HALF - SLACK, new Vec2(at[0], at[1]), Math.atan2(b[1] - a[1], b[0] - a[0]));
-    return [{ shape, at }, { shape: new CircleShape(new Vec2(b[0], b[1]), HALF - SLACK), at: b }];
+    const shape = new BoxShape(Math.max(dist(a, b) / 2, 0.005), half - SLACK, new Vec2(at[0], at[1]), Math.atan2(b[1] - a[1], b[0] - a[0]));
+    return [{ shape, at }, { shape: new CircleShape(new Vec2(b[0], b[1]), half - SLACK), at: b }];
   });
 }
 

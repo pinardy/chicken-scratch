@@ -36,10 +36,10 @@ export interface Hold {
 }
 
 /** Who has a will of their own. */
-const isDeaf = ({ shape, follows, walks }: PieceDef): boolean =>
-  follows !== undefined || walks !== undefined || ['fox', 'goat', 'crow', 'pig', 'dog', 'sheep'].includes(shape.kind);
+const isDeaf = ({ shape, follows, walks, rival }: PieceDef): boolean =>
+  follows !== undefined || walks !== undefined || rival !== undefined || ['fox', 'goat', 'crow', 'pig', 'dog', 'sheep'].includes(shape.kind);
 
-const massOf = (body: Body): MassData => {
+export const massOf = (body: Body): MassData => {
   const data = { mass: 0, center: new Vec2(0, 0), I: 0 };
   body.getMassData(data);
   return data;
@@ -170,18 +170,18 @@ export class Whistle {
 /** All the bodies of a piece or a shape. */
 export const bodiesOfAny = (of: Listener): Body[] => ('def' in of ? [of.body] : bodiesOf(of));
 
-function halt(body: Body): void {
+export function halt(body: Body): void {
   body.setLinearVelocity(new Vec2(0, 0));
   body.setAngularVelocity(0);
 }
 
 /** What leans on it or hangs from it has to notice. */
-function wakeAround(body: Body): void {
+export function wakeAround(body: Body): void {
   for (let e = body.getContactList(); e; e = e.next ?? null) if (e.other?.isDynamic()) e.other.setAwake(true);
   for (let j = body.getJointList(); j; j = j.next ?? null) if (j.other?.isDynamic()) j.other.setAwake(true);
 }
 
-function meets(a: Body, b: Body, dx: number): boolean {
+export function meets(a: Body, b: Body, dx: number): boolean {
   const { p, q } = a.getTransform();
   const moved = { p: new Vec2(p.x + dx, p.y), q };
   for (let f = a.getFixtureList(); f; f = f.getNext()) {

@@ -7,7 +7,8 @@ import type { PieceDef, Vec } from './types';
  * The golden egg that is hidden in one level of every chapter (goldenEggs.ts).
  *
  * It has no body and changes nothing about how the level plays. It is found when anything loose that belongs to the level touches it: a hen, a
- * bale, a plank on its pivot, a grain from a silo. What the player draws doesn't count, or a dot dropped from just above would do. To keep
+ * bale, a plank on its pivot, a grain from a silo. What the player draws doesn't count, or a dot dropped from just above would do, and nor does
+ * a scarecrow that the player has put there (its name begins with `~`). To keep
  * it, the attempt has to be won as well, which is up to whoever asks `Game.result`.
  */
 
@@ -43,7 +44,7 @@ export class Golden {
     this.world.queryAABB(this.box, (f) => {
       const body = f.getBody();
       // Broken, burnt and eaten things are switched off, not taken away.
-      if (f.isSensor() || !body.isDynamic() || !body.isActive() || !(isGrain(body) || this.pieces.some((p) => p.body === body))) return true;
+      if (f.isSensor() || !body.isDynamic() || !body.isActive() || !(isGrain(body) || this.pieces.some((p) => p.body === body && !p.def.id.startsWith('~')))) return true;
       const shape = f.getShape();
       for (let i = 0; i < shape.getChildCount() && !hit; i++) hit = testOverlap(shape, i, this.circle, 0, body.getTransform(), this.spot);
       return !hit;

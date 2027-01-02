@@ -66,6 +66,7 @@ function skinOf(def: PieceDef): Skin {
  */
 export function layerOf(def: PieceDef): 'static' | 'live' | null {
   if (def.silo || def.inkDrop) return null;
+  if (def.scarecrow) return null;
   if (def.shape.kind === 'star' || def.breaks !== undefined || def.burrow || def.mushroom || def.fire || isYardPiece(def) || isGatePiece(def)) return null;
   if (def.firefly || def.blooms || def.soars || isLock(def) || def.cable || def.dye || def.vine || def.bees || def.bell || def.bud || isBeltPiece(def) || isOnFeet(def) || hatches(def) || isCorn(def) || isMill(def) || isTurnstile(def) || isCart(def) || def.shape.kind === 'tractor' || def.sling || def.snips || def.mole || def.cannon || def.geyser || def.wand || def.whirl || def.bellows || def.rocket || def.lift || def.scale || isHub(def) || isAnimal(def.shape)) return null;
   return def.fixed && def.fragile === undefined && !def.burns && !def.snaps && !def.melts ? 'static' : 'live';

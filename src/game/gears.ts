@@ -5,6 +5,7 @@ import type { Gate, Gates } from './gates';
 import { DEG, dist, lerp, nearestOnPath, pathLength, segmentHitsRect } from './geometry';
 import { weightIn } from './moon';
 import type { Pond } from './pond';
+import { halfOf } from './nibs';
 import { HALF } from './stroke';
 import { GROWS, PUSH, SPROUT, TORQUE, tractorPlan } from './tractor';
 import type { LevelDef, PieceDef, Vec } from './types';
@@ -421,7 +422,7 @@ export class Gears {
     if (isThere(world, m.joint)) world.destroyJoint(m.joint);
     m.body.setSleepingAllowed(true);
     const d = drawn.find((x) => x.body === m.body);
-    if (d && !d.gone && m.body.isActive()) pond?.reshape(m.body, d.points, HALF, d.ink);
+    if (d && !d.gone && m.body.isActive()) pond?.reshape(m.body, d.points, halfOf(d), d.ink);
   }
 
   /** Is it still there, and in one piece as far as that matters? */

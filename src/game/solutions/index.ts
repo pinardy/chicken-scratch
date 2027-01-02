@@ -75,6 +75,16 @@ import { DROPS_SOLUTIONS } from './drops';
 import { PLACE_SOLUTIONS } from './place';
 import { HARVEST_SOLUTIONS } from './harvest';
 import { NIGHT_SOLUTIONS } from './night';
+import { HOP_SOLUTIONS } from './hop';
+import { SWAP_SOLUTIONS } from './swap';
+import { FROST_SOLUTIONS } from './frost';
+import { SCARECROW_SOLUTIONS } from './scarecrow';
+import { MAGNETINK_SOLUTIONS } from './magnetink';
+import { SPROUT_SOLUTIONS } from './sprout';
+import { PENS_SOLUTIONS } from './pens';
+import { TRIPLETS_SOLUTIONS } from './triplets';
+import { RIVAL_SOLUTIONS } from './rival';
+import { CHUTE_SOLUTIONS } from './chute';
 import { BOSS_A_SOLUTIONS } from './bossesA';
 import { BOSS_B_SOLUTIONS } from './bossesB';
 import { BARNYARD_SOLUTIONS } from './barnyard';
@@ -197,6 +207,16 @@ export const SOLUTIONS: Record<string, ScriptedShape[]> = {
   ...HARVEST_SOLUTIONS,
   ...BARNYARD_SOLUTIONS,
   ...NIGHT_SOLUTIONS,
+  ...HOP_SOLUTIONS,
+  ...SWAP_SOLUTIONS,
+  ...FROST_SOLUTIONS,
+  ...SCARECROW_SOLUTIONS,
+  ...MAGNETINK_SOLUTIONS,
+  ...SPROUT_SOLUTIONS,
+  ...PENS_SOLUTIONS,
+  ...TRIPLETS_SOLUTIONS,
+  ...RIVAL_SOLUTIONS,
+  ...CHUTE_SOLUTIONS,
   ...BOSS_A_SOLUTIONS,
   ...BOSS_B_SOLUTIONS,
 };

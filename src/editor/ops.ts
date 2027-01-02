@@ -177,7 +177,7 @@ function freshId(level: LevelDef, prefix: string, broken: PieceDef[] = []): stri
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon', 'cable', 'airship', 'whirl', 'key', 'door', 'cage', 'bloom', 'jelly', 'walker', 'bellows']);
+const STANDS = new Set<Kind>(['rooster', 'scarecrow', 'hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon', 'cable', 'airship', 'whirl', 'key', 'door', 'cage', 'bloom', 'jelly', 'walker', 'bellows']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -207,7 +207,8 @@ export function addPiece(level: LevelDef, kind: Kind, broken?: PieceDef[]): { le
  * buttons that did nothing. A hub winds up a gate that nothing else works, and the other way round. A new key fits a lock without one,
  * and a new lock takes a key that opens nothing.
  */
-function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub, silo, key, locked, cage, inkDrop }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub, silo, key, locked, cage, inkDrop, rival }: PieceDef): LevelDef {
+  if (rival) return setPiece(level, id, (p) => ({ ...p, rival: { ...rival, to: goalFor(level, id) ?? rival.to } }));
   // There has to be an end to the ink, or more of it would be no use.
   if (inkDrop) return level.inkLimit === undefined ? { ...level, inkLimit: 10 } : level;
   if (key || locked || cage) {
@@ -233,6 +234,12 @@ function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, h
   const next = { ...level, pieces: level.pieces.map((p) => (p.button && !p.button.opens ? wire(p, id) : p)) };
   const winder = gate && !isWorked(next, id) && next.pieces.find((p) => p.hub && !p.hub.opens);
   return winder ? setPiece(next, winder.id, (p) => windUp(p, id)) : next;
+}
+
+/** Where a rooster goes if nobody says: to the corn, or else to a basket, or else to whatever else is there. */
+export function goalFor(level: LevelDef, id: string): string | undefined {
+  const others = level.pieces.filter((p) => p.id !== id && !p.rival);
+  return (others.find((p) => p.shape.kind === 'star') ?? others.find((p) => p.shape.kind === 'cup') ?? others[0] ?? level.pieces.find((p) => p.id !== id))?.id;
 }
 
 /** Is there a button or a hub for this gate? */
@@ -311,6 +318,9 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   walker: MOST.walkers,
   bellows: MOST.bellows,
   inkdrop: MOST.inkDrops,
+  rooster: MOST.roosters,
+
+  scarecrow: MOST.scarecrows,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -325,6 +335,8 @@ export function full(level: LevelDef, kind: Kind | Region): boolean {
   if (level.pieces.length >= MOST.pieces) return true;
   // Ready-made shapes take no ink.
   if (kind === 'inkdrop' && level.stamps) return true;
+  // He has to have somewhere to go.
+  if (kind === 'rooster' && !level.pieces.length) return true;
   const alike = level.pieces.filter((p) => kindOf(p) === kind).length;
   return alike >= (MOST_OF[kind] ?? Infinity);
 }
@@ -392,6 +404,12 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
   if (item.type === 'piece') {
     // The buttons that worked a gate, belt or silo stay behind, and wait for another. So do the burrows that led to this one.
     next = { ...level, pieces: level.pieces.filter((p) => p.id !== sel).map((p) => (p.button?.opens === sel ? wire(p) : p.hub?.opens === sel ? { ...p, hub: { turn: p.hub.turn } } : letDown(letGo(p, sel), sel))) };
+    // A rooster whose goal is gone takes another, and goes as well if nothing is left.
+    next.pieces = next.pieces.flatMap((p) => {
+      if (p.rival?.to !== sel) return [p];
+      const to = goalFor(next, p.id);
+      return to ? [{ ...p, rival: { ...p.rival, to } }] : [];
+    });
     // The rest of the tune can still be played.
     const tune = level.tune?.filter((id) => id !== sel);
     if (tune?.length) next.tune = tune;

@@ -54,6 +54,7 @@ function renamed(level: LevelDef): LevelDef | null {
       ...(p.hub?.opens !== undefined ? { hub: { ...p.hub, opens: name(p.hub.opens) } } : {}),
       ...(p.burrow?.to !== undefined ? { burrow: { ...p.burrow, to: name(p.burrow.to) } } : {}),
       ...(p.lift?.to !== undefined ? { lift: { ...p.lift, to: name(p.lift.to) } } : {}),
+      ...(p.rival ? { rival: { ...p.rival, to: name(p.rival.to) } } : {}),
     })),
     win: level.win.map(cond),
   };

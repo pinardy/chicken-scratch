@@ -134,10 +134,11 @@ export class Playback extends Attempt {
   }
 
   /** Move the pen on by a step's worth. */
-  private draw({ points, ink, cost, stamp }: ShapeInput): void {
+  private draw({ points, ink, cost, stamp, pen }: ShapeInput): void {
     if (this.pen === 0) {
       this.stroke = [points[0]];
       this.strokeInk = ink;
+      this.strokePen = pen ?? 'normal';
       this.nib = 1;
     }
     this.pen++;
@@ -229,6 +230,22 @@ export class Playback extends Attempt {
   }
 
   override place(): boolean {
+    return false;
+  }
+
+  override hop(): boolean {
+    return false;
+  }
+
+  override swap(): boolean {
+    return false;
+  }
+
+  override frost(): boolean {
+    return false;
+  }
+
+  override scare(): boolean {
     return false;
   }
 

@@ -122,8 +122,8 @@ describe('a strip of pots', () => {
 });
 
 describe('number keys', () => {
-  it('pick the ink with that number, counting from 1, and 0 is the tenth and - the eleventh', () => {
-    expect([...'1234567890-'].map((key) => inkForKey(key, INK_IDS))).toEqual([...INK_IDS]);
+  it('pick the ink with that number, counting from 1, and 0 is the tenth, and then come -, = and `', () => {
+    expect([...'1234567890-=`'].map((key) => inkForKey(key, INK_IDS))).toEqual([...INK_IDS]);
     expect(INK_IDS.map((_, i) => inkForKey(potKey(i), INK_IDS))).toEqual([...INK_IDS]);
     expect(inkForKey('2', ['normal', 'ice'])).toBe('ice');
   });
@@ -132,7 +132,7 @@ describe('number keys', () => {
     expect(inkForKey('3', ['normal', 'ice'])).toBeUndefined();
     expect(inkForKey('0', ['normal', 'ice'])).toBeUndefined();
     expect(inkForKey('-', ['normal', 'ice'])).toBeUndefined();
-    expect(potKey(11)).toBe('');
+    expect(potKey(13)).toBe('');
     for (const key of ['a', 'F1', '10', ' ', 'Enter', '']) expect(inkForKey(key, INK_IDS)).toBeUndefined();
   });
 });

@@ -80,12 +80,13 @@ describe('a knock', () => {
 });
 
 describe('soft things', () => {
-  const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey', 'vanish', 'copper', 'elastic', 'glider', 'echo'];
+  const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey', 'vanish', 'copper', 'elastic', 'glider', 'echo', 'magnet', 'sprout'];
 
   it('make no noise', () => {
     expect(inks.filter(isSoftInk)).toEqual(['balloon', 'rope', 'honey', 'elastic']);
     // A steep line in glider ink drops. One that sails lands softly (see glider.test.ts).
-    for (const ink of inks) expect(loudest(listen(board([dog(9.2)], { inks: [ink, ink === 'normal' ? 'bouncy' : 'normal'] }), 3, ink === 'glider' ? [[1, 2], [1.6, 5]] : flat(4, 4))) > 0, ink).toBe(!isSoftInk(ink));
+    // Growing ink comes down when it has grown, which is soon for a line that is drawn towards the wall.
+    for (const ink of inks) expect(loudest(listen(board([dog(9.2)], { inks: [ink, ink === 'normal' ? 'bouncy' : 'normal'] }), 3, ink === 'glider' ? [[1, 2], [1.6, 5]] : ink === 'sprout' ? flat(4, 4).reverse() : flat(4, 4))) > 0, ink).toBe(!isSoftInk(ink));
     const made = (kind: keyof typeof CATALOG) => isSoftPiece({ id: 'x', x: 0, y: 0, ...CATALOG[kind].make() });
     expect((Object.keys(CATALOG) as Array<keyof typeof CATALOG>).filter(made)).toEqual(['hay', 'snowball', 'jelly']);
   });

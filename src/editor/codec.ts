@@ -1,3 +1,4 @@
+import { PEN_IDS } from '../game/nibs';
 import { DRAWN, ROW, type Boundary, type Cond, type InkChoice, type InkId, type LevelDef, type PieceDef, type Rect, type Season, type ShapeDef, type Skin, type StampId, type Vec, type ZoneDef } from '../game/types';
 import { defaultGoal, defaultLost } from './goals';
 import { NUM, type Num } from './limits';
@@ -30,7 +31,7 @@ const numbered = <T extends string>(numbers: Record<T, number>): T[] =>
 
 const SHAPES = numbered<ShapeDef['kind']>({ ball: 0, box: 1, poly: 2, cup: 3, plank: 4, star: 5, fox: 6, mill: 7, cart: 8, goat: 9, crow: 10, pig: 11, dog: 12, sheep: 13, tractor: 14 });
 const SKIN_LIST = numbered<Skin>({ hen: 0, chick: 1, egg: 2, basket: 3, hay: 4, plank: 5, timber: 6, snow: 7, glass: 8, kernel: 9, domino: 10 });
-const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8, glider: 9, echo: 10 });
+const INK_LIST = numbered<InkChoice>({ normal: 0, bouncy: 1, ice: 2, balloon: 3, rope: 4, honey: 5, vanish: 6, copper: 7, elastic: 8, glider: 9, echo: 10, magnet: 11, sprout: 12 });
 /** "Not" has no number: it is a flag on the others. */
 const CONDS = numbered<Exclude<Cond['type'], 'not'>>({ touch: 0, inZone: 1, above: 2, below: 3, tilted: 4, broken: 5, burning: 6, burnt: 7, lit: 8, fled: 9, melted: 10, powered: 11, hatched: 12, eaten: 13, struck: 14, grown: 15, spinning: 16, popped: 17, rung: 18, balanced: 19, bloomed: 20, woken: 21, dyed: 22, toppled: 23, filled: 24, unlocked: 25 });
 const COATS = numbered<NonNullable<PieceDef['coat']>>({ ice: 0, snow: 1 });
@@ -299,7 +300,7 @@ function writePiece(w: Writer, p: PieceDef, all: PieceDef[]): void {
 
 /**
  * The second set of flags of a piece. New fields go at the end of this one. The reader takes numbers of up to 49 bits, so there is room
- * for 49 of them, and 43 are taken. Keep the last place for a third set, to be begun the way this one is.
+ * for 49 of them, and 46 are taken. Keep the last place for a third set, to be begun the way this one is.
  */
 const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown, write: () => void]> => [
   [p.battery, () => {}],
@@ -419,6 +420,15 @@ const more = (w: Writer, p: PieceDef, all: PieceDef[]): Array<[present: unknown,
     },
   ],
   [p.inkDrop, () => w.num(p.inkDrop!, NUM.inkDrop)],
+  [
+    p.rival,
+    () => {
+      w.num(p.rival!.speed, NUM.rivalSpeed);
+      w.uint(all.findIndex((g) => g.id === p.rival!.to));
+    },
+  ],
+  [p.chute, () => {}],
+  [p.scarecrow, () => w.num(p.scarecrow!, NUM.scarecrowReach)],
 ];
 
 function writeVec(w: Writer, [x, y]: Vec): void {
@@ -567,6 +577,13 @@ export function encodeLevel(level: LevelDef): string {
         each(level.placing!.star ? [level.placing!.star] : [], (p) => writeVec(w, p));
       },
     ],
+    [level.hops, () => w.num(level.hops!, NUM.hops)],
+    [level.swaps, () => w.num(level.swaps!, NUM.swaps)],
+    [level.frosts, () => w.num(level.frosts!, NUM.frosts)],
+    [level.scarecrows, () => w.num(level.scarecrows!, NUM.scarecrows)],
+    [level.pens?.length, () => each(level.pens!, (pen) => w.uint(PEN_IDS.indexOf(pen)))],
+    // Two boards or three, and two more for one above the other.
+    [level.panels, () => w.uint(level.panels!.n - 2 + (level.panels!.stacked ? 2 : 0))],
   ]);
   return seal(w.bytes);
 }
@@ -718,6 +735,9 @@ function readPiece(r: Reader, i: number): PieceDef {
         () => (p.walks = r.num(NUM.walks)),
         () => (p.bellows = { reach: r.num(NUM.bellowsReach), force: r.num(NUM.bellowsForce), left: r.pick(SIDES) === 'left' }),
         () => (p.inkDrop = r.num(NUM.inkDrop)),
+        () => (p.rival = { speed: r.num(NUM.rivalSpeed), to: pieceId(r.uint()) }),
+        () => (p.chute = true),
+        () => (p.scarecrow = r.num(NUM.scarecrowReach)),
       ]),
   ]);
   return p;
@@ -841,6 +861,15 @@ function readLevel(r: Reader): { level: LevelDef; ownGoal: boolean; ownLost: boo
     () => (level.fog = r.num(NUM.fog)),
     () => (level.sketch = r.many(() => ({ ink: r.pick(INK_LIST), held: r.pick(HELD), points: r.many(() => readVec(r)) }))),
     () => (level.placing = { piece: pieceId(r.uint()), ...readArea(r), star: r.many(() => readVec(r))[0] }),
+    () => (level.hops = r.num(NUM.hops)),
+    () => (level.swaps = r.num(NUM.swaps)),
+    () => (level.frosts = r.num(NUM.frosts)),
+    () => (level.scarecrows = r.num(NUM.scarecrows)),
+    () => (level.pens = r.many(() => r.pick([...PEN_IDS]))),
+    () => {
+      const [n, stacked] = r.pick<[2 | 3, boolean]>([[2, false], [3, false], [2, true], [3, true]]);
+      level.panels = { n, ...(stacked && { stacked }) };
+    },
   ]);
   if (!r.done) throw new RangeError('left over');
   return { level, ownGoal, ownLost };

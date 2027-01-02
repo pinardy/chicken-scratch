@@ -6,7 +6,7 @@ import { dotSize } from '../mushrooms';
 import { DOT_R, STROKE_W } from '../stroke';
 import { paintKept } from './domino';
 import { paintInkDrops } from './drops';
-import { BOARD_H, BOARD_W, DRAWN, type Vec } from '../types';
+import { BOARD_H, BOARD_W, DRAWN, type PenId, type Vec } from '../types';
 import { paintAirships } from './airship';
 import { paintAnimals, paintFlight, paintIntents } from './animals';
 import { paintBeams, paintBuds } from './beam';
@@ -62,7 +62,7 @@ import { paintBangs, paintRockets } from './rocket';
 import { paintRope, paintWetKnots } from './rope';
 import { paintScales, paintWeights } from './scales';
 import { paintAim, paintBands, paintForks } from './sling';
-import { COLORS, INK_INSET, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
+import { COLORS, P, SH, SH_HELD, inkLook, strokeMark, toWorldSpace, type InkLook, type Overlay, type View } from './theme';
 import { paintSplinters, paintStrain } from './thin';
 import { paintVineWays, paintVines } from './vine';
 import { paintWater } from './can';
@@ -81,6 +81,17 @@ import { paintWhirlBacks, paintWhirlFronts, paintWhirlSigns } from './whirl';
 import { paintClocks, paintRims } from './whistle';
 import { paintFox, paintYard } from './yard';
 import { paintBows, paintHooks, paintWheels, paintWires } from './zip';
+import { paintHops, paintHopsBack } from './hop';
+import { paintSwaps, paintSwapsBack } from './swap';
+import { paintFrost, paintFrostBack } from './frost';
+import { paintScarecrows, paintScarecrowsBack } from './scarecrow';
+import { paintMagnetInk, paintMagnetInkBack } from './magnetInk';
+import { paintSprouts, paintSproutsBack } from './sprout';
+import { insetOf, paintPens, paintPensBack } from './pens';
+import { dotOf, widthOf } from '../nibs';
+import { paintPanels, paintPanelsBack } from './panels';
+import { paintRivals, paintRivalsBack } from './rival';
+import { paintCanopies, paintChutes, paintChutesBack } from './chute';
 
 /**
  * Rendering is split into two stacked canvases so that a frame only pays for what moved:
@@ -199,6 +210,26 @@ export class LivePainter {
     paintAirships(ctx, game, overlay.clock, this.pose);
     paintWhirlBacks(ctx, game, overlay.clock, this.pose);
     paintLocks(ctx, game);
+    // Behind the pieces: one line a part, each its own.
+    if (game.hops) paintHopsBack(ctx, game, overlay, this.pose);
+
+    if (game.swaps) paintSwapsBack(ctx, game, overlay, this.pose);
+
+    if (game.frosts) paintFrostBack(ctx, game, overlay, this.pose);
+
+    if (game.scarecrows) paintScarecrowsBack(ctx, game, overlay, this.pose);
+
+    if (game.magnetInk) paintMagnetInkBack(ctx, game, overlay, this.pose);
+
+    if (game.sprouts) paintSproutsBack(ctx, game, overlay, this.pose);
+
+    if (game.pens) paintPensBack(ctx, game, overlay, this.pose);
+
+    if (game.panels) paintPanelsBack(ctx, game, overlay, this.pose);
+
+    if (game.rivals) paintRivalsBack(ctx, game, overlay, this.pose);
+
+    if (game.chutes) paintChutesBack(ctx, game, overlay, this.pose);
     this.paintPieces(game);
     paintKept(ctx, game, this.pose);
     paintWater(ctx, game, this.pose);
@@ -220,6 +251,7 @@ export class LivePainter {
     paintAsleep(ctx, game, overlay.clock, this.pose);
     this.paintEggs(game, overlay);
     paintShells(ctx, game, overlay.clock === 0);
+    if (game.chutes) paintCanopies(ctx, game, overlay, this.pose);
     paintCoats(ctx, game, overlay.clock === 0, this.pose);
     paintLids(ctx, game, overlay.clock === 0, this.pose);
     paintCageBars(ctx, game, overlay.clock === 0);
@@ -292,6 +324,26 @@ export class LivePainter {
     }
     paintPlacing(ctx, game, this.pose);
     paintClocks(ctx, game, overlay.clock === 0);
+    // In front of the pieces and the lines: one line a part, each its own.
+    if (game.hops) paintHops(ctx, game, overlay, this.pose);
+
+    if (game.swaps) paintSwaps(ctx, game, overlay, this.pose);
+
+    if (game.frosts) paintFrost(ctx, game, overlay, this.pose);
+
+    if (game.scarecrows) paintScarecrows(ctx, game, overlay, this.pose);
+
+    if (game.magnetInk) paintMagnetInk(ctx, game, overlay, this.pose);
+
+    if (game.sprouts) paintSprouts(ctx, game, overlay, this.pose);
+
+    if (game.pens) paintPens(ctx, game, overlay, this.pose);
+
+    if (game.panels) paintPanels(ctx, game, overlay, this.pose);
+
+    if (game.rivals) paintRivals(ctx, game, overlay, this.pose);
+
+    if (game.chutes) paintChutes(ctx, game, overlay, this.pose);
     this.paintPins(game);
     paintRubbing(ctx, game, overlay, this.pose);
     paintKnife(ctx, game, overlay);
@@ -344,7 +396,7 @@ export class LivePainter {
     const { ctx } = this;
     if (!game.eggs) return;
     for (const egg of game.eggs.eggs) {
-      if (game.status === 'ready') paintSafeDrop(ctx, egg, gravityOf(game.level));
+      if (game.status === 'ready' && !game.chutes?.of(egg.body)) paintSafeDrop(ctx, egg, gravityOf(game.level));
       if (game.eggs.isBroken(egg.body)) continue;
       const p = game.pose(game.pieces.find((q) => q.body === egg.body)!, this.pose);
       ctx.save();
@@ -493,7 +545,7 @@ export class LivePainter {
     ctx.imageSmoothingEnabled = true;
     if (game.stroke) {
       const { reflection } = game;
-      this.paintWetInk(game.stroke, inkLook(game.strokeInk), reflection !== null);
+      this.paintWetInk(game.stroke, inkLook(game.strokeInk), reflection !== null, game.pens ? game.strokePen : undefined);
       if (reflection) {
         paintWetKnots(ctx, reflection.line, reflection.knots, game.strokeInk);
         paintWetSpots(ctx, reflection.spots, game.strokeInk === 'honey' ? reflection.line : []);
@@ -546,7 +598,7 @@ export class LivePainter {
     }
   }
 
-  private paintWetInk(stroke: Vec[], look: InkLook, mirrored: boolean): void {
+  private paintWetInk(stroke: Vec[], look: InkLook, mirrored: boolean, pen?: PenId): void {
     const { ctx, view } = this;
     const fresh = stroke !== this.wetStroke;
     // Dark edge under coloured centre (under highlight), so new segments never paint an edge over older ink.
@@ -564,21 +616,21 @@ export class LivePainter {
       this.wetLength = 0;
     }
     wet.forEach(({ ctx: w }, layer) => {
-      const inset = layer === 0 ? 0 : INK_INSET;
+      const inset = layer === 0 ? 0 : insetOf(pen);
       const shine = layer === 2 ? look.shine : undefined;
       if (fresh) {
         w.setTransform(1, 0, 0, 1, 0, 0);
         w.clearRect(0, 0, view.width, view.height);
         toWorldSpace(w, view);
         w.fillStyle = w.strokeStyle = shine?.color ?? (layer === 0 ? look.edge : look.fill);
-        w.lineWidth = shine?.width ?? STROKE_W - inset;
+        w.lineWidth = shine ? Math.min(shine.width, widthOf(pen) * 0.45) : widthOf(pen) - inset;
         w.setLineDash(shine?.dash ?? []);
       }
       if (shine) w.lineDashOffset = this.wetLength;
       if (this.wetCount === 0 && !shine) {
         // Start with a dot, so a tap shows up before the pointer has moved.
         w.beginPath();
-        w.arc(stroke[0][0], stroke[0][1], DOT_R - inset / 2, 0, Math.PI * 2);
+        w.arc(stroke[0][0], stroke[0][1], dotOf(pen) - inset / 2, 0, Math.PI * 2);
         w.fill();
       }
       const start = Math.max(1, this.wetCount);
@@ -605,7 +657,8 @@ export class LivePainter {
     let sp = this.sprites.get(d);
     if (sp && sp.of === d.points && sp.stage === stage && sp.stain === stain) return sp;
     const big = dotSize(d);
-    const pad = Math.max(STROKE_W / 2, DOT_R * big, stain ? BLOB_ROOM * big : 0) + 2 / this.view.scale;
+    const [wide, dot] = [widthOf(d), dotOf(d)];
+    const pad = Math.max(STROKE_W / 2, wide / 2, dot * big, stain ? BLOB_ROOM * big : 0) + 2 / this.view.scale;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -628,17 +681,17 @@ export class LivePainter {
       ctx.setTransform(s, 0, 0, s, -(minX - pad) * s, -(minY - pad) * s);
       ctx.scale(big, big);
       if (shadow) {
-        strokeInk(ctx, d.points, COLORS.shadow, 0);
+        strokeInk(ctx, d.points, COLORS.shadow, 0, wide, dot);
       } else if (stage) {
-        paintFading(ctx, d.points, stage, this.still);
+        paintFading(ctx, d.points, stage, this.still, wide, dot);
       } else {
         // Dark edge at the true collision width, coloured centre inset within it.
         const { edge, fill, shine } = inkLook(d.ink);
-        strokeInk(ctx, d.points, edge, 0);
-        strokeInk(ctx, d.points, fill, INK_INSET);
-        if (shine) strokeShine(ctx, d.points, shine);
+        strokeInk(ctx, d.points, edge, 0, wide, dot);
+        strokeInk(ctx, d.points, fill, insetOf(d), wide, dot);
+        if (shine) strokeShine(ctx, d.points, shine, wide);
       }
-      if (stain && !shadow) paintStained(ctx, d.points, stain);
+      if (stain && !shadow) paintStained(ctx, d.points, stain, wide);
       return c;
     };
     sp = { ink: make(false), shadow: make(true), x: minX - pad, y: minY - pad, w: pw / s, h: ph / s, of: d.points, stage, stain };
@@ -662,24 +715,24 @@ function inkPath(ctx: CanvasRenderingContext2D, pts: Vec[]): void {
   pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
 }
 
-function strokeInk(ctx: CanvasRenderingContext2D, pts: Vec[], color: string, inset: number): void {
+function strokeInk(ctx: CanvasRenderingContext2D, pts: Vec[], color: string, inset: number, wide = STROKE_W, dot = DOT_R): void {
   if (pts.length === 1) {
     ctx.beginPath();
-    ctx.arc(pts[0][0], pts[0][1], DOT_R - inset / 2, 0, Math.PI * 2);
+    ctx.arc(pts[0][0], pts[0][1], dot - inset / 2, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
     return;
   }
   inkPath(ctx, pts);
   ctx.strokeStyle = color;
-  ctx.lineWidth = STROKE_W - inset;
+  ctx.lineWidth = wide - inset;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.stroke();
 }
 
 /** The highlight down the middle of a special ink. A dot gets a single glint. */
-function strokeShine(ctx: CanvasRenderingContext2D, pts: Vec[], shine: NonNullable<InkLook['shine']>): void {
+function strokeShine(ctx: CanvasRenderingContext2D, pts: Vec[], shine: NonNullable<InkLook['shine']>, wide = STROKE_W): void {
   if (pts.length === 1) {
     ctx.beginPath();
     ctx.arc(pts[0][0] - 0.03, pts[0][1] + 0.03, shine.width * 0.7, 0, Math.PI * 2);
@@ -689,7 +742,8 @@ function strokeShine(ctx: CanvasRenderingContext2D, pts: Vec[], shine: NonNullab
   }
   inkPath(ctx, pts);
   ctx.strokeStyle = shine.color;
-  ctx.lineWidth = shine.width;
+  // The glint of a thin line has to fit on it.
+  ctx.lineWidth = Math.min(shine.width, wide * 0.45);
   ctx.setLineDash(shine.dash);
   ctx.stroke();
   ctx.setLineDash([]);

@@ -17,13 +17,18 @@ export class InkPot {
   private spent = 0;
   /** What the line in progress costs so far. Undo sets it when it draws a line again. */
   pending = 0;
+  /** What a metre of the line in progress costs, and the least it does: other than 1 and a dot only with a thick or a thin pen (nibs.ts). */
+  private rate = 1;
+  private least: number;
 
   constructor(
     private readonly limit: number,
     /** The least any shape costs: what a dot weighs, in metres of line. */
     private readonly dot: number,
     private readonly smooth: (path: Vec[]) => Vec[],
-  ) {}
+  ) {
+    this.least = dot;
+  }
 
   /** Metres left, counting the line in progress. */
   get left(): number {
@@ -35,10 +40,16 @@ export class InkPot {
     return this.left < this.dot - DREGS;
   }
 
-  /** Begin a line. It costs a dot until it is longer than one is worth. */
-  begin(): boolean {
-    if (this.dry) return false;
-    this.pending = this.dot;
+  /** Not even for a dot that costs this much: the small one of a thin pen, say. */
+  dryFor(dot: number): boolean {
+    return this.left < dot - DREGS;
+  }
+
+  /** Begin a line. It costs a dot until it is longer than one is worth. With another pen a metre costs `rate` metres, and a dot `dot`. */
+  begin(rate = 1, dot = this.dot): boolean {
+    if (this.dryFor(dot)) return false;
+    [this.rate, this.least] = [rate, dot];
+    this.pending = dot;
     return true;
   }
 
@@ -47,7 +58,7 @@ export class InkPot {
     if (this.left <= DREGS) return 0;
     const budget = this.limit - this.spent;
     const from = line[line.length - 1];
-    const cost = (t: number) => pathLength(this.smooth([...line, lerp(from, q, t)]));
+    const cost = (t: number) => pathLength(this.smooth([...line, lerp(from, q, t)])) * this.rate;
     if (cost(1) <= budget) return 1;
     let lo = 0;
     let hi = 1;
@@ -61,14 +72,15 @@ export class InkPot {
 
   /** The line has grown. It never gets cheaper again, so the gauge only ever drains. */
   charge(line: Vec[]): void {
-    const cost = Math.max(this.pending, pathLength(this.smooth(line)));
+    const cost = Math.max(this.pending, pathLength(this.smooth(line)) * this.rate);
     this.pending = Math.min(cost, this.limit - this.spent);
     if (this.left <= DREGS) this.pending = this.limit - this.spent;
   }
 
   /** The line was cut shorter just as it was finished. Only what is left of it is paid for. */
-  recharge(line: Vec[]): void {
-    this.pending = this.dot;
+  recharge(line: Vec[], rate = this.rate, dot = this.least): void {
+    [this.rate, this.least] = [rate, dot];
+    this.pending = this.least;
     this.charge(line);
   }
 
@@ -76,6 +88,7 @@ export class InkPot {
   commit(): void {
     this.spent += this.pending;
     this.pending = 0;
+    [this.rate, this.least] = [1, this.dot];
   }
 
   /** Some more ink is poured in, up to what the pot holds. No level does this, but the endless climb does. */
@@ -91,5 +104,6 @@ export class InkPot {
   /** The line was given up, so its ink goes back in the pot. */
   refund(): void {
     this.pending = 0;
+    [this.rate, this.least] = [1, this.dot];
   }
 }

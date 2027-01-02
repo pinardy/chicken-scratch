@@ -1022,6 +1022,135 @@ export const sfx = {
     if (last) [0.36, 0.5, 0.62, 0.72].forEach((at, i) => note(900 - i * 90, at, 0.09, 'sawtooth', 0.04 - i * 0.007, 560 - i * 60));
     buzz(last ? [30, 30, 20, 30, 12] : [30, 20, 12]);
   },
+  // The sounds of the ten that came in together: each has a place of its own here, under its name.
+  // ---- hop
+  /** A hen is told to hop: she pushes off with a cluck that goes up, and her wings beat twice. */
+  henHop(): void {
+    note(330, 0, 0.11, 'triangle', 0.1, 700);
+    note(660, 0.015, 0.08, 'square', 0.018, 990);
+    hush(0.05, 0.07, 1700, 0.055, 1.4);
+    hush(0.15, 0.07, 2000, 0.04, 1.4);
+    buzz(10);
+  },
+
+  // ---- swap
+  /** Two things change places: one note goes up as the other comes down, and a soft pop where they land. */
+  swap(): void {
+    note(494, 0, 0.15, 'sine', 0.09, 988);
+    note(988, 0, 0.15, 'triangle', 0.06, 494);
+    hush(0, 0.17, 3200, 0.035, 1.2);
+    note(740, 0.14, 0.11, 'triangle', 0.08, 700);
+    buzz([8, 30, 8]);
+  },
+  /** The first of the two is picked: a small tick that asks for another. */
+  swapPick(): void {
+    note(660, 0, 0.07, 'triangle', 0.08, 880);
+    buzz(6);
+  },
+
+  // ---- frost
+  /** A pond freezes over: ice creaking as it sets, from low to high, and a few crystals on top. */
+  freeze(): void {
+    hush(0, 0.32, 5200, 0.05, 2.2, 0.2);
+    [0, 0.06, 0.1, 0.17, 0.22].forEach((at, i) => note(1300 + i * 420, at, 0.05, 'triangle', 0.045, 1900 + i * 480));
+    [2637, 3520, 4186].forEach((f, i) => note(f, 0.24 + i * 0.05, 0.22, 'sine', 0.03));
+    buzz([8, 30, 8]);
+  },
+  /** And it thaws: one crack across the ice, and the water is back. */
+  thaw(): void {
+    hush(0, 0.05, 3600, 0.16, 0.8);
+    note(520, 0, 0.09, 'triangle', 0.08, 180);
+    hush(0.06, 0.3, 900, 0.06, 0.8, 0.08);
+    note(392, 0.1, 0.18, 'sine', 0.04, 294);
+    buzz(12);
+  },
+
+  // ---- scarecrow
+  /** A scarecrow is put down: its foot on the ground, and the straw settling. */
+  scarecrow(): void {
+    note(190, 0, 0.09, 'triangle', 0.13, 120);
+    hush(0.03, 0.16, 3000, 0.045, 0.9, 0.05);
+    hush(0.14, 0.1, 3600, 0.025, 0.9, 0.04);
+    buzz(8);
+  },
+  /** One has been knocked over: a rustle all the way down, and a soft thump. */
+  strawFall(): void {
+    hush(0, 0.3, 2800, 0.05, 0.8, 0.1);
+    note(150, 0.24, 0.12, 'sine', 0.1, 90);
+  },
+
+  // ---- magnet ink
+
+  // ---- growing ink
+  /** A bud sets out: a small push, upwards. */
+  shootUp(): void {
+    note(300, 0, 0.1, 'sine', 0.07, 520);
+  },
+  /** And goes on its way: a quiet tick of green wood, a little higher each time. `n` is how many there have been. */
+  growOn(n: number): void {
+    const step = Math.min(14, n % 15);
+    note(380 + 28 * step, 0, 0.045, 'triangle', 0.032, 430 + 28 * step);
+  },
+  /** It has done growing, and its bud opens: two soft leaves. */
+  leafOut(): void {
+    note(660, 0, 0.09, 'sine', 0.06, 880);
+    note(880, 0.09, 0.13, 'sine', 0.05, 1175);
+  },
+
+  // ---- pens
+  /** A thin line gives way: a dry tick, higher and lighter than a plank, and never louder than the knock that did it. */
+  snapLine(): void {
+    hush(0, 0.035, 3400, 0.26, 0.8);
+    note(880, 0, 0.06, 'square', 0.045, 330);
+    note(520, 0.03, 0.08, 'triangle', 0.055, 300);
+    buzz([14, 10]);
+  },
+  /** It took a knock and held, but it shows. */
+  crackLine(): void {
+    hush(0, 0.02, 4200, 0.1, 0.9);
+    note(1320, 0, 0.05, 'triangle', 0.035, 990);
+  },
+
+  // ---- triplets
+  /** The same line lands on the other small boards: a tick for each of them, one after the other. */
+  copied(others = 1): void {
+    for (let i = 0; i < others; i++) note(700 + 180 * i, 0.06 + 0.07 * i, 0.06, 'triangle', 0.06, 980 + 180 * i);
+  },
+
+  // ---- rival rooster
+  /** The rooster sets off: two clucks from lower down than any hen's, and sure of themselves. */
+  strut(): void {
+    note(300, 0, 0.07, 'sawtooth', 0.04, 210);
+    note(340, 0.13, 0.09, 'sawtooth', 0.045, 200);
+    buzz(10);
+  },
+  /** He got there first, and lets everybody know: a short, brassy crow. */
+  gloat(): void {
+    note(430, 0, 0.1, 'sawtooth', 0.04, 560);
+    note(600, 0.12, 0.09, 'sawtooth', 0.042, 690);
+    note(720, 0.23, 0.34, 'sawtooth', 0.045, 430);
+    hush(0.23, 0.3, 1500, 0.014, 2);
+  },
+  /** A fox has him: one squawk that breaks off, and feathers. */
+  squawk(): void {
+    note(880, 0, 0.09, 'sawtooth', 0.05, 1250);
+    note(1250, 0.09, 0.16, 'sawtooth', 0.045, 520);
+    hush(0.12, 0.32, 3200, 0.03, 1.5);
+    buzz([20, 30, 20]);
+  },
+
+  // ---- parachute
+  /** The canopy fills: cloth that snaps taut, and the air under it. */
+  chuteOpen(): void {
+    hush(0, 0.16, 2200, 0.07, 1.1, 0.1);
+    note(150, 0.12, 0.16, 'triangle', 0.1, 70);
+    hush(0.13, 0.45, 520, 0.09, 0.8, 0.03);
+  },
+  /** It comes down: a flutter of cloth. */
+  chuteFold(): void {
+    [0, 0.07, 0.15].forEach((at, i) => hush(at, 0.09, 1500 - 320 * i, 0.05 - 0.01 * i, 1.4, 0.02));
+  },
+
   lose(): void {
     if (isSoundOn()) duckMusic();
     note(220, 0, 0.3, 'sawtooth', 0.06, 110);
