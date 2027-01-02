@@ -1,5 +1,5 @@
 import type { Body } from 'planck';
-import type { Game, PieceInstance, Pose } from '../engine';
+import type { Game, Pose } from '../engine';
 import { lessMotion } from '../motion';
 import { SWIRL_TIME, middleOf, reachOf } from '../swap';
 import type { Vec } from '../types';
@@ -38,7 +38,8 @@ function outline(ctx: CanvasRenderingContext2D, body: Body): void {
   }
 }
 
-function rim(ctx: CanvasRenderingContext2D, { body }: PieceInstance, dash: number[], fill: string): void {
+/** Doubling has the same rims (render/clones.ts). */
+export function rim(ctx: CanvasRenderingContext2D, { body }: { body: Body }, dash: number[], fill: string): void {
   ctx.beginPath();
   outline(ctx, body);
   ctx.setLineDash(dash);

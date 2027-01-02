@@ -30,8 +30,8 @@ export function rubDue(game: Game, script: ScriptedShape[]): boolean {
   });
 }
 
-/** Do what one line of a script says, as far as shapes, slingshots, tipping, cuts, whistles, placing, hops, swaps, frost and scarecrows go. 'wait' if the pouch has yet to fill, false if it can't be done. */
-export function act(game: Game, { points, ink = game.inkPick, pen = game.penPick, pull, tip, cut, whistle, place, hop, swap, frost, scare }: ScriptedShape): boolean | 'wait' {
+/** Do what one line of a script says, as far as shapes, slingshots, tipping, cuts, whistles, placing, hops, swaps, frost, scarecrows, rewinds, gusts, doublings and levers go. 'wait' if the pouch has yet to fill, false if it can't be done. */
+export function act(game: Game, { points, ink = game.inkPick, pen = game.penPick, pull, tip, cut, whistle, place, hop, swap, frost, scare, rewind, gust, clone, flip }: ScriptedShape): boolean | 'wait' {
   if (place) return game.place(place);
   if (cut) return game.cut(cut.from, cut.to);
   if (whistle) return game.whistle(whistle);
@@ -39,6 +39,10 @@ export function act(game: Game, { points, ink = game.inkPick, pen = game.penPick
   if (swap) return game.swap(swap.a, swap.b);
   if (frost) return game.frost(frost);
   if (scare) return game.scare(scare);
+  if (rewind) return game.rewind(rewind);
+  if (gust) return game.gust(gust.at, gust.to);
+  if (clone) return game.clone(clone);
+  if (flip) return game.flip(flip);
   if (tip !== undefined) return game.tip(tip);
   if (pull) {
     const { sling = 0, to } = pull;

@@ -70,12 +70,12 @@
   display: none;
 }
 
-/* On a phone held sideways that many, with inks and pens besides, are taller than the screen: then the panel scrolls. */
-@media (max-height: 480px) {
+/* Beside the board that many, with inks and pens besides, can be taller than the screen: then the panel scrolls. */
+@media ((min-width: 52rem) and (min-aspect-ratio: 1/1)) or (min-aspect-ratio: 3/2) {
   .panel:has(.stat-eraser ~ .stat-eraser ~ .stat-eraser ~ .stat-eraser) {
     max-height: calc(100dvh - 0.5rem);
     margin-top: 0;
-    padding-right: 4px;
+    padding: 6px 6px 6px 4px;
     overflow: hidden auto;
   }
 }

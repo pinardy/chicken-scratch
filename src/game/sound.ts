@@ -1022,7 +1022,7 @@ export const sfx = {
     if (last) [0.36, 0.5, 0.62, 0.72].forEach((at, i) => note(900 - i * 90, at, 0.09, 'sawtooth', 0.04 - i * 0.007, 560 - i * 60));
     buzz(last ? [30, 30, 20, 30, 12] : [30, 20, 12]);
   },
-  // The sounds of the ten that came in together: each has a place of its own here, under its name.
+  // The sounds of the parts that came in together: each has a place of its own here, under its name.
   // ---- hop
   /** A hen is told to hop: she pushes off with a cluck that goes up, and her wings beat twice. */
   henHop(): void {
@@ -1149,6 +1149,122 @@ export const sfx = {
   /** It comes down: a flutter of cloth. */
   chuteFold(): void {
     [0, 0.07, 0.15].forEach((at, i) => hush(at, 0.09, 1500 - 320 * i, 0.05 - 0.01 * i, 1.4, 0.02));
+  },
+
+  // ---- portal ink
+  /** Two lines find each other: two soft notes, a fifth apart, that lean towards one another. */
+  portalPair(): void {
+    note(440, 0, 0.22, 'sine', 0.05, 520);
+    note(660, 0.07, 0.26, 'sine', 0.05, 580);
+  },
+  /** In here and out there: a breath that is drawn in, and let go again. Higher the faster it was, 0..1. */
+  portalPass(size = 0.5): void {
+    hush(0, 0.07, 900 + 900 * size, 0.06 + 0.05 * size, 1.4, 0.05);
+    note(260 + 160 * size, 0, 0.08, 'sine', 0.07, 620 + 320 * size);
+    note(620 + 320 * size, 0.08, 0.16, 'sine', 0.06, 340 + 120 * size);
+  },
+
+  // ---- clay ink
+  /** A line has dried: fine cracks run through it, and then it knocks like a flowerpot. */
+  clayHard(): void {
+    [0, 0.035, 0.06, 0.1].forEach((at, i) => hush(at, 0.022, 3000 - 420 * i, 0.13 - 0.02 * i, 2));
+    note(520, 0.12, 0.09, 'triangle', 0.1, 430);
+    note(1180, 0.12, 0.05, 'sine', 0.035);
+    buzz([8]);
+  },
+  /** Fire has baked it: a hiss, and the flowerpot rings. */
+  clayBaked(): void {
+    hush(0, 0.22, 2600, 0.12, 0.7, 0.02);
+    note(700, 0.14, 0.16, 'triangle', 0.1, 640);
+    note(1560, 0.14, 0.12, 'sine', 0.045);
+    buzz([12]);
+  },
+
+  // ---- motor ink
+  /** A motor has come round by half a turn: a soft putt, a little lower every other time. Kept so quiet that a whole row of them is a purr. */
+  motorPurr(n: number): void {
+    note(n % 2 ? 98 : 110, 0, 0.07, 'triangle', 0.035, 74);
+    hush(0, 0.05, 420, 0.012, 1.2);
+  },
+  /** Something holds it up: it strains and gives in. */
+  motorStall(): void {
+    note(104, 0, 0.26, 'triangle', 0.055, 62);
+    hush(0.02, 0.18, 300, 0.02, 1.6);
+  },
+
+  // ---- rewind
+  /** Something is sent back: a tape that chatters backwards, faster and faster, and stops with a click. */
+  tapeBack(): void {
+    for (let i = 0, at = 0; i < 9; i++, at += 0.055 - i * 0.004) note(i % 2 ? 1180 + i * 70 : 820 + i * 60, at, 0.035, 'square', 0.022, i % 2 ? 900 : 1150);
+    hush(0, 0.34, 2600, 0.05, 2.4, 0.28);
+    note(240, 0.36, 0.05, 'triangle', 0.12, 150);
+    buzz([6, 24, 6, 24, 10]);
+  },
+
+  // ---- gust
+  /** The player has the wind blow: it comes up out of nowhere, rushes by, and whistles a little as it goes. */
+  rushBy(): void {
+    hush(0, 0.75, 700, 0.17, 0.8, 0.14);
+    hush(0.08, 0.6, 1900, 0.09, 1, 0.18);
+    note(520, 0.06, 0.5, 'sine', 0.028, 760);
+    buzz(12);
+  },
+
+  // ---- lever
+  /** A handle goes over: a ratchet, and the clack of iron on iron at the end of it. */
+  lever(): void {
+    hush(0, 0.03, 2600, 0.06, 3);
+    hush(0.05, 0.03, 2100, 0.06, 3);
+    hush(0.1, 0.07, 900, 0.2, 1.6);
+    note(190, 0.1, 0.1, 'square', 0.07, 95);
+    note(1250, 0.1, 0.14, 'triangle', 0.04, 1120);
+    buzz(14);
+  },
+
+  // ---- double
+  /** There are two of it: a cork out of a bottle, and the same again a little higher. */
+  doublePop(): void {
+    note(420, 0, 0.08, 'sine', 0.16, 940);
+    hush(0, 0.04, 2600, 0.05);
+    note(560, 0.11, 0.1, 'sine', 0.16, 1260);
+    hush(0.11, 0.04, 3400, 0.05);
+    buzz([8, 40, 8]);
+  },
+
+  // ---- yoked hens
+  /** The string runs out with somebody on it: wool pulled tight, and a small thump in two bellies. */
+  yokeTug(): void {
+    hush(0, 0.07, 900, 0.07, 1.2, 0.01);
+    note(190, 0.01, 0.13, 'triangle', 0.09, 120);
+    note(310, 0.02, 0.07, 'triangle', 0.035, 240);
+  },
+  /** It gives way: a soft snap, and each end flies back to its own. */
+  yokePart(): void {
+    hush(0, 0.05, 2600, 0.14, 1);
+    note(540, 0, 0.08, 'triangle', 0.07, 880);
+    note(540, 0.05, 0.12, 'triangle', 0.05, 250);
+    buzz(12);
+  },
+
+  // ---- talents
+  /** Honey boots take hold: a smack, and it stretches. */
+  bootCling(): void {
+    note(190, 0, 0.07, 'triangle', 0.12, 120);
+    hush(0, 0.07, 900, 0.07, 1.6);
+    note(240, 0.06, 0.16, 'sine', 0.05, 330);
+  },
+  /** And let go: a pop off the floor. */
+  bootPop(): void {
+    note(260, 0, 0.07, 'sine', 0.1, 620);
+    hush(0.05, 0.05, 2400, 0.04, 1.4);
+  },
+  /** The heavy hen comes down: a dull thud, and the plates on her bar that jingle. */
+  heavyThud(): void {
+    note(74, 0, 0.26, 'sine', 0.24, 38);
+    hush(0, 0.12, 260, 0.14, 0.9);
+    note(1180, 0.04, 0.12, 'triangle', 0.025, 1150);
+    note(1570, 0.1, 0.1, 'triangle', 0.018, 1540);
+    buzz(30);
   },
 
   lose(): void {

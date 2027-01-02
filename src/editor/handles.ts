@@ -106,6 +106,10 @@ const KNOBS: Record<ReturnType<typeof kindOf>, Knob[]> = {
   rooster: ['size'],
 
   scarecrow: [],
+
+  lever: ['turn'],
+
+  yoked: ['size'],
 };
 
 /** `scale` is screen pixels per metre: knobs keep their distance in pixels whatever the size of the board. */

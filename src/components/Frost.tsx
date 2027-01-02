@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import '../styles/frost.css';
 import { LASTS } from '../game/frost';
 import { sfx } from '../game/sound';
-import type { Vec } from '../game/types';
+import type { Rect, Vec } from '../game/types';
 import type { Attempt } from '../game/undo';
+import type { Choice } from './pickByKeys';
 import { ToolStat, useInHand, type HandTool, type Screen } from './toolKit';
 
 /** The key that takes it in hand. */
@@ -53,11 +54,22 @@ export function useFrost(game: Attempt, screen: Screen): HandTool {
   return {
     ...tool,
     tap,
+    choices: () =>
+      frosts
+        ? [...(left > 0 ? frosts.ponds.map((p) => pondOf(p, 'pond')) : []), ...frosts.sheets.map((s) => pondOf(s.rects, 'frozen pond'))]
+        : [],
     note: frozen ? (left > 0 ? 'Tap a pond to freeze it, or the ice to thaw it.' : 'Tap the ice to thaw it.') : 'Tap the pond that is to freeze over.',
     told: total && screen.status === 'running' ? told : '',
     about: total ? describeFrost(total) : '',
     stat: <ToolStat tool={tool} keyName={KEY.toUpperCase()} how={how} icon={(there) => <FlakeIcon left={there} />} />,
   };
+}
+
+/** A pond for the keys to get to. It is known by its leftmost water, which stays where it is when the water rises or freezes. */
+function pondOf(rects: readonly Rect[], name: string): Choice {
+  const r = [...rects].sort((a, b) => a.x - b.x || a.y - b.y)[0];
+  const at: Vec = [r.x + r.w / 2, r.y + r.h / 2];
+  return { key: `${r.x} ${r.y}`, name, at, r: Math.min(r.w, r.h) / 2 };
 }
 
 const FlakeIcon = ({ left }: { left: boolean }) => (

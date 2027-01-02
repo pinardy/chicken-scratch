@@ -1,7 +1,8 @@
 /**
- * What the engine asks of each of the ten parts that came in together: the hop, the swap, frost, scarecrows, magnet ink, growing ink,
+ * What the engine asks of each of the parts that came in together: first the hop, the swap, frost, scarecrows, magnet ink, growing ink,
  * pens, triplets, the rival rooster and the parachute (hop.ts, swap.ts, frost.ts, scarecrows.ts, magnetInk.ts, sprout.ts, pens.ts,
- * panels.ts, rival.ts, chutes.ts). A level without a part has no such object, and pays nothing for it.
+ * panels.ts, rival.ts, chutes.ts), then portal ink, clay ink, motor ink, the rewind, the gust, levers, doubling, yoked hens and talents
+ * (portals.ts, clay.ts, motorInk.ts, rewind.ts, gusts.ts, levers.ts, clones.ts, yokes.ts, talents.ts). A level without a part has no such object, and pays nothing for it.
  */
 export interface Part {
   /** Before each physics step, and after it. `running` is false once the level is won or lost. */

@@ -54,6 +54,14 @@ export type Input = Moment &
     | { type: 'frost'; at: Vec }
     /** A scarecrow put down there. */
     | { type: 'scare'; at: Vec }
+    /** What was there went back to where it had been. */
+    | { type: 'rewind'; at: Vec }
+    /** The wind blew from there, that way. */
+    | { type: 'gust'; at: Vec; to: Vec }
+    /** What was there got a twin. */
+    | { type: 'clone'; at: Vec }
+    /** The lever that was there changed over. */
+    | { type: 'flip'; at: Vec }
     /** From here on the player has the board tipped this far. Undo takes no notice of these: they go along with the shape before them. */
     | { type: 'tip'; to: number }
   );
@@ -244,6 +252,34 @@ export class Attempt extends Game {
     return true;
   }
 
+  override rewind(at: Vec): boolean {
+    if (!super.rewind(at)) return false;
+    this.inputs.push({ type: 'rewind', ...this.now(), at });
+    this.waiting = false;
+    return true;
+  }
+
+  override gust(at: Vec, to: Vec): boolean {
+    if (!super.gust(at, to)) return false;
+    this.inputs.push({ type: 'gust', ...this.now(), at, to });
+    this.waiting = false;
+    return true;
+  }
+
+  override clone(at: Vec): boolean {
+    if (!super.clone(at)) return false;
+    this.inputs.push({ type: 'clone', ...this.now(), at });
+    this.waiting = false;
+    return true;
+  }
+
+  override flip(at: Vec): boolean {
+    if (!super.flip(at)) return false;
+    this.inputs.push({ type: 'flip', ...this.now(), at });
+    this.waiting = false;
+    return true;
+  }
+
   override tip(angle: number): boolean {
     if (!this.tilt || this.playback || this.status === 'won' || this.status === 'lost') return false;
     this.askedTip = this.tilt.within(angle);
@@ -316,6 +352,18 @@ export class Attempt extends Game {
         break;
       case 'scare':
         super.scare(input.at);
+        break;
+      case 'rewind':
+        super.rewind(input.at);
+        break;
+      case 'gust':
+        super.gust(input.at, input.to);
+        break;
+      case 'clone':
+        super.clone(input.at);
+        break;
+      case 'flip':
+        super.flip(input.at);
         break;
       case 'tip':
         this.askedTip = input.to;

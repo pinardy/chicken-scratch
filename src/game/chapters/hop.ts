@@ -73,7 +73,7 @@ export const HOP_LEVELS: LevelDef[] = [
       { id: 'hen', shape: { kind: 'ball', r: 0.45 }, x: 0.7, y: 8.79, skin: 'hen' },
       { id: 'near', shape: { kind: 'box', w: 0.9, h: 0.3 }, x: 2.85, y: 7.61, fixed: true },
       { id: 'lip', shape: { kind: 'box', w: 0.6, h: 0.15 }, x: 3.6, y: 7.485, fixed: true },
-      { id: 'down', shape: { kind: 'box', w: 3.33, h: 0.3 }, x: 6.35, y: 7.18, angle: -8, fixed: true },
+      { id: 'down', shape: { kind: 'box', w: 3.33, h: 0.3 }, x: 6.35, y: 7.24, angle: -6, fixed: true },
       { id: 'cup', shape: { kind: 'cup', w: 2, h: 1.5, t: 0.2 }, x: 9, y: 7.25, skin: 'basket', fixed: true },
       { id: 'lid', shape: { kind: 'box', w: 1.6, h: 0.2 }, x: 9, y: 7.8, fixed: true, breaks: 5.3 },
     ],

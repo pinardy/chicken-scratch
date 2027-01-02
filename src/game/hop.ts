@@ -127,6 +127,7 @@ export class Hops implements Part {
     // It takes her up at HOP_SPEED, however fast she was going up or down. One who rises faster than that already has nothing to gain.
     const more = HOP_SPEED - (v.x * up[0] + v.y * up[1]);
     if (more <= 0) return false;
+    this.game.talents?.release(body);
     body.setLinearVelocity(new Vec2(v.x + more * up[0], v.y + more * up[1]));
     body.setAwake(true);
     this.used++;

@@ -231,6 +231,9 @@ export function useDrawingInput(game: Game, { overlayRef, boardRect, onStart, er
       if (game.drawn.slice(game.mirror ? -2 : -1).some((d) => d.rope?.ties.some(Boolean))) sfx.tie();
       else sfx.draw();
       if (game.mirror) sfx.reflect();
+    } else if (game.strokeInk === 'portal' && (game.status === 'ready' || game.status === 'running')) {
+      // Too short to be a portal. Nothing landed, and nothing is used up.
+      deny(toWorld(e.clientX, e.clientY, e.currentTarget));
     }
   };
 

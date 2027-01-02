@@ -19,7 +19,7 @@ const STEP_UP = 1.25;
 const isLoose = (p: PieceDef) => !p.fixed && !p.pivot && p.shape.kind !== 'star' && p.shape.kind !== 'fox' && p.shape.kind !== 'mill' && !p.lift;
 
 /** What there is to play with. There is no end of ink here, so a drop of it would be no use. */
-export const TOYS: Kind[] = KINDS.filter((k) => k !== 'inkdrop' && k !== 'rooster' && k !== 'scarecrow');
+export const TOYS: Kind[] = KINDS.filter((k) => k !== 'inkdrop' && k !== 'rooster' && k !== 'scarecrow' && k !== 'lever' && k !== 'yoked');
 
 /** Why there is no room for another one of these, or null. */
 export function noRoomFor(level: LevelDef, kind: Kind): string | null {

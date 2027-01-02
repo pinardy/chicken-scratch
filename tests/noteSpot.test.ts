@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { Game } from '../src/game/engine';
+import { LEVELS } from '../src/game/levels';
 import { clearTop } from '../src/game/noteSpot';
 import type { PieceDef } from '../src/game/types';
 import { board } from './board';
@@ -22,4 +24,16 @@ it('covers as little as it can if the board is full', () => {
   const top = clearTop(board(rows), 5, NOTE);
   expect(top).toBeGreaterThan(9);
   expect(top - NOTE.h).toBeLessThan(9.5);
+});
+
+it('lies over a shelf rather than over a hen or her basket, where small boards leave no room that is clear', () => {
+  const level = LEVELS.find((l) => l.id === 'triplets-crowd')!;
+  for (const h of [1.35, 1.6]) {
+    const top = clearTop(new Game(level), 5, { top: 13.6, w: 9, h });
+    for (const { shape, y } of level.pieces) {
+      if (shape.kind !== 'ball' && shape.kind !== 'cup') continue;
+      const half = shape.kind === 'ball' ? shape.r : shape.h / 2;
+      expect(y - half >= top || y + half <= top - h).toBe(true);
+    }
+  }
 });

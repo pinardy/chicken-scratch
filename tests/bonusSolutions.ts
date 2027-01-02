@@ -1,6 +1,4 @@
-import { scare } from '../src/game/solutions/shapes';
-import { hop } from '../src/game/solutions/shapes';
-import { cut, place, whistle } from '../src/game/solutions/shapes';
+import { cut, flip, gust, hop, place, rewind, scare, whistle } from '../src/game/solutions/shapes';
 import { DEG } from '../src/game/geometry';
 import type { Vec } from '../src/game/types';
 import { loop, pull, stamp, tip, zigzag, type ScriptedShape } from './shapes';
@@ -1256,7 +1254,7 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   // She is caught in full fall.
   'swap-key': [{ at: 0, points: [], swap: { a: [7.6, 4.62], b: [2.1, 9.15] } }, { at: 0.6, points: [], swap: { a: [2.1, 5.82], b: [7.6, 4.56] } }],
   'swap-chain': [{ at: 0, points: [], swap: { a: [1.3, 0.71], b: [2, 12.06] } }, { at: 2.95, points: [], swap: { a: [5.87, 3.68], b: [8.35, 4.96] } }],
-  'swap-fox': [{ at: 0, points: [[2.5, 11.25], [4.3, 10.95]] }, { at: 3.5, points: [], swap: { a: [5.53, 10.98], b: [5.3, 5.36] } }],
+  'swap-fox': [{ at: 0, points: [[2.55, 11.32], [4.32, 10.98]] }, { at: 3.5, points: [], swap: { a: [5.53, 10.98], b: [5.3, 5.36] } }],
   // No tray. The ball does its work first, the cage opens last, and she changes with the ball before the fox has her.
   'swap-boss': [{ at: 0, points: [], swap: { a: [8.5, 5.71], b: [8.7, 12.6] } }, { at: 2.65, points: [], swap: { a: [4.82, 5.9], b: [7.6, 2.36] } }, { at: 5, points: [], swap: { a: [8.5, 7.52], b: [1.9, 11.16] } }, { at: 5.6, points: [], swap: { a: [1.9, 7.82], b: [7.09, 0.6] } }],
 
@@ -1319,7 +1317,7 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 2.8, points: [[4.1, 10.9], [4.9, 10.9]] },
   ],
   'chute-bellows': [
-    { at: 0, points: [[2.8, 13.6], [4, 12.6]] },
+    { at: 0, points: [[2.8, 13.5], [4.1, 12.5]] },
     { at: 5.6, points: [[0.3, 9], [2.2, 9]] },
   ],
   'chute-boss': [
@@ -1335,7 +1333,7 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'pens-snap': [{ at: 0, pen: 'thin', points: [[3.4, 7.35], [8.55, 6.78]] }],
   'pens-draught': [
     { at: 0, pen: 'thick', points: [[3.8, 6.25], [6.1, 6.15]] },
-    { at: 1.2, pen: 'normal', points: [[4.8, 2.6], [4.8, 1.4]] },
+    { at: 1.2, pen: 'thick', points: [[4.8, 2.6], [4.8, 1.4]] },
   ],
   'pens-spread': [
     { at: 0, pen: 'thin', points: [[5.6, 8.9], [8.3, 8.35]] },
@@ -1351,10 +1349,10 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'triplets-hill': [{ at: 0, points: [[3.05, 4.5], [5.55, 4.3]] }],
   'triplets-crowd': [{ at: 0, points: [[3, 3.35], [6.6, 2.6]] }],
   'triplets-turvy': [{ at: 0, points: [[1.5, 9.2], [3.1, 7.2]], pins: [[1.85, 8.76], [2.75, 7.64]] }],
+  // Two lines nearly end to end, so that she rolls from the one on to the other.
   'triplets-turns': [
-    { at: 0, points: [[3, 4.65], [4.8, 4.25]] },
-    { at: 1.9, points: [[7.35, 3.6], [7.55, 3.6]] },
-    { at: 2.9, points: [[6.4, 3.9], [8.3, 3.5]] },
+    { at: 0, points: [[3.15, 4.44], [5.5, 3.94]] },
+    { at: 2.4, points: [[5.95, 3.84], [8.15, 3.37]] },
   ],
   'triplets-circus': [
     { at: 0, points: [[2.8, 3.35], [5.8, 2.75]] },
@@ -1365,12 +1363,12 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'sprout-little': [{ at: 0, points: [[8.5, 5.6], [7.2, 5.6]] }],
   'sprout-room': [{ at: 0, points: [[2.6, 0.6], [2.6, 1.3]] }],
   'sprout-after': [{ at: 0, points: [[5.5, 8], [4.75, 8]] }],
-  'sprout-ahead': [{ at: 0, points: [[1.75, 9.25], [3.23, 9.25]] }],
+  'sprout-ahead': [{ at: 0, points: [[1.75, 9.32], [3.23, 9.32]] }],
   'sprout-both': [
     { at: 0, ink: 'sprout', points: [[3.4, 10.95], [2.9, 10.95]] },
     { at: 1, ink: 'sprout', points: [[7.45, 7.8], [6.3, 7.8]] },
   ],
-  'sprout-drawbridge': [{ at: 0, points: [[1.5, 6.8], [1.73, 8.3]], pins: [[1.52, 6.9]] }],
+  'sprout-drawbridge': [{ at: 0, points: [[1.5, 6.8], [1.83, 8.26]], pins: [[1.52, 6.9]] }],
 
   // On the floor of the gap the line is as near, and the key comes off the ledge all the same.
   'magnetink-key': [{ at: 0, points: [[4.4, 0.3], [6.2, 0.3]] }],
@@ -1386,7 +1384,7 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   // The bolts fetch it up themselves.
   'magnetink-bridge': [{ at: 0, points: [[3.75, 2.3], [5.95, 2.3]] }],
   // A short line pulls little: it slows the ball just enough, and nothing has to be rubbed out.
-  'magnetink-brake': [{ at: 0, points: [[3, 3.9], [3.4, 3.9]] }],
+  'magnetink-brake': [{ at: 0, points: [[2.4, 3.9], [3.1, 3.9]] }],
   // Up a ramp the key needn't be lifted: two metres pull hard enough.
   'magnetink-ramp': [
     { at: 0, ink: 'normal', points: [[3.5, 0.3], [5.45, 1]] },
@@ -1403,5 +1401,107 @@ export const BONUS_SOLUTIONS: Record<string, ScriptedShape[]> = {
   'scarecrow-chick': [scare(0, 8.6, 4.4), { at: 0, points: [[3.3, 7.15], [6.35, 6.45]] }],
   'scarecrow-cart': [scare(0, 2.2, 3.6), { at: 0, points: [[1.7, 4.6], [1.7, 4.61]] }],
   'scarecrow-topple': [{ at: 0, points: [[5.6, 1.8], [6.5, 3.9]] }],
-  'scarecrow-boss': [scare(0, 8.4, 1.8), scare(0, 4.8, 2), { at: 0, points: [[5.45, 1.85], [5.39, 4.7]] }],
+  'scarecrow-boss': [scare(0, 8.4, 1.8), scare(0, 4.8, 2), { at: 0, points: [[5.5, 1.85], [5.25, 4.5]] }],
+
+  // The nine that came after those, each in a place of its own, under its name.
+  // ---- portal ink
+  'portal-hedge': [{ at: 0, points: [[1.4, 2.4], [3.2, 2.4]] }, { at: 0, points: [[6.6, 2.6], [8.4, 2.6]] }],
+  'portal-stall': [{ at: 0, points: [[1.1, 4], [2.1, 4]] }, { at: 0, points: [[5.3, 6], [5.3, 7.1]] }],
+  'portal-loft': [{ at: 0, points: [[0.5, 2.7], [2.5, 2.7]] }, { at: 0, points: [[9.3, 2.7], [7.3, 2.7]] }],
+  'portal-ball': [{ at: 0, points: [[5.4, 10.1], [5.4, 11.6]] }, { at: 0, points: [[0.7, 3], [1.9, 3]] }],
+  'portal-sieve': [{ at: 0, points: [[0.9, 9.5], [2.1, 9.5]] }, { at: 0, points: [[6.5, 2.6], [8.5, 2.6]] }],
+  'portal-round': [{ at: 0, points: [[0.8, 8], [1.85, 8]] }, { at: 0, points: [[4, 7.4], [4, 9.2]] }],
+
+  // ---- clay ink
+  // A table, whose top comes down with the egg.
+  'clay-catch': [{ at: 0, points: [[4.3, 0.15], [4, 0.15], [4, 2.8], [6, 2.8], [6, 0.15], [5.7, 0.15]] }],
+  'clay-wait': [
+    { at: 0, points: [[0.6, 6.35], [3.4, 6.3], [6.8, 5.65]] },
+    { at: 1.8, points: [[7.7, 1], [8.3, 1]] },
+  ],
+  'clay-kiln': [{ at: 0, points: [[1, 5.1], [1.8, 5.7], [3.2, 5.7], [6.9, 4.4]] }],
+  'clay-cosy': [{ at: 0, points: [[2.85, 6.15], [7.2, 6.15]] }],
+  'clay-lower': [{ at: 0, points: [[2.7, 4.5], [3.28, 5.38], [3.85, 6.13], [4.42, 6.62], [5, 6.8], [5.58, 6.62], [6.15, 6.13], [6.72, 5.38], [7.3, 4.5]], pins: [[2.7, 4.5]] }],
+  'clay-feats': [
+    { at: 0, points: [[0.5, 9.1], [1.5, 9.7], [3, 9.8], [6.5, 8.5]] },
+    { at: 5.5, points: [[3.1, 2.05], [8.7, 2.05]] },
+  ],
+
+  // ---- motor ink
+  // A stick gets up the hill as well, end over end.
+  'motor-uphill': [{ at: 0, points: [[0.6, 1], [2.6, 1]] }],
+  // A large wheel is a fast one.
+  'motor-hamster': [{ at: 0, points: loop(1.65, 2.4, 1.35).reverse() }],
+  'motor-stairs': [{ at: 0, points: [[0.3, 1], [3.1, 1]] }],
+  'motor-bat': [{ at: 0, points: [[8.35, 3.2], [5.35, 3.2]], pins: [[6.85, 3.2]] }],
+  // As large as just gets under the bridge.
+  'motor-paddle': [{ at: 0, points: loop(1.6, 4.4, 0.9).reverse() }],
+  // The wheel on the hub comes last.
+  'motor-boss': [
+    { at: 0, points: loop(1.3, 4, 0.85).reverse() },
+    { at: 0, points: [[9.6, 9.3], [7.3, 9.3]] },
+    { at: 7, points: loop(5, 6.2, 0.8).reverse() },
+  ],
+
+  // ---- rewind
+  'rewind-first': [{ at: 0, points: [[2.5, 1.4]] }, rewind(3.75, 4.1, 4.46)],
+  'rewind-lid': [{ at: 0, points: [[8.65, 6.9], [6.65, 6.42]] }, rewind(4.5, 6, 4.5), { at: 4.8, points: [[5.45, 6.45], [6.5, 6.6]] }],
+  'rewind-small': [{ at: 0, points: [[5.26, 9.52], [6.82, 8.97]] }, rewind(4.5, 8.05, 8.6)],
+  'rewind-hammer': [{ at: 0, points: loop(2.2, 11.65, 0.45) }, rewind(4, 2.2, 4.9)],
+  'rewind-step': [{ at: 0, points: [[6.4, 9.08], [2.8, 8.55]] }, rewind(7, 8.19, 11.31), rewind(10.6, 8.19, 11.31), rewind(11.3, 5.9, 12.31)],
+  'rewind-boss': [{ at: 0, points: [[1.25, 4.82], [2.75, 4.64]] }, { at: 1, points: [[8.65, 0.95], [8.65, 0.1]] }, rewind(6, 4.95, 8), rewind(13, 0.7, 8.2)],
+
+  // ---- gust
+  // Slantwise: it lifts her off the shelf, and she still has speed enough for the gap.
+  'gust-sweep': [gust(0, [1.4, 6.75], [2.35, 7.97])],
+  // Nearly straight down, which only just sets her rolling: so she drops off the perch instead of flying at the wall.
+  'gust-drift': [gust(0, [1.2, 11.7], [1.8, 10.2]), gust(5, [3, 5.7], [4.8, 5.7])],
+  // The same wait over the fan, and then a slant upwards.
+  'gust-lift': [{ at: 0, points: [[0.6, 7], [1.7, 6]] }, gust(7, [3.4, 7.6], [4.4, 8.95])],
+  // Off she goes as soon as the snowball is in the gap.
+  'gust-lee': [gust(0, [5.2, 5.9], [7, 5.9]), gust(2, [0.5, 1.15], [2.3, 1.15])],
+  // A short bar, hit right at its end.
+  'gust-sail': [{ at: 0, points: [[3.2, 6.1], [3.2, 4.3]] }, gust(1, [2.2, 6.1], [4, 6.1])],
+  // No waiting for her to lie still: each gust as soon as she is down, or nearly.
+  'gust-boss': [{ at: 0, points: [[3.9, 12.8], [3.1, 12.2]] }, gust(4.6, [1, 9.45], [2.8, 9.45]), gust(8.3, [9, 6.5], [7.2, 6.5]), gust(10.8, [0.8, 4.6], [2.6, 4.6])],
+
+  // ---- lever
+  // She waits at the door for it.
+  'lever-door': [{ at: 0, points: [[5.35, 7.75], [7.9, 7.1]] }, flip(3, 2, 4.3)],
+  // The upper hatch is out of the way before anything moves.
+  'lever-lock': [flip(0, 1.2, 0.5), { at: 0, points: [[2.7, 4.1], [7.6, 1.95]] }, flip(1.4, 1.2, 0.5)],
+  'lever-sort': [{ at: 0, points: [[5.76, 5.05], [6.48, 4.64], [7.55, 2.88]] }, flip(2.3, 1.4, 4.3), flip(5, 1.4, 4.3)],
+  'lever-lift': [{ at: 0, points: [[4.65, 5.4], [7.6, 4.15]] }, flip(0.5, 5.8, 0.5), flip(4.6, 5.8, 0.5)],
+  // As soon as she is on the middle belt.
+  'lever-belts': [{ at: 0, points: [[2.4, 6], [2.4, 8]] }, flip(4.2, 3.6, 0.5)],
+  'lever-boss': [{ at: 0, points: [[5, 9.05], [6.7, 8.65]] }, flip(2.4, 1, 6.3), flip(4.7, 1, 6.3), flip(7.8, 2.8, 6.3)],
+
+  // ---- double
+  'clone-first': [{ at: 0, points: [], clone: [7.4, 1.05] }, { at: 0, points: [[2, 3], [3, 3]] }],
+  'clone-line': [{ at: 0, points: [[2.38, 6.78], [4.7, 6.65]] }, { at: 1.5, points: [], clone: [4.68, 6.55] }],
+  'clone-key': [{ at: 0, points: [], clone: [5.05, 11.55] }, { at: 0, points: [[0.6, 1.2], [1.9, 1.2]] }],
+  'clone-mat': [{ at: 0, points: [[3.05, 6.1], [7.5, 5.45]] }, { at: 1.5, points: [], clone: [2, 10.2] }],
+  'clone-pair': [{ at: 0, points: [[0.6, 0.6]] }, { at: 3.5, points: [], clone: [2.66, 11.26] }],
+  'clone-boss': [{ at: 0, points: [[3.9, 7.4], [5.75, 7.2]] }, { at: 0.6, points: [], clone: [5.7, 7.1] }, { at: 1, points: [], clone: [1.9, 11.75] }, { at: 1.3, points: [], clone: [2.95, 4.65] }, { at: 3.3, points: [], clone: [2.95, 4.65] }, { at: 5.3, points: [], clone: [2.95, 4.65] }],
+
+  // ---- yoked hens
+  'yoke-first': [{ at: 0, points: [[4.35, 8], [6.45, 7.4]] }],
+  'yoke-weight': [{ at: 0, points: [[2, 9.2], [4.6, 9.2]] }],
+  'yoke-honey': [{ at: 0, points: [[3.3, 10.25]] }],
+  // A line has to be held up at both ends or stand by itself: two of them stand side by side.
+  'yoke-prop': [
+    { at: 0, points: [[4.7, 4.5], [4.7, 7.1]] },
+    { at: 0, points: [[5.3, 4.5], [5.3, 7.1]] },
+  ],
+  // On her first way back, without waiting until she hangs still.
+  'yoke-crane': [{ at: 0, points: [[4, 11.8], [6.8, 12.1]] }, cut(9, [7.2, 8], [9.9, 8])],
+  'yoke-boss': [{ at: 0, points: [[3.65, 4.1], [6, 3.45]] }, cut(2, [5.3, 9], [6.5, 9])],
+
+  // ---- talents
+  'talent-heavy': [{ at: 0, points: [[0.8, 11.5], [6.4, 9.5]] }],
+  'talent-feather': [{ at: 0, points: [[1.2, 8.6], [2.2, 5.6]] }],
+  'talent-sticky': [{ at: 0, points: [[1.1, 5.5], [1.1, 0.5]] }],
+  'talent-pond': [{ at: 0, points: [[0.3, 8], [2, 5.8]] }],
+  'talent-lids': [{ at: 0, points: [[0.3, 11.8], [5.4, 9.3]] }],
+  'talent-show': [{ at: 0, points: [[6, 12], [2, 9.3]] }, { at: 0, points: [[5.6, 9.3], [6.7, 9.3], [6.7, 8.5]] }],
 };

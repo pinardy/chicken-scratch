@@ -1,0 +1,27 @@
+/* ---------------------------------------------------------------- rewind */
+
+/* The readout is that of the eraser: a button all over. Rewinds still to be made are bold, used ones are faint. */
+.tape-back {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.tape-back-left {
+  fill: var(--signal);
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+.stat-eraser-on .tape-back {
+  stroke: rgba(43, 26, 18, 0.45);
+}
+
+.stat-eraser-on .tape-back-left {
+  stroke: var(--dark);
+}
+
+.play-rewind .board-live {
+  cursor: pointer;
+}

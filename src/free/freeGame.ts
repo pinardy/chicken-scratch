@@ -7,7 +7,7 @@ import type { DrawnShape, PieceInstance, Pose } from '../game/engine';
 import { DEG, dist, lerp, nearestOnPath } from '../game/geometry';
 import { outline } from '../game/fire';
 import { MOST, stretchOf } from '../game/elastic';
-import { INK_IDS, isRope } from '../game/inks';
+import { INK_IDS, isChain, isRope } from '../game/inks';
 import { dotSize } from '../game/mushrooms';
 import type { Pull } from '../game/sling';
 import { shapeFox } from '../game/yard';
@@ -93,8 +93,8 @@ const playable = (level: LevelDef, pieces: PieceDef[], roped: boolean): LevelDef
   ...(level.moon ? { moon: true } : {}),
   ...(level.storm ? { storm: level.storm } : {}),
   ...(level.daynight ? { daynight: level.daynight } : {}),
-  // Rope and elastic are hard work: a board that has them takes three times as long to work out.
-  inks: roped ? INK_IDS : INK_IDS.filter((i) => !isRope(i)),
+  // Rope, elastic and clay are hard work: a board that has them takes three times as long to work out.
+  inks: roped ? INK_IDS : INK_IDS.filter((i) => !isChain(i)),
   win: [],
   hold: 0,
   par: { time: 1, shapes: 1 },
@@ -131,7 +131,7 @@ export class FreeGame extends Attempt {
 
   /** A set-up as the player left it, waiting to be set going. */
   static from(setup: Setup): FreeGame {
-    const game = new FreeGame({ level: setup.level, lines: [...setup.lines] }, setup.level.pieces, setup.lines.some((l) => isRope(l.ink)));
+    const game = new FreeGame({ level: setup.level, lines: [...setup.lines] }, setup.level.pieces, setup.lines.some((l) => isChain(l.ink)));
     for (const line of setup.lines) game.drawAgain(line);
     return game;
   }
@@ -214,7 +214,7 @@ export class FreeGame extends Attempt {
   get crowded(): boolean {
     const here = this.shapes.filter((d) => !d.gone);
     // What has been cut up is hardly more to work out than it was. Still, there is an end to it.
-    return here.length >= MOST_LINES || this.drawn.filter((d) => !d.gone).length >= 2 * MOST_LINES || (isRope(this.inkPick) && here.filter((d) => d.rope).length >= MOST_ROPES);
+    return here.length >= MOST_LINES || this.drawn.filter((d) => !d.gone).length >= 2 * MOST_LINES || (isChain(this.inkPick) && here.filter((d) => d.rope).length >= MOST_ROPES);
   }
 
   /** Put a line of the set-up on the board. Unlike one that is being drawn, nothing can be in its way. */
@@ -256,7 +256,7 @@ export class FreeGame extends Attempt {
   changed({ now, next, without = [], plus, roped, sameSetup }: Change): FreeGame {
     const setup = sameSetup ? this.setup : this.newSetup(now, next, without);
     const shapes = this.drawn.filter((d) => !d.gone && !without.includes(d));
-    const rope = roped || isRope(this.inkPick) || plus?.shape.rope !== undefined || shapes.some((d) => d.rope);
+    const rope = roped || isChain(this.inkPick) || plus?.shape.rope !== undefined || shapes.some((d) => d.rope);
     const game = new FreeGame({ level: setup.level, lines: [...setup.lines] }, next.pieces, rope);
     game.status = this.status;
     game.waiting = this.waiting;
@@ -337,7 +337,7 @@ export class FreeGame extends Attempt {
       // Burnt in two, it has more than one body.
       const parts = whole ? bodiesOf(d) : [d.body];
       const bodies = parts.map((b) => copyBody(this.world, b));
-      this.addSolid({ body: bodies[parts.indexOf(d.body)], points: d.points }, isDot(d) ? DOT_R * dotSize(d) : HALF, d.ink, copied);
+      this.addSolid({ body: bodies[parts.indexOf(d.body)], points: d.points }, isDot(d) ? DOT_R * dotSize(d) : HALF, d.ink, copied, false);
       const shape = this.drawn[this.drawn.length - 1];
       if (bodies.length > 1) shape.links = bodies;
       for (const b of bodies) if (b !== shape.body) this.honey?.know(b, d.ink);

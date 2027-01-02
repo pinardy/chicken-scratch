@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PieceInstance } from '../game/engine';
 import { sfx } from '../game/sound';
-import { describeSwaps, middleOf } from '../game/swap';
+import { calledLoose } from '../game/called';
+import { describeSwaps, middleOf, reachOf } from '../game/swap';
 import { BOARD_W, type Vec } from '../game/types';
 import type { Attempt } from '../game/undo';
 import { ToolStat, useInHand, type HandTool, type Screen } from './toolKit';
@@ -81,7 +82,7 @@ export function useSwap(game: Attempt, screen: Screen): HandTool {
     if (!one) {
       sfx.swapPick();
       setFirst({ game, piece });
-      setTold('Picked. Now tap what it is to change places with.');
+      setTold('Picked. Now for what it is to change places with.');
       return;
     }
     if (!swaps.plan(one, piece)) return noRoom([middleOf(one.body), middleOf(piece.body)]);
@@ -98,6 +99,7 @@ export function useSwap(game: Attempt, screen: Screen): HandTool {
   return {
     ...tool,
     tap,
+    choices: () => [...(game.swaps?.candidates() ?? [])].map((p) => ({ key: p, name: `${calledLoose(p.def)}${p === picked ? ', picked' : ''}`, at: game.swaps!.spotOn(p), mid: middleOf(p.body), r: reachOf(p.body) })),
     note: crowded === game ? 'No room for that there. Try another, or wait until there is.' : picked ? 'Now tap what it is to change places with.' : 'Tap the two things that are to change places.',
     told: total && (screen.status === 'ready' || screen.status === 'running') ? told : '',
     about: total ? describeSwaps(total) : '',

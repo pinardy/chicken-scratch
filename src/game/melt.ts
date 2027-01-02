@@ -113,6 +113,15 @@ export class Ice {
     }
   }
 
+  /** There is a second one of this (clones.ts), which has melted just as far. `now` is what is left of it. */
+  doubled(from: Body, now: PieceDef, body: Body): void {
+    const was = this.byBody.get(from);
+    if (!was) return;
+    const block: Block = { ...was, def: { ...now, shape: was.def.shape }, body, now, melting: false };
+    this.blocks.push(block);
+    this.byBody.set(body, block);
+  }
+
   /** Mushrooms (mushrooms.ts) have made one this many times as big, and would have done so with the whole of it. */
   scaled(body: Body, times: number): void {
     const b = this.byBody.get(body);

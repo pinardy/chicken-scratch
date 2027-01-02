@@ -85,7 +85,7 @@ describe('a beam', () => {
     run(under, 1);
     expect(ray(under).points).toHaveLength(3);
     expect(heading(under, 1)).toBeCloseTo(-90, 0);
-    expect((['normal', 'bouncy', 'balloon', 'honey', 'vanish', 'copper', 'ice', 'rope', 'elastic', 'glider', 'echo', 'magnet', 'sprout'] as const).filter(isShiny)).toEqual(['normal', 'bouncy', 'balloon', 'honey', 'vanish', 'copper', 'glider', 'echo', 'magnet', 'sprout']);
+    expect((['normal', 'bouncy', 'balloon', 'honey', 'vanish', 'copper', 'ice', 'rope', 'elastic', 'glider', 'echo', 'magnet', 'sprout', 'portal', 'clay', 'motor'] as const).filter(isShiny)).toEqual(['normal', 'bouncy', 'balloon', 'honey', 'vanish', 'copper', 'glider', 'echo', 'magnet', 'sprout', 'clay', 'motor']);
   });
 
   it('goes through ice ink, glass, a block of ice, corn and its own spotlight', () => {

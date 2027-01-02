@@ -266,24 +266,25 @@ export const SOUND_BOARD: Array<{ heading: string; sounds: BoardSound[] }> = [
   },
   // The ten that came in together have a heading each, so that nobody has to share a line. A heading without sounds is not shown.
   { heading: 'Hop', sounds: [fx('A hen is told to hop', 'henHop')] },
-
   { heading: 'Swap', sounds: [fx('The first of two is picked', 'swapPick'), fx('Two things change places', 'swap')] },
-
   { heading: 'Frost', sounds: [fx('A pond freezes over', 'freeze'), fx('The ice thaws', 'thaw')] },
-
   { heading: 'Scarecrow', sounds: [fx('A scarecrow is put down', 'scarecrow'), fx('A scarecrow falls over', 'strawFall')] },
-
   { heading: 'Magnet ink', sounds: [] },
-
   { heading: 'Growing ink', sounds: [fx('A bud sets out', 'shootUp'), fx('A line grows', 'growOn', 3), fx('A line grows, further on', 'growOn', 12), fx('A bud opens', 'leafOut')] },
-
   { heading: 'Pens', sounds: [fx('A thin line cracks', 'crackLine'), fx('A thin line snaps', 'snapLine')] },
-
   { heading: 'Triplets', sounds: [fx('A line lands on the other board', 'copied'), fx('A line lands on two other boards', 'copied', 2)] },
-
   { heading: 'Rival rooster', sounds: [fx('The rooster sets off', 'strut'), fx('He got there first', 'gloat'), fx('A fox takes the rooster', 'squawk')] },
-
   { heading: 'Parachute', sounds: [fx('A parachute opens', 'chuteOpen'), fx('A parachute folds', 'chuteFold')] },
+  { heading: 'Portals', sounds: [fx('Two lines become a pair', 'portalPair'), fx('Something goes through slowly', 'portalPass', 0.1), fx('Something goes through fast', 'portalPass', 1)] },
+  { heading: 'Clay', sounds: [fx('Clay dries hard', 'clayHard'), fx('Fire bakes clay', 'clayBaked')] },
+  { heading: 'Motor ink', sounds: [fx('A motor turns', 'motorPurr', 2), fx('A motor is held up', 'motorStall')] },
+  { heading: 'Rewind', sounds: [fx('Something goes back to where it was', 'tapeBack')] },
+  { heading: 'Gust', sounds: [fx('The wind blows where you swipe', 'rushBy')] },
+  { heading: 'Levers', sounds: [fx('A lever is flipped', 'lever')] },
+  { heading: 'Double', sounds: [fx('Now there are two', 'doublePop')] },
+  { heading: 'Yoked hens', sounds: [fx('The string runs out', 'yokeTug'), fx('The string is cut', 'yokePart')] },
+  { heading: 'Talents', sounds: [fx('Honey boots stick', 'bootCling'), fx('Honey boots let go', 'bootPop'), fx('The heavy hen comes down', 'heavyThud')] },
+
   {
     heading: 'Music',
     sounds: [music('The tune, how it begins', 0, 4), music('The whistled part', 16, 4), music('With drums, for a boss', 0, 4, true)],

@@ -39,7 +39,7 @@ export const UNFOLDS = 0.7;
 const STUB = 0.75;
 
 /** The inks that are mirrors. Ice is clear, and rope and elastic are too thin to send light anywhere. */
-const SHINY: Record<InkChoice, boolean> = { normal: true, bouncy: true, balloon: true, honey: true, vanish: true, copper: true, ice: false, rope: false, elastic: false, glider: true, echo: true, magnet: true, sprout: true };
+const SHINY: Record<InkChoice, boolean> = { normal: true, bouncy: true, balloon: true, honey: true, vanish: true, copper: true, ice: false, rope: false, elastic: false, glider: true, echo: true, magnet: true, sprout: true, portal: false, clay: true, motor: true };
 export const isShiny = (ink: InkChoice): boolean => SHINY[ink];
 
 // ------------------------------------------------------------- hand-drawn mirrors
@@ -235,6 +235,7 @@ interface Board {
   readonly drawn: DrawnShape[];
   readonly fires: Fires | null;
   readonly snow: Snow | null;
+  readonly levers?: { readonly count: { leverFlips: number } } | null;
 }
 
 const PASS = 0;
@@ -275,7 +276,7 @@ export class Beams {
   get rays(): readonly Ray[] {
     // Before the first step nothing moves, but lines come and go.
     if (!this.stepped) {
-      let lines = this.board.drawn.length * 4096;
+      let lines = this.board.drawn.length * 4096 + (this.board.levers?.count.leverFlips ?? 0) * 2 ** 24;
       for (const d of this.board.drawn) if (!d.gone) lines++;
       if (this.tracedFor !== lines) this.trace();
       this.tracedFor = lines;

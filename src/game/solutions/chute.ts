@@ -9,7 +9,7 @@ export const CHUTE_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 4.2, points: [[4.35, 9.1], [5.05, 9.1]] },
   ],
   'chute-bellows': [
-    { at: 0, points: [[2.8, 13.6], [4, 12.6]] },
+    { at: 0, points: [[2.8, 13.5], [4.1, 12.5]] },
     { at: 5.1, points: zigzag(0.5, 1.7, 8, 9.6, 6) },
   ],
   'chute-boss': [

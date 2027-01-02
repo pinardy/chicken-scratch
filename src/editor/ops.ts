@@ -2,10 +2,12 @@ import { BOARD_H, BOARD_W, ROW, type Cond, type LevelDef, type PieceDef, type Re
 import { animalHeight } from '../game/animals';
 import { HANGER, WHEEL_R, lowestTop } from '../game/lifts';
 import { coloursOn } from '../game/paint';
+import { canLever } from '../game/levers';
 import { canPlace } from '../game/placing';
 import { DIAL_R } from '../game/scales';
 import type { SketchLine } from '../game/sketch';
 import { tractorHeight } from '../game/tractor';
+import { canYoke } from '../game/yokes';
 import { letGo, pairUp } from './burrowLinks';
 import { CATALOG, kindOf, type Kind, type Region } from './catalog';
 import { findPartner, letDown, untied } from './liftLinks';
@@ -177,7 +179,7 @@ function freshId(level: LevelDef, prefix: string, broken: PieceDef[] = []): stri
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Things that belong on the ground, or on top of something. */
-const STANDS = new Set<Kind>(['rooster', 'scarecrow', 'hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon', 'cable', 'airship', 'whirl', 'key', 'door', 'cage', 'bloom', 'jelly', 'walker', 'bellows']);
+const STANDS = new Set<Kind>(['rooster', 'scarecrow', 'lever', 'yoked', 'hen', 'chick', 'egg', 'basket', 'hay', 'plank', 'trampoline', 'fox', 'slope', 'bucket', 'weight', 'cannonball', 'snowball', 'crate', 'button', 'gate', 'cart', 'rocket', 'pane', 'iceblock', 'goat', 'battery', 'rod', 'mushroom', 'hatcher', 'mole', 'pig', 'vine', 'can', 'geyser', 'kernel', 'dog', 'sheep', 'scale', 'bud', 'tractor', 'sleeper', 'wand', 'domino', 'cannon', 'cable', 'airship', 'whirl', 'key', 'door', 'cage', 'bloom', 'jelly', 'walker', 'bellows']);
 const COLUMNS = [5, 3, 7, 2, 8, 4, 6, 1.5, 8.5];
 
 /** A free spot for a new piece: on the floor for things that stand, in the open air for the rest. */
@@ -207,7 +209,9 @@ export function addPiece(level: LevelDef, kind: Kind, broken?: PieceDef[]): { le
  * buttons that did nothing. A hub winds up a gate that nothing else works, and the other way round. A new key fits a lock without one,
  * and a new lock takes a key that opens nothing.
  */
-function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub, silo, key, locked, cage, inkDrop, rival }: PieceDef): LevelDef {
+function hookUp(level: LevelDef, { id, button, gate, belt, burrow, lift, bell, hub, silo, key, locked, cage, inkDrop, rival, lever, yoke }: PieceDef): LevelDef {
+  if (lever) return setPiece(level, id, (p) => ({ ...p, lever: { to: level.pieces.filter(canLever).slice(0, 1).map((q) => q.id) } }));
+  if (yoke) return setPiece(level, id, (p) => ({ ...p, yoke: { ...yoke, to: mateFor(level, id) ?? yoke.to } }));
   if (rival) return setPiece(level, id, (p) => ({ ...p, rival: { ...rival, to: goalFor(level, id) ?? rival.to } }));
   // There has to be an end to the ink, or more of it would be no use.
   if (inkDrop) return level.inkLimit === undefined ? { ...level, inkLimit: 10 } : level;
@@ -241,6 +245,11 @@ export function goalFor(level: LevelDef, id: string): string | undefined {
   const others = level.pieces.filter((p) => p.id !== id && !p.rival);
   return (others.find((p) => p.shape.kind === 'star') ?? others.find((p) => p.shape.kind === 'cup') ?? others[0] ?? level.pieces.find((p) => p.id !== id))?.id;
 }
+
+/** Who can be tied to this hen: another one with no string on her yet. */
+export const matesFor = (level: LevelDef, id: string): PieceDef[] =>
+  level.pieces.filter((p) => p.id !== id && canYoke(p) && !p.yoke && !level.pieces.some((q) => q.id !== id && q.yoke?.to === p.id));
+const mateFor = (level: LevelDef, id: string): string | undefined => matesFor(level, id)[0]?.id;
 
 /** Is there a button or a hub for this gate? */
 const isWorked = (level: LevelDef, id: string): boolean => level.pieces.some((p) => p.button?.opens === id || p.hub?.opens === id);
@@ -321,6 +330,10 @@ const MOST_OF: Partial<Record<Kind | Region, number>> = {
   rooster: MOST.roosters,
 
   scarecrow: MOST.scarecrows,
+
+  lever: MOST.levers,
+
+  yoked: MOST.yokes,
 };
 
 export function full(level: LevelDef, kind: Kind | Region): boolean {
@@ -337,6 +350,8 @@ export function full(level: LevelDef, kind: Kind | Region): boolean {
   if (kind === 'inkdrop' && level.stamps) return true;
   // He has to have somewhere to go.
   if (kind === 'rooster' && !level.pieces.length) return true;
+  // And she has to have somebody at the other end.
+  if (kind === 'yoked' && !mateFor(level, '')) return true;
   const alike = level.pieces.filter((p) => kindOf(p) === kind).length;
   return alike >= (MOST_OF[kind] ?? Infinity);
 }
@@ -395,6 +410,18 @@ function pruneRules(level: LevelDef): LevelDef {
   return out;
 }
 
+/** A lever without this among what it moves. */
+export function unlevered(p: PieceDef, id: string): PieceDef {
+  const off = p.lever!.off?.filter((k) => k !== id) ?? [];
+  return { ...p, lever: { to: p.lever!.to.filter((k) => k !== id), ...(off.length ? { off } : {}) } };
+}
+
+/** Without the string that she had to another. */
+export function loosened(p: PieceDef): PieceDef {
+  const { yoke: _, ...rest } = p;
+  return rest;
+}
+
 /** `goals` is how many goals and rules went with it, so the author can be told. */
 export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: number } {
   const item = itemAt(level, sel);
@@ -410,6 +437,8 @@ export function remove(level: LevelDef, sel: Sel): { level: LevelDef; goals: num
       const to = goalFor(next, p.id);
       return to ? [{ ...p, rival: { ...p.rival, to } }] : [];
     });
+    // A lever lets go of what is gone, and a string with one end is none.
+    next.pieces = next.pieces.map((p) => (p.lever?.to.includes(sel!) ? unlevered(p, sel!) : p.yoke?.to === sel ? loosened(p) : p));
     // The rest of the tune can still be played.
     const tune = level.tune?.filter((id) => id !== sel);
     if (tune?.length) next.tune = tune;
@@ -487,7 +516,7 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
     const { x, y, w, h } = item.rect;
     return { level: setRect(made.level, copy, { x: x + 0.5 + w > BOARD_W ? x - 0.5 : x + 0.5, y: y + 0.5, w, h }), sel: made.sel };
   }
-  if (full(level, kindOf(item.def))) return null;
+  if (full(level, kindOf(loosened(item.def)))) return null;
   const id = freshId(level, 'p');
   const b = boundsOf(item.def);
   // A domino goes where the first one knocks it over.
@@ -495,7 +524,8 @@ export function duplicate(level: LevelDef, sel: Sel): { level: LevelDef; sel: Se
   // Beside the original where there is room, so that the copy can be seen.
   const dx = b.x1 + w <= BOARD_W ? w : b.x0 - w >= 0 ? -w : 0.5;
   const at = keepOnBoard(item.def, item.def.x + dx, item.def.y + (Math.abs(dx) === w ? 0 : 0.5));
-  const next = { ...level, pieces: [...level.pieces, { ...untied(shift(item.def, ...at)), id }] };
+  // The string has only two ends, so a copy is on none.
+  const next = { ...level, pieces: [...level.pieces, { ...loosened(untied(shift(item.def, ...at))), id }] };
   if (item.def.lift) return { level: findPartner(next, id), sel: id };
   // Another with the same note would add nothing.
   if (item.def.bell) return { level: setPiece(next, id, (p) => ({ ...p, bell: freeNote(level.pieces, p.bell) })), sel: id };

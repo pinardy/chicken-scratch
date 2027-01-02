@@ -12,7 +12,7 @@ import { cleanLevel, cleanText } from '../src/editor/validate';
 import { Game } from '../src/game/engine';
 import { LEVELS } from '../src/game/levels';
 import type { Cond, LevelDef, PieceDef } from '../src/game/types';
-import { OLD_LINKS } from './oldFormats';
+import { OLD_LINKS, OLD_LINKS_2 } from './oldFormats';
 import { replay } from './replay';
 import { SOLUTIONS } from './solutions';
 
@@ -64,6 +64,8 @@ function canonical(l: LevelDef): LevelDef {
       ...(p.burrow?.to ? { burrow: { to: name(p.burrow.to) } } : {}),
       ...(p.lift?.to ? { lift: { ...p.lift, to: name(p.lift.to) } } : {}),
       ...(p.rival ? { rival: { ...p.rival, to: name(p.rival.to) } } : {}),
+      ...(p.lever ? { lever: { to: p.lever.to.map(name), ...(p.lever.off && { off: p.lever.off.map(name) }) } } : {}),
+      ...(p.yoke ? { yoke: { ...p.yoke, to: name(p.yoke.to) } } : {}),
     })),
     ...(l.tune ? { tune: l.tune.map(name) } : {}),
     ...(l.zones ? { zones: l.zones.map((z) => ({ ...z, id: name(z.id) })) } : {}),
@@ -137,7 +139,7 @@ describe('link format', () => {
 
   it('keeps typical links short enough for any chat app', () => {
     const sizes = LINKABLE.map((l) => encodeLevel(canonical(l)).length).sort((a, b) => a - b);
-    expect(sizes[Math.floor(sizes.length / 2)]).toBeLessThan(400);
+    expect(sizes[Math.floor(sizes.length / 2)]).toBeLessThan(420);
     expect(sizes.at(-1)!).toBeLessThan(700);
     expect(encodeLevel(starter(1)).length).toBeLessThan(90);
     // A trailing "-" or "_" would be left out of the link by some of them.
@@ -191,7 +193,7 @@ describe('link format', () => {
     }
     expect(decodeLevel(seal([1, 2, 3], 2))).toEqual({ ok: false, why: 'newer' });
     // No title, no hold..., no pieces, no goals, and then a flag from the future.
-    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x02]))).toEqual({ ok: false, why: 'newer' });
+    expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x20]))).toEqual({ ok: false, why: 'newer' });
     // The same without it is readable, but there is no way to win.
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]))).toEqual({ ok: false, why: 'damaged' });
     expect(decodeLevel(seal([0, 0, 0, 10, 1, 0, 0, 0]), { draft: true }).ok).toBe(true);
@@ -496,7 +498,7 @@ describe('link format', () => {
   });
 
   it('opens links from before the ten came exactly as it did then, and writes them the same', () => {
-    for (const [code, level] of OLD_LINKS) {
+    for (const [code, level] of [...OLD_LINKS, ...OLD_LINKS_2]) {
       expect(opened(code), level.title).toEqual(level);
       expect(encodeLevel(opened(code)), level.title).toBe(code);
     }
@@ -557,6 +559,87 @@ describe('link format', () => {
     expect(one(0, { scarecrow: 2 })).not.toHaveProperty('scarecrow');
     const many = (i: number, n: number) => cleanLevel({ ...bare, pieces: [level.pieces[0], level.pieces[3], ...Array.from({ length: n }, (_, k) => ({ ...level.pieces[i], id: `q${k}`, ...(level.pieces[i].rival && { rival: { speed: 1, to: 'p3' } }) }))] });
     for (const [i, n] of [[1, MOST.roosters], [4, MOST.scarecrows]]) expect([many(i, n) !== null, many(i, n + 1)], `p${i}`).toEqual([true, null]);
+  });
+
+  it('carries rewinds, gusts, doubles, flips, portal, clay and motor ink, levers, yoked hens and talents', () => {
+    const box = (w: number, h: number) => ({ kind: 'box' as const, w, h });
+    const hen = { shape: { kind: 'ball' as const, r: 0.45 }, skin: 'hen' as const };
+    const level: LevelDef = {
+      ...canonical(LEVELS[0]),
+      inks: ['normal', 'portal', 'clay', 'motor'],
+      rewinds: 9,
+      gusts: 1,
+      clones: 2,
+      flips: 20,
+      pieces: [
+        { id: 'p0', ...hen, x: 1, y: 1, yoke: { to: 'p1', length: 1.5 }, talent: 'heavy' },
+        { id: 'p1', ...hen, x: 3, y: 1, talent: 'feather', chute: true },
+        { id: 'p2', ...hen, x: 5, y: 1, talent: 'sticky', walks: 0.8 },
+        { id: 'p3', shape: box(0.3, 2), x: 8, y: 1, fixed: true, gate: { to: [8, 3] } },
+        { id: 'p4', shape: box(2, 0.4), x: 6, y: 5, fixed: true, belt: -2 },
+        { id: 'p5', shape: box(0.5, 1), x: 9, y: 4, angle: 90, fixed: true, lever: { to: ['p4', 'p7', 'p3'], off: ['p7'] } },
+        { id: 'p6', shape: box(0.5, 1), x: 9, y: 7, fixed: true, lever: { to: [] } },
+        { id: 'p7', shape: box(0.7, 1.6), x: 1, y: 8, fixed: true, wind: { reach: 5, push: 8 } },
+      ],
+      win: [{ type: 'above', a: 'p0', y: 1 }],
+    };
+    expect(opened(encodeLevel(level))).toEqual(level);
+    expect(cleanLevel(level)).toEqual(level);
+    survive(level, 4);
+    const { inks: _, ...plain } = level;
+    for (const ink of ['portal', 'clay', 'motor'] as const) expect(opened(encodeLevel({ ...plain, ink }))).toEqual({ ...plain, ink });
+    // Each by itself, so that none leans on another.
+    const { rewinds, gusts, clones, flips, ...bare } = level;
+    for (const one of [{ rewinds }, { gusts }, { clones }, { flips }]) expect(opened(encodeLevel({ ...bare, ...one })), JSON.stringify(one)).toEqual({ ...bare, ...one });
+    expect(cleanLevel({ ...bare, rewinds: 99, gusts: 0, clones: 99, flips: 99 })).toMatchObject({ rewinds: 9, gusts: 1, clones: 9, flips: 20 });
+
+    const one = (i: number, more: object) => cleanLevel({ ...bare, pieces: bare.pieces.map((p, k) => (k === i ? { ...p, ...more } : p)) })?.pieces[i];
+    // A lever moves what can be moved, each once, and it is nothing but a lever.
+    expect(one(5, { lever: { to: ['p4', 'p4', 'p0', 'p7', 'p3'], off: ['p7', 'p7'] } })).toEqual(level.pieces[5]);
+    // Only what runs can stand still to begin with, and only if the lever moves it.
+    expect(one(5, { lever: { to: ['p4', 'p3'], off: ['p4', 'p7'] } })!.lever).toEqual({ to: ['p4', 'p3'] });
+    for (const off of [['p9'], [7], 'p7']) expect(one(5, { lever: { to: ['p7'], off } }), String(off)).toBeUndefined();
+    for (const to of [['p9'], [7], 'p3', ['p3', 'p4', 'p3', 'p4', 'p3', 'p4', 'p3']]) expect(one(5, { lever: { to } }), String(to)).toBeUndefined();
+    expect(one(5, { fixed: false, burns: 3, metal: true, chute: true, fragile: 5 })).toEqual(level.pieces[5]);
+    expect(one(5, { scarecrow: 2 })).not.toHaveProperty('lever');
+    // Both ends of a string are hens who can move, and each has one at most.
+    for (const no of [{ fixed: true }, { skin: 'chick' }, { skin: 'egg' }, { metal: true }, { fire: true }, { fragile: 5 }, { key: 1 }, { pivot: [1, 1] }, { rival: { speed: 1, to: 'p2' } }]) {
+      expect(one(0, no), JSON.stringify(no)).not.toHaveProperty('yoke');
+      expect(one(0, no), JSON.stringify(no)).not.toHaveProperty('talent');
+    }
+    for (const to of ['p0', 'p9', 7, undefined]) expect(one(0, { yoke: { to, length: 1 } }), String(to)).toBeUndefined();
+    expect(one(0, { yoke: { to: 'p3', length: 1 } })).not.toHaveProperty('yoke');
+    expect(one(0, { yoke: { to: 'p1', length: 99 } })).toMatchObject({ yoke: { to: 'p1', length: 12 } });
+    expect(cleanLevel({ ...bare, pieces: bare.pieces.map((p, k) => (k < 2 ? { ...p, yoke: { to: `p${1 - k}`, length: 2 } } : p)) })!.pieces.filter((p) => p.yoke)).toHaveLength(1);
+    expect(one(0, { talent: 'loud' })).toBeUndefined();
+    expect(one(3, { talent: 'heavy' })).not.toHaveProperty('talent');
+    const levers = (n: number) => cleanLevel({ ...bare, pieces: Array.from({ length: n }, (_, k) => ({ ...level.pieces[6], id: `q${k}` })), win: [] }, { draft: true });
+    expect([levers(MOST.levers) !== null, levers(MOST.levers + 1)]).toEqual([true, null]);
+    const pairs = (n: number) => cleanLevel({ ...bare, pieces: Array.from({ length: 2 * n }, (_, k) => ({ id: `q${k}`, ...hen, x: 1, y: 1 + k, ...(k % 2 && { yoke: { to: `q${k - 1}`, length: 1 } }) })), win: [] }, { draft: true });
+    expect([pairs(MOST.yokes) !== null, pairs(MOST.yokes + 1)]).toEqual([true, null]);
+  });
+
+  it('ties a new lever to something and a new yoked hen to somebody, and lets go when that is gone', () => {
+    const itemOf = (level: LevelDef, sel: string) => level.pieces.find((p) => p.id === sel)!;
+    let l: LevelDef = { ...starter(4), pieces: [] };
+    expect(addPiece(l, 'yoked')).toBeNull();
+    const idle = addPiece(l, 'lever')!;
+    expect(itemOf(idle.level, idle.sel).lever).toEqual({ to: [] });
+    const gate = addPiece(l, 'gate')!;
+    const mate = addPiece(gate.level, 'hen')!;
+    const lever = addPiece(mate.level, 'lever')!;
+    const she = addPiece(lever.level, 'yoked')!;
+    l = she.level;
+    expect([kindOf(itemOf(l, lever.sel)), kindOf(itemOf(l, she.sel))]).toEqual(['lever', 'yoked']);
+    expect(itemOf(l, lever.sel).lever).toEqual({ to: [gate.sel] });
+    expect(itemOf(l, she.sel).yoke!.to).toBe(mate.sel);
+    // Nobody is left to tie a third one to, and a copy is on no string.
+    expect(addPiece(l, 'hen') && addPiece(l, 'yoked')).toBeNull();
+    const copy = duplicate(l, she.sel)!;
+    expect(itemOf(copy.level, copy.sel)).not.toHaveProperty('yoke');
+    l = remove(remove(l, gate.sel).level, mate.sel).level;
+    expect(itemOf(l, lever.sel).lever).toEqual({ to: [] });
+    expect(itemOf(l, she.sel)).not.toHaveProperty('yoke');
   });
 
   it('gives a rooster somewhere to go, and takes him off the board with the last place he could go to', () => {
@@ -728,7 +811,7 @@ describe('goals', () => {
   const board = () => {
     let level: LevelDef = { ...starter(3), win: [], storm: { every: 5 } };
     // All but some that no goal is ever about: there are more kinds than fit on one board.
-    const dull = ['rooster', 'scarecrow', 'shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom', 'wand', 'gate', 'cannon', 'planet', 'bucket', 'weight', 'rod', 'cable', 'gondola', 'airship', 'whirl', 'key', 'firefly', 'bloom', 'jelly', 'walker', 'bellows', 'inkdrop'];
+    const dull = ['rooster', 'scarecrow', 'lever', 'yoked', 'shelf', 'slope', 'trampoline', 'magnet', 'button', 'burrow', 'sling', 'snips', 'oneway', 'turnstile', 'geyser', 'can', 'dog', 'sheep', 'goat', 'crow', 'mole', 'plank', 'cannonball', 'tractor', 'fan', 'belt', 'mushroom', 'wand', 'gate', 'cannon', 'planet', 'bucket', 'weight', 'rod', 'cable', 'gondola', 'airship', 'whirl', 'key', 'firefly', 'bloom', 'jelly', 'walker', 'bellows', 'inkdrop'];
     for (const k of KINDS.filter((x) => !dull.includes(x))) level = addPiece(level, k)!.level;
     return addRegion(level, 'zone')!.level;
   };
@@ -868,7 +951,7 @@ describe('editing', () => {
       const p = level.pieces.at(-1)!;
       expect(kindOf(p), k).toBe(k);
       // Pivots, the far end of a gate's track, a zip line or a whirlwind's round, and a crow's ring move along to where the piece is put.
-      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined, gate: undefined, drops: undefined, cable: undefined, whirl: undefined, rival: undefined })));
+      expect(p, k).toMatchObject(JSON.parse(JSON.stringify({ ...CATALOG[k].make(), pivot: undefined, gate: undefined, drops: undefined, cable: undefined, whirl: undefined, rival: undefined, lever: undefined, yoke: undefined })));
       const b = boundsOf(p);
       expect(b.x0 >= -0.001 && b.x1 <= 10.001 && b.y0 >= -0.001 && b.y1 <= 14.001, k).toBe(true);
     }

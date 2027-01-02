@@ -1,0 +1,35 @@
+/* -------------------------------------------------------------- double */
+
+/* The readout is that of the eraser: a button all over. What is left is bold, what is used is faint. */
+.doubler {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+}
+
+.doubler-left {
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+.doubler-left .doubler-first {
+  fill: var(--signal);
+}
+
+.doubler-left .doubler-second {
+  fill: #fffaf0;
+  stroke-dasharray: 2.6 1.7;
+}
+
+.stat-eraser-on .doubler {
+  stroke: rgba(43, 26, 18, 0.45);
+}
+
+.stat-eraser-on .doubler-left {
+  stroke: var(--dark);
+}
+
+/* It happens where the finger is lifted. */
+.play-clone .board-live {
+  cursor: copy;
+}

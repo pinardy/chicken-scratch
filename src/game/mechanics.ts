@@ -108,24 +108,24 @@ const MECHANICS: Mechanic[] = [
   { name: 'ink drops', home: ['drops'], in: has('inkDrop') },
   { name: 'where to start', home: ['place'], in: any((l) => !!l.sketch, (l) => !!l.placing) },
   { name: 'hop', home: ['hop'], in: (l) => l.hops !== undefined },
-
   { name: 'swap', home: ['swap'], in: (l) => l.swaps !== undefined },
-
   { name: 'frost', home: ['frost'], in: (l) => l.frosts !== undefined },
-
   { name: 'scarecrow', home: ['scarecrow'], in: any((l) => l.scarecrows !== undefined, has('scarecrow')) },
-
   { name: 'magnet ink', home: ['magnetink'], in: ink('magnet') },
-
   { name: 'growing ink', home: ['sprout'], in: ink('sprout') },
-
   { name: 'thick and thin pens', home: ['pens'], in: (l) => !!l.pens },
-
   { name: 'triplets', home: ['triplets'], in: (l) => !!l.panels },
-
   { name: 'rival rooster', home: ['rival'], in: has('rival') },
-
   { name: 'parachute', home: ['chute'], in: has('chute') },
+  { name: 'portal ink', home: ['portal'], in: ink('portal') },
+  { name: 'clay ink', home: ['clay'], in: ink('clay') },
+  { name: 'motor ink', home: ['motor'], in: ink('motor') },
+  { name: 'rewind', home: ['rewind'], in: (l) => l.rewinds !== undefined },
+  { name: 'gust', home: ['gust'], in: (l) => l.gusts !== undefined },
+  { name: 'lever', home: ['lever'], in: any(has('lever'), (l) => l.flips !== undefined) },
+  { name: 'double', home: ['clone'], in: (l) => l.clones !== undefined },
+  { name: 'yoked hens', home: ['yoke'], in: has('yoke') },
+  { name: 'hens with a talent', home: ['talent'], in: has('talent') },
 ];
 
 export const mechanicsOf = (level: LevelDef): Mechanic[] => MECHANICS.filter((m) => m.in(level));

@@ -45,7 +45,7 @@ export function paintCircuits(ctx: Ctx, game: Game, clock: number, pose: Pose): 
 
 /** What magnets do while they have power. This goes on the live layer first of all, and leaves out what is nailed down: that is on the layer below. */
 export function paintLiveFields(ctx: Ctx, game: Game, pose: Pose): void {
-  if (!game.circuits || !game.magnets?.magnets.some((m) => m.def.wired && !m.off)) return;
+  if (!game.magnets?.magnets.some((m) => (m.def.wired || m.levered) && !m.off)) return;
   paintField(ctx, game.magnets.magnets, true);
   ctx.save();
   ctx.globalCompositeOperation = 'destination-out';

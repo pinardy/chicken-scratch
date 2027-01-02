@@ -112,7 +112,7 @@ function paintTrack(ctx: CanvasRenderingContext2D, g: Gate): void {
 }
 
 /** The wheel hangs just past the far end of the track, or as near to there as the board allows. */
-function pulleyAt(g: Gate, height: number): Vec {
+export function pulleyAt(g: Gate, height: number): Vec {
   if (g.def.shape.kind !== 'box') return g.to;
   const { w, h } = g.def.shape;
   const a = ((g.def.angle ?? 0) * Math.PI) / 180;

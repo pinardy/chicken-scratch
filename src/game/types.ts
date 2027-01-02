@@ -305,6 +305,19 @@ export interface PieceDef {
    */
   scarecrow?: number;
   /**
+   * Makes a fixed box a lever, which the player flips with a tap (levers.ts): gates, belts, fans and the like, by their ids, change over.
+   * An empty list moves nothing. How often it can be done is the level's `flips`. `off` names those of them that stand still until it is
+   * flipped (fans, magnets, mills, motors and silos), or for lifts, that are held until then.
+   */
+  lever?: { to: string[]; off?: string[] };
+  /**
+   * A hen is tied to another one, `to`, by a string of this many metres (yokes.ts). Only one of the two says so. With `over`, the string has been
+   * thrown over the top of everything nailed down that is higher than they are, anywhere between them. Otherwise it only goes round what is right between them.
+   */
+  yoke?: { to: string; length: number; over?: boolean };
+  /** What is special about a hen (talents.ts): five times the weight, next to none, or she clings to what she touches. */
+  talent?: Talent;
+  /**
    * What a thin plank leaves behind (see snaps.ts): which end is the broken one, whether it is longer than it is high, and whether
    * it hangs from a nail at its other end. The engine makes these; they are never in a level or a link.
    */
@@ -312,6 +325,9 @@ export interface PieceDef {
   /** Foxes, goats, pigs, dogs and sheep only: which way he faces when he stands still. And for a watering can, which side its spout is on, and for a key, its plate. */
   faces?: 'left' | 'right';
 }
+
+/** What a hen can have that others have not (talents.ts). */
+export type Talent = 'heavy' | 'feather' | 'sticky';
 
 export interface Rect {
   x: number;
@@ -389,7 +405,7 @@ export type Cond =
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 /** Chapters sit below the tiers in the barn. Each teaches one new mechanic, gentlest level first. */
-export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'zip' | 'hotair' | 'whirl' | 'grain' | 'glide' | 'keys' | 'dusk' | 'jelly' | 'walk' | 'echo' | 'knife' | 'whistle' | 'bellows' | 'fog' | 'drops' | 'place' | 'harvest' | 'barnyard' | 'night' | 'hop' | 'swap' | 'frost' | 'scarecrow' | 'magnetink' | 'sprout' | 'pens' | 'triplets' | 'rival' | 'chute';
+export type ChapterId = 'inks' | 'yard' | 'pins' | 'thrift' | 'mix' | 'eggs' | 'pond' | 'rope' | 'magnets' | 'gates' | 'crates' | 'burrows' | 'honey' | 'belts' | 'mills' | 'fire' | 'chicks' | 'eraser' | 'sling' | 'snips' | 'snow' | 'cart' | 'seasons' | 'tall' | 'lifts' | 'moon' | 'vanish' | 'mirror' | 'rockets' | 'glass' | 'animals' | 'flood' | 'stamps' | 'circuits' | 'storm' | 'flip' | 'grow' | 'oneway' | 'hatch' | 'bees' | 'molepig' | 'tilt' | 'vines' | 'gears' | 'elastic' | 'geysers' | 'popcorn' | 'sheep' | 'bells' | 'county' | 'scales' | 'beams' | 'tractor' | 'hush' | 'bubbles' | 'paint' | 'tiles' | 'cannon' | 'planets' | 'zip' | 'hotair' | 'whirl' | 'grain' | 'glide' | 'keys' | 'dusk' | 'jelly' | 'walk' | 'echo' | 'knife' | 'whistle' | 'bellows' | 'fog' | 'drops' | 'place' | 'harvest' | 'barnyard' | 'night' | 'hop' | 'swap' | 'frost' | 'scarecrow' | 'magnetink' | 'sprout' | 'pens' | 'triplets' | 'rival' | 'chute' | 'portal' | 'clay' | 'motor' | 'rewind' | 'gust' | 'lever' | 'clone' | 'yoke' | 'talent';
 
 /** Ready-made shapes, for levels where nothing else can be drawn. What they look like is in stamps.ts. */
 export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring' | 'zigzag';
@@ -397,7 +413,7 @@ export type StampId = 'dot' | 'stick' | 'pole' | 'vee' | 'hook' | 'bowl' | 'ring
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** Special inks. Physics in inks.ts, colours in render/theme.ts. */
-export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic' | 'glider' | 'echo' | 'magnet' | 'sprout';
+export type InkId = 'bouncy' | 'ice' | 'balloon' | 'rope' | 'honey' | 'vanish' | 'copper' | 'elastic' | 'glider' | 'echo' | 'magnet' | 'sprout' | 'portal' | 'clay' | 'motor';
 /** What a player can be offered where a level has a choice of inks. */
 export type InkChoice = InkId | 'normal';
 
@@ -529,6 +545,14 @@ export interface LevelDef {
    * same place in each of them (panels.ts).
    */
   panels?: { n: 2 | 3; stacked?: boolean };
+  /** How many times the player may send one thing back to where it was a few seconds ago, by tapping it (rewind.ts). */
+  rewinds?: number;
+  /** How many times the player may have the wind blow, with a swipe the way it is to go (gusts.ts). */
+  gusts?: number;
+  /** How many times the player may make a second one of something, by tapping it (clones.ts). */
+  clones?: number;
+  /** How many times the player may flip a lever, all levers together (levers.ts). Left out, as often as they like. */
+  flips?: number;
   /** Fog comes in, this many seconds after the level is opened. Until then the player can look at what it is going to hide. */
   fog?: number;
   /** Lines that are on the board from the start, as if the player had drawn them. They cost no ink and count as no shapes. */

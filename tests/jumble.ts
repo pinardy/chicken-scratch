@@ -1,8 +1,15 @@
 import { CATALOG, KINDS } from '../src/editor/catalog';
 import type { Game } from '../src/game/engine';
+import { canLever, canStop } from '../src/game/levers';
 import { STAMP_IDS, stampLine } from '../src/game/stamps';
 import { DRAWN, type InkChoice, type LevelDef, type PieceDef, type Vec } from '../src/game/types';
 import { board } from './board';
+
+/**
+ * The kinds that the dice pick from. What came later has a place of its own below: one kind more here would make other jumbles of them all,
+ * and several tests know theirs.
+ */
+const THROWN = KINDS.filter((k) => k !== 'lever' && k !== 'yoked');
 
 /** Everything at once, at random, but the same every time. */
 export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceDef[]; shapes: Array<{ at: number; ink: InkChoice; points: Vec[]; rub?: number }> } {
@@ -11,7 +18,7 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   const among = <T>(list: readonly T[]) => list[Math.floor(dice() * list.length)];
   const inks: InkChoice[] = ['normal', 'bouncy', 'ice', 'balloon', 'rope', 'honey', 'vanish'];
   const pieces = Array.from({ length: 6 + Math.floor(dice() * 9) }, (_, i): PieceDef => {
-    const kind = among(KINDS);
+    const kind = among(THROWN);
     const p: PieceDef = { ...CATALOG[kind].make(), id: `p${i}`, x: 0.8 + dice() * 8.4, y: 0.6 + dice() * 12 };
     if (p.pivot) p.pivot = [p.x, p.y];
     if (p.gate) p.gate = { to: [p.x, p.y + 2] };
@@ -192,6 +199,53 @@ export function jumble(seed: number): { level: Partial<LevelDef>; pieces: PieceD
   // In a few of them most of what is loose has a parachute.
   if (seed % 11 === 7) for (const p of pieces) if (!p.fixed && !p.pivot && (p.shape.kind === 'ball' || p.shape.kind === 'box') && dice() < 0.7) p.chute = true;
 
+  // ---- portal ink
+  // In a few of them there is portal ink as well. What is drawn in it is further down.
+  if (seed % 4 === 3) more.inks = [...(more.inks ?? level.inks), 'portal'];
+
+  // ---- clay ink
+  // Most of what is drawn in some of them, whatever it lands on.
+  if (seed % 7 === 2) {
+    more.inks = [...(more.inks ?? level.inks), 'clay'];
+    shapes.forEach((s, i) => (seed + i) % 4 && (s.ink = 'clay'));
+  }
+
+  // ---- motor ink
+  // In a few of them every other shape is a motor.
+  if (seed % 9 === 4) {
+    more.inks = [...(more.inks ?? level.inks), 'motor'];
+    shapes.forEach((s, i) => (seed + i) % 2 === 0 && (s.ink = 'motor'));
+  }
+
+  // ---- rewind
+  if (seed % 5 === 3) more.rewinds = 9;
+
+  // ---- gust
+  if (seed % 7 === 2) more.gusts = 9;
+
+  // ---- lever
+  // In one in five of them, two levers at the top for whatever they can move.
+  if (seed % 5 === 3) {
+    const able = pieces.filter(canLever).map((p) => p.id);
+    for (const k of [0, 1]) pieces.push({ ...CATALOG.lever.make(), id: `lever${k}`, x: 1 + 8 * k, y: 13.3, lever: { to: able.filter((_, i) => i % 3 !== k).slice(0, 6), off: pieces.filter((p, i) => i % 2 === k && canStop(p)).map((p) => p.id) } });
+  }
+
+  // ---- double
+  if (seed % 9 === 4) more.clones = 9;
+
+  // ---- yoked hens
+  // In a few of them two hens are thrown in on one string, which may be slack, tight or over the top of everything. No dice, as above.
+  if (seed % 5 === 3) {
+    const at = (k: number, of: number) => ((seed * k) % of) / of;
+    const mates = [0, 1].map((i): PieceDef => ({ ...CATALOG.hen.make(), id: `mate${i}`, x: 1 + 8 * at(7 + 4 * i, 23), y: 3 + 9 * at(5 + 8 * i, 19) }));
+    mates[0].yoke = { to: 'mate1', length: 1 + 7 * at(3, 17), ...(seed % 2 === 1 && { over: true }) };
+    pieces.push(...mates);
+  }
+
+  // ---- talents
+  // In a few of them every hen can do something, each another thing.
+  if (seed % 13 === 6) pieces.filter((p) => p.skin === 'hen' && p.shape.kind === 'ball').forEach((p, i) => (p.talent = (['sticky', 'heavy', 'feather'] as const)[(seed + i) % 3]));
+
   return { level: { ...level, ...more, ...thirsty, ...(sketch && { sketch }), ...daynight, ...(seed % 5 === 1 && { whistles: 9 }), ...(seed % 4 === 1 && { tilt: 10 + (seed % 31) }) }, pieces, shapes };
 }
 
@@ -219,7 +273,7 @@ export function tumble(seed: number, seconds: number): string {
       const { x, y } = [...g.pieces, ...g.drawn][(i * 7) % (g.pieces.length + g.drawn.length)].body.getPosition();
       g.whistle([x, y]);
     }
-    // What the player does with the ten that came in together, each in a place of its own.
+    // What the player does with the parts that came in together, each in a place of its own.
     // ---- hop
     if (g.hops && i % 41 === 30) {
       const hens = [...g.hops.hoppers()];
@@ -258,6 +312,52 @@ export function tumble(seed: number, seconds: number): string {
     // ---- rival rooster
 
     // ---- parachute
+
+    // ---- portal ink
+    // A line under something or other every second, level and upright by turns, so that there are ever more pairs. One in five is rubbed out.
+    if (g.portals && i % 60 === 25) {
+      const { x, y } = g.pieces[(i + seed) % g.pieces.length].body.getPosition();
+      const [cx, cy] = [Math.max(1.5, Math.min(8.5, x)), Math.max(1.5, Math.min(12.5, y - 0.8))];
+      const pick = g.inkPick;
+      g.inkPick = 'portal';
+      g.drawShape(i % 120 === 25 ? [[cx - 1, cy], [cx + 1, cy]] : [[cx, cy + 1], [cx, cy - 1]]);
+      g.inkPick = pick;
+      if (i % 300 === 265 && g.portals.lines.length) g.rubOut(g.portals.lines[0].shape);
+    }
+
+    // ---- clay ink
+
+    // ---- motor ink
+
+    // ---- rewind
+    // In a few of them one thing after another goes back, whatever became of it meanwhile, and now and then a line.
+    if (g.rewinds && i % 43 === 17) {
+      const all = [...g.pieces, ...g.drawn.filter((d) => !d.gone)];
+      const { x, y } = all[(i * 3 + seed) % all.length].body.getWorldCenter();
+      g.rewind([x, y]);
+    }
+
+    // ---- gust
+    // Every second or so the wind blows some way or other, at one thing after another.
+    if (g.gusts && i % 47 === 26) {
+      const { x, y } = g.pieces[(i * 3 + seed) % g.pieces.length].body.getPosition();
+      g.gust([x, y], [x + Math.cos(i + seed), y + Math.sin(i + seed)]);
+    }
+
+    // ---- lever
+    if (g.levers && i % 31 === 17) g.flip([i % 2 ? 1 : 9, 13.3]);
+
+    // ---- double
+    // Something or other is doubled now and then, on any side of it, whether that can be done or not.
+    if (g.clones?.left && i % 31 === 17) {
+      const all = [...g.pieces, ...g.drawn];
+      const { x, y } = all[(i * 7 + seed) % all.length].body.getPosition();
+      g.clone([x + (((i + seed) % 3) - 1) * 0.3, y + (((i * 3 + seed) % 5) - 2) * 0.15]);
+    }
+
+    // ---- yoked hens
+
+    // ---- talents
 
     g.step();
     g.check({ type: 'touch', a: DRAWN, b: 'floor' });

@@ -14,7 +14,7 @@ const DIAL = 0.42;
 const LAST = 0.8;
 
 /** All that is solid of it, as one path. */
-function trace(ctx: CanvasRenderingContext2D, body: Body): void {
+export function trace(ctx: CanvasRenderingContext2D, body: Body): void {
   const { x, y } = body.getPosition();
   const [c, s] = [Math.cos(body.getAngle()), Math.sin(body.getAngle())];
   for (let f = body.getFixtureList(); f; f = f.getNext()) {

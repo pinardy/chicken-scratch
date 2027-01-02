@@ -37,6 +37,15 @@ import { paintPensStatic } from './pens';
 import { paintPanelsStatic } from './panels';
 import { paintRivalsStatic } from './rival';
 import { paintChutesStatic } from './chute';
+import { paintPortalsStatic } from './portals';
+import { paintClayStatic } from './clay';
+import { paintMotorsStatic } from './motorInk';
+import { paintRewindsStatic } from './rewind';
+import { paintGustsStatic } from './gusts';
+import { paintLeversStatic } from './levers';
+import { paintClonesStatic } from './clones';
+import { paintYokesStatic } from './yokes';
+import { paintTalentsStatic } from './talents';
 
 /** The backdrop is deliberately pale and outline-free: it is scenery, and nothing in it is solid. */
 const FARM = {
@@ -92,24 +101,24 @@ export function paintStatic(canvas: HTMLCanvasElement, game: Game, view: View, n
   if (game.bellows) paintBellowsWays(ctx, game);
   // What doesn't move: one line a part, each its own.
   if (game.hops) paintHopsStatic(ctx, game);
-
   if (game.swaps) paintSwapsStatic(ctx, game);
-
   if (game.frosts) paintFrostStatic(ctx, game);
-
   if (game.scarecrows) paintScarecrowsStatic(ctx, game);
-
   if (game.magnetInk) paintMagnetInkStatic(ctx, game);
-
   if (game.sprouts) paintSproutsStatic(ctx, game);
-
   if (game.pens) paintPensStatic(ctx, game);
-
   if (game.panels) paintPanelsStatic(ctx, game);
-
   if (game.rivals) paintRivalsStatic(ctx, game);
-
   if (game.chutes) paintChutesStatic(ctx, game);
+  if (game.portals) paintPortalsStatic(ctx, game);
+  if (game.clay) paintClayStatic(ctx, game);
+  if (game.motors) paintMotorsStatic(ctx, game);
+  if (game.rewinds) paintRewindsStatic(ctx, game);
+  if (game.gusts) paintGustsStatic(ctx, game);
+  if (game.levers) paintLeversStatic(ctx, game);
+  if (game.clones) paintClonesStatic(ctx, game);
+  if (game.yokes) paintYokesStatic(ctx, game);
+  if (game.talents) paintTalentsStatic(ctx, game);
 
   // No-draw areas are fenced off with chicken wire.
   for (const r of level.noDraw ?? []) paintWire(ctx, r.x, r.y, r.w, r.h, level.moon || (game.planets && !level.season) ? MOON_WIRE : undefined);

@@ -39,12 +39,13 @@ export function useReplay(game: Attempt, status: Status, swap: (next: Attempt) =
       place: () => sfx.setDown(),
       // A line each. What the board sounds by itself (gameSounds.ts) needs nothing here.
       hop: () => {},
-
       swap: () => {},
-
       frost: () => {},
-
       scare: () => {},
+      rewind: () => {},
+      gust: () => {},
+      clone: () => {},
+      flip: () => {},
     };
     swap(
       new Playback(

@@ -32,12 +32,13 @@ function play(first: Attempt, script: ScriptedShape[], meddle: (g: Attempt, step
   return g;
 }
 
-/** Drop a dot wherever there is room for one, or one of the ready-made shapes that are left. */
+/** Drop a dot wherever there is room for one, or one of the ready-made shapes that are left. In portal ink a dot is nothing, so there it is a short line. */
 function strayDot(g: Attempt): boolean {
   const [id] = g.stamps?.left ?? [];
   if (g.stamps && !id) return false;
-  for (let y = 13; y > 0; y -= 1.7) for (let x = 0.4; x < 10; x += 0.7) if (g.drawShape(id ? stampLine({ id, at: [x, y], turn: 0 }) : [[x, y]])) return true;
-  return false;
+  for (let y = 13; y > 0; y -= 1.7) for (let x = 0.4; x < 10; x += 0.7) if (g.drawShape(id ? stampLine({ id, at: [x, y], turn: 0 }) : g.inkPick === 'portal' ? [[x, y], [x, y + 0.6]] : [[x, y]])) return true;
+  // Chicken wire all over, where the wind has to do.
+  return g.gust([5, 9], [5, 8]);
 }
 
 /**
@@ -80,7 +81,7 @@ function undoOn(id: string, level: LevelDef): void {
       back.waiting = false;
       return back;
     });
-    if (level.stamps) expect(undone).toBeGreaterThan(0);
+    if (level.stamps || level.gusts) expect(undone).toBeGreaterThan(0);
     else if (level.inkLimit === undefined && !level.placing) expect(undone).toBe(moments.length);
     expectSame(stateOf(game), stateOf(reference), 'the end');
     expect(game.status).toBe('won');

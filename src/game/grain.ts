@@ -79,6 +79,8 @@ export interface Silo {
   sign: number | null;
   /** Something is in front of its mouth. */
   stopped: boolean;
+  /** Its lever has shut it (levers.ts). */
+  off?: boolean;
 }
 
 export interface Grain {
@@ -167,8 +169,8 @@ export class Silos {
   // --------------------------------------------------------------- asking
 
   /** Would it pour, if there was room? */
-  isOpen({ left, buttons }: Silo): boolean {
-    return !this.over && left > 0 && (!buttons.length || buttons.some((b) => b.down));
+  isOpen({ left, buttons, off }: Silo): boolean {
+    return !this.over && !off && left > 0 && (!buttons.length || buttons.some((b) => b.down));
   }
 
   /** True while there are grains on their way out. One that is stopped up has to wait for something else to happen. */

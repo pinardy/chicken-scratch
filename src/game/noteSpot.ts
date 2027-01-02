@@ -30,6 +30,13 @@ export function clearTop(game: Game, centre: number, { top, w, h }: Note, low = 
     for (let f = body.getFixtureList(); f; f = f.getNext()) out.push(f.getAABB(0));
     return out;
   });
+  // Small boards leave no room that is quite clear. Rather over a shelf there than over a hen or into her basket, so the whole of those counts, and for more.
+  if (game.panels) for (const { def: { shape }, body } of game.pieces) {
+    if (shape.kind !== 'ball' && shape.kind !== 'cup') continue;
+    const { x, y } = body.getPosition();
+    const [w, h] = shape.kind === 'ball' ? [shape.r, shape.r] : [shape.w / 2, shape.h / 2];
+    for (let i = 0; i < 4; i++) boxes.push(new AABB(new Vec2(x - w, y - h), new Vec2(x + w, y + h)));
+  }
   if (game.storm?.peak) {
     const [x, y] = badgeAt(game.storm.peak.at, low);
     boxes.push(new AABB(new Vec2(x - BADGE, y - BADGE), new Vec2(x + BADGE, y + BADGE)));
@@ -40,6 +47,8 @@ export function clearTop(game: Game, centre: number, { top, w, h }: Note, low = 
   }
   // The frame between two small boards is what such a level is about.
   if (game.panels) for (const f of framesOf(game.panels.cut)) boxes.push(new AABB(new Vec2(f.x, f.y), new Vec2(f.x + f.w, f.y + f.h)));
+  // A portal is no body. All of its arrow is to be seen.
+  for (const { from, to } of game.portals?.lines ?? []) boxes.push(new AABB(new Vec2(Math.min(from[0], to[0]) - 0.4, Math.min(from[1], to[1]) - 0.4), new Vec2(Math.max(from[0], to[0]) + 0.4, Math.max(from[1], to[1]) + 0.4)));
   const covers = (y: number) =>
     boxes.reduce((sum, { lowerBound: a, upperBound: b }) => {
       const across = Math.min(b.x, centre + w / 2 + GAP) - Math.max(a.x, centre - w / 2 - GAP);

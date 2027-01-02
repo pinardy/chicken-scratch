@@ -173,6 +173,18 @@ export class Pens implements Part {
 
   // ------------------------------------------------------------- breaking
 
+  /** Something far too heavy has touched this line there (talents.ts). If it is a thin one it breaks, and holds nothing up in doing so. */
+  give(body: Body, [x, y]: Vec): void {
+    const d = this.game.drawn.find((s) => s.body === body);
+    if (!d || !this.brittle(d)) return;
+    const at = body.getLocalPoint(new Vec2(x, y));
+    const total = pathLength(d.points);
+    // Not close to an end, or the rest of it might go on holding her.
+    const s = Math.min(0.75 * total, Math.max(0.25 * total, alongOf(d.points, nearestOnPath([at.x, at.y], d.points))));
+    this.wear.set(d, { worst: 1, scar: spotAt(d.points, s)[0] });
+    this.snap(d, 1, []);
+  }
+
   private snap(d: DrawnShape, share: number, blows: Felt[]): void {
     const { body, points } = d;
     const total = pathLength(points);

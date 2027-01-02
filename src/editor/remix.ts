@@ -55,6 +55,8 @@ function renamed(level: LevelDef): LevelDef | null {
       ...(p.burrow?.to !== undefined ? { burrow: { ...p.burrow, to: name(p.burrow.to) } } : {}),
       ...(p.lift?.to !== undefined ? { lift: { ...p.lift, to: name(p.lift.to) } } : {}),
       ...(p.rival ? { rival: { ...p.rival, to: name(p.rival.to) } } : {}),
+      ...(p.lever ? { lever: { to: p.lever.to.map(name), ...(p.lever.off ? { off: p.lever.off.map(name) } : {}) } } : {}),
+      ...(p.yoke ? { yoke: { ...p.yoke, to: name(p.yoke.to) } } : {}),
     })),
     win: level.win.map(cond),
   };

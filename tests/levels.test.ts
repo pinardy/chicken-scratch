@@ -35,7 +35,7 @@ describe('difficulty tiers', () => {
   it('ends every chapter with its boss', () => {
     // The classics have no chapter, and are sorted by difficulty.
     const chapters = SECTIONS.map(({ id }) => LEVELS.filter((l) => l.chapter === id)).filter((c) => c.length);
-    expect(chapters.length).toBe(88);
+    expect(chapters.length).toBe(97);
     for (const c of chapters) expect(c.map((l) => Boolean(l.boss)), c[0].chapter).toEqual(c.map((_, i) => i === c.length - 1));
   });
 
@@ -105,7 +105,11 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, level) =>
     const row = (y: number) => Array.from({ length: 48 }, (_, i): Vec => [0.3 + i * 0.2, y]);
     const spots = [...row(13), [0.3, 0.3] as Vec, ...Array.from({ length: 12 }, (_, i) => row(12 - i)).flat()];
     const corner = spots.find((p) => new Game(level).beginStroke(p))!;
-    const { game } = replay(level, [{ at: 0, points: [corner] }], 12);
+    // Chicken wire all over: then nothing but the wind gets it going.
+    if (!corner) return void expect(level.gusts).toBeGreaterThan(0);
+    // A dot is no portal. Two that are as short as can be start the clock, and nothing fits through.
+    const short = { at: 0, points: [corner, [corner[0], corner[1] + 0.55]] as Vec[] };
+    const { game } = replay(level, level.ink === 'portal' ? [short, short] : [{ at: 0, points: [corner] }], 12);
     expect(game.time, 'the clock started').toBeGreaterThan(0);
     expect(game.status).not.toBe('won');
   });

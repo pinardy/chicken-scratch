@@ -50,6 +50,8 @@ export interface Belt {
   sign: number | null;
   /** It needs power, and has none (circuits.ts). */
   off?: boolean;
+  /** Its lever is over (levers.ts). */
+  flipped?: boolean;
 }
 
 interface Grip {
@@ -127,6 +129,11 @@ export class Belts {
       if (was) Object.assign(b, { speed: was.speed, run: was.run });
       else b.speed = wish(b);
     }
+  }
+
+  /** Before anything moves: each as fast as it should be, without taking its time. */
+  settle(): void {
+    for (const b of this.belts) b.speed = wish(b);
   }
 
   /** True while a belt is being turned round. */
@@ -224,7 +231,7 @@ export class Belts {
 }
 
 /** The speed it should have, given its buttons and its power. */
-const wish = (b: Belt): number => (b.off ? 0 : b.buttons.some((x) => x.down) ? -b.usual : b.usual);
+const wish = (b: Belt): number => (b.off ? 0 : b.buttons.some((x) => x.down) !== Boolean(b.flipped) ? -b.usual : b.usual);
 
 /** What a screen reader is told about them. */
 export function describeBelts({ belts }: Belts): string {

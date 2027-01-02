@@ -1,7 +1,5 @@
-import { cut, place, whistle } from '../src/game/solutions/shapes';
-import { scare } from '../src/game/solutions/shapes';
+import { cut, flip, gust, hop, place, rewind, scare, whistle, zigzag } from '../src/game/solutions/shapes';
 import { loop, stamp, type ScriptedShape } from './shapes';
-import { hop } from '../src/game/solutions/shapes';
 
 export const GOLDEN_SOLUTIONS: Record<string, ScriptedShape[]> = {
   catch: [{ at: 0, points: [[4.76, 5.2], [4.46, 1.57], [8.29, 0.59], [9.73, 3.01]] }],
@@ -215,7 +213,7 @@ export const GOLDEN_SOLUTIONS: Record<string, ScriptedShape[]> = {
 
   // ---- swap
   // As late as she dares: the bale that takes her place comes down right in front of the fox, where the egg is.
-  'swap-fox': [{ at: 0, points: [[2.2, 11.4], [4.7, 10.95]] }, { at: 4.2, points: [], swap: { a: [6.83, 10.7], b: [5.3, 5.36] } }],
+  'swap-fox': [{ at: 0, points: [[2.2, 11.4], [4.7, 10.95]] }, { at: 4.1, points: [], swap: { a: [6.53, 10.77], b: [5.3, 5.36] } }],
 
   // ---- frost
   'frost-thaw': [{ at: 0, points: [], frost: [4.6, 3.6] }, { at: 3.3, points: [], frost: [4.6, 3.6] }],
@@ -248,4 +246,39 @@ export const GOLDEN_SOLUTIONS: Record<string, ScriptedShape[]> = {
     { at: 0, points: [[1.6, 13.6], [2.8, 12.6]] },
     { at: 5.95, points: [[4.55, 6.45], [5.35, 6.45]] },
   ],
+
+  // The nine that came after those, each in a place of its own, under its name.
+  // ---- portal ink
+  'portal-loft': [{ at: 0, points: [[0.5, 0.4], [2.5, 0.4]] }, { at: 0, points: [[3.4, 0.8], [1.6, 1.05]] }],
+
+  // ---- clay ink
+  // Baked with a hump in it, which she comes down on the far side of.
+  'clay-kiln': [{ at: 0, points: [[0.9, 5], [2.6, 5.25], [3.6, 6.7], [5.2, 6.5], [6.8, 4.4]] }],
+
+  // ---- motor ink
+  'motor-bat': [{ at: 0, points: [[8.9, 3.05], [4.75, 3.85]], pins: [[6.82, 3.45]] }],
+
+  // ---- rewind
+  // Into the trench and out again, and then the stone has to be caught just before it drops: both gates with one rewind less.
+  'rewind-step': [{ at: 0, points: [[1, 0.3]] }, rewind(3.6, 3.7, 8.3), { at: 4.2, points: [[6.4, 9.08], [2.8, 8.55]] }, rewind(10.5, 8.19, 11.31), rewind(12.3, 6.97, 12.31)],
+
+  // ---- gust
+  // Blown across from under the wall, but on a slant: up she goes behind it, and then down to the corn.
+  'gust-drift': [gust(0, [1, 11.6], [2.8, 11.6]), gust(4.7, [3.2, 5.6], [4.7, 6.47])],
+
+  // ---- lever
+  // The one flip comes at the very last moment, when she is all but off the middle belt.
+  'lever-belts': [{ at: 0, points: zigzag(2.6, 3.8, 5.9, 6.6, 4) }, flip(7, 3.6, 0.5)],
+
+  // ---- double
+  // A slide instead of a bridge: down under the ledge.
+  'clone-mat': [{ at: 0, points: [[3.1, 6.15], [3.5, 6.05], [5.9, 2.75], [6.9, 2.2]] }, { at: 1.5, points: [], clone: [2, 10.2] }],
+
+  // ---- yoked hens
+  // A line that leans on her from the side: on her way down she swings out under the beam and back again.
+  'yoke-weight': [{ at: 0, points: [[1, 8.5], [4.5, 8.1]] }],
+
+  // ---- talents
+  // The wall right behind the basket, and she has to turn back sooner.
+  'talent-feather': [{ at: 0, points: [[6.4, 8.3], [6.4, 4.1], [8.5, 3.8]] }],
 };

@@ -3,6 +3,7 @@ import { INK_CHOICES } from './inks';
 import { reflect } from './mirror';
 import { penFor } from './nibs';
 import { apart, copiesOf } from './panels';
+import { drawnWay, wayOf } from './motorInk';
 import { actOf, alike, endsOf, isAct, isMarked, marksOf, pullMark, scribbled, type Act, type Mark } from './marks';
 import type { ScriptedShape } from './solutions/shapes';
 import { placedAs } from './placing';
@@ -77,6 +78,10 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
     ...(s.swap && { swap: s.swap }),
     ...(s.frost && { frost: s.frost }),
     ...(s.scare && { scare: s.scare }),
+    ...(s.rewind && { rewind: s.rewind }),
+    ...(s.gust && { gust: s.gust }),
+    ...(s.clone && { clone: s.clone }),
+    ...(s.flip && { flip: s.flip }),
     ...(pens[i] && { pen: level.stamps ? 'normal' : penFor(inks[i], pens[i]!) }),
     points: s.points,
     ...(level.mirror && s.points.length > 0 && { twin: reflect(s.points) }),
@@ -95,31 +100,34 @@ export function planOf(level: LevelDef, lines: ScriptedShape[]): Planned[] {
 }
 
 /**
- * The same question for the ten parts that came in together, a line each: whether a level with this part is all about the right moment,
+ * The same question for the parts that came in together (parts.ts), a line each: whether a level with this part is all about the right moment,
  * so that a hint has to say how long to wait for the next thing.
  */
 function momentous(level: LevelDef, script: ScriptedShape[]): boolean {
   return (
     script.some((s) => s.hop) || // hop
-
     script.some((s) => s.swap) || // swap
-
     script.some((s) => s.frost) || // frost
-
     script.some((s) => s.scare) || // scarecrow
-
     false || // magnet ink
 
     // A line that still grows hangs in the air, and one that has done lies on the ground.
     level.ink === 'sprout' || Boolean(level.inks?.includes('sprout')) || // growing ink
-
     false || // pens
-
     (level.panels !== undefined && script.some((s) => s.at > 0)) || // triplets: a later line may have to wait for one board to be done
-
     level.pieces.some((p) => p.rival) || // rival rooster
+    level.pieces.some((p) => p.chute) || // parachute
+    false || // portal ink
 
-    level.pieces.some((p) => p.chute) // parachute
+    // It matters whether what lies there is still soft.
+    level.ink === 'clay' || Boolean(level.inks?.includes('clay')) || // clay ink
+    false || // motor ink
+    script.some((s) => s.rewind) || // rewind
+    script.some((s) => s.gust) || // gust
+    script.some((s) => s.flip) || // lever
+    script.some((s) => s.clone) || // double
+    false || // yoked hens
+    false // talents
   );
 }
 
@@ -145,7 +153,7 @@ export type Todo =
   | { type: 'draw'; at: number; due?: number }
   /** Let go of a slingshot, as number `at` says. */
   | { type: 'pull'; at: number }
-  /** Cut through something, whistle, hop, swap, freeze or put down a scarecrow, as number `at` says, at its moment if it has one. */
+  /** Cut through something, whistle, hop, swap, freeze, put down a scarecrow, rewind, blow, double or flip a lever, as number `at` says, at its moment if it has one. */
   | { type: Act; at: number; due?: number }
   /** Put a piece where number `at` says. */
   | { type: 'place'; at: number }
@@ -317,6 +325,10 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
     case 'swap':
     case 'frost':
     case 'scare':
+    case 'rewind':
+    case 'gust':
+    case 'clone':
+    case 'flip':
       return ACT_WORDS[next.type].where;
     case 'place':
       return `Put ${placedAs(level)} inside the ring, then press Let\u00a0go.`;
@@ -327,7 +339,8 @@ export function sayWhere(level: LevelDef, plan: Planned[], next: Todo): string {
       if (lean) return `Hold the board tipped to the ${sideOf(lean)}, and meanwhile ${points.length === 1 ? 'tap inside the ring' : 'draw along the dashes'}.`;
       const draw = stamp ? `put the ${stamp} where the dashes are, turned the same way` : points.length === 1 ? 'tap inside the ring' : scribbled(points) ? 'scribble along the dashes in one go' : 'draw along the dashes';
       const plain = level.inks && level.inks.length > 1 ? `Pick ${inkName(ink)}, then ${draw}.` : `${draw[0].toUpperCase()}${draw.slice(1)}.`;
-      const say = penSaid(level, plan[next.at].pen, plain);
+      // Which way a motor turns is a matter of which way it is drawn.
+      const say = penSaid(level, plan[next.at].pen, ink === 'motor' ? plain.replace('the dashes', `the dashes, ${drawnWay(points)}`) : plain);
       return pins.length ? `${say} The ${pins.length > 1 ? 'rings are' : 'ring is'} for ${pins.length > 1 ? 'pins' : 'a pin'}.` : say;
     }
   }
@@ -361,12 +374,13 @@ export const WAIT_TO_PULL = 'Now wait until something lies in the pouch of the s
  */
 const ACT_WORDS: Record<Exclude<Act, 'cut' | 'whistle'>, { where: string; next: string; spoken: (mark: Planned) => string }> = {
   hop: { where: 'Tap the hen inside the ring to have her hop.', next: 'a hop', spoken: (m) => `Have the hen at ${place(m.hop!)} hop.` },
-
   swap: { where: 'Take the swap in hand, and tap what is in the one ring, then what is in the other. They change places.', next: 'a swap', spoken: (m) => `Take the swap in hand. Tap what is at ${place(m.swap!.a)}, then what is at ${place(m.swap!.b)}.` },
-
   frost: { where: 'Take the frost, then tap the pond inside the ring.', next: 'the frost', spoken: (m) => `Take the frost and tap the pond at ${place(m.frost!)}.` },
-
   scare: { where: 'Take the scarecrow and tap where the dashed one stands.', next: 'the scarecrow', spoken: (m) => `Put a scarecrow down at ${place(m.scare!)}.` },
+  rewind: { where: 'Take the rewind, then tap what is inside the ring. It goes back to where it was three seconds before.', next: 'the rewind', spoken: (m) => `Take the rewind and tap what is at ${place(m.rewind!)}.` },
+  gust: { where: 'Take the gust, then swipe along the arrow.', next: 'a gust', spoken: (m) => `Take the gust and swipe from ${place(m.gust!.at)} towards ${place(m.gust!.to)}.` },
+  clone: { where: 'Take the double, then tap inside the ring. The second one comes on that side.', next: 'the double', spoken: (m) => `Take the double and tap what is at ${place(m.clone!)}.` },
+  flip: { where: 'Tap the lever inside the ring to flip it.', next: 'the lever', spoken: (m) => `Flip the lever at ${place(m.flip!)}.` },
 };
 
 /** What to say when one shape is in place and another is to follow. `done` is what the player did last. */
@@ -397,7 +411,7 @@ export function describe(plan: Planned[], next: Todo): string {
   }
   if (next.type === 'whistle') return `Whistle at what is at ${place(plan[next.at].whistle!)}.`;
   if (next.type === 'place') return `Put it at ${place(plan[next.at].place!)}.`;
-  if (next.type === 'hop' || next.type === 'swap' || next.type === 'frost' || next.type === 'scare') return ACT_WORDS[next.type].spoken(plan[next.at]);
+  if (next.type === 'hop' || next.type === 'swap' || next.type === 'frost' || next.type === 'scare' || next.type === 'rewind' || next.type === 'gust' || next.type === 'clone' || next.type === 'flip') return ACT_WORDS[next.type].spoken(plan[next.at]);
   if (next.type !== 'draw' && next.type !== 'rub') return '';
   const { points, pins, stamp } = plan[next.at];
   const pose = stamp && readStamp(points, [stamp]);
@@ -413,7 +427,7 @@ export function describe(plan: Planned[], next: Todo): string {
       : scribbled(points)
         ? `A dense scribble, ${area}.`
         : closed && points.length > 6
-          ? `A round loop, ${area}.`
+          ? `A round loop, ${area}${plan[next.at].ink === 'motor' ? `, drawn ${wayOf(points) < 0 ? 'clockwise' : 'counter-clockwise'}` : ''}.`
           : `A line from ${points.map(place).join(', to ')}.`;
   if (next.type === 'rub') return `It was drawn here: ${shape[0].toLowerCase()}${shape.slice(1)}`;
   if (plan[next.at].pen && plan[next.at].pen !== 'normal' && !pose) return `With ${PEN_WORDS[plan[next.at].pen!]}: ${shape[0].toLowerCase()}${shape.slice(1)}${pins.length ? ` ${pins.length > 1 ? 'Pins' : 'A pin'} at ${pins.map(place).join(', and at ')}.` : ''}`;

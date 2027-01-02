@@ -46,6 +46,8 @@ export interface Magnet {
   lifts: number;
   /** It needs power, and has none (circuits.ts). */
   off?: boolean;
+  /** It goes on and off with a lever (levers.ts). */
+  levered?: boolean;
 }
 
 /** 0..1: the share of a magnet's pull that is felt `d` metres from its middle. */
@@ -115,6 +117,11 @@ export class Magnets {
       body.applyForce(new Vec2(m * (ax - v.x * drag), m * (ay - v.y * drag)), c, false);
       body.applyTorque(-body.getAngularVelocity() * drag * body.getInertia(), false);
     }
+  }
+
+  /** There is a second one of this (clones.ts). */
+  doubled(from: Body, body: Body): void {
+    if (this.metal.includes(from)) this.metal.push(body);
   }
 
   /** A magnet has been switched on or off, and what lies still may feel that. */

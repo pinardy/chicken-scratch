@@ -33,7 +33,7 @@ const RIM_SHARE = 0.15;
 const SLOW = 4.5;
 /** What is left of its speed when it does. */
 const BACK = 2 / 3;
-const MOST = 10;
+export const MOST = 10;
 /** In free play a fall can go on for ever, but not get faster for ever (m/s). It takes the whole board to get this fast otherwise. */
 const FASTEST = 18;
 /** Every exit is at least this fast (m/s), and fast enough to get this far (m) clear of the hole. */
@@ -364,13 +364,13 @@ function driftOf(a: Burrow, b: Burrow): 1 | -1 {
 }
 
 /** Pinned, pivoted or tied. What is only stuck in the mud is none of those. */
-function isTied(body: Body): boolean {
+export function isTied(body: Body): boolean {
   for (let j = body.getJointList(); j; j = j.next ?? null) if (!isMudGrip(j.joint!)) return true;
   return false;
 }
 
 /** The transform that puts the middle of a body's weight at this point. */
-function placed(body: Body, at: Vec2, angle: number): Transform {
+export function placed(body: Body, at: Vec2, angle: number): Transform {
   const c = Rot.mulVec2(new Rot(angle), body.getLocalCenter());
   const place = new Transform();
   place.setNum(new Vec2(at.x - c.x, at.y - c.y), angle);
@@ -378,7 +378,7 @@ function placed(body: Body, at: Vec2, angle: number): Transform {
 }
 
 /** The corners of everything a body is made of, in its own frame, and how far it is rounded beyond them. */
-function* corners(body: Body): Generator<{ at: { x: number; y: number }; r: number }> {
+export function* corners(body: Body): Generator<{ at: { x: number; y: number }; r: number }> {
   for (let f: Fixture | null = body.getFixtureList(); f; f = f.getNext()) {
     if (f.getType() === 'circle') {
       const c = f.getShape() as CircleShape;

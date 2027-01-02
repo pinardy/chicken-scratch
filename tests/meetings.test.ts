@@ -929,3 +929,302 @@ describe('hops, swaps, frost, scarecrows, the new inks, pens, boards, roosters a
     expect(walk(true)).toBeLessThan(walk(false) - 1);
   });
 });
+
+describe('portals, clay, motors, levers and doubles', () => {
+  const box = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true, ...more });
+  const iron = (x: number, y: number): PieceDef => ({ id: 'iron', shape: { kind: 'ball', r: 0.3 }, x, y, metal: true });
+  const at = (g: Game, id = 'hen'): [number, number] => [g.body(id)!.getPosition().x, g.body(id)!.getPosition().y];
+  const go = (g: Game, seconds: number) => { for (let i = 0; i < seconds * 60; i++) g.step(); return g; };
+  const draw = (g: Game, ink: NonNullable<LevelDef['ink']>, points: [number, number][]) => {
+    g.inkPick = ink;
+    expect(g.drawShape(points), ink).toBe(true);
+    return g.drawn[g.drawn.length - 1];
+  };
+
+  it('sends a doubled weight through a portal, and both of them come out', () => {
+    const g = board([iron(2, 8), hen(8.5)], { inks: ['portal', 'normal'], clones: 1 });
+    draw(g, 'portal', [[1, 4], [3.4, 4]]);
+    draw(g, 'portal', [[5, 9], [7.4, 9]]);
+    expect(g.clone([2.2, 8])).toBe(true);
+    go(g, 2);
+    expect(g.portals!.count.portalPasses).toBe(2);
+    expect(at(g, 'iron')[0]).toBeGreaterThan(4.5);
+  });
+
+  it('has a stick in motor ink go through a portal and turn on', () => {
+    const g = board([hen(9)], { inks: ['portal', 'motor'] });
+    draw(g, 'portal', [[1, 3], [4, 3]]);
+    draw(g, 'portal', [[5.5, 11], [8.5, 11]]);
+    const stick = draw(g, 'motor', [[2, 8], [3, 8]]);
+    for (let i = 0; i < 180 && !g.portals!.count.portalPasses; i++) g.step();
+    expect(g.portals!.count.portalPasses).toBe(1);
+    go(g, 0.2);
+    expect(stick.body.getWorldCenter().x).toBeGreaterThan(5);
+    expect(stick.body.getAngularVelocity()).toBeLessThan(-1);
+  });
+
+  it('lets soft clay fall past a portal', () => {
+    const g = board([hen(9)], { inks: ['portal', 'clay'] });
+    draw(g, 'portal', [[1, 3], [4, 3]]);
+    draw(g, 'portal', [[5.5, 11], [8.5, 11]]);
+    draw(g, 'clay', [[1.5, 5], [3.5, 5]]);
+    go(g, 5);
+    expect(g.portals!.count.portalPasses).toBe(0);
+    expect(g.drawn[2].body.getWorldCenter().y).toBeLessThan(0.5);
+  });
+
+  it('holds clay and a motor in the ice, and lets both go again', () => {
+    for (const ink of ['clay', 'motor'] as const) {
+      const g = board([hen(1)], { inks: [ink], water: [{ x: 3, y: 0, w: 7, h: 1.9 }], frosts: 1 });
+      const line = draw(g, ink, [[5, 2.4], [7, 2.4]]);
+      go(g, 1.2);
+      expect(g.frost([8.5, 1]), ink).toBe(true);
+      go(g, 0.5);
+      const held = { ...line.body.getWorldCenter() };
+      go(g, 2);
+      expect(line.body.getWorldCenter().x, ink).toBeCloseTo(held.x, 1);
+      expect(line.body.getWorldCenter().y, ink).toBeCloseTo(held.y, 1);
+      go(g, 4);
+      expect(Number.isFinite(line.body.getWorldCenter().x), ink).toBe(true);
+      if (ink === 'motor') expect(Math.abs(line.body.getAngularVelocity())).toBeGreaterThan(0.2);
+    }
+  });
+
+  it('lets the dog sleep on when soft clay comes down beside him, and not when a hard line does', () => {
+    const dog: PieceDef = { id: 'dog', shape: { kind: 'dog', w: 1.3 }, x: 3, y: 0.46, density: 1, naps: 3 };
+    const awake = (ink: 'clay' | 'copper') => {
+      const g = board([dog, hen(9.4)], { inks: [ink] });
+      draw(g, ink, [[5, 2.5], [7, 2.5]]);
+      go(g, 2.5);
+      return g.hush!.isAwake(g.body('dog')!);
+    };
+    expect(awake('clay')).toBe(false);
+    expect(awake('copper')).toBe(true);
+  });
+
+  it('draws the same motor and the same clay on every small board', () => {
+    for (const ink of ['motor', 'clay', 'portal'] as const) {
+      const g = board([], { inks: [ink], panels: { n: 2, stacked: true } });
+      draw(g, ink, [[3, 3], [5, 3]]);
+      expect(g.drawn, ink).toHaveLength(2);
+      for (let i = 0; i < 90; i++) g.step();
+      const [a, b] = g.drawn.map((d) => d.body.getWorldCenter());
+      expect(a.x, ink).toBeCloseTo(b.x, 1);
+      if (ink === 'motor') expect(g.drawn[0].body.getAngularVelocity()).toBeCloseTo(g.drawn[1].body.getAngularVelocity(), 1);
+    }
+  });
+
+  it('opens a gate with a lever onto a portal, and swaps what has come out', () => {
+    const gate = box('gate', 2, 6, 2.4, 0.3, { gate: { to: [-2, 6] } });
+    const lever = box('lever', 9, 11, 0.8, 1, { lever: { to: ['gate'] } });
+    const g = board([gate, lever, iron(2, 7), { ...hen(8.5), id: 'hen' }], { inks: ['portal', 'normal'], swaps: 1 });
+    // The gate takes the iron along as it opens, to the left.
+    draw(g, 'portal', [[0.1, 2.5], [2.4, 2.5]]);
+    draw(g, 'portal', [[5, 9], [7.3, 9]]);
+    go(g, 1);
+    expect(g.portals!.count.portalPasses).toBe(0);
+    expect(g.flip([9, 11])).toBe(true);
+    for (let i = 0; i < 400 && !g.portals!.count.portalPasses; i++) g.step();
+    expect(g.portals!.count.portalPasses).toBe(1);
+    go(g, 3);
+    const [a, b] = [at(g), at(g, 'iron')];
+    expect(g.swap(a, b)).toBe(true);
+    expect(at(g)[0]).toBeCloseTo(b[0], 1);
+  });
+
+  it('sends a hen back to the other side of the portal she came through', () => {
+    const g = board([hen(2, 8)], { inks: ['portal', 'normal'], rewinds: 1 });
+    draw(g, 'portal', [[1, 4], [3.4, 4]]);
+    draw(g, 'portal', [[5, 9], [7.4, 9]]);
+    go(g, 2);
+    expect(g.portals!.count.portalPasses).toBe(1);
+    expect(at(g)[0]).toBeGreaterThan(5);
+    expect(g.rewind(at(g))).toBe(true);
+    expect(at(g)[0]).toBeCloseTo(2, 1);
+    // And through she goes once more.
+    go(g, 2);
+    expect(g.portals!.count.portalPasses).toBe(2);
+  });
+
+  it('sends a line of clay back hard, and no line that is soft', () => {
+    const g = board([hen(9)], { inks: ['clay'], rewinds: 2 });
+    const line = draw(g, 'clay', [[2, 6], [4, 6]]);
+    go(g, 1.5);
+    const soft = line.body.getWorldCenter();
+    expect(g.rewind([soft.x, soft.y])).toBe(false);
+    go(g, 3);
+    expect(line.rope?.clay ?? null).toBeNull();
+    expect(g.rewinds!.left).toBe(2);
+  });
+
+  it('blows a double as far as the first, and a motor about', () => {
+    const bale: PieceDef = { id: 'bale', shape: { kind: 'box', w: 1, h: 1 }, x: 2, y: 0.5, skin: 'hay', density: 0.3 };
+    const g = board([bale, hen(9.4)], { clones: 1, gusts: 2 });
+    expect(g.clone([2, 0.9])).toBe(true);
+    expect(g.gust([1, 1], [3, 1])).toBe(true);
+    go(g, 3);
+    expect(at(g, 'bale')[0]).toBeGreaterThan(2.3);
+
+    const wheel = (blown: boolean) => {
+      const m = board([hen(9.4)], { inks: ['motor'], gusts: 1 });
+      const line = draw(m, 'motor', [[4, 3], [5, 3]]);
+      if (blown) expect(m.gust([5.6, 3], [3, 3])).toBe(true);
+      go(m, 1);
+      return line.body.getWorldCenter().x;
+    };
+    expect(wheel(true)).toBeLessThan(wheel(false) - 0.5);
+  });
+
+  it('leaves portals where they are in any wind, and blows a hen through one', () => {
+    const g = board([box('shelf', 2, 4, 4, 0.3), hen(1.5, 4.6)], { inks: ['portal', 'normal'], gusts: 1 });
+    const one = draw(g, 'portal', [[3.4, 4.4], [3.4, 6]]);
+    draw(g, 'portal', [[7, 8], [7, 9.6]]);
+    go(g, 0.5);
+    expect(g.gust([1.2, 4.6], [3, 4.6])).toBe(true);
+    for (let i = 0; i < 240 && !g.portals!.count.portalPasses; i++) g.step();
+    expect(g.portals!.count.portalPasses).toBe(1);
+    expect(at(g)[0]).toBeGreaterThan(6);
+    expect(one.body.getWorldCenter().x).toBeCloseTo(3.4, 2);
+  });
+
+  it('puts a lever, a gust and a rewind together: what the gate let out goes back behind it', () => {
+    const gate = box('gate', 4, 1, 0.4, 2, { gate: { to: [4, 4] } });
+    const lever = box('lever', 9, 11, 0.8, 1, { lever: { to: ['gate'] } });
+    const g = board([gate, lever, hen(1.5)], { gusts: 1, rewinds: 1 });
+    expect(g.flip([9, 11])).toBe(true);
+    expect(g.gust([1, 0.5], [3, 0.5])).toBe(true);
+    go(g, 1.5);
+    expect(at(g)[0]).toBeGreaterThan(4.5);
+    expect(g.flip([9, 11])).toBe(true);
+    go(g, 1.5);
+    expect(g.rewind(at(g))).toBe(true);
+    expect(at(g)[0]).toBeLessThan(3.9);
+  });
+});
+
+describe('yoked hens', () => {
+  const box = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true, ...more });
+  const bird = (id: string, x: number, y: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'ball', r: 0.45 }, x, y, skin: 'hen', ...more });
+  const pair = (length = 3, more: Partial<PieceDef> = {}) => [bird('hen', 3, 6.75, { yoke: { to: 'mate', length }, ...more }), bird('mate', 5, 6.75)];
+  const at = (g: Game, id = 'hen'): [number, number] => [g.body(id)!.getPosition().x, g.body(id)!.getPosition().y];
+  const apart = (g: Game) => Math.hypot(at(g)[0] - at(g, 'mate')[0], at(g)[1] - at(g, 'mate')[1]);
+  const go = (g: Game, seconds: number) => { for (let i = 0; i < seconds * 60; i++) g.step(); return g; };
+  const shelf = box('shelf', 4, 6.15, 4, 0.3);
+
+  it('are blown about by a gust, and the one takes the other along', () => {
+    const g = board([shelf, ...pair(2.5)], { gusts: 1 });
+    expect(g.gust([4.6, 6.75], [7, 6.75])).toBe(true);
+    let most = 0;
+    for (let i = 0; i < 240; i++) {
+      g.step();
+      most = Math.max(most, apart(g));
+    }
+    expect(at(g)[1]).toBeLessThan(1);
+    expect(most).toBeLessThan(2.5 + 0.9 + 0.2);
+  });
+
+  it('go through no portal, and neither is swapped, doubled or sent back', () => {
+    const g = board([shelf, ...pair(), bird('other', 8.5, 0.45)], { inks: ['portal', 'normal'], swaps: 1, clones: 1, rewinds: 1, gusts: 1 });
+    g.inkPick = 'portal';
+    expect(g.drawShape([[6.3, 4], [8.3, 4]])).toBe(true);
+    expect(g.drawShape([[0.3, 9], [2.3, 9]])).toBe(true);
+    expect(g.gust([4.6, 6.75], [7, 6.75])).toBe(true);
+    go(g, 1);
+    expect(g.swap(at(g), at(g, 'other'))).toBe(false);
+    expect(g.clone(at(g))).toBe(false);
+    expect(g.rewind(at(g, 'mate'))).toBe(false);
+    go(g, 2);
+    expect(g.portals!.count.portalPasses).toBe(0);
+  });
+
+  it('hop, and come down on a parachute, with the other on the string', () => {
+    const g = board([shelf, ...pair(3, { chute: true })], { hops: 2, gusts: 1 });
+    expect(g.hop(at(g))).toBe(true);
+    go(g, 0.3);
+    expect(at(g)[1]).toBeGreaterThan(7.3);
+    go(g, 1.5);
+    expect(g.gust([4.6, 6.75], [7, 6.75])).toBe(true);
+    go(g, 6);
+    for (const id of ['hen', 'mate']) expect(at(g, id).every(Number.isFinite), id).toBe(true);
+    expect(apart(g)).toBeLessThan(4.1);
+  });
+
+  it('hang on a motor that is pinned, and are turned by it', () => {
+    const g = board([...pair(4)], { inks: ['motor'], pins: 1 });
+    g.inkPick = 'motor';
+    expect(g.drawShape([[3, 4], [5, 4]])).toBe(true);
+    expect(g.tapPin([4, 4])).toBe('pinned');
+    g.start();
+    go(g, 5);
+    for (const id of ['hen', 'mate']) expect(at(g, id)[1], id).toBeGreaterThan(0.3);
+    expect(apart(g)).toBeLessThan(5.1);
+  });
+
+  it('are held in the ice one at a time, and the other hangs on', () => {
+    const g = board([box('ledge', 2.2, 4, 1.6, 0.3), bird('hen', 2, 4.6, { yoke: { to: 'mate', length: 3 } }), bird('mate', 4.6, 2.4), bird('other', 9.4, 9)], { water: [{ x: 3.5, y: 0, w: 6.5, h: 1.9 }], frosts: 1, inks: ['copper'] });
+    g.inkPick = 'copper';
+    expect(g.drawShape([[8.6, 7], [8.8, 7]])).toBe(true);
+    go(g, 1);
+    expect(g.frost([7, 1])).toBe(true);
+    go(g, 3);
+    expect(apart(g)).toBeLessThan(4.1);
+    go(g, 4);
+    expect(apart(g)).toBeLessThan(4.1);
+  });
+});
+
+describe('hens with a talent', () => {
+  const box = (id: string, x: number, y: number, w: number, h: number, more: Partial<PieceDef> = {}): PieceDef => ({ id, shape: { kind: 'box', w, h }, x, y, fixed: true, ...more });
+  const star = (talent: NonNullable<PieceDef['talent']> | undefined, x: number, y: number, more: Partial<PieceDef> = {}): PieceDef => ({ id: 'hen', shape: { kind: 'ball', r: 0.45 }, x, y, skin: 'hen', ...(talent && { talent }), ...more });
+  const at = (g: Game, id = 'hen'): [number, number] => [g.body(id)!.getPosition().x, g.body(id)!.getPosition().y];
+  const go = (g: Game, seconds: number) => { for (let i = 0; i < seconds * 60; i++) g.step(); return g; };
+  const start = (g: Game) => { g.inkPick = 'normal'; expect(g.drawShape([[9.5, 0.1], [9.7, 0.1]])).toBe(true); };
+
+  it('are blown by a gust as far as they are light', () => {
+    const blown = (talent?: NonNullable<PieceDef['talent']>) => {
+      const g = board([star(talent, 2, 0.45)], { gusts: 1 });
+      expect(g.gust([1.2, 0.6], [3, 0.6])).toBe(true);
+      return at(go(g, 0.8))[0] - 2;
+    };
+    expect(blown('feather')).toBeGreaterThan(blown());
+    expect(blown()).toBeGreaterThan(blown('heavy') + 0.3);
+  });
+
+  it('go through portals, and the sticky one clings to what she comes out on', () => {
+    for (const talent of ['heavy', 'feather', 'sticky'] as const) {
+      const g = board([star(talent, 2, 8)], { inks: ['portal', 'normal'] });
+      g.inkPick = 'portal';
+      expect(g.drawShape([[1, 4], [3.4, 4]])).toBe(true);
+      expect(g.drawShape([[5, 9], [7.4, 9]])).toBe(true);
+      go(g, 3);
+      expect(g.portals!.count.portalPasses, talent).toBe(1);
+      expect(at(g)[1], talent).toBeLessThan(0.6);
+    }
+  });
+
+  it('can be swapped and sent back, but not while one of them clings to something', () => {
+    const bale: PieceDef = { id: 'bale', shape: { kind: 'box', w: 1, h: 1 }, x: 7, y: 0.5, skin: 'hay', density: 0.3 };
+    const g = board([box('shelf', 2, 2, 3, 0.3), star('sticky', 2, 6), bale], { swaps: 1, rewinds: 1 });
+    start(g);
+    go(g, 1.4);
+    const held = at(g);
+    expect(held[1]).toBeLessThan(2.7);
+    expect(g.swap(held, at(g, 'bale'))).toBe(false);
+    expect(g.rewind(held)).toBe(false);
+    go(g, 2);
+    expect(g.swap(at(g), at(g, 'bale'))).toBe(true);
+    go(g, 1);
+    for (const id of ['hen', 'bale']) expect(at(g, id).every(Number.isFinite), id).toBe(true);
+    expect(at(g)[0]).toBeGreaterThan(5);
+    expect(g.rewind(at(g))).toBe(true);
+    go(g, 3);
+    expect(at(g)[1]).toBeGreaterThan(0.3);
+  });
+
+  it('pull at a yoke with their weight', () => {
+    const g = board([box('beam', 5, 10, 2, 0.3), star('heavy', 3.6, 7, { yoke: { to: 'mate', length: 8, over: true } }), { ...star(undefined, 6.4, 7), id: 'mate' }], {});
+    start(g);
+    go(g, 3);
+    expect(at(g)[1]).toBeLessThan(at(g, 'mate')[1] - 2);
+  });
+});

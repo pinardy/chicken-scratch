@@ -83,7 +83,9 @@ export type Kind =
   | 'bellows'
   | 'inkdrop'
   | 'rooster'
-  | 'scarecrow';
+  | 'scarecrow'
+  | 'lever'
+  | 'yoked';
 
 /** A piece before it has a place on the board. */
 type Blank = Omit<PieceDef, 'id' | 'x' | 'y'>;
@@ -180,6 +182,12 @@ export const CATALOG: Record<Kind, Entry> = {
   rooster: { label: 'Rival rooster', noun: 'rooster', plural: 'roosters', make: () => ({ shape: { kind: 'ball', r: 0.45 }, skin: 'hen', rival: { speed: 0.8, to: '' } }) },
 
   scarecrow: { label: 'Scarecrow', noun: 'scarecrow', plural: 'scarecrows', make: () => ({ shape: { kind: 'box', w: 0.5, h: 1.6 }, fixed: true, scarecrow: 2.5 }) },
+
+  // What it moves is settled when it is put on a board (ops.ts).
+  lever: { label: 'Lever', noun: 'lever', plural: 'levers', make: () => ({ shape: { kind: 'box', w: 0.8, h: 1 }, fixed: true, lever: { to: [] } }) },
+
+  // So is who is at the other end of the string.
+  yoked: { label: 'Yoked hen', noun: 'yoked hen', plural: 'yoked hens', make: () => ({ shape: { kind: 'ball', r: 0.45 }, skin: 'hen', yoke: { to: '', length: 2 } }) },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -269,8 +277,9 @@ export function kindOf(def: PieceDef): Kind {
   if (def.bellows) return 'bellows';
   if (def.inkDrop) return 'inkdrop';
   if (def.rival) return 'rooster';
-
   if (def.scarecrow) return 'scarecrow';
+  if (def.lever) return 'lever';
+  if (def.yoke) return 'yoked';
   if (def.skin === 'domino') return 'domino';
   if (def.pops || def.skin === 'kernel') return 'kernel';
   switch (def.shape.kind) {

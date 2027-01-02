@@ -316,7 +316,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   );
   const goingOn = replay.playing ? hud.status !== 'won' : hud.status === 'running' && !hud.waiting && (!hud.settled || game.restless);
   const fast = useFastForward(game, goingOn, fastRef);
-  const race = useRace(game, { kept: !custom, fresh: hud.status === 'ready' && hud.shapes === 0 && !game.scarecrows?.count.scarecrowsPut, result, overlayRef, low: view.low });
+  const race = useRace(game, { kept: !custom, fresh: hud.status === 'ready' && hud.shapes === 0 && hud.acts === 0, result, overlayRef, low: view.low });
 
   // ---- pin levels: the board is held still until the player lets go
   const pinsLeft = (level.pins ?? 0) - hud.pins;
@@ -328,8 +328,8 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   const eraser = useEraser(game, hud);
   const knife = useKnife(game, hud, eraser);
   const whistle = useWhistle(game, { status: hud.status, overlayRef, boardRect, busy: held, tool: eraser.on ? eraser : knife.on ? knife : null });
-  // The hop, the swap, frost and the scarecrow: tools.tsx has the list.
-  const tools = useTools(game, { status: hud.status, overlayRef, boardRect, older: [eraser, knife, whistle] });
+  // The hop, the swap, frost, the scarecrow and so on: tools.tsx has the list.
+  const tools = useTools(game, { status: hud.status, overlayRef, boardRect, older: [eraser, knife, whistle], show: (y) => cameraRef.current?.show(game, y, y) });
 
   // ---- boards taller than the screen
   const tall = game.height > BOARD_H;
@@ -425,7 +425,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   const hintNote = over ? null : hint.note;
   let note: { kind: 'info'; text: string } | null = null;
   if (over || hintNote) note = null;
-  else if (rewinding) note = { kind: 'info', text: 'Rewinding\u2026' };
+  else if (rewinding) note = { kind: 'info', text: 'Undoing\u2026' };
   else if (tilt.device.note) note = { kind: 'info', text: tilt.device.note };
   else if (flagNote) note = { kind: 'info', text: flagNote };
   else if (eraser.on) note = { kind: 'info', text: eraserNote(level.inkLimit) };
@@ -438,6 +438,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
   else if (game.placing && hud.settled && !gauntlet) note = { kind: 'info', text: `Everything has settled. Undo to put ${placedAs(level)} somewhere else, or restart.` };
   else if (hud.waiting) note = { kind: 'info', text: held ? 'Held still. Draw or pin what you like, then press Let\u00a0go.' : `Held still. Draw${eraser.usable ? ' or rub out' : knife.usable ? ' or cut' : whistle.usable ? ' or whistle' : hud.loaded ? ' or pull' : ''}\u00a0again,\u00a0or` };
   else if (held) note = { kind: 'info', text: pinNote(level, hud.shapes, pinsLeft, hud.loaded) };
+  else if (hud.status === 'ready' && hud.shapes > 0 && game.portals?.waits) note = { kind: 'info', text: 'Now its partner. In along the one arrow is out along the other.' };
   else if (hud.status === 'ready') note = { kind: 'info', text: level.intro ?? introOfParts(level) ?? (hud.loaded ? 'Nothing moves until you draw something or let the slingshot go.' : level.flood ? warnOfFlood(level.flood) : level.storm ? warnOfStorm(level.storm) : level.daynight ? warnOfNight(level.daynight) : 'Nothing moves until your first shape lands.') };
   else if (hud.settled) note = { kind: 'info', text: gauntlet ? gauntlet.settled(game) : settledNote(game, canGoToFlag, golf?.price) };
 
@@ -447,7 +448,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
 
   const noteRef = useRef<HTMLParagraphElement>(null);
   // In fog it stays at the top, or it would tell where nothing is.
-  useNoteSpot(noteRef, game, hud.status === 'ready' && hud.shapes === 0 && !hud.fogged && note ? note.text : null, view.low);
+  useNoteSpot(noteRef, game, hud.status === 'ready' && (hud.shapes === 0 || game.portals?.waits === true) && !hud.fogged && note ? note.text : null, view.low);
 
   /** Ink golf and the gauntlet: what it costs to go back right now. */
   const price = golf?.price ? `costs ${golf.price}` : gauntlet?.price;
@@ -700,6 +701,9 @@ export default function GameScreen({ level, number, custom, journey, best, feath
             {tools.told}
           </p>
           <p className="hidden-text" role="status">
+            {tools.byKeys}
+          </p>
+          <p className="hidden-text" role="status">
             {!over && flagNote}
           </p>
           {level.fog !== undefined && <FogTold look={hud.look} fogged={hud.fogged} over={over} />}
@@ -724,7 +728,7 @@ export default function GameScreen({ level, number, custom, journey, best, feath
           {replay.playing && <ReplayNote onStop={replay.stop} />}
 
           {lost && gauntlet?.lost(game.lostMessage, restart, canGoToFlag && !rewinding ? toFlag : undefined)}
-          {lost && !gauntlet && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} price={golf?.price} undoLabel={rewinding ? 'Rewinding\u2026' : UNDO_LABEL[last ?? 'shape']} onFlag={canGoToFlag && !rewinding ? toFlag : undefined} />}
+          {lost && !gauntlet && <LostSheet message={game.lostMessage} onRestart={restart} onUndo={undo} price={golf?.price} undoLabel={rewinding ? 'Undoing\u2026' : UNDO_LABEL[last ?? 'shape']} onFlag={canGoToFlag && !rewinding ? toFlag : undefined} />}
           {cheering && cheer && <Confetti cheer={cheer} layer="behind" />}
           {result && house?.card({ extras: replayButton, cheering, restart })}
           {result && !house && (

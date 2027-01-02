@@ -28,6 +28,7 @@ import { shapeSling } from './sling';
 import { shapeScarecrow } from './scarecrows';
 import { nailOf, shapeHalf } from './snaps';
 import { shapeSnips } from './snips';
+import { weighs } from './talents';
 import { shapeTractor } from './tractor';
 import type { PieceDef, ZoneDef } from './types';
 import { isOnFeet } from './walkers';
@@ -52,7 +53,7 @@ export function buildPiece(world: World, ground: Body, def: PieceDef): { body: B
     angularDamping: (s.kind !== 'ball' ? 0.05 : def.metal ? 0.8 : isCorn(def) ? rollOf(def) : 0.25) * paceIn(world),
   });
   const mat = {
-    density: def.density ?? (def.metal ? METAL_DENSITY : 1),
+    density: (def.density ?? (def.metal ? METAL_DENSITY : 1)) * weighs(def),
     friction: coatGrip(def) ?? def.friction ?? (def.belt ? BELT_GRIP : 0.5),
     restitution: def.bounce ?? (s.kind === 'ball' ? 0.2 : 0.05),
   };

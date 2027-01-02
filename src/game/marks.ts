@@ -1,6 +1,7 @@
 import { isAsleep } from './animals';
 import { dist, lerp, nearestOnPath, pathLength, simplify } from './geometry';
 import { pairOf, reflect } from './mirror';
+import { wayOf } from './motorInk';
 import { copiesOf } from './panels';
 import { pouchAt } from './sling';
 import { inkCost } from './stroke';
@@ -31,6 +32,11 @@ export interface Mark {
   swap?: { a: Vec; b: Vec };
   frost?: Vec;
   scare?: Vec;
+  /** Nor these: what goes back to where it was, which way the wind is to blow, what gets a twin, and which lever changes over. */
+  rewind?: Vec;
+  gust?: { at: Vec; to: Vec };
+  clone?: Vec;
+  flip?: Vec;
   /** On levels with `pens`: the pen it is drawn with. */
   pen?: PenId;
   /** Which ready-made shape it is, on levels with those. */
@@ -56,7 +62,7 @@ export function pullMark(level: LevelDef, sling: number, to: Vec): Mark {
  * What a player does at some moment that is neither a shape nor a pull on a slingshot. Each is known by the same name as an input
  * (undo.ts), as a line of a script (solutions/shapes.ts), as a field of a mark and as what a hint asks for next (hints.ts).
  */
-export const ACTS = ['cut', 'whistle', 'hop', 'swap', 'frost', 'scare'] as const;
+export const ACTS = ['cut', 'whistle', 'hop', 'swap', 'frost', 'scare', 'rewind', 'gust', 'clone', 'flip'] as const;
 export type Act = (typeof ACTS)[number];
 export const isAct = (type: string): type is Act => (ACTS as readonly string[]).includes(type);
 /** Which of them a mark, or a line of a script, is about, if any. */
@@ -67,8 +73,8 @@ export const actMark = (act: Pick<Mark, Act | 'place'>): Mark => ({ points: [], 
 
 /** Where there is something to see of a mark: its line, or where a slingshot is pulled from and to, and so on. */
 export function whereOf(mark?: Mark): Vec[] {
-  const stroke = mark?.pull ?? mark?.cut;
-  const spot = mark?.whistle ?? mark?.place ?? mark?.hop ?? mark?.frost ?? mark?.scare;
+  const stroke = mark?.pull ?? mark?.cut ?? (mark?.gust && { from: mark.gust.at, to: mark.gust.to });
+  const spot = mark?.whistle ?? mark?.place ?? mark?.hop ?? mark?.frost ?? mark?.scare ?? mark?.rewind ?? mark?.clone ?? mark?.flip;
   return stroke ? [stroke.from, stroke.to] : mark?.swap ? [mark.swap.a, mark.swap.b] : spot ? [spot] : (mark?.points ?? []);
 }
 
@@ -90,6 +96,10 @@ export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[]
       if (input.type === 'swap') return actMark({ swap: { a: input.a, b: input.b } });
       if (input.type === 'frost') return actMark({ frost: input.at });
       if (input.type === 'scare') return actMark({ scare: input.at });
+      if (input.type === 'rewind') return actMark({ rewind: input.at });
+      if (input.type === 'gust') return actMark({ gust: { at: input.at, to: input.to } });
+      if (input.type === 'clone') return actMark({ clone: input.at });
+      if (input.type === 'flip') return actMark({ flip: input.at });
       i++;
       const { points: line, ink, stamp, pen } = input;
       const smooth = simplify(line, SMOOTH);
@@ -105,7 +115,7 @@ export function marksOf({ level, inputs, shapes, drawn, pins }: Attempt): Mark[]
 
 /** On levels where it matters which way round a line is drawn. */
 export const endsOf = (level: LevelDef, points: Vec[], ink?: InkChoice): Pick<Mark, 'ends'> =>
-  ((ink === 'glider' || ink === 'sprout') && points.length > 1) || (points.length && level.pieces.some((p) => p.shape.kind === 'dog' && !isAsleep(p))) ? { ends: points[points.length - 1] } : {};
+  ((ink === 'glider' || ink === 'sprout' || ink === 'portal' || ink === 'motor') && points.length > 1) || (points.length && level.pieces.some((p) => p.shape.kind === 'dog' && !isAsleep(p))) ? { ends: points[points.length - 1] } : {};
 
 /** How far apart two pulls on a slingshot can end and still send things much the same way (metres). */
 const SAME_PULL = 0.4;
@@ -120,6 +130,13 @@ type Edge = NonNullable<Mark['cut']>;
 
 /** And so can a piece. */
 const PLACE_SLACK = 0.3;
+
+/** Two swipes less than this apart (radians) blow the same way. How long each is makes no difference. */
+const SAME_WIND = 0.44;
+const turnedBy = (p: { at: Vec; to: Vec }, q: { at: Vec; to: Vec }): number => {
+  const [a, b] = [p, q].map(({ at, to }) => Math.atan2(to[1] - at[1], to[0] - at[0]));
+  return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+};
 
 /** Whether the two are much the same: in the same ink and place, and about as heavy. */
 export function alike(a: Mark, b: Mark): boolean {
@@ -145,10 +162,16 @@ export function alike(a: Mark, b: Mark): boolean {
 
   // It drops to the ground from wherever the finger was, so across counts for more than up and down.
   if (a.scare || b.scare) return Boolean(a.scare && b.scare) && Math.abs(a.scare![0] - b.scare![0]) < 0.6 && Math.abs(a.scare![1] - b.scare![1]) < 2;
-
+  if (a.rewind || b.rewind) return Boolean(a.rewind && b.rewind) && dist(a.rewind!, b.rewind!) < SLACK;
+  if (a.gust || b.gust) return Boolean(a.gust && b.gust) && dist(a.gust!.at, b.gust!.at) < SLACK && turnedBy(a.gust!, b.gust!) < SAME_WIND;
+  if (a.clone || b.clone) return Boolean(a.clone && b.clone) && dist(a.clone!, b.clone!) < 0.6;
+  if (a.flip || b.flip) return Boolean(a.flip && b.flip) && dist(a.flip!, b.flip!) < SLACK;
   if ((a.pen ?? 'normal') !== (b.pen ?? 'normal')) return false;
   if (a.stamp !== b.stamp) return false;
-  if (a.ends && b.ends && [b.ends, ...(b.copies ?? []).map((copy) => copy[copy.length - 1])].every((end) => dist(a.ends!, end) > SLACK)) return false;
+  // A motor that goes the other way round is another thing altogether. Where its two ends are says nothing about a loop.
+  if (a.ink === 'motor' && b.ink === 'motor') {
+    if (wayOf(a.points) !== wayOf(b.points)) return false;
+  } else if (a.ends && b.ends && [b.ends, ...(b.copies ?? []).map((copy) => copy[copy.length - 1])].every((end) => dist(a.ends!, end) > SLACK)) return false;
   const slack = a.stamp ? STAMP_SLACK : SLACK;
   const strays = (from: Vec[], to: Vec[]) => dense(from).some((p) => dist(p, nearestOnPath(p, to)) > slack);
   const ratio = inkCost(a.points) / inkCost(b.points);

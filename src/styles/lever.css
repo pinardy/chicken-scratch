@@ -1,0 +1,32 @@
+/* ---------------------------------------------------------------- lever */
+
+/* The readout is that of the eraser: a button all over. Flips still to be made are bright, used ones are faint. */
+.switcher path,
+.switcher circle {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.switcher-left .switcher-foot,
+.switcher-left .switcher-arm {
+  stroke: var(--ink);
+}
+
+.switcher-left .switcher-knob,
+.switcher-left .switcher-arrow {
+  stroke: var(--signal);
+  stroke-width: 2;
+}
+
+.stat-eraser-on .switcher path,
+.stat-eraser-on .switcher circle {
+  stroke: var(--dark);
+}
+
+/* In hand: any tap on the board is for the nearest lever. */
+.play-lever .board-live {
+  cursor: pointer;
+}

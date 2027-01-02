@@ -15,6 +15,10 @@ import { hopTrace } from '../game/render/hop';
 import { swapTrace } from '../game/render/swap';
 import { frostTrace } from '../game/render/frost';
 import { scareTrace } from '../game/render/scarecrow';
+import { rewindTrace } from '../game/render/rewind';
+import { gustTrace } from '../game/render/gusts';
+import { cloneTrace } from '../game/render/clones';
+import { flipTrace } from '../game/render/levers';
 import { dotOf } from '../game/nibs';
 import { penTrace } from '../game/render/pens';
 import { DOT_R } from '../game/stroke';
@@ -225,12 +229,16 @@ function paintTraces(ctx: CanvasRenderingContext2D, { level, inputs }: Attempt):
       continue;
     }
     // A line each: every one of them adds its own path.
-    if (input.type === 'hop' || input.type === 'swap' || input.type === 'frost' || input.type === 'scare') {
+    if (input.type === 'hop' || input.type === 'swap' || input.type === 'frost' || input.type === 'scare' || input.type === 'rewind' || input.type === 'gust' || input.type === 'clone' || input.type === 'flip') {
       ctx.beginPath();
       if (input.type === 'hop') hopTrace(ctx, input.at);
       if (input.type === 'swap') swapTrace(ctx, input);
       if (input.type === 'frost') frostTrace(ctx, input.at);
       if (input.type === 'scare') scareTrace(ctx, input.at);
+      if (input.type === 'rewind') rewindTrace(ctx, input.at);
+      if (input.type === 'gust') gustTrace(ctx, input);
+      if (input.type === 'clone') cloneTrace(ctx, input.at);
+      if (input.type === 'flip') flipTrace(ctx, input.at);
       chalk(ctx);
       continue;
     }

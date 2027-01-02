@@ -26,6 +26,9 @@ const KNOCK_GAP = 0.12;
 const TWANG_GAP = 0.35;
 /** And for the wheel of a gondola. */
 const WHIRR_GAP = 0.3;
+/** As do a few motors, and a motor that is held up and lets go and is held up again. */
+const PURR_GAP = 0.22;
+const STALL_GAP = 2;
 
 /** How much of everything that can be heard has happened on the board so far. */
 const tally = (game: Game) => ({
@@ -116,6 +119,15 @@ const tally = (game: Game) => ({
   ...game.panels?.count,
   ...game.rivals?.count,
   ...game.chutes?.count,
+  ...game.portals?.count,
+  ...game.clay?.count,
+  ...game.motors?.count,
+  ...game.rewinds?.count,
+  ...game.gusts?.count,
+  ...game.levers?.count,
+  ...game.clones?.count,
+  ...game.yokes?.count,
+  ...game.talents?.count,
   lost: game.status === 'lost',
 });
 
@@ -134,6 +146,8 @@ export function gameSounds(game: Game): () => void {
   let whirred = -Infinity;
   let putted = -Infinity;
   let knocked = -Infinity;
+  let purred = -Infinity;
+  let stalled = -Infinity;
   return () => {
     const now = tally(game);
     const isNew = (what: keyof typeof now) => now[what] !== before[what];
@@ -335,7 +349,7 @@ export function gameSounds(game: Game): () => void {
     else if (isNew('hits')) sfx.yelp(false);
     else if (isNew('hops')) sfx.leap();
 
-    // What the ten that came in together sound like: each has a place of its own here, under its name.
+    // What the parts that came in together sound like: each has a place of its own here, under its name.
     // ---- hop
     if (isNew('henHops')) sfx.henHop();
 
@@ -374,6 +388,46 @@ export function gameSounds(game: Game): () => void {
     // ---- parachute
     if (isNew('chuteOpens')) sfx.chuteOpen();
     if (isNew('chuteFolds') && game.status === 'running') sfx.chuteFold();
+
+    // ---- portal ink
+    if (isNew('portalPasses')) sfx.portalPass(game.portals!.size);
+    else if (isNew('portalPairs')) sfx.portalPair();
+
+    // ---- clay ink
+    if (isNew('clayBakes')) sfx.clayBaked();
+    else if (isNew('clayDries')) sfx.clayHard();
+
+    // ---- motor ink
+    if (isNew('motorStalls') && game.status === 'running' && game.time - stalled >= STALL_GAP) {
+      sfx.motorStall();
+      stalled = game.time;
+    }
+    // Once everything else has settled they turn in silence.
+    else if (isNew('motorPutts') && game.status === 'running' && game.settledFor < 1.4 && game.time - purred >= PURR_GAP) {
+      sfx.motorPurr(game.motors!.count.motorPutts);
+      purred = game.time;
+    }
+
+    // ---- rewind
+    if (isNew('sentBack')) sfx.tapeBack();
+
+    // ---- gust
+    if (isNew('swipedWinds')) sfx.rushBy();
+
+    // ---- lever
+    if (isNew('leverFlips')) sfx.lever();
+
+    // ---- double
+    if (isNew('doubled')) sfx.doublePop();
+
+    // ---- yoked hens
+    if (isNew('yokesParted')) sfx.yokePart();
+    else if (isNew('yokeTugs')) sfx.yokeTug();
+
+    // ---- talents
+    if (isNew('bootClings')) sfx.bootCling();
+    if (isNew('bootPops') && game.status === 'running') sfx.bootPop();
+    if (isNew('heavyThuds')) sfx.heavyThud();
 
     // The knock that breaks an egg has a sound of its own.
     if (isNew('chipped') && game.status === 'running') sfx.chip();

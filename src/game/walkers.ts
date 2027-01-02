@@ -128,6 +128,9 @@ export class Walkers {
   /** Seconds of simulation. */
   time = 0;
 
+  /** Who can't help standing still for now: she clings to something (talents.ts). */
+  held: ((body: Body) => boolean) | null = null;
+
   private readonly minds = new Map<Walker, Mind>();
   private readonly borrowed = new Map<Contact, { speed: number; friction: number }>();
   /** How much there was on the board when it was last looked at. */
@@ -206,7 +209,7 @@ export class Walkers {
     for (const w of this.walkers) {
       const { body } = w;
       const m = this.minds.get(w)!;
-      if (!body.isActive() || w.stuck || w.aloft > HOP) {
+      if (!body.isActive() || w.stuck || w.aloft > HOP || this.held?.(body)) {
         m.since = m.got = 0;
         // One who turns round has time to finish that in the air.
         w.turning = Math.max(0, w.turning - dt);

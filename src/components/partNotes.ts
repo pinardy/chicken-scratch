@@ -1,30 +1,34 @@
 import type { Game } from '../game/engine';
+import { describeMotors } from '../game/motorInk';
 import { describeRivals } from '../game/rival';
 import { cutOf, describePanels } from '../game/panels';
 import { describeSprouts } from '../game/sprout';
 import { REACH, isIron } from '../game/magnetInk';
 import { describeScarecrows } from '../game/scarecrows';
+import { describePortals } from '../game/portals';
+import { DRY, describeClay } from '../game/clay';
 import type { LevelDef } from '../game/types';
+import { describeYokes } from '../game/yokes';
 
 /*
- * What the game screen says about the ten that came in together, a line each, so that nobody has to touch the screen's own lists.
- * The tools (hop, swap, frost, scarecrow) and the pens say their own in their files under components/.
+ * What the game screen says about the parts that came in together (game/parts.ts), a line each, so that nobody has to touch the screen's own lists.
+ * The tools (hop, swap, frost, scarecrow, rewind, gust, lever, double) and the pens say their own in their files under components/.
  */
 
 /** Sentences for the description of the board that a screen reader gets. Anything that isn't a string is left out. */
 export function aboutParts(game: Game): Array<string | false | null | undefined | 0> {
   return [
     game.magnetInk && aboutMagnetInk(game), // magnet ink
-
     game.sprouts && describeSprouts(), // growing ink
-
     game.panels && describePanels(game.panels.cut), // triplets
-
     game.rivals && describeRivals(game.rivals, game.level.pieces), // rival rooster
-
     game.chutes?.describe(), // parachute
-
     game.scarecrows && describeScarecrows(game.scarecrows), // scarecrows that stand there from the start
+    game.portals && describePortals(game.portals), // portal ink
+    game.clay && describeClay(game.clay), // clay ink
+    game.motors && describeMotors(), // motor ink
+    game.yokes && describeYokes(game.yokes), // yoked hens
+    game.talents?.describe(), // talents
   ];
 }
 
@@ -40,7 +44,16 @@ export function introOfParts(level: LevelDef): string | undefined {
     pensIntro(level) ??
     panelsIntro(level) ??
     rivalIntro(level) ??
-    chuteIntro(level)
+    chuteIntro(level) ??
+    portalIntro(level) ??
+    clayIntro(level) ??
+    motorIntro(level) ??
+    rewindIntro(level) ??
+    gustIntro(level) ??
+    leverIntro(level) ??
+    cloneIntro(level) ??
+    yokeIntro(level) ??
+    talentIntro(level)
   );
 }
 
@@ -80,4 +93,36 @@ const rivalIntro = (level: LevelDef): string | undefined => {
 };
 
 const chuteIntro = (level: LevelDef): string | undefined =>
-  level.pieces.some((p) => p.chute) ? 'The pack is a parachute. Nothing moves until your first shape lands.' : undefined;
+  level.pieces.some((p) => p.chute) ? `The pack is a parachute. Nothing moves until ${level.gusts ? 'the wind blows, or ' : ''}your first shape lands.` : undefined;
+
+const portalIntro = (level: LevelDef): string | undefined =>
+  (level.inks ?? [level.ink]).includes('portal') ? 'Portal ink goes in pairs: in at one line, out at the other, the way the arrows point.' : undefined;
+
+const clayIntro = (level: LevelDef): string | undefined =>
+  (level.inks ?? [level.ink]).includes('clay') ? `Clay is soft for ${DRY} seconds and sags. Then it is hard.` : undefined;
+
+const motorIntro = (level: LevelDef): string | undefined =>
+  level.pins ? undefined : (level.inks ?? [level.ink]).includes('motor') ? 'What you draw in motor ink turns, the way you draw it. Nothing moves until it lands.' : undefined;
+
+const rewindIntro = (level: LevelDef): string | undefined => (level.rewinds ? 'Rewind (B): a tap sends one thing back to where it was.' : undefined);
+
+const gustIntro = (level: LevelDef): string | undefined =>
+  level.gusts && level.pins === undefined && !level.placing ? 'Nothing moves until your first shape lands, or the wind blows.' : undefined;
+
+const leverIntro = (level: LevelDef): string | undefined => {
+  const n = level.pieces.filter((p) => p.lever).length;
+  if (!n) return undefined;
+  const what = `Tap ${n === 1 ? 'the lever' : 'a lever'} to flip it, now or later.`;
+  return level.pins === undefined ? `${what} Nothing moves until your first shape lands.` : what;
+};
+
+const cloneIntro = (level: LevelDef): string | undefined => (level.clones ? 'Nothing moves until you draw something. Doubling can be done before that.' : undefined);
+
+const yokeIntro = (level: LevelDef): string | undefined =>
+  level.pieces.some((p) => p.yoke) ? 'Where one goes, the other has to follow.' : undefined;
+
+const talentIntro = (level: LevelDef): string | undefined => {
+  const all = new Set(level.pieces.flatMap((p) => p.talent ?? []));
+  const said = [all.has('heavy') && 'the barbell breaks what is thin', all.has('feather') && 'the feather goes with the wind', all.has('sticky') && 'honey boots cling for two seconds'].filter(Boolean).join(', ');
+  return said ? `${said[0].toUpperCase()}${said.slice(1)}. Nothing moves until your first shape lands.` : undefined;
+};
